@@ -1,0 +1,85 @@
+{
+  "@@locale": "en",
+  "appTitle": "botbotbot",
+  "@appTitle": {
+    "description": "The app's name, shown in the task switcher and the home screen's app bar."
+  },
+  "homeEmptyTitle": "No bot yet",
+  "@homeEmptyTitle": {
+    "description": "Home screen, before the app is paired with a companion server."
+  },
+  "homeEmptyMessage": "Pair this phone with your server to talk to your bots.",
+  "@homeEmptyMessage": {
+    "description": "Home screen empty state, under homeEmptyTitle."
+  },
+  "homePairButton": "Pair with your server",
+  "@homePairButton": {
+    "description": "Button on the home screen that opens pairing."
+  },
+  "pairingTitle": "Pair",
+  "@pairingTitle": {
+    "description": "App bar title of the pairing screen."
+  },
+  "pairingComingSoon": "Pairing by QR code or link comes in the next update.",
+  "@pairingComingSoon": {
+    "description": "Placeholder on the pairing screen until pairing is built."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "App bar title of the settings screen, and the tooltip of the settings button."
+  },
+  "settingsBuild": "Build",
+  "@settingsBuild": {
+    "description": "Settings row label: which build (flavor) of the app this is."
+  },
+  "settingsPush": "Notifications",
+  "@settingsPush": {
+    "description": "Settings row label: how push notifications are delivered."
+  },
+  "flavorName": "{flavor, select, dev{Development} foss{Free software (F-Droid)} store{Store} other{Unknown}}",
+  "@flavorName": {
+    "description": "Name of the app build (flavor) shown in settings.",
+    "placeholders": {
+      "flavor": {
+        "type": "String"
+      }
+    }
+  },
+  "pushStatus": "{status, select, unifiedPushNotSetUp{UnifiedPush, not set up yet} storeNotAvailable{Not available yet in this build} other{Unknown}}",
+  "@pushStatus": {
+    "description": "How push notifications are delivered in this build, shown in settings.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "stateLoading": "Loading…",
+  "@stateLoading": {
+    "description": "Shown while a screen loads."
+  },
+  "stateErrorTitle": "Something went wrong",
+  "@stateErrorTitle": {
+    "description": "Title of a screen's error state."
+  },
+  "stateOfflineTitle": "You're offline",
+  "@stateOfflineTitle": {
+    "description": "Title of a screen's offline state."
+  },
+  "stateOfflineMessage": "Changes are kept and sent when you're back online.",
+  "@stateOfflineMessage": {
+    "description": "Message of a screen's offline state."
+  },
+  "stateRetry": "Try again",
+  "@stateRetry": {
+    "description": "Button that retries a failed load."
+  },
+  "notFoundTitle": "Page not found",
+  "@notFoundTitle": {
+    "description": "Title shown when the app is asked to open a link it doesn't know."
+  },
+  "notFoundHome": "Go home",
+  "@notFoundHome": {
+    "description": "Button on the page-not-found screen that returns to the home screen."
+  }
+}

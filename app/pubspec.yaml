@@ -1,5 +1,5 @@
 name: botbotbot
-description: The botbotbot phone app (placeholder; filled in by the Flutter work).
+description: The botbotbot phone app.
 publish_to: none
 version: 0.0.1+1
 
@@ -7,14 +7,26 @@ environment:
   sdk: ^3.14.0
   flutter: 3.50.1
 
+# Versions are pinned exactly (spec §8: pinned when card A1 is done).
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  design_system:
+    path: packages/design_system
+  flutter_riverpod: 3.5.0
+  go_router: 18.2.0
+  intl: 0.20.3
+  material_ui: 1.13.0
+  riverpod_annotation: 4.0.8
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^6.0.0
+  build_runner: 2.17.1
+  flutter_lints: 6.0.0
+  riverpod_generator: 4.0.10
 
 flutter:
-  uses-material-design: true
+  generate: true

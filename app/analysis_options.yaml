@@ -1,10 +1,29 @@
 include: package:flutter_lints/flutter.yaml
 
+# Material: the app imports package:material_ui, not the deprecated
+# package:flutter/material.dart (see README, "Material UI"). The deprecation is
+# NOT silenced: deprecated_member_use stays on, so a stray material.dart import
+# fails `flutter analyze`.
 analyzer:
   exclude:
     - packages/companion_api/**
     - build/**
+    - lib/l10n/gen/**
+    - "**/*.g.dart"
+    - android/**
+    - ios/**
   language:
     strict-casts: true
     strict-inference: true
     strict-raw-types: true
+  errors:
+    deprecated_member_use: error
+
+linter:
+  rules:
+    - always_declare_return_types
+    - avoid_print
+    - prefer_final_locals
+    - prefer_single_quotes
+    - require_trailing_commas
+    - unawaited_futures

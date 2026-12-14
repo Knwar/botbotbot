@@ -37,3 +37,6 @@ key.properties
 **/ios/.symlinks/
 google-services.json
 GoogleService-Info.plist
+
+# Path packages inside the app resolve through the app's lockfile
+app/packages/*/pubspec.lock
