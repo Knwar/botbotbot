@@ -81,5 +81,21 @@
   "notFoundHome": "Go home",
   "@notFoundHome": {
     "description": "Button on the page-not-found screen that returns to the home screen."
+  },
+  "notificationChannelApprovals": "Approvals and questions",
+  "@notificationChannelApprovals": {
+    "description": "Name of the Android notification channel for approvals and clarify questions, shown in system settings."
+  },
+  "notificationPendingTitle": "Your bot is waiting for you",
+  "@notificationPendingTitle": {
+    "description": "Title of a notification posted by background sync for a pending approval or question. Generic on purpose: it can show on the lock screen."
+  },
+  "notificationPendingApprovalBody": "A step needs your approval. Tap to review it.",
+  "@notificationPendingApprovalBody": {
+    "description": "Body of a background-sync notification for a pending approval. It has no buttons; tapping opens the approval card."
+  },
+  "notificationPendingClarifyBody": "Your bot has a question. Tap to answer it.",
+  "@notificationPendingClarifyBody": {
+    "description": "Body of a background-sync notification for a pending clarify question. Tapping opens the question card."
   }
 }

@@ -201,6 +201,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go home'**
   String get notFoundHome;
+
+  /// Name of the Android notification channel for approvals and clarify questions, shown in system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Approvals and questions'**
+  String get notificationChannelApprovals;
+
+  /// Title of a notification posted by background sync for a pending approval or question. Generic on purpose: it can show on the lock screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bot is waiting for you'**
+  String get notificationPendingTitle;
+
+  /// Body of a background-sync notification for a pending approval. It has no buttons; tapping opens the approval card.
+  ///
+  /// In en, this message translates to:
+  /// **'A step needs your approval. Tap to review it.'**
+  String get notificationPendingApprovalBody;
+
+  /// Body of a background-sync notification for a pending clarify question. Tapping opens the question card.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bot has a question. Tap to answer it.'**
+  String get notificationPendingClarifyBody;
 }
 
 class _AppLocalizationsDelegate

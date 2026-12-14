@@ -80,4 +80,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notFoundHome => 'Go home';
+
+  @override
+  String get notificationChannelApprovals => 'Approvals and questions';
+
+  @override
+  String get notificationPendingTitle => 'Your bot is waiting for you';
+
+  @override
+  String get notificationPendingApprovalBody =>
+      'A step needs your approval. Tap to review it.';
+
+  @override
+  String get notificationPendingClarifyBody =>
+      'Your bot has a question. Tap to answer it.';
 }

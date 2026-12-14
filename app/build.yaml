@@ -1,0 +1,13 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Schema dumps and the migration test scaffold for
+          # `dart run drift_dev make-migrations` (spec §8: migrations are
+          # versioned and tested with drift's schema tests).
+          databases:
+            app_database: lib/data/db/app_database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/data/drift/
+          store_date_time_values_as_text: false

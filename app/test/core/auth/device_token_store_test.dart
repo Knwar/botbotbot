@@ -50,16 +50,21 @@ void main() {
         .where((f) => f.path.endsWith('.dart'))
         .toList();
     const storePath = 'lib/core/auth/device_token_store.dart';
+    // The one other exception: the encrypted database opener keeps its own
+    // SQLCipher key in secure storage and places the database file (spec §8).
+    // It never names the token key (checked below).
+    const databaseOpenerPath = 'lib/data/db/open.dart';
 
     String rel(File f) => f.path.replaceAll(r'\', '/');
 
-    test('only the token store imports flutter_secure_storage', () {
+    test('only the token store and the database opener import '
+        'flutter_secure_storage', () {
       final importers = [
         for (final f in sources)
           if (f.readAsStringSync().contains('package:flutter_secure_storage/'))
             rel(f),
-      ];
-      expect(importers, [storePath]);
+      ]..sort();
+      expect(importers, [storePath, databaseOpenerPath]);
     });
 
     test('only the token store names the storage key', () {
@@ -80,7 +85,13 @@ void main() {
           isNot(contains('package:shared_preferences/')),
           reason: rel(f),
         );
-        expect(text, isNot(contains('package:path_provider/')), reason: rel(f));
+        if (rel(f) != databaseOpenerPath) {
+          expect(
+            text,
+            isNot(contains('package:path_provider/')),
+            reason: rel(f),
+          );
+        }
       }
     });
 

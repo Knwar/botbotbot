@@ -1,0 +1,413 @@
+import 'dart:async';
+import 'dart:math';
+
+import '../db/app_database.dart';
+import '../remote/companion_gateway.dart';
+import '../repositories/inbox_repository.dart';
+import '../repositories/messages_repository.dart';
+import '../repositories/runs_repository.dart';
+import '../repositories/servers_repository.dart';
+import '../repositories/settings_repository.dart';
+import 'outbox.dart';
+
+/// Drains the outbox in order and keeps Drift in step with the companion
+/// (spec §8 "Data flow").
+///
+/// The app calls [connect] when it is online and in the foreground, and
+/// [disconnect] when it goes to `paused` or offline: no sockets stay open in
+/// the background.
+class SyncEngine {
+  SyncEngine({
+    required AppDatabase db,
+    required this._gateway,
+    required this._serverId,
+    this._policy = const RetryPolicy(),
+    DateTime Function()? clock,
+    Random? random,
+    this._onAuthLost,
+  }) : _now = clock ?? DateTime.now,
+       _random = random ?? Random(),
+       outbox = OutboxStore(db),
+       settings = SettingsRepository(db),
+       servers = ServersRepository(db) {
+    inbox = InboxRepository(db, outbox, clock: _now);
+    runs = RunsRepository(db, outbox, clock: _now);
+    messages = MessagesRepository(db, outbox, clock: _now);
+  }
+
+  final CompanionGateway _gateway;
+  final String _serverId;
+  final RetryPolicy _policy;
+  final DateTime Function() _now;
+  final Random _random;
+  final void Function()? _onAuthLost;
+
+  final OutboxStore outbox;
+  final SettingsRepository settings;
+  final ServersRepository servers;
+  late final InboxRepository inbox;
+  late final RunsRepository runs;
+  late final MessagesRepository messages;
+
+  /// Whether the outbox may be drained. [connect] sets it; tests may too.
+  bool online = false;
+
+  Future<void>? _draining;
+  bool _drainAgain = false;
+  Timer? _retryTimer;
+  StreamSubscription<void>? _outboxWatch;
+  StreamSubscription<void>? _events;
+  final Map<String, StreamSubscription<void>> _runStreams = {};
+
+  // ---------------------------------------------------------------------------
+  // Lifecycle
+
+  /// (Re)connected: reconcile, start draining, and follow live streams.
+  Future<void> connect() async {
+    online = true;
+    try {
+      await reconcile();
+    } on RemoteError catch (e) {
+      _handleStreamError(e);
+      if (e is OfflineError || e is AuthError) return;
+    }
+    _outboxWatch ??= outbox.watchAll().listen((_) => unawaited(drain()));
+    await drain();
+  }
+
+  /// Offline or `paused`: stop sending and close every stream.
+  Future<void> disconnect() async {
+    online = false;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    await _outboxWatch?.cancel();
+    _outboxWatch = null;
+    await _events?.cancel();
+    _events = null;
+    for (final s in _runStreams.values) {
+      await s.cancel();
+    }
+    _runStreams.clear();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Outbox
+
+  /// Sends due entries in order until the queue is empty or blocked
+  /// (see [RetryPolicy] for the rules). Concurrent calls coalesce.
+  Future<void> drain() {
+    if (_draining != null) {
+      _drainAgain = true;
+      return _draining!;
+    }
+    return _draining = _drainLoop().whenComplete(() => _draining = null);
+  }
+
+  Future<void> _drainLoop() async {
+    do {
+      _drainAgain = false;
+      DateTime? wake;
+      // Answers first; a lane held on busy or backoff does not hold up the
+      // next one. Offline or auth lost stops every lane.
+      for (final lane in OutboxLane.values) {
+        if (!online) break;
+        final (:due, :offline) = await _drainLane(lane);
+        if (due != null && (wake == null || due.isBefore(wake))) wake = due;
+        if (offline) break;
+      }
+      if (wake != null && online) _scheduleRetry(wake);
+    } while (_drainAgain && online);
+  }
+
+  /// Sends due entries of [lane] in order until it is empty or its head is
+  /// blocked. Returns when the blocked head is next due, and whether the
+  /// send failed for being offline.
+  Future<({DateTime? due, bool offline})> _drainLane(OutboxLane lane) async {
+    while (online) {
+      final head = await outbox.head(lane);
+      if (head == null) break;
+      final due = head.nextAttemptAt;
+      if (due != null && due.isAfter(_now())) {
+        return (due: due, offline: false);
+      }
+      switch (await _send(head)) {
+        case _Sent.next:
+          continue;
+        case _Sent.offline:
+          return (due: null, offline: true);
+        case _Sent.blocked:
+          // Busy or backing off: the head now carries its next attempt time.
+          final again = await outbox.head(lane);
+          final next = again?.nextAttemptAt;
+          final waits = next != null && next.isAfter(_now());
+          return (due: waits ? next : null, offline: false);
+      }
+    }
+    return (due: null, offline: false);
+  }
+
+  void _scheduleRetry(DateTime at) {
+    _retryTimer?.cancel();
+    _retryTimer = Timer(at.difference(_now()), () => unawaited(drain()));
+  }
+
+  /// Sends one entry and says what its lane may do next.
+  Future<_Sent> _send(OutboxEntry e) async {
+    final payload = decodePayload(e);
+    try {
+      await _dispatch(e, payload);
+      await outbox.remove(e.id);
+      return _Sent.next;
+    } on OfflineError {
+      return _Sent.offline;
+    } on BusyError catch (b) {
+      await outbox.markBusy(e, _now().add(b.retryAfter));
+      return _Sent.blocked;
+    } on AuthError {
+      online = false;
+      _onAuthLost?.call();
+      return _Sent.blocked;
+    } on RejectedError catch (r) {
+      await outbox.markFailed(e);
+      await _giveUp(e, payload, r.code);
+      return _Sent.next;
+    } on Object catch (_) {
+      // TransientError, or anything unexpected: back off.
+      final attempt = e.attempts + 1;
+      if (attempt >= _policy.maxAttempts) {
+        await outbox.markFailed(e);
+        await _giveUp(e, payload, null);
+        return _Sent.next;
+      }
+      await outbox.markRetry(e, _now().add(_policy.backoff(attempt, _random)));
+      return _Sent.blocked;
+    }
+  }
+
+  Future<void> _dispatch(OutboxEntry e, Map<String, Object?> p) async {
+    switch (e.kind) {
+      case OutboxKind.message:
+        await _gateway.sendChatMessage(
+          botId: p['botId']! as String,
+          sessionId: p['sessionId']! as String,
+          content: p['content']! as String,
+          idempotencyKey: e.idempotencyKey,
+        );
+        await messages.setStatus(p['localId']! as String, MessageStatus.sent);
+      case OutboxKind.runCreate:
+        final botId = p['botId']! as String;
+        final sessionId = p['sessionId'] as String?;
+        final run = await _gateway.createRun(
+          botId: botId,
+          sessionId: sessionId,
+          input: p['input']! as String,
+          idempotencyKey: e.idempotencyKey,
+        );
+        if (p['isChatTurn'] == true) {
+          await runs.insertRemote(
+            run,
+            botId: botId,
+            sessionId: sessionId,
+            isChatTurn: true,
+          );
+          await messages.setStatus(
+            p['localId']! as String,
+            MessageStatus.sent,
+            runId: run.runId,
+          );
+        } else {
+          await runs.confirmCreated(localRunId(e.idempotencyKey), run);
+        }
+        if (_events != null) {
+          // Connected and following streams: follow the new run too.
+          final row = await runs.run(run.runId);
+          if (row != null) _attachRun(row);
+        }
+      case OutboxKind.resolve:
+        final item = await _gateway.resolve(
+          p['itemId']! as String,
+          (p['body']! as Map).cast<String, Object?>(),
+        );
+        await inbox.applyRemote(item);
+      case OutboxKind.stop:
+        await _gateway.stopRun(p['botId']! as String, p['runId']! as String);
+      default:
+        throw RejectedError('unknown_outbox_kind:${e.kind}');
+    }
+  }
+
+  /// The entry failed for good: undo or settle its optimistic state.
+  Future<void> _giveUp(OutboxEntry e, Map<String, Object?> p, String? code) {
+    switch (e.kind) {
+      case OutboxKind.message:
+        return messages.setStatus(
+          p['localId']! as String,
+          MessageStatus.failed,
+        );
+      case OutboxKind.runCreate:
+        if (p['isChatTurn'] == true) {
+          return messages.setStatus(
+            p['localId']! as String,
+            MessageStatus.failed,
+          );
+        }
+        return runs.setStatus(localRunId(e.idempotencyKey), RunStatus.failed);
+      case OutboxKind.resolve:
+        final id = p['itemId']! as String;
+        return inbox.setStatus(id, switch (code) {
+          // Someone else answered first: it is resolved either way.
+          'already_resolved' => InboxStatus.resolved,
+          'expired' => InboxStatus.expired,
+          'unanswerable' => InboxStatus.unanswerable,
+          _ => p['previousStatus'] as String? ?? InboxStatus.pending,
+        });
+      default:
+        return Future.value();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Reconcile
+
+  /// The reconcile steps of spec §8, in order.
+  Future<void> reconcile() async {
+    // 1. Capabilities, for chatTransport.
+    final caps = await _gateway.getCapabilities();
+    await servers.applyCapabilities(_serverId, caps);
+    // 2. The inbox.
+    await refreshInbox();
+    // 3. Every local run that is not terminal.
+    for (final run in await runs.activeRuns()) {
+      try {
+        await runs.applyRemote(await _gateway.getRun(run.botId, run.runId));
+      } on OfflineError {
+        rethrow;
+      } on AuthError {
+        rethrow;
+      } on RejectedError catch (r) {
+        if (r.status == 404) await runs.setStatus(run.runId, RunStatus.lost);
+      } on Object catch (_) {
+        // A 5xx or timeout for one run: keep it as stored and carry on, so
+        // its stream is still reattached (step 4, which brings it up to date)
+        // and /events is still followed (step 5).
+      }
+    }
+    // 4. Reattach the run streams from their stored lastEventId.
+    for (final run in await runs.activeRuns()) {
+      _attachRun(run);
+    }
+    // 5. /events from events.lastSeq.
+    await _subscribeEvents();
+  }
+
+  Future<void>? _inboxRefresh;
+  bool _inboxDirty = false;
+
+  /// `GET /inbox` merged into Drift. Calls during a refresh coalesce into
+  /// one more refresh.
+  Future<void> refreshInbox() {
+    if (_inboxRefresh != null) {
+      _inboxDirty = true;
+      return _inboxRefresh!;
+    }
+    Future<void> loop() async {
+      do {
+        _inboxDirty = false;
+        await inbox.mergePending(await _gateway.getPendingInbox());
+      } while (_inboxDirty);
+    }
+
+    return _inboxRefresh = loop().whenComplete(() => _inboxRefresh = null);
+  }
+
+  void _attachRun(Run run) {
+    if (!online || _runStreams.containsKey(run.runId)) return;
+    final id = run.runId;
+    _runStreams[id] = _gateway
+        .runEvents(run.botId, id, lastEventId: run.lastEventId)
+        .asyncMap((event) async {
+          await runs.applyStreamEvent(id, event);
+          final now = await runs.run(id);
+          if (now != null && RunStatus.isTerminal(now.status)) {
+            // Not awaited: this runs inside the subscription being cancelled.
+            final sub = _runStreams.remove(id);
+            if (sub != null) unawaited(sub.cancel());
+          }
+        })
+        .listen(null, onError: _handleStreamError);
+  }
+
+  Future<void> _subscribeEvents() async {
+    await _events?.cancel();
+    final lastSeq = await settings.lastSeq(_serverId);
+    _events = _gateway
+        .events(lastSeq: lastSeq)
+        .asyncMap(handleCompanionEvent)
+        .listen(null, onError: _handleStreamError);
+  }
+
+  /// Applies one `/events` event, then stores its seq (so a crash before the
+  /// store replays it, and every handler is idempotent).
+  Future<void> handleCompanionEvent(CompanionStreamEvent event) async {
+    switch (event) {
+      case CompanionReset():
+        // The stored seq was pruned: forget it and redo step 2.
+        await settings.clearLastSeq(_serverId);
+        await refreshInbox();
+      case CompanionEventMessage(:final seq, :final kind, :final payload):
+        final runId = payload['runId'] as String?;
+        switch (kind) {
+          case 'approval.requested' || 'clarify.requested':
+            if (runId != null) await _setRunStatus(runId, RunStatus.waiting);
+            await refreshInbox();
+          case 'approval.resolved' || 'clarify.resolved':
+            if (runId != null) await _setRunStatus(runId, RunStatus.running);
+            await refreshInbox();
+          case 'approval.expired' || 'inbox.changed':
+            await refreshInbox();
+          case 'run.completed':
+            if (runId != null) await _setRunStatus(runId, RunStatus.completed);
+          case 'run.stopped':
+            if (runId != null) await _setRunStatus(runId, RunStatus.stopped);
+          case 'run.failed':
+            if (runId != null) {
+              await _setRunStatus(
+                runId,
+                payload['reason'] == 'lost' ? RunStatus.lost : RunStatus.failed,
+              );
+            }
+            await refreshInbox(); // the failure item
+          case 'device.revoked':
+            online = false;
+            _onAuthLost?.call();
+        }
+        await settings.setLastSeq(_serverId, seq);
+    }
+  }
+
+  Future<void> _setRunStatus(String runId, String status) async {
+    final run = await runs.run(runId);
+    if (run == null || RunStatus.isTerminal(run.status)) return;
+    await runs.setStatus(runId, status);
+  }
+
+  void _handleStreamError(Object error) {
+    if (error is AuthError) {
+      online = false;
+      _onAuthLost?.call();
+    }
+    // Other stream errors: core/sse reconnects with backoff on its own.
+  }
+}
+
+/// What a lane may do after one send.
+enum _Sent {
+  /// Sent, or failed for good: move on to the next entry.
+  next,
+
+  /// Busy, backing off, or auth lost: the lane waits.
+  blocked,
+
+  /// Offline: every lane waits.
+  offline,
+}

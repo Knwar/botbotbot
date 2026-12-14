@@ -1,0 +1,206 @@
+// The small interface the data layer needs from the network (spec §8).
+//
+// `core/` (networking and SSE, card A3) implements [CompanionGateway] over dio
+// and the generated client, and maps its `Failure` to [RemoteError]. The data
+// layer depends only on this file, so it can be tested with a fake.
+//
+// The DTOs below are stand-ins: companion.v1.yaml does not describe
+// Capabilities, InboxItem, Run or CompanionEvent yet. When the generated
+// models exist, the gateway can convert from them (or these can be replaced).
+
+/// What went wrong with a call, as far as the outbox and sync engine care.
+sealed class RemoteError implements Exception {
+  const RemoteError();
+}
+
+/// No connection. Nothing is retried until the engine is told it is online.
+final class OfflineError extends RemoteError {
+  const OfflineError();
+}
+
+/// 429, or 503 with `Retry-After` (`Failure.Busy`).
+final class BusyError extends RemoteError {
+  const BusyError(this.retryAfter);
+  final Duration retryAfter;
+}
+
+/// A failure worth retrying with backoff: 502, 503 without `Retry-After`,
+/// timeouts, unknown 5xx.
+final class TransientError extends RemoteError {
+  const TransientError([this.detail]);
+  final String? detail;
+}
+
+/// 401 `unauthorized` or `device_revoked`: stop everything, back to pairing.
+final class AuthError extends RemoteError {
+  const AuthError({this.revoked = false});
+  final bool revoked;
+}
+
+/// A refusal that retrying cannot change. [code] is the problem+json `code`
+/// (`already_resolved`, `expired`, `unanswerable`, `use_runs`, ...).
+final class RejectedError extends RemoteError {
+  const RejectedError(this.code, {this.status});
+  final String code;
+  final int? status;
+}
+
+/// `chatTransport` values (§5).
+abstract final class ChatTransport {
+  static const chatStream = 'chat_stream';
+  static const runs = 'runs';
+  static const chatStreamDegraded = 'chat_stream_degraded';
+}
+
+class CapabilitiesDto {
+  const CapabilitiesDto({
+    required this.apiVersion,
+    required this.companionVersion,
+    required this.chatTransport,
+    this.ntfyUrl,
+  });
+
+  final int apiVersion;
+  final String companionVersion;
+  final String chatTransport;
+  final String? ntfyUrl;
+}
+
+class InboxItemDto {
+  const InboxItemDto({
+    required this.id,
+    required this.botId,
+    required this.kind,
+    required this.summary,
+    required this.status,
+    required this.answerable,
+    this.runId,
+    this.payload = const {},
+    this.risk = 'low',
+    this.expiresAt,
+    this.resolution,
+  });
+
+  final String id;
+  final String botId;
+  final String? runId;
+
+  /// `approval` | `clarify` | `failure`.
+  final String kind;
+  final String summary;
+  final Map<String, Object?> payload;
+  final String risk;
+  final String status;
+  final bool answerable;
+  final DateTime? expiresAt;
+  final Map<String, Object?>? resolution;
+}
+
+class RunDto {
+  const RunDto({
+    required this.runId,
+    required this.status,
+    this.title,
+    this.startedAt,
+    this.endedAt,
+  });
+
+  final String runId;
+  final String status;
+  final String? title;
+  final DateTime? startedAt;
+  final DateTime? endedAt;
+}
+
+/// One event of a run stream (`GET .../v1/runs/{id}/events`, §5).
+sealed class RunStreamEvent {
+  const RunStreamEvent(this.id);
+
+  /// The per-run seq (the SSE `id:`).
+  final int id;
+}
+
+/// A Hermes `RunEvent`, forwarded in Hermes's own shape.
+final class RunEventMessage extends RunStreamEvent {
+  const RunEventMessage(super.id, {required this.event, this.data = const {}});
+
+  /// The SSE `event:` name.
+  final String event;
+  final Map<String, Object?> data;
+}
+
+/// `event: snapshot`, sent when the resume ID is older than the ring.
+final class RunSnapshot extends RunStreamEvent {
+  const RunSnapshot(super.id, {required this.run, this.stepsTruncated = true});
+  final RunDto run;
+  final bool stepsTruncated;
+}
+
+/// One event of `GET /events` (§6).
+sealed class CompanionStreamEvent {
+  const CompanionStreamEvent();
+}
+
+final class CompanionEventMessage extends CompanionStreamEvent {
+  const CompanionEventMessage({
+    required this.seq,
+    required this.kind,
+    this.payload = const {},
+  });
+
+  final int seq;
+
+  /// `run.started`, `approval.requested`, `inbox.changed`, ...
+  final String kind;
+  final Map<String, Object?> payload;
+}
+
+/// `event: reset`: the stored seq was pruned on the server.
+final class CompanionReset extends CompanionStreamEvent {
+  const CompanionReset();
+}
+
+abstract interface class CompanionGateway {
+  /// `GET /capabilities`.
+  Future<CapabilitiesDto> getCapabilities();
+
+  /// `GET /inbox?status=pending` (also returns unanswerable items).
+  Future<List<InboxItemDto>> getPendingInbox();
+
+  /// `GET /bots/{botId}/hermes/v1/runs/{runId}`.
+  Future<RunDto> getRun(String botId, String runId);
+
+  /// `GET /bots/{botId}/hermes/v1/runs/{runId}/events` with `Last-Event-ID`.
+  Stream<RunStreamEvent> runEvents(
+    String botId,
+    String runId, {
+    int? lastEventId,
+  });
+
+  /// `GET /events` with `Last-Event-ID`.
+  Stream<CompanionStreamEvent> events({int? lastSeq});
+
+  /// Sends a main-thread message as a chat-stream turn
+  /// (`POST .../api/sessions/{sessionId}/chat/stream`). Completes when the
+  /// companion accepted the turn; rendering the reply is the chat feature's.
+  Future<void> sendChatMessage({
+    required String botId,
+    required String sessionId,
+    required String content,
+    required String idempotencyKey,
+  });
+
+  /// `POST .../v1/runs` with `Idempotency-Key` and `X-Hermes-Session-Id`.
+  Future<RunDto> createRun({
+    required String botId,
+    required String? sessionId,
+    required String input,
+    required String idempotencyKey,
+  });
+
+  /// `POST /inbox/{itemId}/resolve`.
+  Future<InboxItemDto> resolve(String itemId, Map<String, Object?> body);
+
+  /// `POST .../v1/runs/{runId}/stop` (idempotent).
+  Future<void> stopRun(String botId, String runId);
+}

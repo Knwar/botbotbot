@@ -1,0 +1,239 @@
+import 'dart:math';
+
+import 'package:drift/drift.dart';
+
+import '../db/app_database.dart';
+import '../remote/companion_gateway.dart';
+import '../sync/outbox.dart';
+
+/// Run statuses (§3). The app uses the companion's values.
+abstract final class RunStatus {
+  static const running = 'running';
+  static const waiting = 'waiting';
+  static const completed = 'completed';
+  static const failed = 'failed';
+  static const stopped = 'stopped';
+  static const lost = 'lost';
+
+  static const terminal = [completed, failed, stopped, lost];
+  static bool isTerminal(String s) => terminal.contains(s);
+}
+
+/// The placeholder ID of a run not yet accepted by the server.
+String localRunId(String idempotencyKey) => 'local:$idempotencyKey';
+bool isLocalRunId(String runId) => runId.startsWith('local:');
+
+class RunsRepository {
+  RunsRepository(this._db, this._outbox, {DateTime Function()? clock})
+    : _now = clock ?? DateTime.now;
+
+  final AppDatabase _db;
+  final OutboxStore _outbox;
+  final DateTime Function() _now;
+
+  Stream<List<Run>> watchRuns(String botId) =>
+      (_db.select(_db.runs)
+            ..where((r) => r.botId.equals(botId) & r.isChatTurn.equals(false))
+            ..orderBy([(r) => OrderingTerm.desc(r.startedAt)]))
+          .watch();
+
+  Stream<Run?> watchRun(String runId) => (_db.select(
+    _db.runs,
+  )..where((r) => r.runId.equals(runId))).watchSingleOrNull();
+
+  Future<Run?> run(String runId) => (_db.select(
+    _db.runs,
+  )..where((r) => r.runId.equals(runId))).getSingleOrNull();
+
+  Stream<List<RunStep>> watchSteps(String runId) =>
+      (_db.select(_db.runSteps)
+            ..where((s) => s.runId.equals(runId))
+            ..orderBy([(s) => OrderingTerm.asc(s.seq)]))
+          .watch();
+
+  /// Runs the server has accepted that are not terminal (reconcile step 3).
+  Future<List<Run>> activeRuns() async {
+    final rows = await (_db.select(
+      _db.runs,
+    )..where((r) => r.status.isNotIn(RunStatus.terminal))).get();
+    return rows.where((r) => !isLocalRunId(r.runId)).toList();
+  }
+
+  /// "Run as task": shows a placeholder run at once and queues
+  /// `POST v1/runs`. Returns the placeholder's run ID.
+  Future<String> startTask({
+    required String botId,
+    required String? sessionId,
+    required String input,
+    String? title,
+  }) {
+    return _db.transaction(() async {
+      final entry = await _outbox.enqueue(OutboxKind.runCreate, {
+        'botId': botId,
+        'sessionId': sessionId,
+        'input': input,
+        'isChatTurn': false,
+      });
+      final id = localRunId(entry.idempotencyKey);
+      await _db
+          .into(_db.runs)
+          .insert(
+            RunsCompanion.insert(
+              runId: id,
+              botId: botId,
+              sessionId: Value(sessionId),
+              status: RunStatus.running,
+              title: Value(title ?? input),
+              startedAt: _now(),
+            ),
+          );
+      return id;
+    });
+  }
+
+  /// Queues Stop for [runId]. Stop is idempotent on the server.
+  Future<void> stop(String runId) async {
+    final r = await run(runId);
+    if (r == null || RunStatus.isTerminal(r.status)) return;
+    await _outbox.enqueue(OutboxKind.stop, {'botId': r.botId, 'runId': runId});
+  }
+
+  /// IDs of runs with a Stop still queued (the RunCard's "stopping").
+  Stream<Set<String>> watchStopping() => _outbox
+      .watchQueuedKind(OutboxKind.stop)
+      .map((es) => {for (final e in es) decodePayload(e)['runId']! as String});
+
+  /// Replaces a placeholder with the run the server created.
+  Future<void> confirmCreated(String placeholderId, RunDto dto) =>
+      (_db.update(_db.runs)..where((r) => r.runId.equals(placeholderId))).write(
+        RunsCompanion(runId: Value(dto.runId), status: Value(dto.status)),
+      );
+
+  /// Inserts a run the server created for a chat turn.
+  Future<void> insertRemote(
+    RunDto dto, {
+    required String botId,
+    String? sessionId,
+    bool isChatTurn = false,
+  }) => _db
+      .into(_db.runs)
+      .insertOnConflictUpdate(
+        RunsCompanion.insert(
+          runId: dto.runId,
+          botId: botId,
+          sessionId: Value(sessionId),
+          status: dto.status,
+          title: Value(dto.title),
+          isChatTurn: Value(isChatTurn),
+          startedAt: dto.startedAt ?? _now(),
+          endedAt: Value(dto.endedAt),
+        ),
+      );
+
+  /// Overwrites status and fields from `GET v1/runs/{id}` (reconcile step 3).
+  Future<void> applyRemote(RunDto dto) =>
+      (_db.update(_db.runs)..where((r) => r.runId.equals(dto.runId))).write(
+        RunsCompanion(
+          status: Value(dto.status),
+          title: dto.title == null ? const Value.absent() : Value(dto.title),
+          endedAt: dto.endedAt == null
+              ? const Value.absent()
+              : Value(dto.endedAt),
+        ),
+      );
+
+  Future<void> setStatus(String runId, String status) =>
+      (_db.update(_db.runs)..where((r) => r.runId.equals(runId))).write(
+        RunsCompanion(
+          status: Value(status),
+          endedAt: RunStatus.isTerminal(status)
+              ? Value(_now())
+              : const Value.absent(),
+        ),
+      );
+
+  /// Applies one event of the run stream (reconcile step 4, and live).
+  ///
+  /// - A snapshot (§5 "App merge rule") overwrites the run's status and
+  ///   fields from `run`, keeps the stored steps, sets [Run.stepsTruncated]
+  ///   and moves `lastEventId` to the snapshot's seq.
+  /// - Any other event is stored as a step under its seq; a seq already
+  ///   stored is ignored, so replays never duplicate steps.
+  Future<void> applyStreamEvent(String runId, RunStreamEvent event) {
+    return _db.transaction(() async {
+      switch (event) {
+        case RunSnapshot(:final run):
+          await (_db.update(
+            _db.runs,
+          )..where((r) => r.runId.equals(runId))).write(
+            RunsCompanion(
+              status: Value(run.status),
+              title: run.title == null
+                  ? const Value.absent()
+                  : Value(run.title),
+              endedAt: run.endedAt == null
+                  ? const Value.absent()
+                  : Value(run.endedAt),
+              stepsTruncated: Value(event.stepsTruncated),
+              lastEventId: Value(event.id),
+            ),
+          );
+        case RunEventMessage(event: final name, :final data):
+          final step = runStepFor(name, data);
+          if (step != null) {
+            await _db
+                .into(_db.runSteps)
+                .insert(
+                  RunStepsCompanion.insert(
+                    runId: runId,
+                    seq: event.id,
+                    kind: step.kind,
+                    label: step.label,
+                    at: _now(),
+                  ),
+                  mode: InsertMode.insertOrIgnore,
+                );
+          }
+          final status = runStatusFor(name);
+          final last = (await run(runId))?.lastEventId;
+          await (_db.update(
+            _db.runs,
+          )..where((r) => r.runId.equals(runId))).write(
+            RunsCompanion(
+              // Only moves forward: a replayed event never rewinds it.
+              lastEventId: Value(max(last ?? 0, event.id)),
+              status: status == null ? const Value.absent() : Value(status),
+              endedAt: status != null && RunStatus.isTerminal(status)
+                  ? Value(_now())
+                  : const Value.absent(),
+            ),
+          );
+      }
+    });
+  }
+}
+
+/// A step to show on the RunCard, or null for events that are not steps
+/// (token deltas, heartbeats).
+///
+/// Provisional: Hermes's run event names are recorded by phase 0 (S1) into
+/// the fixtures; this mapping follows them when they land.
+({String kind, String label})? runStepFor(
+  String event,
+  Map<String, Object?> data,
+) {
+  if (event.endsWith('.delta') || event == 'ping') return null;
+  final label =
+      data['label'] ?? data['tool'] ?? data['name'] ?? data['summary'] ?? event;
+  return (kind: event, label: label.toString());
+}
+
+/// The run status an event implies, if any.
+String? runStatusFor(String event) => switch (event) {
+  'run.completed' => RunStatus.completed,
+  'run.failed' => RunStatus.failed,
+  'run.stopped' => RunStatus.stopped,
+  'approval.request' || 'clarify.request' => RunStatus.waiting,
+  'approval.responded' || 'clarify.responded' => RunStatus.running,
+  _ => null,
+};
