@@ -6,6 +6,11 @@ info:
     THE contract for the companion service (hand-written, OpenAPI 3.1).
     Routes are registered from this file and the Dart client is generated
     from it. A breaking change requires bumping the major of info.version.
+
+
+    Every request may carry `X-Correlation-Id`; when it is missing or
+    malformed the companion generates one. Every response carries it back.
+    Errors are RFC 9457 `application/problem+json` documents (`Problem`).
   license:
     name: MIT
     identifier: MIT
@@ -20,11 +25,32 @@ paths:
       responses:
         '200':
           description: The service is up.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
+  headers:
+    CorrelationId:
+      description: The request's correlation ID (echoed, or generated when missing).
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._:-]{1,128}$'
+  responses:
+    Problem:
+      description: An error (RFC 9457).
+      headers:
+        X-Correlation-Id:
+          $ref: '#/components/headers/CorrelationId'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
   schemas:
     Health:
       type: object
@@ -33,3 +59,29 @@ components:
         status:
           type: string
           const: ok
+    Problem:
+      type: object
+      description: RFC 9457 problem details, with a stable machine-readable `code`.
+      required: [type, title, status, code, correlationId]
+      properties:
+        type:
+          type: string
+          description: A URI reference naming the problem type (`about:blank` or `urn:botbotbot:problem:<code>`).
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_]*$'
+          description: Stable snake_case error code (e.g. `not_found`, `validation_failed`).
+        detail:
+          type: string
+        correlationId:
+          type: string
+        retryAfter:
+          type: integer
+          minimum: 0
+          description: Seconds to wait before retrying (with 429 and 503).

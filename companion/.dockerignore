@@ -1,3 +1,5 @@
 *
 !src/
+!openapi/
 !package.json
+!pnpm-lock.yaml

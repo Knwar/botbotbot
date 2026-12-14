@@ -112,4 +112,7 @@ key is added.
 
 The card text says `/health`; the contract (`companion/openapi/companion.v1.yaml`)
 defines `GET /healthz`. The placeholder companion and its healthcheck follow
-the contract.
+the contract. The real companion (card C1) keeps `GET /healthz` → `{status: ok}`
+as a liveness check; the richer §4 body (`companionVersion`, `hermesReachable`,
+`hermesVersionChecked`) is not served yet and needs a decision when C3 adds the
+Hermes checks (a separate `/health`, or fields on `/capabilities`).

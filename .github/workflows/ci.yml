@@ -77,6 +77,19 @@ jobs:
           OPENAPI_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || 'HEAD~1' }}
         run: pnpm openapi:breaking
 
+  companion-image:
+    name: Companion image (build, non-root, read-only root)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Builds companion/Dockerfile, then runs it like deploy/compose.yaml
+      # (--read-only, tmpfs /tmp, cap_drop ALL, no-new-privileges) and checks
+      # UID 10000, /healthz, unwritable root and app files, the migrated DB
+      # and a clean SIGTERM.
+      - name: Build and check the image
+        run: companion/scripts/image-check.sh botbotbot/companion:ci
+
   evals:
     name: Evals harness (lint, typecheck, test, tasks)
     runs-on: ubuntu-latest
