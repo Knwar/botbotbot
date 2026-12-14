@@ -181,7 +181,11 @@ describe('contract validation', () => {
   it('refuses to send a response that breaks the contract', async () => {
     const res = await app.inject({ method: 'GET', url: '/broken' });
     expectProblem(res, 500, 'internal_error');
-    expect(res.body).not.toContain('42');
+    // The bad handler's value must not leak. Leave out the correlation ID:
+    // it is a random UUID and sometimes contains "42" itself.
+    const body = res.json<Record<string, unknown>>();
+    delete body.correlationId;
+    expect(JSON.stringify(body)).not.toContain('42');
   });
 
   it('hides internal error details', async () => {

@@ -34,6 +34,68 @@ paths:
                 $ref: '#/components/schemas/Health'
         default:
           $ref: '#/components/responses/Problem'
+  /health:
+    get:
+      operationId: getHealthStatus
+      summary: Service status, including Hermes
+      description: >
+        `degraded` while Hermes is unreachable, its version has not passed the
+        check against tested.json, or a profile key cannot be read. Always 200
+        while the process serves HTTP; `/healthz` is the liveness check.
+      security: []
+      responses:
+        '200':
+          description: The service status.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceStatus'
+        default:
+          $ref: '#/components/responses/Problem'
+  /capabilities:
+    get:
+      operationId: getCapabilities
+      summary: Versions, features and the chat transport the app must use
+      description: >
+        503 `hermes_unavailable` (with `Retry-After: 10`) until Hermes's
+        version has passed the check: `chatTransport` depends on it.
+      x-scope: any
+      responses:
+        '200':
+          description: What this companion and its Hermes support.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Capabilities'
+        '503':
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots:
+    get:
+      operationId: listBots
+      summary: The bots (Hermes profiles) with display metadata
+      x-scope: chat
+      responses:
+        '200':
+          description: "`default` first, then by id; hidden bots are left out."
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bot'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   headers:
     CorrelationId:
@@ -59,6 +121,94 @@ components:
         status:
           type: string
           const: ok
+    ServiceStatus:
+      type: object
+      required: [status, companionVersion, hermesReachable, hermesVersionChecked]
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        companionVersion:
+          type: string
+        hermesReachable:
+          type: boolean
+        hermesVersionChecked:
+          type: boolean
+    Capabilities:
+      type: object
+      required: [apiVersion, companionVersion, minAppVersion, hermes, features]
+      properties:
+        apiVersion:
+          type: integer
+          const: 1
+        companionVersion:
+          type: string
+        minAppVersion:
+          type: string
+          description: The oldest app version this companion supports (x.y.z).
+        hermes:
+          type: object
+          required: [version, testedRange, inRange]
+          properties:
+            version:
+              type: string
+              description: As Hermes reports it; `unknown` when it reports none (only with the untested override).
+            testedRange:
+              type: object
+              required: [min, max, provisional]
+              properties:
+                min:
+                  type: string
+                max:
+                  type: string
+                provisional:
+                  type: boolean
+                  description: True while tested.json holds documented defaults that phase 0 has not measured yet.
+            inRange:
+              type: boolean
+        features:
+          type: object
+          required: [runs, approvals, clarify, chatTransport, push, ntfyUrl]
+          properties:
+            runs:
+              type: boolean
+            approvals:
+              type: boolean
+            clarify:
+              type: boolean
+            chatTransport:
+              type: string
+              enum: [chat_stream, runs, chat_stream_degraded]
+              description: >
+                How the app sends main-thread messages (spec §5, ADR-8):
+                `chat_stream` (api/sessions/{id}/chat/stream), `runs`
+                (POST v1/runs with X-Hermes-Session-Id), or
+                `chat_stream_degraded` (chat approvals are unanswerable).
+            push:
+              type: array
+              items:
+                type: string
+                enum: [unifiedpush]
+            ntfyUrl:
+              type: [string, 'null']
+              description: The ntfy server as phones reach it, for push setup; null when not configured.
+    Bot:
+      type: object
+      required: [id, displayName, color, avatar, profile]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        color:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        avatar:
+          type: [string, 'null']
+        profile:
+          type: string
+          description: The Hermes profile (`default` for the root profile).
     Problem:
       type: object
       description: RFC 9457 problem details, with a stable machine-readable `code`.

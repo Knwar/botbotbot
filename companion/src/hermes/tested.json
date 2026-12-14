@@ -1,0 +1,8 @@
+{
+  "provisional": true,
+  "source": "Documented defaults (spec §5, ADR-8) until P0-8 writes the values measured by spikes S1(b) and S8 against the pinned Hermes. min/max are the pinned image tag (nousresearch/hermes-agent:v1.0.3); chatApprovals is what the Hermes docs describe; runsHonourSessionId is false until S8 shows issue #84406 is fixed.",
+  "min": "1.0.3",
+  "max": "1.0.3",
+  "chatApprovals": "run",
+  "runsHonourSessionId": false
+}

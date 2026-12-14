@@ -76,6 +76,13 @@ services:
     environment:
       PORT: "8080"
       HERMES_URL: http://hermes:8642
+      NTFY_URL: http://ntfy:80
+      # As the phone reaches them (Tailscale front); /capabilities and doctor.
+      PUBLIC_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}
+      NTFY_PUBLIC_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
+      NTFY_COMPANION_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
+      # doctor checks that the model endpoint answers.
+      MODEL_BASE_URL: ${MODEL_BASE_URL:-}
     volumes:
       - ./data/hermes:/hermes:ro
       - companion-db:/var/lib/companion

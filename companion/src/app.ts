@@ -9,6 +9,9 @@ import { loadContract, strictResolver, type Handlers, type OpenApiDoc } from './
 import { registerErrorHandling } from './http/errors.ts';
 import { makeHandlers } from './http/handlers.ts';
 import { registerContractValidation } from './http/validation.ts';
+import { HermesGate } from './hermes/gate.ts';
+import { DEFAULT_BOT_ID, ProfileStore } from './hermes/profiles.ts';
+import { loadTested, type TestedHermes } from './hermes/tested.ts';
 import { COMPANION_VERSION } from './version.ts';
 
 export const CORRELATION_HEADER = 'x-correlation-id';
@@ -44,13 +47,37 @@ export interface AppDeps {
   db: Db;
   /** The companion's pino logger; silent when left out (tests). */
   log?: Logger;
+  /** Hermes facts and state; main.ts passes the started ones. Left out: read from config, gate not started. */
+  hermes?: HermesDeps;
   /** Tests only: another contract and its handlers. */
   contract?: OpenApiDoc;
   handlers?: Handlers;
 }
 
+export interface HermesDeps {
+  tested: TestedHermes;
+  profiles: ProfileStore;
+  gate: HermesGate;
+}
+
+/** The tested range, profile store and version gate (not started) for a config. */
+export function makeHermesDeps(config: Config, opts: { log?: Logger; onOutOfRange?: (version: string) => void } = {}): HermesDeps {
+  const tested = loadTested();
+  const profiles = new ProfileStore(config.hermesDataDir, { log: opts.log });
+  const gate = new HermesGate({
+    hermesUrl: config.hermesUrl,
+    tested,
+    allowUntested: config.allowUntestedHermes,
+    defaultKey: () => profiles.keyFor(DEFAULT_BOT_ID),
+    onOutOfRange: opts.onOutOfRange ?? (() => undefined),
+    log: opts.log,
+  });
+  return { tested, profiles, gate };
+}
+
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config, db } = deps;
+  const hermes = deps.hermes ?? makeHermesDeps(config);
   // Typed as Fastify's logger interface so the instance keeps the default generics.
   const log: FastifyBaseLogger = deps.log ?? pino({ level: 'silent' });
   const app = Fastify({
@@ -85,7 +112,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   await app.register(openapiGlue, {
     // glue resolves $refs in place; give it a copy.
     specification: structuredClone(contract),
-    operationResolver: strictResolver(contract, deps.handlers ?? makeHandlers({ db })),
+    operationResolver: strictResolver(contract, deps.handlers ?? makeHandlers({ db, ...hermes, minAppVersion: config.minAppVersion, ntfyPublicUrl: config.ntfyPublicUrl })),
   });
 
   return app;

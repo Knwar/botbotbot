@@ -13,7 +13,37 @@ describe('loadConfig', () => {
       logLevel: 'info',
       trustProxy: [],
       bodyLimit: 1048576,
+      allowUntestedHermes: false,
+      minAppVersion: '0.0.1',
+      publicUrl: null,
+      ntfyUrl: 'http://ntfy:80',
+      ntfyPublicUrl: null,
+      ntfyCompanionPassword: null,
+      modelBaseUrl: null,
     });
+  });
+
+  it('reads the Hermes gate, ntfy, public URL and model settings', () => {
+    expect(
+      loadConfig({
+        COMPANION_ALLOW_UNTESTED_HERMES: '1',
+        MIN_APP_VERSION: '1.2.3',
+        PUBLIC_URL: 'https://bbb.tail.ts.net/',
+        NTFY_URL: 'http://ntfy:8080',
+        NTFY_PUBLIC_URL: 'https://bbb.tail.ts.net:8443',
+        NTFY_COMPANION_PASSWORD: 'pw',
+        MODEL_BASE_URL: 'http://mac:8000/v1',
+      }),
+    ).toMatchObject({
+      allowUntestedHermes: true,
+      minAppVersion: '1.2.3',
+      publicUrl: 'https://bbb.tail.ts.net',
+      ntfyUrl: 'http://ntfy:8080',
+      ntfyPublicUrl: 'https://bbb.tail.ts.net:8443',
+      ntfyCompanionPassword: 'pw',
+      modelBaseUrl: 'http://mac:8000/v1',
+    });
+    expect(loadConfig({ COMPANION_ALLOW_UNTESTED_HERMES: 'yes' }).allowUntestedHermes).toBe(false);
   });
 
   it('reads the environment', () => {
@@ -46,6 +76,9 @@ describe('loadConfig', () => {
     [{ TRUST_PROXY: 'sidecar' }, /TRUST_PROXY/],
     [{ TRUST_PROXY: '10.0.0.0/33' }, /TRUST_PROXY/],
     [{ BODY_LIMIT: '10' }, /BODY_LIMIT/],
+    [{ PUBLIC_URL: 'http://bbb.tail.ts.net' }, /PUBLIC_URL must be https/],
+    [{ MIN_APP_VERSION: '1.2' }, /MIN_APP_VERSION/],
+    [{ MODEL_BASE_URL: 'ftp://x' }, /MODEL_BASE_URL must be http/],
   ])('rejects %o', (env, message) => {
     expect(() => loadConfig(env)).toThrow(ConfigError);
     expect(() => loadConfig(env)).toThrow(message);

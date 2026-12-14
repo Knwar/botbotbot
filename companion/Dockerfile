@@ -33,7 +33,10 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack 
  # this ownership into a fresh volume, so UID 10000 can write to it.
  && mkdir -p /var/lib/companion \
  && chown 10000:10000 /var/lib/companion \
- && chmod 0700 /var/lib/companion
+ && chmod 0700 /var/lib/companion \
+ # The CLI (spec §4): `docker compose exec companion companion <cmd>`.
+ && printf '#!/bin/sh\nexec node /app/src/cli.ts "$@"\n' > /usr/local/bin/companion \
+ && chmod 0755 /usr/local/bin/companion
 
 COPY --from=deps --chown=0:0 /app/node_modules ./node_modules
 COPY --chown=0:0 package.json ./

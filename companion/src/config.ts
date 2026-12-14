@@ -26,6 +26,20 @@ export interface Config {
   trustProxy: string[];
   /** Largest accepted request body, in bytes. */
   bodyLimit: number;
+  /** COMPANION_ALLOW_UNTESTED_HERMES=1: run against a Hermes outside tested.json (nightly test). */
+  allowUntestedHermes: boolean;
+  /** Oldest app version this companion supports (/capabilities). */
+  minAppVersion: string;
+  /** The companion's https URL as phones reach it (doctor's TLS check); null when unset. */
+  publicUrl: string | null;
+  /** ntfy on the internal network (doctor, push). */
+  ntfyUrl: string;
+  /** ntfy as phones reach it, shown by the app's push setup (/capabilities); null when unset. */
+  ntfyPublicUrl: string | null;
+  /** Password of the `companion` ntfy user (§7); null when unset. */
+  ntfyCompanionPassword: string | null;
+  /** The model endpoint Hermes uses (doctor only); null when unset. */
+  modelBaseUrl: string | null;
 }
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -68,6 +82,21 @@ function httpUrl(env: Env, key: string, fallback: string): string {
   return raw.replace(/\/+$/, '');
 }
 
+function optionalUrl(env: Env, key: string, protocols: string[] = ['http:', 'https:']): string | null {
+  if (str(env, key, '') === '') return null;
+  const url = httpUrl(env, key, '');
+  if (!protocols.includes(new URL(url).protocol)) {
+    throw new ConfigError(`${key} must be ${protocols.map((p) => p.replace(':', '')).join(' or ')}, got "${url}"`);
+  }
+  return url;
+}
+
+function semver(env: Env, key: string, fallback: string): string {
+  const v = str(env, key, fallback);
+  if (!/^\d+\.\d+\.\d+$/.test(v)) throw new ConfigError(`${key} must look like 1.2.3, got "${v}"`);
+  return v;
+}
+
 function proxyList(env: Env, key: string): string[] {
   const raw = str(env, key, '');
   if (raw === '') return [];
@@ -100,5 +129,12 @@ export function loadConfig(env: Env = process.env): Config {
     logLevel: logLevel as LogLevel,
     trustProxy: proxyList(env, 'TRUST_PROXY'),
     bodyLimit: int(env, 'BODY_LIMIT', 1024 * 1024, 1024, 64 * 1024 * 1024),
+    allowUntestedHermes: str(env, 'COMPANION_ALLOW_UNTESTED_HERMES', '0') === '1',
+    minAppVersion: semver(env, 'MIN_APP_VERSION', '0.0.1'),
+    publicUrl: optionalUrl(env, 'PUBLIC_URL', ['https:']),
+    ntfyUrl: httpUrl(env, 'NTFY_URL', 'http://ntfy:80'),
+    ntfyPublicUrl: optionalUrl(env, 'NTFY_PUBLIC_URL'),
+    ntfyCompanionPassword: str(env, 'NTFY_COMPANION_PASSWORD', '') || null,
+    modelBaseUrl: optionalUrl(env, 'MODEL_BASE_URL'),
   };
 }

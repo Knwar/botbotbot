@@ -116,3 +116,37 @@ the contract. The real companion (card C1) keeps `GET /healthz` → `{status: ok
 as a liveness check; the richer §4 body (`companionVersion`, `hermesReachable`,
 `hermesVersionChecked`) is not served yet and needs a decision when C3 adds the
 Hermes checks (a separate `/health`, or fields on `/capabilities`).
+
+**Decided (PM, card C3):** both routes exist, so no spec change is needed.
+- `GET /healthz` → `{status: ok}` stays the **liveness** check that Compose and
+  the image `HEALTHCHECK` poll. It never depends on Hermes, so a Hermes outage
+  does not restart the companion.
+- `GET /health` serves the spec §4 body `{status: ok|degraded,
+  companionVersion, hermesReachable, hermesVersionChecked}`. It is `degraded`
+  while Hermes is unreachable, its version has not passed the check, or a
+  profile key cannot be read (ADR-6: a UID change shows up here). Always 200.
+
+## Hermes version gate: provisional `tested.json`
+
+*Recorded by card C3.* `companion/src/hermes/tested.json` holds **documented
+defaults** with `"provisional": true` until P0-8 writes the measured values
+and sets it to `false`:
+
+| Field | Provisional value | Why / measured by |
+| --- | --- | --- |
+| `min`, `max` | `1.0.3`, `1.0.3` | the pinned image tag; P0-8 sets the final pin (§9) |
+| `chatApprovals` | `run` | what the Hermes docs describe; S1(b) |
+| `runsHonourSessionId` | `false` | issue #84406 assumed open; S8 |
+
+While provisional, the companion logs a warning at boot, `doctor` prints a
+WARN line, and `/capabilities` reports `hermes.testedRange.provisional: true`.
+
+**For P0-3/P0-8 to confirm:** where Hermes reports its version. The gate reads
+`GET /health` first, then `GET /v1/capabilities` (with the default key), and
+takes the first of `version`, `hermes_version`, `server_version` (top level or
+under `server`/`hermes`/`gateway`). If neither route reports one, the companion
+stays up with `/health` degraded and `/capabilities` 503 (it never exits for
+that). If the version it reads is **outside** `min`–`max`, it exits with code 3
+by design — so if v1.0.3 reports a different string than its tag, the CI
+`stack` job will show the companion restarting; fix `tested.json` (or set
+`COMPANION_ALLOW_UNTESTED_HERMES=1` in `compose.test.yaml` until P0-8).

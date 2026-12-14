@@ -1,12 +1,13 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadMigrations } from '../../src/db/db.ts';
+import { createStubHermes } from '../support/stub-hermes.ts';
 
 const MAIN = fileURLToPath(new URL('../../src/main.ts', import.meta.url));
 
@@ -32,8 +33,12 @@ describe('node src/main.ts', () => {
     dir = mkdtempSync(join(tmpdir(), 'companion-main-'));
     const port = await freePort();
     base = `http://127.0.0.1:${String(port)}`;
+    // Hermes is down: nothing listens on its port.
+    const hermesUrl = `http://127.0.0.1:${String(await freePort())}`;
+    mkdirSync(join(dir, 'hermes'));
+    writeFileSync(join(dir, 'hermes', '.env'), 'API_SERVER_KEY=k1\n');
     child = spawn(process.execPath, [MAIN], {
-      env: { PATH: process.env.PATH, HOST: '127.0.0.1', PORT: String(port), DATA_DIR: dir, LOG_LEVEL: 'info' },
+      env: { PATH: process.env.PATH, HOST: '127.0.0.1', PORT: String(port), DATA_DIR: dir, LOG_LEVEL: 'info', HERMES_URL: hermesUrl, HERMES_DATA_DIR: join(dir, 'hermes') },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     child.stdout?.on('data', (d: Buffer) => { out += d.toString(); });
@@ -74,6 +79,26 @@ describe('node src/main.ts', () => {
     expect(lines.filter((l) => l.correlationId === 'boot-2').map((l) => l.msg)).toEqual(['incoming request', 'request completed']);
   });
 
+  it('starts while Hermes is down: /health degraded, /capabilities 503 hermes_unavailable', async () => {
+    expect(await (await fetch(`${base}/health`)).json()).toMatchObject({ status: 'degraded', hermesReachable: false, hermesVersionChecked: false });
+    const caps = await fetch(`${base}/capabilities`);
+    expect(caps.status).toBe(503);
+    expect(caps.headers.get('retry-after')).toBe('10');
+    expect(await caps.json()).toMatchObject({ code: 'hermes_unavailable' });
+    expect(out).toContain('hermes unreachable; will retry');
+    expect(out).toContain('tested.json holds provisional defaults');
+  });
+
+  it('re-reads the profile keys on SIGHUP', async () => {
+    mkdirSync(join(dir, 'hermes', 'profiles', 'research'), { recursive: true });
+    writeFileSync(join(dir, 'hermes', 'profiles', 'research', '.env'), 'API_SERVER_KEY=r1\n');
+    child.kill('SIGHUP');
+    await vi.waitFor(() => { expect(out).toContain('"reason":"SIGHUP"'); });
+    const bots = (await (await fetch(`${base}/bots`)).json()) as { id: string }[];
+    expect(bots.map((b) => b.id)).toEqual(['default', 'research']);
+    expect(out).not.toMatch(/"k1"|"r1"/);
+  });
+
   it('exits cleanly on SIGTERM', async () => {
     const code = await new Promise<number | null>((resolve) => {
       child.once('exit', resolve);
@@ -81,6 +106,37 @@ describe('node src/main.ts', () => {
     });
     expect(code).toBe(0);
   });
+});
+
+describe('Hermes outside tested.json', () => {
+  it('stops the companion (exit 3) unless COMPANION_ALLOW_UNTESTED_HERMES=1', async () => {
+    const stub = await createStubHermes({ version: '99.0.0' });
+    await stub.listen();
+    const dir = mkdtempSync(join(tmpdir(), 'companion-untested-'));
+    const boot = (extra: Record<string, string>): ChildProcess =>
+      spawn(process.execPath, [MAIN], {
+        env: { PATH: process.env.PATH, HOST: '127.0.0.1', PORT: '0', DATA_DIR: dir, HERMES_URL: stub.url, HERMES_DATA_DIR: dir, ...extra },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+    try {
+      const strict = boot({});
+      let log = '';
+      strict.stdout?.on('data', (d: Buffer) => { log += d.toString(); });
+      const code = await new Promise<number | null>((resolve) => strict.once('exit', resolve));
+      expect(code).toBe(3);
+      expect(log).toContain('outside the tested range');
+
+      const lax = boot({ COMPANION_ALLOW_UNTESTED_HERMES: '1' });
+      let laxLog = '';
+      lax.stdout?.on('data', (d: Buffer) => { laxLog += d.toString(); });
+      await vi.waitFor(() => { expect(laxLog).toContain('hermes version is untested; continuing'); }, { timeout: 5000 });
+      expect(lax.exitCode).toBeNull();
+      lax.kill('SIGKILL');
+    } finally {
+      await stub.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 15_000);
 });
 
 describe('bad configuration', () => {

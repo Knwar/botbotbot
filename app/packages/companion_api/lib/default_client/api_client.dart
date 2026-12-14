@@ -5,7 +5,10 @@ import 'package:dio/dio.dart'
 import 'package:retrofit/retrofit.dart'
     show RestApi, Extras, CancelRequest, GET, ParseErrorLogger;
 
+import 'models/bot.dart' as models show Bot;
+import 'models/capabilities.dart' show Capabilities;
 import 'models/health.dart' show Health;
+import 'models/service_status.dart' show ServiceStatus;
 
 part 'api_client.g.dart';
 
@@ -52,6 +55,107 @@ abstract class ApiClient {
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
   });
+  Future<ServiceStatus> _getHealthStatusWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/health",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return ServiceStatus.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Service status, including Hermes
+  ///
+  /// `degraded` while Hermes is unreachable, its version has not passed the check against tested.json, or a profile key cannot be read. Always 200 while the process serves HTTP; `/healthz` is the liveness check.
+  @GET('/health')
+  Future<ServiceStatus> getHealthStatus({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+  });
+  Future<Capabilities> _getCapabilitiesWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/capabilities",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return Capabilities.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Versions, features and the chat transport the app must use
+  ///
+  /// 503 `hermes_unavailable` (with `Retry-After: 10`) until Hermes's version has passed the check: `chatTransport` depends on it.
+  @GET('/capabilities')
+  Future<Capabilities> getCapabilities({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+  });
+
+  /// The bots (Hermes profiles) with display metadata
+  Future<List<models.Bot>> listBots({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map((item) => models.Bot.fromJson(item as Map<String, Object?>))
+        .toList();
+  }
 }
 
 class _ApiClientWithOptions extends _ApiClient {
@@ -74,6 +178,52 @@ class _ApiClientWithOptions extends _ApiClient {
             options: options,
           )
         : _getHealthWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          );
+  }
+
+  @override
+  Future<ServiceStatus> getHealthStatus({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) {
+    return options == null
+        ? super.getHealthStatus(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          )
+        : _getHealthStatusWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          );
+  }
+
+  @override
+  Future<Capabilities> getCapabilities({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) {
+    return options == null
+        ? super.getCapabilities(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          )
+        : _getCapabilitiesWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,
