@@ -9,9 +9,10 @@ when it worked. If you see something else, stop and send the team what you
 saw. Steps marked **[depends on step 1]** or **[depends on step 2]** have a
 variant for each answer you find there.
 
-**Not yet:** the team still has to lock the exact versions of the stack's parts.
-You can do steps 1 to 9 now; the team will tell you when step 10 (starting the
-stack) can run. Until then it would fail while downloading.
+**Almost ready:** the exact versions of the stack's parts are locked in, and
+they reach the shared code with the team's next update. You can do steps 1 to 9
+now. The team will tell you when that update is in; then pull it (`git pull` in
+`botbotbot`) and run step 10.
 
 Never paste a key, password or the contents of a `.env` file into a chat, a card
 or an email. The checklist only ever asks you to hand back an address and a
@@ -49,15 +50,16 @@ uname -m
 cat /etc/os-release
 ```
 
-What the answers mean:
+The Pi must run a **64-bit** system: Hermes and the other parts are only made
+for 64-bit. `uname -m` tells you which one you have:
 
-- `uname -m` prints **`aarch64`**: a 64-bit Arm system (a Pi with 64-bit
-  Raspberry Pi OS, for example). Good, carry on.
-- It prints **`armv7l`** or **`armv6l`**: a 32-bit system. **Stop here and tell
-  the team**: the stack's parts don't run on 32-bit. The fix is installing the
-  64-bit Raspberry Pi OS, which wipes the card, so the team will plan it with
-  you.
-- It prints **`x86_64`**: a regular PC. Fine too, carry on.
+- It prints **`aarch64`**: 64-bit. This is what you want. Carry on.
+- It prints **`armv7l`** (or `armv6l`): 32-bit. **Stop here and tell the
+  team.** Nothing in this checklist will work on it. The Pi needs the 64-bit
+  Raspberry Pi OS instead. Installing it erases the Pi's memory card, your
+  Hermes data included, so don't do it on your own: the team will plan it with
+  you, saving your Hermes data first.
+- It prints **`x86_64`**: not a Pi but a regular PC. Fine too, carry on.
 - `cat /etc/os-release` shows the system's name on the `PRETTY_NAME` line, for
   example `Debian GNU/Linux 12 (bookworm)`. Send the team that line and the
   `uname -m` answer.
@@ -295,8 +297,10 @@ model or Hermes.
 ## For the team
 
 - Built against `deploy/` from the "Compose v0 stack" card (commit 792af6a).
-  Image digests in `compose.yaml` are still placeholders; the user can't
-  start the stack until P0-8 pins them.
+  Image digests are pinned (multi-arch index digests, amd64 + arm64 checked)
+  on the "Compose v0 booted in CI" branch (75f9427). Step 10 can run once that
+  branch lands on main; tell the user then (the checklist asks them to
+  `git pull`).
 - **arm64 (Raspberry Pi).** The device is most likely a Pi, so step 1 checks
   `uname -m`. On `aarch64`, every image must have a linux/arm64 variant:
   - `nousresearch/hermes-agent:<tag>`: check the tag publishes linux/arm64
@@ -309,7 +313,9 @@ model or Hermes.
     it builds natively. CI should also build it for linux/arm64
     (`docker buildx build --platform linux/arm64`), so the user doesn't find
     breakage first.
-  - A 32-bit OS (`armv7l`) isn't supported; step 1 tells the user to stop.
+  - A 32-bit OS (`armv7l`) isn't supported: Hermes and Node publish no 32-bit
+    ARM images. Step 1 tells the user to stop; reinstalling 64-bit Pi OS wipes
+    the SD card, so back up the Hermes data folder first.
   - Resource limits: `hermes` is capped at 2 GB. Check the Pi's RAM (`free -h`)
     at live boot; on a 4 GB Pi the whole stack is tight.
 - **Take over** needs the existing `data/hermes/config.yaml` and `.env` merged
