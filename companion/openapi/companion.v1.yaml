@@ -16,6 +16,11 @@ info:
     identifier: MIT
 servers:
   - url: /
+# Every operation needs a device token unless it says `security: []`. Each
+# authenticated operation names the scope it needs in `x-scope` (chat,
+# approve, admin, or any); the companion refuses to boot when one is missing.
+security:
+  - deviceToken: []
 paths:
   /healthz:
     get:
@@ -32,6 +37,115 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+        default:
+          $ref: '#/components/responses/Problem'
+  /pair:
+    post:
+      operationId: pair
+      summary: Redeem a one-time pairing code for a device token
+      description: >
+        The code comes from `companion pair` (a QR of
+        `botbotbot://pair?u=<url>&c=<code>`). It is single use and expires
+        (10 minutes by default). Case, spaces and dashes in the code are
+        ignored. Limited to 5 attempts a minute per client address; 429 with
+        `Retry-After` beyond that.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PairRequest'
+      responses:
+        '201':
+          description: Paired. Keep the token; it is shown only once.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PairResponse'
+        '401':
+          description: '`pairing_code_invalid`: no such code.'
+          $ref: '#/components/responses/Problem'
+        '409':
+          description: '`pairing_code_used`: the code has already been redeemed.'
+          $ref: '#/components/responses/Problem'
+        '410':
+          description: '`pairing_code_expired`.'
+          $ref: '#/components/responses/Problem'
+        '429':
+          description: '`rate_limited`, with `Retry-After`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /devices:
+    get:
+      operationId: listDevices
+      summary: List paired devices, revoked ones included
+      x-scope: admin
+      responses:
+        '200':
+          description: Every device, oldest first.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+        default:
+          $ref: '#/components/responses/Problem'
+  /devices/{id}:
+    delete:
+      operationId: revokeDevice
+      summary: Revoke a device
+      description: >
+        Its tokens stop working at once (401 `device_revoked`), its open event
+        streams are closed, and its push registration and action tokens are
+        deleted. Revoking a revoked device is a no-op (204).
+      x-scope: admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '204':
+          description: Revoked.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+        '404':
+          description: '`device_not_found`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /devices/self/rotate:
+    post:
+      operationId: rotateToken
+      summary: Replace this device's token
+      description: >
+        Returns a new token. The old one stays valid for 60 s (so requests in
+        flight still succeed), then answers 401. Rotating with the old token
+        during those 60 s (the first response was lost) issues another new
+        token without extending the grace.
+      x-scope: any
+      responses:
+        '200':
+          description: The new token.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RotateResponse'
         default:
           $ref: '#/components/responses/Problem'
   /health:
@@ -97,6 +211,16 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
 components:
+  securitySchemes:
+    deviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: bbb_<43 chars base64url>
+      description: >
+        A device token from POST /pair. Errors: 401 `unauthorized` (missing,
+        malformed or unknown token), 401 `device_revoked`, 403
+        `insufficient_scope`, 429 `rate_limited` (300 requests a minute per
+        device).
   headers:
     CorrelationId:
       description: The request's correlation ID (echoed, or generated when missing).
@@ -235,3 +359,75 @@ components:
           type: integer
           minimum: 0
           description: Seconds to wait before retrying (with 429 and 503).
+    Scope:
+      type: string
+      enum: [chat, approve, admin]
+    PairRequest:
+      type: object
+      required: [code, deviceName, platform]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: The pairing code (base32, 26 characters; case, spaces and dashes ignored).
+        deviceName:
+          type: string
+          minLength: 1
+          maxLength: 64
+        platform:
+          type: string
+          pattern: '^[a-z0-9_-]{1,32}$'
+          description: e.g. `android`, `ios`.
+    PairResponse:
+      type: object
+      required: [deviceId, token, scopes, companionVersion]
+      additionalProperties: false
+      properties:
+        deviceId:
+          type: string
+        token:
+          type: string
+          pattern: '^bbb_[A-Za-z0-9_-]{43}$'
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+        companionVersion:
+          type: string
+    RotateResponse:
+      type: object
+      required: [token]
+      additionalProperties: false
+      properties:
+        token:
+          type: string
+          pattern: '^bbb_[A-Za-z0-9_-]{43}$'
+    Device:
+      type: object
+      required: [id, name, platform, scopes, createdAt, lastSeenAt, rotatedAt, revokedAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        platform:
+          type: string
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+        createdAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: [string, 'null']
+          format: date-time
+        rotatedAt:
+          type: [string, 'null']
+          format: date-time
+        revokedAt:
+          type: [string, 'null']
+          format: date-time

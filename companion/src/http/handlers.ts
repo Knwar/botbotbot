@@ -1,21 +1,51 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { deviceOf } from '../auth/hook.ts';
 import { listBots } from '../bots.ts';
 import type { Db } from '../db/db.ts';
+import type { Device, DeviceStore } from '../devices/devices.ts';
+import type { StreamRegistry } from '../devices/streams.ts';
 import type { HermesGate } from '../hermes/gate.ts';
 import type { ProfileStore } from '../hermes/profiles.ts';
 import { chatTransport, type TestedHermes } from '../hermes/tested.ts';
 import { API_MAJOR, COMPANION_VERSION } from '../version.ts';
 import type { Handlers } from './contract.ts';
 import { HttpProblem } from './errors.ts';
+import type { RateLimiter } from './ratelimit.ts';
 
 export interface HandlerDeps {
   db: Db;
+  devices: DeviceStore;
+  streams: StreamRegistry;
+  /** POST /pair: 5/min per client address (§4). */
+  pairLimiter: RateLimiter;
   gate: HermesGate;
   profiles: ProfileStore;
   tested: TestedHermes;
   minAppVersion: string;
   ntfyPublicUrl: string | null;
 }
+
+const iso = (ms: number | null): string | null => (ms === null ? null : new Date(ms).toISOString());
+
+/** The contract's `Device` (camelCase, ISO 8601 times, no hashes). */
+export function deviceJson(d: Device): Record<string, unknown> {
+  return {
+    id: d.id,
+    name: d.name,
+    platform: d.platform,
+    scopes: d.scopes,
+    createdAt: iso(d.createdAt),
+    lastSeenAt: iso(d.lastSeenAt),
+    rotatedAt: iso(d.rotatedAt),
+    revokedAt: iso(d.revokedAt),
+  };
+}
+
+const PAIR_PROBLEMS = {
+  invalid: [401, 'pairing_code_invalid', 'the pairing code is not valid'],
+  used: [409, 'pairing_code_used', 'the pairing code has already been used; make a new one'],
+  expired: [410, 'pairing_code_expired', 'the pairing code has expired; make a new one'],
+} as const;
 
 /** Service handlers, keyed by the contract's operationId. */
 export function makeHandlers(deps: HandlerDeps): Handlers {
@@ -27,6 +57,40 @@ export function makeHandlers(deps: HandlerDeps): Handlers {
       void reply.header('cache-control', 'no-store');
       if (!deps.db.open) throw new HttpProblem(503, 'database_closed', 'the database is not open');
       return { status: 'ok' };
+    },
+
+    pair: async (req: FastifyRequest, reply: FastifyReply) => {
+      void reply.header('cache-control', 'no-store');
+      // Every attempt counts, so codes cannot be guessed faster than the limit.
+      const limited = deps.pairLimiter.hit(req.ip);
+      if (!limited.ok) throw new HttpProblem(429, 'rate_limited', 'too many pairing attempts', { retryAfter: limited.retryAfter });
+      const body = req.body as { code: string; deviceName: string; platform: string };
+      const result = deps.devices.pair(body, req.ip);
+      if (!result.ok) {
+        const [status, code, detail] = PAIR_PROBLEMS[result.reason];
+        throw new HttpProblem(status, code, detail);
+      }
+      req.log.info({ deviceId: result.deviceId }, 'device paired');
+      return reply.code(201).send({ deviceId: result.deviceId, token: result.token, scopes: result.scopes, companionVersion: COMPANION_VERSION });
+    },
+
+    listDevices: async (_req: FastifyRequest, reply: FastifyReply) => {
+      void reply.header('cache-control', 'no-store');
+      return deps.devices.list().map(deviceJson);
+    },
+
+    revokeDevice: async (req: FastifyRequest, reply: FastifyReply) => {
+      const { id } = req.params as { id: string };
+      const result = deps.devices.revoke(id, deviceOf(req).id);
+      if (!result.found) throw new HttpProblem(404, 'device_not_found', 'no device with this ID');
+      const closed = deps.streams.closeDevice(id);
+      if (!result.alreadyRevoked) req.log.info({ target: id, closedStreams: closed }, 'device revoked');
+      return reply.code(204).send();
+    },
+
+    rotateToken: async (req: FastifyRequest, reply: FastifyReply) => {
+      void reply.header('cache-control', 'no-store');
+      return deps.devices.rotate(deviceOf(req));
     },
 
     // Spec §4 status: degraded while Hermes is unreachable, its version is

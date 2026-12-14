@@ -53,7 +53,8 @@ describe('loadConfig', () => {
       DATA_DIR: '/data',
       HERMES_URL: 'http://h:1/',
       LOG_LEVEL: 'debug',
-      TRUST_PROXY: '172.18.0.5, fd00::/8',
+      TRUST_PROXY: '172.18.0.5, fd00::/8, tailscale',
+      PUBLIC_URL: 'https://bot.example.ts.net/',
     });
     expect(c).toMatchObject({
       host: '127.0.0.1',
@@ -61,7 +62,8 @@ describe('loadConfig', () => {
       dbPath: '/data/companion.db',
       hermesUrl: 'http://h:1',
       logLevel: 'debug',
-      trustProxy: ['172.18.0.5', 'fd00::/8'],
+      trustProxy: ['172.18.0.5', 'fd00::/8', 'tailscale'],
+      publicUrl: 'https://bot.example.ts.net',
     });
     expect(loadConfig({ DB_PATH: '/x/y.db' }).dbPath).toBe('/x/y.db');
   });
@@ -73,7 +75,10 @@ describe('loadConfig', () => {
     [{ HERMES_URL: 'hermes:8642' }, /HERMES_URL must be http/],
     [{ HERMES_URL: 'not a url' }, /HERMES_URL is not a URL/],
     [{ HERMES_URL: 'http://u:p@hermes' }, /credentials/],
-    [{ TRUST_PROXY: 'sidecar' }, /TRUST_PROXY/],
+    [{ TRUST_PROXY: 'side car' }, /TRUST_PROXY/],
+    [{ TRUST_PROXY: '10.0.0.300' }, /TRUST_PROXY/],
+    [{ PUBLIC_URL: 'http://bot.example' }, /PUBLIC_URL must be https/],
+    [{ PUBLIC_URL: 'https://bot.example/?x=1' }, /PUBLIC_URL/],
     [{ TRUST_PROXY: '10.0.0.0/33' }, /TRUST_PROXY/],
     [{ BODY_LIMIT: '10' }, /BODY_LIMIT/],
     [{ PUBLIC_URL: 'http://bbb.tail.ts.net' }, /PUBLIC_URL must be https/],

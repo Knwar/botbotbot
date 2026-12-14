@@ -107,7 +107,7 @@ const testContract: OpenApiDoc = {
     '/echo': {
       post: {
         operationId: 'echo',
-        'x-scope': 'chat',
+        security: [],
         parameters: [{ name: 'n', in: 'query', required: true, schema: { type: 'integer', minimum: 1 } }],
         requestBody: {
           required: true,
@@ -119,11 +119,12 @@ const testContract: OpenApiDoc = {
     '/broken': {
       get: {
         operationId: 'broken',
+        security: [],
         responses: { '200': { description: 'ok', content: { 'application/json': { schema: { $ref: '#/components/schemas/Echo' } } } } },
       },
     },
     '/crash': {
-      get: { operationId: 'crash', responses: { '204': { description: 'never' } } },
+      get: { operationId: 'crash', security: [], responses: { '204': { description: 'never' } } },
     },
   },
   components: {

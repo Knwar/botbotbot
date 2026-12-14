@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { loadMigrations } from '../../src/db/db.ts';
+import { loadMigrations, openDb } from '../../src/db/db.ts';
+import { pairedDevice } from '../support/devices.ts';
 import { createStubHermes } from '../support/stub-hermes.ts';
 
 const MAIN = fileURLToPath(new URL('../../src/main.ts', import.meta.url));
@@ -28,6 +29,7 @@ describe('node src/main.ts', () => {
   let child: ChildProcess;
   let base: string;
   let out = '';
+  let auth: { authorization: string };
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'companion-main-'));
@@ -45,7 +47,13 @@ describe('node src/main.ts', () => {
     child.stderr?.on('data', (d: Buffer) => { out += d.toString(); });
     for (let i = 0; i < 100; i++) {
       try {
-        if ((await fetch(`${base}/healthz`)).ok) return;
+        if ((await fetch(`${base}/healthz`)).ok) {
+          // A device in the service's own database file (WAL: both may write).
+          const db = openDb(join(dir, 'companion.db'));
+          auth = pairedDevice(db);
+          db.close();
+          return;
+        }
       } catch { /* not listening yet */ }
       await new Promise((r) => setTimeout(r, 100));
     }
@@ -81,7 +89,7 @@ describe('node src/main.ts', () => {
 
   it('starts while Hermes is down: /health degraded, /capabilities 503 hermes_unavailable', async () => {
     expect(await (await fetch(`${base}/health`)).json()).toMatchObject({ status: 'degraded', hermesReachable: false, hermesVersionChecked: false });
-    const caps = await fetch(`${base}/capabilities`);
+    const caps = await fetch(`${base}/capabilities`, { headers: auth });
     expect(caps.status).toBe(503);
     expect(caps.headers.get('retry-after')).toBe('10');
     expect(await caps.json()).toMatchObject({ code: 'hermes_unavailable' });
@@ -94,7 +102,7 @@ describe('node src/main.ts', () => {
     writeFileSync(join(dir, 'hermes', 'profiles', 'research', '.env'), 'API_SERVER_KEY=r1\n');
     child.kill('SIGHUP');
     await vi.waitFor(() => { expect(out).toContain('"reason":"SIGHUP"'); });
-    const bots = (await (await fetch(`${base}/bots`)).json()) as { id: string }[];
+    const bots = (await (await fetch(`${base}/bots`, { headers: auth })).json()) as { id: string }[];
     expect(bots.map((b) => b.id)).toEqual(['default', 'research']);
     expect(out).not.toMatch(/"k1"|"r1"/);
   });

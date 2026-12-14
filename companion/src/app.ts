@@ -5,9 +5,14 @@ import { pino, type Logger, type LoggerOptions } from 'pino';
 import openapiGlue from 'fastify-openapi-glue';
 import type { Config } from './config.ts';
 import type { Db } from './db/db.ts';
+import { registerAuth } from './auth/hook.ts';
+import { DeviceStore, type Clock } from './devices/devices.ts';
+import { StreamRegistry } from './devices/streams.ts';
+import { TrustedProxies } from './http/proxies.ts';
+import { RateLimiter } from './http/ratelimit.ts';
 import { loadContract, strictResolver, type Handlers, type OpenApiDoc } from './http/contract.ts';
 import { registerErrorHandling } from './http/errors.ts';
-import { makeHandlers } from './http/handlers.ts';
+import { makeHandlers, type HandlerDeps } from './http/handlers.ts';
 import { registerContractValidation } from './http/validation.ts';
 import { HermesGate } from './hermes/gate.ts';
 import { DEFAULT_BOT_ID, ProfileStore } from './hermes/profiles.ts';
@@ -42,16 +47,32 @@ export function loggerOptions(config: Pick<Config, 'logLevel'>): LoggerOptions {
   };
 }
 
+/** The services every handler shares; built once per app. */
+export interface AppCore extends HandlerDeps {
+  now: Clock;
+}
+
+declare module 'fastify' {
+  interface FastifyInstance {
+    /** Devices and their open streams, for routes added by later cards (RunHub, /events). */
+    core: AppCore;
+  }
+}
+
 export interface AppDeps {
   config: Config;
   db: Db;
   /** The companion's pino logger; silent when left out (tests). */
   log?: Logger;
+  /** Tests only: a fixed clock. */
+  now?: Clock;
+  /** Tests only: resolves proxy names in TRUST_PROXY. */
+  resolveProxy?: (name: string) => Promise<string[]>;
   /** Hermes facts and state; main.ts passes the started ones. Left out: read from config, gate not started. */
   hermes?: HermesDeps;
-  /** Tests only: another contract and its handlers. */
+  /** Tests only: another contract and its handlers (or a function of the core). */
   contract?: OpenApiDoc;
-  handlers?: Handlers;
+  handlers?: Handlers | ((core: AppCore) => Handlers);
 }
 
 export interface HermesDeps {
@@ -77,9 +98,13 @@ export function makeHermesDeps(config: Config, opts: { log?: Logger; onOutOfRang
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config, db } = deps;
+  const now = deps.now ?? Date.now;
   const hermes = deps.hermes ?? makeHermesDeps(config);
   // Typed as Fastify's logger interface so the instance keeps the default generics.
   const log: FastifyBaseLogger = deps.log ?? pino({ level: 'silent' });
+  // Only the TLS front's X-Forwarded-For is believed (§4).
+  const proxies = new TrustedProxies(config.trustProxy, deps.resolveProxy);
+  await proxies.start();
   const app = Fastify({
     loggerInstance: log,
     genReqId: correlationId,
@@ -89,10 +114,35 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       // The Compose healthcheck polls every 5 s; keep it out of the logs.
       disableRequestLogging: (req) => req.url === '/healthz',
     }),
-    trustProxy: config.trustProxy.length > 0 ? config.trustProxy : false,
+    trustProxy: proxies.empty ? false : proxies.trust,
     bodyLimit: config.bodyLimit,
     return503OnClosing: true,
     forceCloseConnections: 'idle',
+  });
+
+  const devices = new DeviceStore(db, now);
+  const streams = new StreamRegistry();
+  const core: AppCore = {
+    db,
+    devices,
+    streams,
+    now,
+    pairLimiter: new RateLimiter(5, 60_000, now),
+    ...hermes,
+    minAppVersion: config.minAppVersion,
+    ntfyPublicUrl: config.ntfyPublicUrl,
+  };
+  app.decorate('core', core);
+  // Revokes made by the CLI (another process) close streams too.
+  streams.watch((ids) => devices.revokedAmong(ids));
+  app.addHook('preClose', (done) => {
+    streams.closeAll();
+    done();
+  });
+  app.addHook('onClose', (_instance, done) => {
+    streams.unwatch();
+    proxies.stop();
+    done();
   });
 
   app.addHook('onRequest', async (req, reply) => {
@@ -109,10 +159,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   );
 
   const contract = deps.contract ?? loadContract();
+  registerAuth(app, { contract, devices, now });
+  const handlers = typeof deps.handlers === 'function' ? deps.handlers(core) : (deps.handlers ?? makeHandlers(core));
   await app.register(openapiGlue, {
     // glue resolves $refs in place; give it a copy.
     specification: structuredClone(contract),
-    operationResolver: strictResolver(contract, deps.handlers ?? makeHandlers({ db, ...hermes, minAppVersion: config.minAppVersion, ntfyPublicUrl: config.ntfyPublicUrl })),
+    operationResolver: strictResolver(contract, handlers),
   });
 
   return app;

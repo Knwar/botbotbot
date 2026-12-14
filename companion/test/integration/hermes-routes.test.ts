@@ -9,6 +9,7 @@ import { loadConfig } from '../../src/config.ts';
 import { openDb, type Db } from '../../src/db/db.ts';
 import { loadContract } from '../../src/http/contract.ts';
 import { COMPANION_VERSION } from '../../src/version.ts';
+import { pairedDevice } from '../support/devices.ts';
 import { createStubHermes, type StubHermes } from '../support/stub-hermes.ts';
 
 const schemas = (loadContract().components as { schemas: Record<string, object> }).schemas;
@@ -25,6 +26,7 @@ describe('/health, /capabilities and /bots against a stub Hermes', () => {
   let app: FastifyInstance;
   let stub: StubHermes;
   let hermes: HermesDeps;
+  let auth: { authorization: string };
 
   beforeAll(async () => {
     dir = mkdtempSync(join(tmpdir(), 'hermes-mount-'));
@@ -43,6 +45,7 @@ describe('/health, /capabilities and /bots against a stub Hermes', () => {
     db.prepare("INSERT INTO bots (id, display_name, color, avatar, hidden) VALUES ('research', 'Researcher', '#123456', 'https://x/a.png', 0), ('old-helper', NULL, NULL, NULL, 1), ('gone', 'Gone', NULL, NULL, 0)").run();
     app = await buildApp({ config, db, hermes });
     await app.ready();
+    auth = pairedDevice(db);
   });
   afterAll(async () => {
     hermes.gate.stop();
@@ -59,7 +62,7 @@ describe('/health, /capabilities and /bots against a stub Hermes', () => {
     expect(health.json()).toEqual({ status: 'degraded', companionVersion: COMPANION_VERSION, hermesReachable: false, hermesVersionChecked: false });
     expect(valid('ServiceStatus', health.json())).toBe(true);
 
-    const caps = await app.inject({ method: 'GET', url: '/capabilities' });
+    const caps = await app.inject({ method: 'GET', url: '/capabilities', headers: auth });
     expect(caps.statusCode).toBe(503);
     expect(caps.headers['retry-after']).toBe('10');
     expect(caps.headers['content-type']).toBe('application/problem+json; charset=utf-8');
@@ -68,8 +71,14 @@ describe('/health, /capabilities and /bots against a stub Hermes', () => {
     expect((await app.inject({ method: 'GET', url: '/healthz' })).statusCode).toBe(200);
   });
 
+  it('refuses /capabilities and /bots without a device token', async () => {
+    for (const url of ['/capabilities', '/bots']) {
+      expect((await app.inject({ method: 'GET', url })).statusCode).toBe(401);
+    }
+  });
+
   it('serves /bots while Hermes is down: profiles merged with the bots table', async () => {
-    const res = await app.inject({ method: 'GET', url: '/bots' });
+    const res = await app.inject({ method: 'GET', url: '/bots', headers: auth });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual([
       { id: 'default', displayName: 'Hermes', color: '#1E88E5', avatar: null, profile: 'default' },
@@ -85,7 +94,7 @@ describe('/health, /capabilities and /bots against a stub Hermes', () => {
     const health = await app.inject({ method: 'GET', url: '/health' });
     expect(health.json()).toMatchObject({ status: 'ok', hermesReachable: true, hermesVersionChecked: true });
 
-    const caps = await app.inject({ method: 'GET', url: '/capabilities' });
+    const caps = await app.inject({ method: 'GET', url: '/capabilities', headers: auth });
     expect(caps.statusCode).toBe(200);
     expect(caps.headers['cache-control']).toBe('no-store');
     const body: unknown = caps.json();

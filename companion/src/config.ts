@@ -20,8 +20,9 @@ export interface Config {
   hermesDataDir: string;
   logLevel: LogLevel;
   /**
-   * Addresses (IPs or CIDRs) whose X-Forwarded-For Fastify trusts: the
-   * Tailscale sidecar only (§4). Empty = trust no proxy.
+   * Proxies whose X-Forwarded-For Fastify trusts: the TLS front only (§4).
+   * IPs, CIDRs or Compose service names (resolved at run time). Empty =
+   * trust no proxy.
    */
   trustProxy: string[];
   /** Largest accepted request body, in bytes. */
@@ -30,7 +31,7 @@ export interface Config {
   allowUntestedHermes: boolean;
   /** Oldest app version this companion supports (/capabilities). */
   minAppVersion: string;
-  /** The companion's https URL as phones reach it (doctor's TLS check); null when unset. */
+  /** The companion's https URL as phones reach it (pairing QR codes, doctor's TLS check); null when unset. */
   publicUrl: string | null;
   /** ntfy on the internal network (doctor, push). */
   ntfyUrl: string;
@@ -82,6 +83,24 @@ function httpUrl(env: Env, key: string, fallback: string): string {
   return raw.replace(/\/+$/, '');
 }
 
+const HOSTNAME = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$/;
+
+function publicUrl(env: Env, key: string): string | null {
+  const raw = str(env, key, '');
+  if (raw === '') return null;
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new ConfigError(`${key} is not a URL: "${raw}"`);
+  }
+  if (url.protocol !== 'https:') throw new ConfigError(`${key} must be https, got "${url.protocol}"`);
+  if (url.username !== '' || url.password !== '' || url.search !== '' || url.hash !== '') {
+    throw new ConfigError(`${key} must be a plain https origin or path`);
+  }
+  return raw.replace(/\/+$/, '');
+}
+
 function optionalUrl(env: Env, key: string, protocols: string[] = ['http:', 'https:']): string | null {
   if (str(env, key, '') === '') return null;
   const url = httpUrl(env, key, '');
@@ -102,6 +121,8 @@ function proxyList(env: Env, key: string): string[] {
   if (raw === '') return [];
   return raw.split(',').map((entry) => {
     const e = entry.trim();
+    // A Compose service name (e.g. `tailscale`), resolved at run time.
+    if (HOSTNAME.test(e) && isIP(e) === 0 && !/^[\d.]+$/.test(e)) return e;
     const [addr, bits, ...rest] = e.split('/');
     const family = isIP(addr ?? '');
     const bitsOk =
@@ -131,7 +152,8 @@ export function loadConfig(env: Env = process.env): Config {
     bodyLimit: int(env, 'BODY_LIMIT', 1024 * 1024, 1024, 64 * 1024 * 1024),
     allowUntestedHermes: str(env, 'COMPANION_ALLOW_UNTESTED_HERMES', '0') === '1',
     minAppVersion: semver(env, 'MIN_APP_VERSION', '0.0.1'),
-    publicUrl: optionalUrl(env, 'PUBLIC_URL', ['https:']),
+    // Stricter than optionalUrl: no credentials, query or fragment (it goes in QR codes).
+    publicUrl: publicUrl(env, 'PUBLIC_URL'),
     ntfyUrl: httpUrl(env, 'NTFY_URL', 'http://ntfy:80'),
     ntfyPublicUrl: optionalUrl(env, 'NTFY_PUBLIC_URL'),
     ntfyCompanionPassword: str(env, 'NTFY_COMPANION_PASSWORD', '') || null,

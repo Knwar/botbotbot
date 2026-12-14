@@ -1,8 +1,8 @@
 # Deploy
 
 The Docker Compose stack you run at home: companion, Hermes, ntfy and a
-Tailscale HTTPS front (Caddy as an optional profile). Pairing, ntfy login and
-revoke are documented with the cards that build them.
+Tailscale HTTPS front (Caddy as an optional profile). ntfy login is
+documented with the card that builds it.
 
 ## Start
 
@@ -36,7 +36,27 @@ and ntfy at `https://<TS_HOSTNAME>.<TS_TAILNET>:8443/`, on your tailnet only
 
 Set `CADDY_DOMAIN` and `NTFY_DOMAIN` in `.env`, point both at this host, and
 run `docker compose --profile caddy up -d`. This profile publishes ports 80
-and 443 on the host.
+and 443 on the host. Set `PUBLIC_URL=https://<CADDY_DOMAIN>` in `.env` too, so
+pairing QR codes point at it.
+
+## Pairing a phone and managing devices
+
+```sh
+docker compose exec companion companion pair        # QR code + one-time code (10 min, single use)
+docker compose exec companion companion devices     # paired devices
+docker compose exec companion companion revoke <id> # its token stops working, its streams close
+```
+
+`pair` takes `--scopes chat,approve,admin` (default: all three), `--ttl 10m`,
+`--name <label>` and `--url <https url>` (default `PUBLIC_URL`). Scan the QR
+code with the app, or paste the URL and code. Every pairing, failed attempt,
+rotation and revoke is recorded in the companion's audit log.
+
+`POST /pair` allows 5 attempts a minute per client. The companion tells
+clients apart by the `X-Forwarded-For` the front adds, and believes it only
+from the front itself (`TRUST_PROXY: tailscale,caddy`). If the front does not
+send the header, all clients share one bucket: acceptable on a private
+tailnet.
 
 ## Test stack (fake model)
 
