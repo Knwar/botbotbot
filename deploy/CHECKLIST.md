@@ -1,11 +1,17 @@
 # Setting up Botbotbot on your Hermes device
 
-A checklist for the computer where your Hermes already runs. When you are done,
-your phone can reach Botbotbot over Tailscale and the team can run the live
-checks. It takes about 30 minutes.
+A checklist for the computer where your Hermes already runs (most likely your
+Raspberry Pi). When you are done, your phone can reach Botbotbot over Tailscale
+and the team can run the live checks. It takes about 30 minutes.
 
-Steps marked **[depends on your device]** change with your answers to the
-questions below. The team will tell you which variant to follow before you start.
+Every step says what to type or which screen to open, and what you should see
+when it worked. If you see something else, stop and send the team what you
+saw. Steps marked **[depends on step 1]** or **[depends on step 2]** have a
+variant for each answer you find there.
+
+**Not yet:** the team still has to lock the exact versions of the stack's parts.
+You can do steps 1 to 9 now; the team will tell you when step 10 (starting the
+stack) can run. Until then it would fail while downloading.
 
 Never paste a key, password or the contents of a `.env` file into a chat, a card
 or an email. The checklist only ever asks you to hand back an address and a
@@ -13,79 +19,131 @@ status screen.
 
 ---
 
-## Questions for you first (the PM asks these)
+## Answered
 
-1. **Which operating system does the device run?** macOS, Linux (which one), or
-   Windows. On a Mac: Apple chip or Intel?
-2. **How is Hermes installed today?**
-   - (a) in Docker (a container), or
-   - (b) directly on the computer (installer, `pip` or `uv`).
+What you told us, and the defaults this checklist follows:
 
-   Either way: which Hermes version, and where its data folder is (usually
-   `~/.hermes` for a direct install; for Docker, the folder or volume mounted at
-   `/opt/data`).
-3. **How should Botbotbot attach to your Hermes?**
-   - **Take over (recommended, works today):** Botbotbot's stack runs Hermes
-     itself, at the version the team has tested, using a copy of your current
-     Hermes data. Your old Hermes is stopped so two don't run at once. You can
-     go back by stopping the stack and starting your old Hermes again; its data
-     is untouched.
-   - **Keep yours running:** Botbotbot connects to the Hermes you already run.
-     Not possible yet: the stack needs a change from the team first, and your
-     Hermes must be a version with the approval fix the team needs.
-4. **Which port does oMLX use on the Mac Studio?** It is shown in oMLX's
-   settings. (We already know the model runs in oMLX on the Mac Studio; the
-   exact model name is read from oMLX itself in step 1b.)
-5. **Is this device always on, and is it already on the Tailscale network your
-   phone uses?**
-6. **What access will you give the team?** Only the Botbotbot address (enough
-   to check it from the outside), or also a remote login to the device over
-   Tailscale (needed to read logs and run the live checks there)?
+1. **Operating system:** Linux, probably the Raspberry Pi. Step 1 confirms it,
+   and checks whether the Pi is 64-bit.
+2. **How Hermes is installed:** not sure yet. Step 2 shows you how to tell.
+3. **Take over or keep yours:** we go with **take over**. Botbotbot's stack
+   runs Hermes itself, at the version the team has tested, using a copy of your
+   current Hermes data. Your old Hermes is stopped so two don't run at once.
+   It can be undone: stop the stack and start your old Hermes again; its data
+   is untouched.
+   (*Keep yours running*, where Botbotbot connects to the Hermes you already
+   run, needs work from the team first, so it isn't in this checklist.)
+4. **Always on and on your Tailscale network:** yes.
+5. **Access for the team:** only Botbotbot's address. A remote login to the
+   device can be added later if the live checks need to read its logs.
+6. **oMLX port on the Mac Studio:** not known yet. Step 3 finds it.
 
 ---
 
-## 1. Install what the stack needs  [depends on your device]
+## 1. Check which device and system this is
 
-| Device | Install | Success looks like |
+On the device, in a terminal:
+
+```sh
+uname -m
+cat /etc/os-release
+```
+
+What the answers mean:
+
+- `uname -m` prints **`aarch64`**: a 64-bit Arm system (a Pi with 64-bit
+  Raspberry Pi OS, for example). Good, carry on.
+- It prints **`armv7l`** or **`armv6l`**: a 32-bit system. **Stop here and tell
+  the team**: the stack's parts don't run on 32-bit. The fix is installing the
+  64-bit Raspberry Pi OS, which wipes the card, so the team will plan it with
+  you.
+- It prints **`x86_64`**: a regular PC. Fine too, carry on.
+- `cat /etc/os-release` shows the system's name on the `PRETTY_NAME` line, for
+  example `Debian GNU/Linux 12 (bookworm)`. Send the team that line and the
+  `uname -m` answer.
+
+## 2. Find out how your Hermes is installed
+
+Run these on the device, one at a time:
+
+| Command | If you see… | It means |
 |---|---|---|
-| macOS | Docker Desktop (docker.com) or OrbStack (orbstack.dev). Open it once so it finishes setting up. | In Terminal, `docker compose version` prints a version (2.24 or newer). |
-| Linux | Docker Engine and the Compose plugin, from Docker's install guide for your distribution. Add yourself to the `docker` group, then log out and in. | `docker compose version` prints a version, without `sudo`. |
-| Windows | Docker Desktop with WSL 2. Run every command below in the WSL (Ubuntu) terminal. | `docker compose version` prints a version inside WSL. |
+| `docker ps` | a line whose name or image mentions `hermes` | **Docker install (a).** Note the name in the last column. |
+| `which hermes` | a path like `/home/you/.local/bin/hermes` | **Direct install (b).** |
+| `systemctl list-units --all \| grep -i hermes` (also try `systemctl --user list-units --all \| grep -i hermes`) | a line like `hermes-gateway.service … running` | **Direct install (b), running as a background service.** Note the name. |
+| `ls ~/.hermes` | `config.yaml`, `.env` and other files | Hermes's data folder for a direct install. |
 
-Also needed on every device:
+If `docker ps` says "command not found" or "permission denied", Docker isn't
+set up yet: that's fine, step 4 installs it. Answer with the other commands.
 
-- **git**: `git --version` prints a version (on a Mac, the first run offers to
-  install it; say yes).
-- **Tailscale, on the device itself**, signed in to the same account as your
-  phone and the Mac Studio. Hermes reaches your model on the Mac Studio through
-  it. (The stack also brings its own Tailscale connection for your phone; that
-  one is separate and comes in step 5.) If the device and the Mac Studio are
-  on the same home network you could use the Mac Studio's local address
-  instead, but Tailscale is the setup the team tests.
-  Success: `tailscale status` on the device lists the Mac Studio.
+If more than one line matches, or none does, send the team the outputs (they
+contain no keys) and wait.
 
-## 1b. Let the device reach your model (on the Mac Studio)
+For a Docker install, also find where its data lives:
+
+```sh
+docker inspect <the name from docker ps> --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
+```
+
+The line ending in `-> /opt/data` shows the folder (or volume) with your Hermes
+data. Note it for step 7.
+
+## 3. Let the device reach your model (on the Mac Studio)
 
 Your model runs in oMLX on the Mac Studio, a different machine, so oMLX must
 accept connections from other machines, not only from the Mac Studio itself.
 
-1. On the Mac Studio, open oMLX's server settings and set the address it
+1. **On the Mac Studio**, open oMLX's server settings and set the address it
    listens on to `0.0.0.0` (all networks) instead of `127.0.0.1` / `localhost`.
    Restart the oMLX server.
-2. Find the Mac Studio's Tailscale name: Tailscale admin console › **Machines**,
-   the Mac Studio's row (for example `mac-studio.tail1234.ts.net`).
-3. On the Hermes device, run (with your name and oMLX's port):
+2. **Find oMLX's port**, on the Mac Studio. It's shown in the same settings.
+   If not, run in Terminal on the Mac Studio:
+
+   ```sh
+   lsof -iTCP -sTCP:LISTEN -n -P | grep -i mlx
+   ```
+
+   Success: a line ending in something like `*:8000 (LISTEN)`. The number
+   after the colon is the port, and `*` means it now listens on all networks.
+   If it shows `127.0.0.1:8000` instead, step 1 hasn't taken effect yet.
+3. **Find the Mac Studio's Tailscale name:** Tailscale admin console ›
+   **Machines**, the Mac Studio's row (for example
+   `mac-studio.tail1234.ts.net`). On the device, `tailscale status` lists it
+   too. Success: the Mac Studio shows in that list.
+4. **On the Hermes device**, run (with that name and port):
 
    ```sh
    curl http://<mac-studio name>:<oMLX port>/v1/models
    ```
 
    Success: it prints a list that includes your Qwen model. Copy the model's
-   `id` exactly as shown: it goes into `.env` in step 4. If it says
+   `id` exactly as shown: it goes into `.env` in step 8. If it says
    "connection refused", oMLX is still listening on localhost only (redo 1);
    if it can't find the name, Tailscale is off on one of the two machines.
 
-## 2. Get the code
+## 4. Install Docker and git  [depends on step 1]
+
+On Raspberry Pi OS or Debian, Docker's own install script is the supported way:
+
+```sh
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker $USER
+sudo apt-get install -y git
+```
+
+Then log out and back in (or restart the Pi), so the second line takes effect.
+If step 1 showed a system that isn't Raspberry Pi OS, Debian or Ubuntu, ask the
+team before running these: the last line differs (Fedora uses `dnf`).
+
+Success:
+
+- `docker compose version` prints a version (2.24 or newer), without `sudo`.
+- `git --version` prints a version.
+
+If Docker was already installed (your Hermes runs in it), the first line just
+updates it. Tailscale is already on the device, so nothing to add there.
+
+## 5. Get the code
 
 ```sh
 git clone https://github.com/Knwar/botbotbot.git
@@ -94,59 +152,83 @@ cd botbotbot/deploy
 
 Success: `ls` shows `compose.yaml` and `.env.example`.
 
-## 3. Bring your Hermes data across  [depends on your device]
+## 6. Stop your current Hermes  [depends on step 2]
 
-Only for **Take over** (question 3). Skip for **Keep yours running**: the team
-will send the steps for that variant.
+So its data stops changing while you copy it:
 
-1. Stop your current Hermes so its data stops changing:
-   - (a) Docker: `docker stop <your hermes container>`
-     (`docker ps` lists the names). Success: `docker ps` no longer lists it.
-   - (b) Direct install: stop the Hermes gateway the way you start it (close
-     its window, or stop the background service you set up for it).
-     Success: Hermes no longer answers in its chat apps.
-2. Copy its data folder into the stack:
-   - (a) Docker, data in a folder: `cp -a <that folder> data/hermes`
-   - (a) Docker, data in a named volume: ask the team for the one-line copy command.
-   - (b) Direct install: `cp -a ~/.hermes data/hermes`
+- **Docker install:** `docker stop <the name from step 2>`.
+  Success: `docker ps` no longer lists it.
+- **Direct install, as a service:** `sudo systemctl stop <the name from step 2>`
+  (or `systemctl --user stop <name>` if you found it with `--user`).
+  Success: `systemctl status <name>` says `inactive (dead)`.
+- **Direct install, started by hand:** close its terminal window, or press
+  Ctrl+C in it. Success: Hermes no longer answers in its chat apps.
 
-   Success: `ls data/hermes` shows your `config.yaml` (and `.env`, sessions
-   and so on).
-3. **Tell the team you have an existing `config.yaml` and `.env`.** The stack
-   only fills these in when they are missing, so your files need two things
-   added before the first start: the API server settings and the approval
-   settings Botbotbot relies on. The team will send exactly which lines to add
-   (no keys travel in that message; the API key is made on your device).
+Also stop it from starting again on its own, or two Hermes will run after the
+next restart: `docker update --restart=no <name>` for Docker, or
+`sudo systemctl disable <name>` for a service.
 
-Your original data folder stays as it was. To go back: `docker compose down`
-in `botbotbot/deploy`, then start your old Hermes as before.
+## 7. Copy your Hermes data into the stack  [depends on step 2]
 
-## 4. Fill in `.env`
+In `botbotbot/deploy`, first make the `data` folder (a fresh copy of the code
+doesn't have it):
+
+```sh
+mkdir -p data
+```
+
+Don't create `data/hermes` yourself: the copy below makes it. Then:
+
+- **Direct install:** `cp -a ~/.hermes data/hermes`
+- **Docker install:** use the path step 2 showed before `-> /opt/data`. It is
+  either a folder like `/home/you/hermes-data`, or a volume path like
+  `/var/lib/docker/volumes/hermes_data/_data`. Either way:
+  `sudo cp -a <that path> data/hermes`
+
+Success: `ls -a data/hermes` shows your `config.yaml` and `.env` (and sessions
+and so on) directly, not inside another folder.
+
+Then **tell the team you've copied an existing `config.yaml` and `.env`**. The
+stack only fills these in when they are missing, so your files need two things
+added before the first start: the settings that let Botbotbot talk to Hermes,
+and the approval settings Botbotbot relies on. The team sends exactly which
+lines to add. No keys travel in that message: the one key needed is made on
+your device.
+
+Your original data folder stays as it was. To go back at any time:
+`docker compose down` in `botbotbot/deploy`, then start your old Hermes as
+before (and re-enable it: `docker update --restart=unless-stopped <name>` or
+`sudo systemctl enable --now <name>`).
+
+## 8. Fill in `.env`
 
 ```sh
 cp .env.example .env
+nano .env
 ```
 
-Open `deploy/.env` in a text editor and set:
+Set:
 
 | Value | What to put | Where it comes from |
 |---|---|---|
-| `MODEL_BASE_URL` | `http://<mac-studio name>:<oMLX port>/v1`, e.g. `http://mac-studio.tail1234.ts.net:8000/v1` | The same address that worked with `curl` in step 1b, ending in `/v1` (not `/v1/models`). |
-| `MODEL_NAME` | The model's exact `id` | The list `curl …/v1/models` printed in step 1b (your Qwen model), copied character for character |
+| `MODEL_BASE_URL` | `http://<mac-studio name>:<oMLX port>/v1`, e.g. `http://mac-studio.tail1234.ts.net:8000/v1` | The address that worked with `curl` in step 3, ending in `/v1` (not `/v1/models`) |
+| `MODEL_NAME` | The model's exact `id` | The list `curl …/v1/models` printed in step 3 (your Qwen model), copied character for character |
 | `MODEL_API_KEY` | Leave empty unless oMLX asks for a key | oMLX's server settings |
-| `TS_AUTHKEY` | The Tailscale auth key | Step 5 below |
+| `TS_AUTHKEY` | The Tailscale auth key | Step 9 |
 | `COMPOSE_PROFILES=tailscale` | Remove the `#` in front of this line | Turns the Tailscale connection on |
-| `TS_HOSTNAME` | The device's name on your tailnet; `botbotbot` is fine | Your choice; must not clash with another machine in your Tailscale admin |
+| `TS_HOSTNAME` | Botbotbot's name on your tailnet; `botbotbot` is fine | Your choice; must not clash with another machine in your Tailscale admin (so not the Pi's own name) |
 | `TS_TAILNET` | Your tailnet's name, like `tail1234.ts.net` | Tailscale admin console › **DNS** › "Tailnet name" |
 
-Leave the `CADDY_…` lines commented out. There is no Hermes API key to fill
-in: the stack makes one on first start and keeps it in `data/hermes/.env`.
+Leave the `CADDY_…` lines commented out. There is no Hermes key to fill in:
+the stack makes one on first start and keeps it in `data/hermes/.env`.
+
+Save with Ctrl+O, Enter, then Ctrl+X.
 
 Success: `.env` has no empty value except `MODEL_API_KEY`, and
 `git status` does **not** list `.env` (it is ignored, so it can never be
 uploaded).
 
-## 5. Make the Tailscale auth key
+## 9. Make the Tailscale auth key
 
 In the Tailscale admin console (login.tailscale.com), on the account your phone
 uses:
@@ -161,15 +243,15 @@ uses:
    `.env`. It is shown once; don't save it anywhere else.
 
 Success: the key is in `.env`. It is used only for the first login; after
-that, the stack remembers the device and the key can expire.
+that, the stack remembers its connection and the key can expire.
 
-## 6. Start the stack
+## 10. Start the stack
 
 ```sh
 docker compose up -d --wait
 ```
 
-The first start downloads and builds for a few minutes.
+The first start downloads and builds for a while (on a Pi, up to 15 minutes).
 
 Success:
 
@@ -177,7 +259,8 @@ Success:
 - `docker compose ps` shows `hermes`, `companion`, `ntfy` and `tailscale` as
   **running (healthy)**, and `hermes-init` as **exited (0)**.
 - In the Tailscale admin console › **Machines**, a machine named your
-  `TS_HOSTNAME` appears as connected.
+  `TS_HOSTNAME` appears as connected (next to the Pi, which stays listed under
+  its own name).
 - On your phone, with Tailscale on, open
   `https://<TS_HOSTNAME>.<TS_TAILNET>/healthz` in the browser. It shows
   `{"status":"ok"}` with a padlock (no certificate warning). The very first
@@ -185,24 +268,24 @@ Success:
 
 If something is not healthy: `docker compose logs <service name>` shows why.
 Send the team the last lines of that output after checking they contain no key
-(they shouldn't).
+(they shouldn't). A message with `exec format error` or `no matching manifest`
+means a part isn't available for the Pi's chip yet: send it to the team.
 
-## 7. Give the team access and hand back  [depends on your device]
+## 11. Hand back Botbotbot's address
 
-Send the team:
+1. Tailscale admin console › **Machines** › the Botbotbot machine (your
+   `TS_HOSTNAME`, not the Pi) › **⋯ › Share…**, and invite the email the team
+   gives you. This shares only Botbotbot, not the Pi or your other machines.
+   To undo: remove the share on the same screen.
+2. Send the team:
+   - **The address**: `https://<TS_HOSTNAME>.<TS_TAILNET>/`
+     (for example `https://botbotbot.tail1234.ts.net/`).
+   - **A screenshot or copy of `docker compose ps`.**
 
-1. **The address**: `https://<TS_HOSTNAME>.<TS_TAILNET>/`
-   (for example `https://botbotbot.tail1234.ts.net/`).
-2. **A screenshot or copy of `docker compose ps`.**
-3. **Access**, per your answer to question 6:
-   - *Address only:* Tailscale admin console › **Machines** › the Botbotbot
-     machine › **⋯ › Share…**, and invite the email the team gives you.
-     Success: the team confirms they can open `/healthz`.
-     To undo: remove the share on the same screen.
-   - *Remote login as well:* turn on Tailscale SSH (or your usual SSH) for
-     the device itself, share that machine the same way, and allow the team's
-     account in your tailnet's access rules. The team sends the exact rule to
-     paste. To undo: remove the share and the rule.
+Success: the team confirms they can open `/healthz`.
+
+A remote login to the device can be added later if the live checks need its
+logs; the team will ask then.
 
 Do not send: `.env`, anything from `data/`, the auth key, or any key from your
 model or Hermes.
@@ -214,10 +297,27 @@ model or Hermes.
 - Built against `deploy/` from the "Compose v0 stack" card (commit 792af6a).
   Image digests in `compose.yaml` are still placeholders; the user can't
   start the stack until P0-8 pins them.
+- **arm64 (Raspberry Pi).** The device is most likely a Pi, so step 1 checks
+  `uname -m`. On `aarch64`, every image must have a linux/arm64 variant:
+  - `nousresearch/hermes-agent:<tag>`: check the tag publishes linux/arm64
+    (`docker buildx imagetools inspect <image>`). If it doesn't, the
+    take-over path is blocked on the Pi.
+  - `binwiederhier/ntfy`, `tailscale/tailscale`, `caddy`: multi-arch upstream,
+    but P0-8 must pin the **index (manifest list) digest**, not the amd64
+    image digest, or arm64 pulls fail with "no matching manifest".
+  - `companion` is built on the device from `node:24-alpine` (multi-arch), so
+    it builds natively. CI should also build it for linux/arm64
+    (`docker buildx build --platform linux/arm64`), so the user doesn't find
+    breakage first.
+  - A 32-bit OS (`armv7l`) isn't supported; step 1 tells the user to stop.
+  - Resource limits: `hermes` is capped at 2 GB. Check the Pi's RAM (`free -h`)
+    at live boot; on a 4 GB Pi the whole stack is tight.
 - **Take over** needs the existing `data/hermes/config.yaml` and `.env` merged
   by hand: `hermes-init` skips both when present, so `API_SERVER_ENABLED/HOST/PORT/KEY`
   and the baseline `approvals` block are not added. A merge step (or seed.sh
-  appending missing API_SERVER_* lines) would remove that hand-off.
+  appending missing API_SERVER_* lines) would remove that hand-off. Also check
+  file ownership after the `sudo cp` in step 7: `hermes-init` only chowns the
+  files it creates (Hermes's stage2 hook is expected to fix the rest).
 - **Keep yours running** is not supported by `compose.yaml`: `HERMES_URL`
   and the `./data/hermes` mount are fixed, and `hermes` always starts. It would
   need a profile that drops `hermes`/`hermes-init`, an overridable
@@ -235,9 +335,15 @@ model or Hermes.
   - whether `security.allow_private_urls: false` (spec §2) also guards the
     model provider's `base_url`, or only web tools. If it guards the provider,
     the 100.x address is refused.
-  - whether the container resolves the MagicDNS name (Docker Desktop and
-    OrbStack forward to the host resolver; Linux Docker with systemd-resolved
-    may not). Fallback: the Mac Studio's 100.x IP in `MODEL_BASE_URL`.
+  - whether the container resolves the MagicDNS name (on Linux, Docker copies
+    the host's resolv.conf; with Tailscale managing DNS that is 100.100.100.100,
+    which should be reachable through the host, but this is unverified).
+    Fallback: the Mac Studio's 100.x IP (`tailscale ip -4 <mac-studio>`) in
+    `MODEL_BASE_URL`.
   - in-container reachability: `docker compose exec hermes python3 -c
     "import os,urllib.request as u; print(u.urlopen(os.environ['MODEL_BASE_URL']+'/models').status)"`
     → `200`.
+- **`deploy/.env.example`** is added on this branch with only the model lines
+  changed from the Compose v0 version (792af6a / ad7b306, identical on all
+  Compose branches). Whichever branch merges second gets an add/add conflict
+  there; keep this branch's `MODEL_BASE_URL` / `MODEL_NAME` lines.
