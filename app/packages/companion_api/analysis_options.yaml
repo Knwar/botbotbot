@@ -1,0 +1,7 @@
+# lib/ is generated (swagger_parser + build_runner) and never edited by hand,
+# so the app's lint rules do not apply here; the app also excludes this package.
+# This file stops the analyzer and formatter from inheriting
+# app/analysis_options.yaml, whose include this package cannot resolve.
+analyzer:
+  language:
+    strict-casts: false

@@ -183,6 +183,13 @@ jobs:
           flutter gen-l10n
           dart run build_runner build
           git diff --exit-code -- lib
+      # Regenerates packages/companion_api from companion/openapi/companion.v1.yaml
+      # (swagger_parser + build_runner) and fails if it differs from the commit.
+      - name: Generated companion_api is up to date (swagger_parser)
+        run: tool/gen_api.sh --check
+      - name: Analyze and test companion_api
+        working-directory: app/packages/companion_api
+        run: dart analyze && dart test
       - name: Format (dart format)
         run: dart format --set-exit-if-changed .
       - name: Analyze (flutter analyze)

@@ -1,0 +1,10 @@
+# swagger_parser config (spec §8, ADR-1). Run app/tool/gen_api.sh, not the
+# generator directly: the script also runs build_runner, and its --check mode
+# is what CI runs.
+swagger_parser:
+  schema_path: ../../../companion/openapi/companion.v1.yaml
+  output_directory: lib
+  generation:
+    root_api_class_name: CompanionApi
+    http_client: retrofit
+    serializer: freezed

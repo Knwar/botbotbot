@@ -13,6 +13,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  companion_api:
+    path: packages/companion_api
   design_system:
     path: packages/design_system
   flutter_riverpod: 3.5.0
