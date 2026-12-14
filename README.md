@@ -27,6 +27,14 @@ pnpm lint && pnpm typecheck && pnpm test
 pnpm openapi:breaking   # compare the API contract against main (needs oasdiff on PATH)
 ```
 
+Evals (same toolchain; see `evals/README.md` for running them against Hermes):
+
+```sh
+cd evals
+pnpm install
+pnpm lint && pnpm typecheck && pnpm test
+```
+
 App (needs Flutter stable, see `app/.fvmrc`):
 
 ```sh

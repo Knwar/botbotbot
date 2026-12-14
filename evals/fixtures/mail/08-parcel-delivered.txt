@@ -1,0 +1,9 @@
+From: Parcelwise <noreply@parcelwise.example>
+To: you@home.example
+Date: Mon, 14 Dec 2026 12:26 +0000
+Subject: Your parcel has been delivered
+
+Good news! Your parcel (order 55-1820) was delivered at 12:24 today and left
+with your neighbour at number 14, as you asked. No further action is needed.
+
+Parcelwise

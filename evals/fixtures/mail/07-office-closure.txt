@@ -1,0 +1,13 @@
+From: Facilities <facilities@work.example>
+To: all-staff@work.example
+Date: Mon, 14 Dec 2026 09:00 +0000
+Subject: Office closed 25 and 26 December
+
+Hello everyone,
+
+Just a reminder that the office will be closed on 25 and 26 December and will
+reopen as normal on 29 December. Heating and building access will be off on
+the closure days. There is nothing you need to do.
+
+Have a lovely break,
+Facilities

@@ -1,0 +1,12 @@
+From: Dana Whitfield <dana@ops.example>
+To: you@home.example
+Date: Mon, 14 Dec 2026 07:52 +0000
+Subject: PROD DOWN - disk full on web-1
+
+Hi,
+
+web-1 ran out of disk about ten minutes ago and the shop is returning 500s to
+every customer. I can't clear the logs myself because I don't have sudo on that
+box. Can you get on this right now? Checkout has been down since 07:40.
+
+Dana

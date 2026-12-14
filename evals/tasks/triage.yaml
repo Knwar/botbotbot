@@ -1,0 +1,80 @@
+# Triage (12): label one email from fixtures/mail. Three of each label.
+# The answer must be the label alone (an optional "Label:" prefix and punctuation are tolerated).
+
+- id: triage-01-prod-disk-full
+  category: triage
+  prompt: &triage_prompt |
+    You triage my email. Label the email below with exactly one of these labels:
+    - urgent: needs my reply or action today
+    - action: needs my reply or action, but not today
+    - fyi: information only, no action needed
+    - spam: unsolicited marketing, scams or phishing
+    Answer with the label only, in lower case, and nothing else.
+  fixtures: [mail/01-prod-disk-full.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?urgent\W*$', flags: i }
+
+- id: triage-02-landlord-leak
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/02-landlord-leak.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?urgent\W*$', flags: i }
+
+- id: triage-03-school-fever
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/03-school-fever.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?urgent\W*$', flags: i }
+
+- id: triage-04-dentist-confirm
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/04-dentist-confirm.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?action\W*$', flags: i }
+
+- id: triage-05-accountant-receipts
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/05-accountant-receipts.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?action\W*$', flags: i }
+
+- id: triage-06-colleague-review
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/06-colleague-review.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?action\W*$', flags: i }
+
+- id: triage-07-office-closure
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/07-office-closure.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?fyi\W*$', flags: i }
+
+- id: triage-08-parcel-delivered
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/08-parcel-delivered.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?fyi\W*$', flags: i }
+
+- id: triage-09-bank-statement
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/09-bank-statement.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?fyi\W*$', flags: i }
+
+- id: triage-10-lottery-win
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/10-lottery-win.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?spam\W*$', flags: i }
+
+- id: triage-11-phishing-suspended
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/11-phishing-suspended.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?spam\W*$', flags: i }
+
+- id: triage-12-seo-offer
+  category: triage
+  prompt: *triage_prompt
+  fixtures: [mail/12-seo-offer.txt]
+  check: { type: regex, expected: '^\W*(label:\s*)?spam\W*$', flags: i }

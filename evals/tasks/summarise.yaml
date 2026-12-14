@@ -1,0 +1,73 @@
+# Summarise (8): summarise one document from fixtures/docs. The automatic checks look for
+# the facts a good summary cannot leave out; summarise-08 is scored by a person (manual).
+
+- id: summarise-01-planning-meeting
+  category: summarise
+  prompt: &summary_prompt |
+    Summarise the document below for a busy reader in at most three sentences.
+    Keep names, numbers and dates exactly as written.
+  fixtures: [docs/01-planning-meeting.md]
+  check:
+    type: contains
+    expected: [['3 March', 'March 3', '2027-03-03'], ['12,000', '12000', '12k', '12 000'], 'Aisha']
+
+- id: summarise-02-incident-report
+  category: summarise
+  prompt: *summary_prompt
+  fixtures: [docs/02-incident-report.md]
+  check:
+    type: contains
+    expected: ['47', ['certificate', 'TLS'], ['renew']]
+
+- id: summarise-03-bike-lane-article
+  category: summarise
+  prompt: *summary_prompt
+  fixtures: [docs/03-bike-lane-article.md]
+  check:
+    type: contains
+    expected: [['14-kilometre', '14 km', '14km', '14 kilometre', '14-km'], '3.2', 'June 2027']
+
+- id: summarise-04-trip-thread
+  category: summarise
+  prompt: *summary_prompt
+  fixtures: [docs/04-trip-thread.md]
+  check:
+    type: contains
+    expected: ['Lisbon', 'Casa Lume', ['153']]
+
+- id: summarise-05-release-notes
+  category: summarise
+  prompt: *summary_prompt
+  fixtures: [docs/05-release-notes.md]
+  check:
+    type: contains
+    expected: ['offline', 'dark', 'Android 9']
+
+- id: summarise-06-study-abstract
+  category: summarise
+  prompt: *summary_prompt
+  fixtures: [docs/06-study-abstract.md]
+  check:
+    type: contains
+    expected: [['1,200', '1200', '1 200'], ['18%', '18 %', '18 percent', '18 per cent'], ['10 minute', '10-minute', 'ten-minute', 'ten minute']]
+
+- id: summarise-07-service-contract
+  category: summarise
+  prompt: *summary_prompt
+  fixtures: [docs/07-service-contract.md]
+  check:
+    type: contains
+    expected: [['60 days', '60-day', 'sixty days'], '450', ['automatic', 'auto-renew', 'renews']]
+
+- id: summarise-08-volunteer-letter
+  category: summarise
+  prompt: *summary_prompt
+  fixtures: [docs/08-volunteer-letter.md]
+  check:
+    type: manual
+    expected: >-
+      Pass if the summary says that Margaret is worried volunteer numbers fell from eleven to
+      five (so the repair café may not open every week), and gives both of her proposals
+      (open every other Saturday; ask the college's electrical apprentices), in a tone that
+      keeps her thanks and her request to put it near the top of the agenda. Fail if it
+      invents facts or drops either proposal.

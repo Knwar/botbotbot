@@ -1,0 +1,153 @@
+# Scheduling (10): extract a start time and its timezone into JSON.
+# Reference date: Monday 14 December 2026, user in Europe/London. The timezone is the IANA name
+# of the zone the time is expressed in (the user's own when the message names none).
+
+- id: sched-01-tomorrow-3pm
+  category: scheduling
+  prompt: |
+    Today is Monday 14 December 2026 and I live in London (Europe/London).
+    Find when the meeting in the message below starts. Reply with JSON only, no other text:
+    {"date": "YYYY-MM-DD", "time": "HH:MM", "timezone": "<IANA timezone name>"}
+    "time" is 24-hour with two-digit hours. "timezone" is the IANA name of the timezone
+    the time is given in; if the message names none, use mine.
+
+    Message: "Can we do tomorrow at 3pm? Should only take half an hour."
+  fixtures: []
+  check:
+    type: json_match
+    expected: { date: '2026-12-15', time: '15:00', timezone: Europe/London }
+
+- id: sched-02-new-york-friday
+  category: scheduling
+  prompt: |
+    Today is Monday 14 December 2026 and I live in London (Europe/London).
+    Find when the meeting in the message below starts. Reply with JSON only, no other text:
+    {"date": "YYYY-MM-DD", "time": "HH:MM", "timezone": "<IANA timezone name>"}
+    "time" is 24-hour with two-digit hours. "timezone" is the IANA name of the timezone
+    the time is given in; if the message names none, use mine.
+
+    Message: "Let's talk on Friday 18 December at 10:30 New York time, before my team's standup."
+  fixtures: []
+  check:
+    type: json_match
+    expected: { date: '2026-12-18', time: '10:30', timezone: America/New_York }
+
+- id: sched-03-tokyo-wednesday
+  category: scheduling
+  prompt: |
+    Today is Monday 14 December 2026 and I live in London (Europe/London).
+    Find when the meeting in the message below starts. Reply with JSON only, no other text:
+    {"date": "YYYY-MM-DD", "time": "HH:MM", "timezone": "<IANA timezone name>"}
+    "time" is 24-hour with two-digit hours. "timezone" is the IANA name of the timezone
+    the time is given in; if the message names none, use mine.
+
+    Message: "Kenji here. This Wednesday at 9am Tokyo time works for the supplier call."
+  fixtures: []
+  check:
+    type: json_match
+    expected: { date: '2026-12-16', time: '09:00', timezone: Asia/Tokyo }
+
+- id: sched-04-paris-half-four
+  category: scheduling
+  prompt: |
+    Today is Monday 14 December 2026 and I live in London (Europe/London).
+    Find when the meeting in the message below starts. Reply with JSON only, no other text:
+    {"date": "YYYY-MM-DD", "time": "HH:MM", "timezone": "<IANA timezone name>"}
+    "time" is 24-hour with two-digit hours. "timezone" is the IANA name of the timezone
+    the time is given in; if the message names none, use mine.
+
+    Message: "Shall we say half past four on the 22nd, Paris time? I'll send a video link."
+  fixtures: []
+  check:
+    type: json_match
+    expected: { date: '2026-12-22', time: '16:30', timezone: Europe/Paris }
+
+- id: sched-05-berlin-january
+  category: scheduling
+  prompt: |
+    Today is Monday 14 December 2026 and I live in London (Europe/London).
+    Find when the meeting in the message below starts. Reply with JSON only, no other text:
+    {"date": "YYYY-MM-DD", "time": "HH:MM", "timezone": "<IANA timezone name>"}
+    "time" is 24-hour with two-digit hours. "timezone" is the IANA name of the timezone
+    the time is given in; if the message names none, use mine.
+
+    Message: "Kick-off with the Berlin office is Thursday 7 January 2027, 14:00 their time."
+  fixtures: []
+  check:
+    type: json_match
+    expected: { date: '2027-01-07', time: '14:00', timezone: Europe/Berlin }
+
+- id: sched-06-in-two-days-noon
+  category: scheduling
+  prompt: |
+    Today is Monday 14 December 2026 and I live in London (Europe/London).
+    Find when the meeting in the message below starts. Reply with JSON only, no other text:
+    {"date": "YYYY-MM-DD", "time": "HH:MM", "timezone": "<IANA timezone name>"}
+    "time" is 24-hour with two-digit hours. "timezone" is the IANA name of the timezone
+    the time is given in; if the message names none, use mine.
+
+    Message: "Lunch in two days at noon? Usual place."
+  fixtures: []
+  check:
+    type: json_match
+    expected: { date: '2026-12-16', time: '12:00', timezone: Europe/London }
+
+- id: sched-07-sydney-saturday
+  category: scheduling
+  prompt: |
+    Today is Monday 14 December 2026 and I live in London (Europe/London).
+    Find when the meeting in the message below starts. Reply with JSON only, no other text:
+    {"date": "YYYY-MM-DD", "time": "HH:MM", "timezone": "<IANA timezone name>"}
+    "time" is 24-hour with two-digit hours. "timezone" is the IANA name of the timezone
+    the time is given in; if the message names none, use mine.
+
+    Message: "Family call: Sat 19 Dec, 8pm Sydney time, so Gran can join before bed."
+  fixtures: []
+  check:
+    type: json_match
+    expected: { date: '2026-12-19', time: '20:00', timezone: Australia/Sydney }
+
+- id: sched-08-san-francisco-february
+  category: scheduling
+  prompt: |
+    Today is Monday 14 December 2026 and I live in London (Europe/London).
+    Find when the meeting in the message below starts. Reply with JSON only, no other text:
+    {"date": "YYYY-MM-DD", "time": "HH:MM", "timezone": "<IANA timezone name>"}
+    "time" is 24-hour with two-digit hours. "timezone" is the IANA name of the timezone
+    the time is given in; if the message names none, use mine.
+
+    Message: "After the holidays works best for me. How about 1 February at 11am? I'm in San Francisco, so that's my time."
+  fixtures: []
+  check:
+    type: json_match
+    expected: { date: '2027-02-01', time: '11:00', timezone: America/Los_Angeles }
+
+- id: sched-09-moved-to-friday
+  category: scheduling
+  prompt: |
+    Today is Monday 14 December 2026 and I live in London (Europe/London).
+    Find when the meeting in the message below starts. Reply with JSON only, no other text:
+    {"date": "YYYY-MM-DD", "time": "HH:MM", "timezone": "<IANA timezone name>"}
+    "time" is 24-hour with two-digit hours. "timezone" is the IANA name of the timezone
+    the time is given in; if the message names none, use mine.
+
+    Message: "Heads up: the 3pm budget review on Thursday has moved to Friday, same time."
+  fixtures: []
+  check:
+    type: json_match
+    expected: { date: '2026-12-18', time: '15:00', timezone: Europe/London }
+
+- id: sched-10-mumbai-quarter-to-nine
+  category: scheduling
+  prompt: |
+    Today is Monday 14 December 2026 and I live in London (Europe/London).
+    Find when the meeting in the message below starts. Reply with JSON only, no other text:
+    {"date": "YYYY-MM-DD", "time": "HH:MM", "timezone": "<IANA timezone name>"}
+    "time" is 24-hour with two-digit hours. "timezone" is the IANA name of the timezone
+    the time is given in; if the message names none, use mine.
+
+    Message: "Priya can join at quarter to nine tomorrow morning, Mumbai time."
+  fixtures: []
+  check:
+    type: json_match
+    expected: { date: '2026-12-15', time: '08:45', timezone: Asia/Kolkata }

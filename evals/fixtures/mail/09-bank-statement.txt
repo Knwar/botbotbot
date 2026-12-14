@@ -1,0 +1,12 @@
+From: Northgate Bank <statements@northgatebank.example>
+To: you@home.example
+Date: Mon, 14 Dec 2026 06:00 +0000
+Subject: Your November statement is ready
+
+Hello,
+
+Your current account statement for November 2026 is now available in the
+Northgate app under Documents. This email contains no links, and we will never
+ask for your password or PIN by email.
+
+Northgate Bank

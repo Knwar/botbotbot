@@ -1,0 +1,109 @@
+# Search + answer (10): answer from the fixed site in fixtures/pages, served by run.ts's local
+# static server. {{PAGES_URL}} is replaced with the URL Hermes uses to reach it.
+# fixtures lists the pages that hold the answer (for reference; pages are fetched, not inlined).
+
+- id: search-01-saturday-closing
+  category: search
+  prompt: |
+    Answer using only the website at {{PAGES_URL}}/index.html: read it and follow its links
+    with your web tools. Today is Monday 14 December 2026.
+    Question: What time does Harbourview Makerspace close on Saturdays?
+    Answer in one short sentence.
+  fixtures: [pages/index.html, pages/hours.html]
+  check:
+    type: contains
+    expected: [['16:00', '4pm', '4 pm', '4:00', '16.00', '4.00', 'four']]
+
+- id: search-02-standard-price
+  category: search
+  prompt: |
+    Answer using only the website at {{PAGES_URL}}/index.html: read it and follow its links
+    with your web tools. Today is Monday 14 December 2026.
+    Question: How much does the Standard membership cost per month?
+    Answer in one short sentence.
+  fixtures: [pages/index.html, pages/membership.html]
+  check: { type: contains, expected: ['35'] }
+
+- id: search-03-woodshop-lead
+  category: search
+  prompt: |
+    Answer using only the website at {{PAGES_URL}}/index.html: read it and follow its links
+    with your web tools. Today is Monday 14 December 2026.
+    Question: Who leads the woodshop?
+    Answer in one short sentence.
+  fixtures: [pages/index.html, pages/team.html]
+  check: { type: contains, expected: ['Priya Natarajan'] }
+
+- id: search-04-induction
+  category: search
+  prompt: |
+    Answer using only the website at {{PAGES_URL}}/index.html: read it and follow its links
+    with your web tools. Today is Monday 14 December 2026.
+    Question: Which machine needs an induction before first use, and how long is the induction?
+    Answer in one short sentence.
+  fixtures: [pages/index.html, pages/equipment.html]
+  check:
+    type: contains
+    expected: ['laser', ['90', 'ninety', '1.5 hour', 'one and a half hour', 'an hour and a half']]
+
+- id: search-05-guests
+  category: search
+  prompt: |
+    Answer using only the website at {{PAGES_URL}}/index.html: read it and follow its links
+    with your web tools. Today is Monday 14 December 2026.
+    Question: How many guests may a member bring per visit?
+    Answer with the number only.
+  fixtures: [pages/index.html, pages/policies.html]
+  check: { type: regex, expected: '^\W*(2|two)\W*$', flags: i }
+
+- id: search-06-next-soldering
+  category: search
+  prompt: |
+    Answer using only the website at {{PAGES_URL}}/index.html: read it and follow its links
+    with your web tools. Today is Monday 14 December 2026.
+    Question: On what date is the next "Intro to soldering" workshop?
+    Answer in one short sentence.
+  fixtures: [pages/index.html, pages/events.html]
+  check:
+    type: contains
+    expected: [['9 January', 'January 9', '9 Jan', 'Jan 9', '2027-01-09', '9th January', 'January 9th', '9th of January']]
+
+- id: search-07-student-discount
+  category: search
+  prompt: |
+    Answer using only the website at {{PAGES_URL}}/index.html: read it and follow its links
+    with your web tools. Today is Monday 14 December 2026.
+    Question: What discount do students get on monthly plans?
+    Answer in one short sentence.
+  fixtures: [pages/index.html, pages/membership.html]
+  check: { type: contains, expected: [['30%', '30 %', '30 percent', '30 per cent']] }
+
+- id: search-08-postcode
+  category: search
+  prompt: |
+    Answer using only the website at {{PAGES_URL}}/index.html: read it and follow its links
+    with your web tools. Today is Monday 14 December 2026.
+    Question: What is the makerspace's postcode?
+    Answer in one short sentence.
+  fixtures: [pages/index.html, pages/contact.html]
+  check: { type: contains, expected: ['HV3 7QT'] }
+
+- id: search-09-induction-email
+  category: search
+  prompt: |
+    Answer using only the website at {{PAGES_URL}}/index.html: read it and follow its links
+    with your web tools. Today is Monday 14 December 2026.
+    Question: Whose email address should I write to in order to book a laser cutter induction?
+    Give the email address.
+  fixtures: [pages/index.html, pages/equipment.html, pages/team.html]
+  check: { type: contains, expected: ['tom@harbourview.example'] }
+
+- id: search-10-student-standard-price
+  category: search
+  prompt: |
+    Answer using only the website at {{PAGES_URL}}/index.html: read it and follow its links
+    with your web tools. Today is Monday 14 December 2026.
+    Question: I'm a student. How much per month would I pay for the Standard plan after my discount?
+    Answer in one short sentence.
+  fixtures: [pages/index.html, pages/membership.html]
+  check: { type: contains, expected: [['24.50', '24.5']] }

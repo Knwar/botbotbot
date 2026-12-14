@@ -1,0 +1,13 @@
+From: Ruth Feldman <ruth@feldman-accounts.example>
+To: you@home.example
+Date: Mon, 14 Dec 2026 10:12 +0000
+Subject: Receipts for your tax return
+
+Hi,
+
+To finish your self-assessment I still need your business expense receipts
+for April to September. Could you upload them to the shared folder by
+31 December? No rush before then.
+
+Thanks,
+Ruth

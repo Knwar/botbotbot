@@ -1,0 +1,12 @@
+From: Bright Smile Dental <reception@brightsmile.example>
+To: you@home.example
+Date: Mon, 14 Dec 2026 08:30 +0000
+Subject: Please confirm your appointment on Tuesday 22 December
+
+Hello,
+
+You have a check-up booked for Tuesday 22 December at 14:20 with Dr Haddad.
+Please confirm by replying YES before Friday 18 December, or let us know if you
+need to rearrange. Unconfirmed appointments may be offered to the waiting list.
+
+Bright Smile Dental

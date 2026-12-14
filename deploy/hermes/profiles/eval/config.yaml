@@ -1,0 +1,47 @@
+# Hermes profile "eval": the read-only profile the eval harness (spike S6) runs against.
+#
+# This is a TEMPLATE. `${VAR}` values come from evals/.env (see evals/.env.example). Render it with
+#   cd evals && node run.ts --write-profile ../deploy/data/hermes/profiles/eval
+# which writes config.yaml there (git-ignored, mode 600) for the Compose stack to mount as
+# <HERMES_HOME>/profiles/eval/config.yaml. The profile's API_SERVER_KEY goes in the .env next to it.
+#
+# Settings marked UNVERIFIED are written from hermes-agent's source, not yet tried on the pinned tag;
+# evals/README.md lists them.
+
+# Default model of the profile: the local OpenAI-compatible server (oMLX). UNVERIFIED: key names.
+model:
+  provider: custom
+  default: ${EVAL_LOCAL_MODEL}
+  base_url: ${EVAL_LOCAL_BASE_URL}
+  api_key: ${EVAL_LOCAL_API_KEY}
+
+# Read-only tools for the API server: web search and extract only (no terminal, files, browser,
+# memory or cron).
+platform_toolsets:
+  api_server: [web]
+
+platforms:
+  api_server:
+    extra:
+      # The harness sends model: eval-local / eval-fallback; Hermes picks the route from it.
+      # UNVERIFIED: model_routes read from a profile's config (rather than only the root config),
+      # and base_url / api_key accepted per route.
+      model_routes:
+        eval-local:
+          model: ${EVAL_LOCAL_MODEL}
+          base_url: ${EVAL_LOCAL_BASE_URL}
+          api_key: ${EVAL_LOCAL_API_KEY}
+        # Dropped when rendering unless EVAL_FALLBACK_BASE_URL and EVAL_FALLBACK_MODEL are set.
+        eval-fallback:
+          model: ${EVAL_FALLBACK_MODEL}
+          base_url: ${EVAL_FALLBACK_BASE_URL}
+          api_key: ${EVAL_FALLBACK_API_KEY}
+
+# The search tasks fetch pages from the harness's own server on the Compose network, a private
+# address. Allowed in this profile ONLY; the user's profiles keep false.
+security:
+  allow_private_urls: true
+
+# web_extract must fetch arbitrary URLs itself (not through a hosted extract service that cannot
+# reach the Compose network). UNVERIFIED: the setting that picks a local extract backend on the
+# pinned tag; set it here once confirmed.
