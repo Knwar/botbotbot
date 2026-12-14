@@ -1,0 +1,16 @@
+# Hermes tags from before the #98728 fix, for S1(a)'s "the test catches the bug"
+# run (deploy/test/s1-prefix.sh, CI job spikes-prefix). Tried in order; the
+# first on which S1 in bug mode reproduces the bug is recorded.
+#
+# Why these (Docker Hub tags, release history as known on 2026-12-14):
+# - #98728 was reported on v0.20.6 as a regression from #98558, and closed on
+#   2026-12-01 (PR #162224); the fix commit f6cd479 is dated 2026-12-09 and
+#   v1.0.2 and v1.0.3 contain it (GitHub compare). No v0.20.x image is
+#   published on Docker Hub.
+# - v0.21.6: the oldest published semver tag after v0.20.6, so the most likely
+#   to still carry the regression.
+# - v1.0.1: the last tag before v1.0.2; a fallback in case v0.21.6 behaves
+#   differently (it may already contain PR #162224).
+# Pinned by multi-arch index digest; checked by pin-images.mjs --check.
+nousresearch/hermes-agent:v0.21.6@sha256:55e192fba0cd4fde61142abbff5adeacff40efdb482ccd0ff877924bd274f909
+nousresearch/hermes-agent:v1.0.1@sha256:46cb0bc70cdcbacd875b6594c28bc57c71b802fb8858742f2661cdc2405268d2

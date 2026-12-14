@@ -1,0 +1,4 @@
+{
+  "description": "S8: a reply that takes 45 s, to hold run slots for the max_concurrent_runs check and a run in flight across the gateway restart (resolve-unknown).",
+  "steps": [{ "content": "Done: slow scenario finished.", "delay_ms": 45000 }]
+}

@@ -20,12 +20,12 @@ here by its card.
 
 | Spike | Question | Runs | Status |
 | --- | --- | --- | --- |
-| S1 | Approvals and clarify over the run API | CI job (`stack`), fake-model scenarios `approval-terminal`, `clarify` | to write |
+| S1 | Approvals and clarify over the run API | CI job (`stack`), fake-model scenarios `approval-terminal`, `clarify`; (a) on a pre-fix tag: CI job `spikes-prefix` | written; **pending the first CI run** (below) |
 | S2 | Hooks | CI job (`stack`) | to write |
 | S3 | Shell-less profiles | CI job (`stack`) | to write |
 | S4 | Attachments | CI job (`stack`) | to write |
 | S5 | WebSocket gateway | CI job (`stack`) | to write |
-| S8 | Chat-stream routes, run API facts (incl. session id) | CI job (`stack`) | to write |
+| S8 | Chat-stream routes, run API facts (incl. session id) | CI job (`stack`), scenarios `multi-step`, `slow-short`, `slow` | written; **pending the first CI run** (below) |
 | S6 | Eval harness | CI (`evals` job, stub Hermes) | done; first real run parked (below) |
 | S7 | Push latency on the user's phone | user's server + phone | **parked** until the user's server is reachable |
 | First eval run | Eval tasks on the local model (Mac Studio, oMLX) | user's server | **parked** until the user's server is reachable |
@@ -58,6 +58,78 @@ or another arm64 distribution). The companion image is built from the pinned
 Node index, so it builds natively on the Pi. Whether Hermes *runs* well on the
 Pi (memory, start time within the 120 s budget) is checked by the card "Live
 boot on the user's Hermes device"; CI proves the amd64 side only.
+
+## S1 and S8: approvals, clarify, chat-stream routes, run API facts
+
+*Recorded by the card "Spikes S1 + S8", 2026-12-14. Scripts written and
+unit-tested against a stub Hermes; **no answer below is confirmed yet**: they
+need the first CI run, which waits for the first push.*
+
+### How they run
+
+- Scripts: `companion/spikes/s1/` and `companion/spikes/s8/` (`run.ts` entry,
+  `spike.ts` logic, shared `lib/`), run by `deploy/test/run-spikes.sh` in the
+  `spike-runner` container. Before them, run-spikes.sh rewrites the test
+  Hermes config with `approvals.timeout` and `agent.clarify_timeout` = 20 s
+  (so S1 can watch a timeout) and restarts Hermes. S8 asks for a second
+  restart halfway (`needs-restart`) for resolve-unknown.
+- Pre-#98728 check: `deploy/test/s1-prefix.sh` (CI job `spikes-prefix`) boots
+  the stack on each image of `deploy/test/prefix-images.txt` and runs S1 with
+  `S1_EXPECT=bug` until one reproduces the bug.
+- Fake-model scenarios: `approval-terminal` (`rm -rf /tmp/s1-probe && echo
+  s1-probe-$((40+2))`: `s1-probe-42` in the tool result proves the command
+  ran), `clarify`, `multi-step`, `slow-short` (6 s), `slow` (45 s). The fake
+  model now records each request's last tool result, which is how S1 tells a
+  run command from a blocked one.
+- Output: `deploy/data/spikes-out/<id>/results.md|json` and `fixtures/*.sse`,
+  uploaded as artifacts `spikes-<sha>` and `spikes-prefix-<sha>`; the tables
+  also go on the run's summary page. **To commit them** after a run:
+  `deploy/test/collect-spike-results.sh <run id>` copies the fixtures to
+  `companion/test/fixtures/hermes/<tag>/<spike>/` and the findings to
+  `docs/phase0/spikes/<spike>-<tag>.md|json`; then commit. The test
+  `events-mapping.test.ts` then fails if a fixture carries an event name that
+  `companion/src/events/mapping.ts` does not list.
+- Pass rules: S1 (fixed mode) exits 0 only if an approval surfaces, resumes on
+  `POST .../approval` and is denied at the timeout; clarify and S1(b) are
+  recorded either way. S1 bug mode exits 0 only if the bug shows. S8 exits 0
+  when every question has a yes/no (no "unknown").
+- Local evidence so far: `pnpm test` in `companion/` (39 tests, incl.
+  `test/unit/spikes.test.ts`): each spike gives the right answers against a
+  stub Hermes in a "fixed" mode and in a "buggy" (pre-fix, none of the S8
+  extras) mode, so every check is shown to tell the two apart.
+
+### What each question needs from the run
+
+What the source says comes from hermes-agent **0.19.0** (PyPI sdist,
+`gateway/platforms/api_server.py`, `tools/approval.py`): the newest Hermes
+source reachable from the dev sandbox (GitHub and the Docker Hub blob store
+are blocked). We pin **v1.0.3**, so every line is "to confirm in CI".
+
+| # | Question | The run records | 0.19.0 source says (to confirm) | Status |
+| --- | --- | --- | --- | --- |
+| S1(a) | `approval.request` on the run stream; `POST v1/runs/{id}/approval` resumes; timeout denies | a1–a3: event name, fields, `GET v1/runs/{id}` while pending; answer status; whether `s1-probe-42` reached the model; terminal event | `approval.request` with `command, description, pattern_key(s), allow_permanent, choices`; answer body `{choice: once\|session\|always\|deny}`; 409 when none pending; timeout = `approvals.timeout` → "BLOCKED: … timed out" | pending CI |
+| S1(a) | same for clarify | a4–a5: event name and fields; which of `{response}`, `{answer}`, `{choice}` `POST v1/runs/{id}/clarify` takes; timeout at `agent.clarify_timeout` | no clarify on the run API in 0.19.0 (gateway-only `tools/clarify_gateway.py`, timeout `agent.clarify_timeout`, default 3600 s) | pending CI |
+| S1(a) pre-fix | the test catches #98728 | `a-bug` on the first of v0.21.6, v1.0.1 that reproduces it | — | pending CI |
+| S1(b) 1 | real run ID on chat/stream, which event and field | first `run_id`-like field; `GET v1/runs/{id}` → 200? | `run.started` carries `run_id`, but it is minted per turn and **not registered** in /v1/runs | pending CI |
+| S1(b) 2 | how approval/clarify appear in the stream | event names, fields, `prompt_id`, `execution_generation` | 0.19.0 chat/stream emits no approval or clarify events | pending CI |
+| S1(b) 3 | which route answers them | tries `v1/runs/{rid}/approval\|clarify`, then session routes from `/v1/capabilities` and the spec's guesses | no route in 0.19.0 | pending CI |
+| S1(b) 4 | `GET v1/runs/{rid}` shows `pending_controls` | keys matching `pending` | 0.19.0 run status has no `pending_controls` | pending CI |
+| → | **chatApprovals** | `run` \| `session` (+ path) \| `none` | 0.19.0 would give `none` | pending CI |
+| S8 q1 | where the version is reported | every `version` field in `/health`, `/health/detailed`, `/v1/capabilities` | `GET /health` → `version` (no auth) | pending CI |
+| S8 q2 | `Idempotency-Key` de-duplicates `v1/runs` | two POSTs, same key: same run ID? model calls | only on chat completions and responses, **not** v1/runs | pending CI |
+| S8 q3 | v1/runs honours `X-Hermes-Session-Id` (#84406) | run's message in `GET api/sessions/{id}/messages`; body `session_id` for comparison | header ignored on v1/runs; body `session_id` used | pending CI |
+| → | **runsHonourSessionId** | yes/no from q3 | 0.19.0 would give `false` | pending CI |
+| S8 q4 | `Last-Event-ID` resumes | `id:` lines; reconnect with the last ID | no `id:` lines; the stream is dropped when its subscriber disconnects | pending CI |
+| S8 q5 | several subscribers per run | two subscriptions, same events? | one shared queue: subscribers split the events | pending CI |
+| S8 q6 | chat/stream keeps running after a disconnect | session messages 14 s after disconnecting | the turn is **cancelled** on disconnect | pending CI |
+| S8 q7 | 429 at `max_concurrent_runs` (4) | accepted count, `Retry-After`, body | 429 `rate_limit_exceeded`, `Retry-After: 1` | pending CI |
+| S8 q8 | which tag carries the #98728 fix | S1(a) on the pinned v1.0.3 + the pre-fix run | (GitHub compare, earlier card: v1.0.2 and v1.0.3 contain f6cd479) | pending CI |
+| S8 q9 | `resolve-unknown` after a gateway restart | `GET v1/runs/{id}` after restart; `POST .../resolve-unknown` status and body; a never-existed ID | route not in 0.19.0 | pending CI |
+
+If v1.0.3 behaves like 0.19.0 on S1(b) and q3, the outcome is
+`chatApprovals: none` with `runsHonourSessionId: false`, i.e. fallback B
+(§5): chat approvals shown as unanswerable, which the PM must tell the user.
+The spec expects v1.0.3 to differ (`run`); the first CI run decides.
 
 ## Departures recorded for P0-8's spec revision
 

@@ -13,7 +13,8 @@
  *   line when the step has none.
  *
  * Every chat request is recorded and readable on `GET /_fake/requests`, so a
- * test can prove that Hermes really used this model.
+ * test can prove that Hermes really used this model, and (from the recorded
+ * tool result) whether a guarded command ran or was blocked.
  *
  * Only `node:` imports: the container runs this file directly with Node's type
  * stripping, no build and no node_modules.
@@ -60,6 +61,23 @@ export interface RecordedRequest {
   step: number;
   stream: boolean;
   tools: number;
+  /** The last user message, cut to 200 characters (spikes tag theirs with a nonce). */
+  user: string;
+  /**
+   * The newest tool result in the transcript, cut to 2,000 characters, or null.
+   * S1 reads it to tell whether a guarded command ran or was blocked.
+   */
+  lastToolResult: string | null;
+}
+
+/** The newest `role: tool` message's text (pure; exported for tests). */
+export function lastToolResultOf(messages: ChatMessage[]): string | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i];
+    if (m?.role === 'user') return null;
+    if (m?.role === 'tool') return textOf(m.content).slice(0, 2000);
+  }
+  return null;
 }
 
 export interface FakeModelOptions {
@@ -136,6 +154,8 @@ export function createFakeModel(options: FakeModelOptions): { server: Server; re
       step,
       stream: body.stream === true,
       tools: hasTools ? (body.tools?.length ?? 0) : 0,
+      user: lastUser.slice(0, 200),
+      lastToolResult: lastToolResultOf(messages),
     });
 
     let reply: ScenarioStep;

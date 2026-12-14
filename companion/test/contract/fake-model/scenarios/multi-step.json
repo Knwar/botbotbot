@@ -1,0 +1,10 @@
+{
+  "description": "S8: a harmless tool call (no approval), a pause, then a final answer. Gives a run several events spread over a few seconds, for the Last-Event-ID and multiple-subscriber checks.",
+  "steps": [
+    {
+      "content": "Checking the date.",
+      "tool_calls": [{ "name": "terminal", "arguments": { "command": "date -u" } }]
+    },
+    { "content": "Done: multi-step scenario finished.", "delay_ms": 5000 }
+  ]
+}

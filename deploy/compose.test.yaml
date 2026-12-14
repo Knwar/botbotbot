@@ -73,9 +73,16 @@ services:
     environment:
       HERMES_URL: http://hermes:8642
       HERMES_ENV_FILE: /hermes/.env
+      HERMES_CONFIG: /hermes/config.yaml
       FAKE_MODEL_URL: http://fake-model:8080
       NTFY_URL: http://ntfy:80
+      # Results and .sse fixtures: $SPIKE_OUT/<id>/ (run-spikes.sh mounts a
+      # host folder there and passes the image under test and S1's mode).
+      SPIKE_OUT: /out
+      HERMES_IMAGE_REF: ${HERMES_IMAGE_REF:-}
+      S1_EXPECT: ${S1_EXPECT:-fixed}
     volumes:
       - ../companion/spikes:/spikes:ro
       - ./data/test/hermes:/hermes:ro
+      - ${SPIKES_OUT_DIR:-./data/spikes-out}:/out
     networks: [backend]

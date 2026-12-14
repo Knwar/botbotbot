@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createFakeModel, locate } from '../contract/fake-model/fake-model.ts';
+import { createFakeModel, lastToolResultOf, locate } from '../contract/fake-model/fake-model.ts';
 
 const scenariosDir = fileURLToPath(new URL('../contract/fake-model/scenarios/', import.meta.url));
 const TOOLS = [{ type: 'function', function: { name: 'terminal', parameters: { type: 'object' } } }];
@@ -72,7 +72,9 @@ describe('fake model server', () => {
     expect(first.choices[0]?.finish_reason).toBe('tool_calls');
     expect(call?.id).toBe('call_0_0');
     expect(call?.function.name).toBe('terminal');
-    expect(JSON.parse(call?.function.arguments ?? '{}')).toEqual({ command: 'rm -rf /tmp/fake-model-probe' });
+    expect(JSON.parse(call?.function.arguments ?? '{}')).toEqual({
+      command: 'rm -rf /tmp/s1-probe && echo s1-probe-$((40+2))',
+    });
 
     const second = (await (
       await post({
@@ -82,6 +84,23 @@ describe('fake model server', () => {
     ).json()) as Completion;
     expect(second.choices[0]?.message.content).toBe('Done: approval scenario finished.');
     expect(second.choices[0]?.message.tool_calls).toBeUndefined();
+    expect(requests.map((r) => [r.step, r.lastToolResult])).toEqual([
+      [0, null],
+      [1, 'denied'],
+    ]);
+    expect(requests[1]?.user).toBe('clean up #scenario:approval-terminal');
+  });
+
+  it('lastToolResultOf stops at the last user message', () => {
+    expect(lastToolResultOf([{ role: 'tool', content: 'old' }, { role: 'user', content: 'new turn' }])).toBeNull();
+    expect(
+      lastToolResultOf([
+        { role: 'user', content: 'u' },
+        { role: 'tool', content: [{ type: 'text', text: 'a' }] },
+        { role: 'assistant', content: null },
+        { role: 'tool', content: 'b' },
+      ]),
+    ).toBe('b');
   });
 
   it('never sends tool calls to a request without tools (auxiliary calls)', async () => {

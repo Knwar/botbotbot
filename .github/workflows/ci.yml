@@ -146,10 +146,19 @@ jobs:
       # the fake model. --keep leaves the stack up for the spikes.
       - name: Boot and smoke test
         run: deploy/test/smoke.sh --keep
-      # Phase-0 spikes S1–S5 and S8 run against this Hermes
-      # (companion/spikes/<id>/run.ts); none yet is a pass.
+      # Phase-0 spikes run against this Hermes (companion/spikes/<id>/run.ts,
+      # today S1 and S8). Each writes results.md/.json and .sse fixtures to
+      # deploy/data/spikes-out/<id>/; the tables also go on the run summary.
       - name: Spikes against the CI Hermes
         run: deploy/test/run-spikes.sh
+      # To commit them: deploy/test/collect-spike-results.sh <run id>.
+      - name: Upload spike results and SSE fixtures
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: spikes-${{ github.sha }}
+          path: deploy/data/spikes-out/
+          if-no-files-found: warn
       - name: Service state and logs
         if: failure()
         working-directory: deploy
@@ -157,6 +166,32 @@ jobs:
           c() { docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml "$@"; }
           c ps -a
           c logs --no-color --timestamps
+      - name: Tear down
+        if: always()
+        working-directory: deploy
+        run: docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml down -v --remove-orphans
+
+  # S1(a) on a Hermes from before the #98728 fix (spec §9): shows the S1 test
+  # catches the bug. Tries deploy/test/prefix-images.txt in order.
+  spikes-prefix:
+    name: Spike S1(a) on a pre-#98728 Hermes (must reproduce the bug)
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: S1 in bug mode on the pre-fix candidates
+        run: deploy/test/s1-prefix.sh
+      - name: Upload pre-fix S1 results and SSE fixtures
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: spikes-prefix-${{ github.sha }}
+          path: deploy/data/spikes-out-prefix/
+          if-no-files-found: warn
       - name: Tear down
         if: always()
         working-directory: deploy
