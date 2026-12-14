@@ -36,7 +36,8 @@ jobs:
       # The whole history is scanned (a superset of the PR's commits): the repo
       # must stay ready to be made public at any time.
       - name: Scan git history
-        run: "$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --redact --verbose --exit-code 1
+        run: |
+          "$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --redact --verbose --exit-code 1
 
   companion:
     name: Companion (lint, typecheck, test, OpenAPI)
@@ -101,6 +102,52 @@ jobs:
         run: pnpm test
       - name: Validate tasks
         run: node run.ts --dry-run > /dev/null
+
+  images:
+    name: Image pins (tag + digest, spec §9)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Fails on a bare tag, latest, a placeholder digest, or a digest the
+      # registry does not have for that repository; reports moved tags.
+      - name: Check image digests against the registry
+        run: node deploy/scripts/pin-images.mjs --check
+
+  stack:
+    name: Compose stack (boot test stack, health in 120 s, fake model)
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Docker and Compose versions
+        run: docker version --format '{{.Server.Version}}' && docker compose version
+      # compose.yaml + compose.test.yaml from a clean state: every service
+      # healthy within 120 s of `up`, Hermes configured for and answered by
+      # the fake model. --keep leaves the stack up for the spikes.
+      - name: Boot and smoke test
+        run: deploy/test/smoke.sh --keep
+      # Phase-0 spikes S1–S5 and S8 run against this Hermes
+      # (companion/spikes/<id>/run.ts); none yet is a pass.
+      - name: Spikes against the CI Hermes
+        run: deploy/test/run-spikes.sh
+      - name: Service state and logs
+        if: failure()
+        working-directory: deploy
+        run: |
+          c() { docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml "$@"; }
+          c ps -a
+          c logs --no-color --timestamps
+      - name: Tear down
+        if: always()
+        working-directory: deploy
+        run: docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml down -v --remove-orphans
 
   app:
     name: App (format, analyze, test)

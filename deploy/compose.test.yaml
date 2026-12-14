@@ -1,0 +1,81 @@
+# Test overlay (spec §2, §Testing): adds the scripted fake model and points
+# Hermes at it. Used by the phase-0 spikes and the contract test; never part
+# of the user's stack.
+#
+#   docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml up -d --wait
+#
+# (deploy/test/smoke.sh does exactly that, from a clean state.) The project name and data directory
+# differ from the home stack, so the two never touch each other. The Tailscale
+# front is left out even if COMPOSE_PROFILES=tailscale leaks in from the shell:
+# tests need no auth key.
+
+name: botbotbot-test
+
+services:
+  fake-model:
+    image: node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+    command: ["node", "/fake-model/main.ts"]
+    user: "10000:10000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      PORT: "8080"
+    volumes:
+      - ../companion/test/contract/fake-model:/fake-model:ro
+    networks: [backend]
+    expose: ["8080"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  hermes-init:
+    volumes: !override
+      - ./data/test/hermes:/opt/data
+      - ./hermes:/seed:ro
+
+  hermes:
+    depends_on:
+      fake-model:
+        condition: service_healthy
+    environment:
+      MODEL_BASE_URL: http://fake-model:8080/v1
+      MODEL_NAME: fake-model
+      MODEL_API_KEY: fake-model-needs-no-key
+    volumes: !override
+      - ./data/test/hermes:/opt/data
+
+  companion:
+    volumes: !override
+      - ./data/test/hermes:/hermes:ro
+      - companion-db:/var/lib/companion
+
+  tailscale:
+    profiles: [never-in-tests]
+
+  # Runs the phase-0 spikes (companion/spikes/<id>/run.ts) on `backend`, as
+  # the companion would: same UID, same read-only view of Hermes's data (for
+  # the API server key). Only started by deploy/test/run-spikes.sh, never by
+  # `up`. Node runs the TypeScript directly; spikes use node: built-ins only.
+  spike-runner:
+    profiles: [spikes]
+    image: node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+    user: "10000:10000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    working_dir: /spikes
+    environment:
+      HERMES_URL: http://hermes:8642
+      HERMES_ENV_FILE: /hermes/.env
+      FAKE_MODEL_URL: http://fake-model:8080
+      NTFY_URL: http://ntfy:80
+    volumes:
+      - ../companion/spikes:/spikes:ro
+      - ./data/test/hermes:/hermes:ro
+    networks: [backend]

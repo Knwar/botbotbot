@@ -1,15 +1,77 @@
 # Deploy
 
 The Docker Compose stack you run at home: companion, Hermes, ntfy and a
-Tailscale HTTPS front (Caddy as an optional profile). Filled in by the card
-"Compose v0 stack": install, pairing, ntfy login, revoke, Caddy fallback.
+Tailscale HTTPS front (Caddy as an optional profile). Pairing, ntfy login and
+revoke are documented with the cards that build them.
+
+## Start
+
+```sh
+cd deploy
+cp .env.example .env      # set MODEL_BASE_URL and MODEL_NAME
+docker compose up -d --wait
+```
+
+On first start `hermes-init` seeds `data/hermes/config.yaml` from
+`hermes/config.yaml` and generates the Hermes API server key into
+`data/hermes/.env`, where the companion reads it. It never overwrites either
+file. To re-apply the baseline config, stop the stack and delete
+`data/hermes/config.yaml`.
+
+No service publishes a host port. Hermes (8642) is reachable only by the
+companion, on the `backend` network.
+
+## Tailscale front (how your phone reaches the server)
+
+1. Create an auth key at <https://login.tailscale.com/admin/settings/keys>.
+2. In `.env`, set `TS_AUTHKEY`, `TS_HOSTNAME`, `TS_TAILNET`, and uncomment
+   `COMPOSE_PROFILES=tailscale`.
+3. `docker compose up -d --wait`.
+
+The phone then reaches the companion at `https://<TS_HOSTNAME>.<TS_TAILNET>/`
+and ntfy at `https://<TS_HOSTNAME>.<TS_TAILNET>:8443/`, on your tailnet only
+(`tailscale/serve.json`, Funnel off). Nothing else is served.
+
+## Caddy fallback (without Tailscale; not tested in CI)
+
+Set `CADDY_DOMAIN` and `NTFY_DOMAIN` in `.env`, point both at this host, and
+run `docker compose --profile caddy up -d`. This profile publishes ports 80
+and 443 on the host.
+
+## Test stack (fake model)
+
+`test/smoke.sh` boots `compose.yaml` + `compose.test.yaml` from a clean state.
+That stack uses its own project (`botbotbot-test`) and data directory
+(`data/test/`), and leaves Tailscale out. The script times how long it takes
+for every service to report healthy, then checks that Hermes answers through
+the scripted fake model (`companion/test/contract/fake-model/`).
+
+CI (`.github/workflows/ci.yml`, job `stack`) runs the same script on every
+push and pull request, then the phase-0 spikes against that Hermes with
+`test/run-spikes.sh` (see `docs/phase0/answers.md`).
+
+## Image pins
+
+Every third-party image is pinned as `repo:tag@sha256:<digest>` (spec §9), in
+`compose.yaml`, `compose.test.yaml` and `../companion/Dockerfile`. CI job
+`images` runs `node scripts/pin-images.mjs --check`: it fails on a bare tag,
+`latest`, a placeholder, a digest the registry does not have, or a pin that is
+not a multi-arch index serving both `linux/amd64` and `linux/arm64` (the
+server can be a 64-bit Raspberry Pi), and reports a tag that has moved. To pin or bump, run `node scripts/pin-images.mjs --write`
+and commit the result on its own.
+
+## Eval profile
 
 `hermes/profiles/eval/config.yaml` is the template for the read-only Hermes
 profile the eval harness uses (read-only web tools, eval model routes, private
 URLs allowed in that profile only). Render it with
-`cd evals && node run.ts --write-profile ../deploy/data/hermes/profiles/eval`
-and mount the result as `<HERMES_HOME>/profiles/eval/config.yaml`; see
-`evals/README.md` for the values and what is still unverified.
+`cd evals && node run.ts --write-profile ../deploy/data/hermes/profiles/eval`.
+`data/hermes` is mounted at `/opt/data`, so it appears as
+`<HERMES_HOME>/profiles/eval/config.yaml`. On the next start `hermes-init`
+generates its `API_SERVER_KEY` in `profiles/eval/.env`. See `evals/README.md`
+for the values and what is still unverified.
 
-Secrets live only in `.env` (ignored by git); copy `.env.example` to start.
-`deploy/data/` holds runtime data and is ignored by git.
+## Secrets
+
+Secrets live only in `.env` files (ignored by git); copy `.env.example` to
+start. `deploy/data/` holds runtime data and is ignored by git.

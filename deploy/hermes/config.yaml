@@ -1,0 +1,61 @@
+# Baseline Hermes config for botbotbot (spec §2 Deploy).
+#
+# Seeded once into deploy/data/hermes/config.yaml by the hermes-init service;
+# Hermes owns that copy afterwards (it migrates it on upgrades). To re-apply
+# this baseline, stop the stack and delete data/hermes/config.yaml.
+#
+# Keys checked against the v1.0.3 docs (user-guide/security.md,
+# configuration.mdx, features/api-server.md). P0-8 confirms them on the
+# pinned image.
+
+model:
+  provider: custom
+  # From deploy/.env (compose.test.yaml points these at the fake model).
+  default: ${MODEL_NAME}
+  base_url: ${MODEL_BASE_URL}
+  key_env: MODEL_API_KEY
+
+# Fallback provider (optional): uncomment and set its key in data/hermes/.env.
+# fallback_providers:
+#   - provider: openrouter
+#     model: <model-id>
+
+approvals:
+  mode: manual
+  # Longer than the 300 s default: a push to a locked phone can take a while.
+  timeout: 900
+  cron_mode: deny
+  single_query_mode: deny
+  # API runs whose client can answer (POST /v1/runs/{id}/approval) still get
+  # the approval request (security.md, fixed by #98728); everything else
+  # unattended is denied.
+  unattended_mode: deny
+  deny:
+    - 'git push --force*'
+    - 'dd if=* of=/dev/*'
+    - 'mkfs*'
+    - '*curl*|*sh*'
+    - '*wget*|*sh*'
+
+terminal:
+  # The spec asks for the Docker backend; v0 keeps "local" (commands run inside
+  # the Hermes container, which is itself the sandbox). Hermes skips the
+  # dangerous-command checks on the docker backend ("container bypass",
+  # security.md), so approvals would never fire, and that backend also needs
+  # the host's Docker socket mounted into Hermes. Decision recorded for P0-8.
+  backend: local
+  # Applies when the backend is docker: no network for agent commands.
+  docker_network: false
+
+security:
+  allow_private_urls: false
+
+database:
+  # Safe on bind mounts through macOS virtiofs (Docker Desktop, OrbStack),
+  # where WAL can corrupt the session database (user-guide/docker.md).
+  journal_mode: delete
+
+gateway:
+  multiplex_profiles: true
+  api_server:
+    max_concurrent_runs: 4

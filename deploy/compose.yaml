@@ -1,0 +1,185 @@
+# botbotbot: the stack you run at home (spec §2 Deploy).
+#
+#   cp .env.example .env    # then fill it in
+#   docker compose up -d --wait
+#
+# One network, `backend`. No service publishes a host port: the phone reaches
+# the companion (443) and ntfy (8443) only through the Tailscale front, on
+# your tailnet. Hermes is reachable only by the companion, on `backend`.
+#
+# Images are pinned by tag and digest, never `latest`. HERMES_IMAGE exists for
+# the nightly run against a newer Hermes; leave it unset at home.
+
+name: botbotbot
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+
+x-hermes-image: &hermes-image ${HERMES_IMAGE:-nousresearch/hermes-agent:v1.0.3@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761}
+
+services:
+  hermes-init:
+    image: *hermes-image
+    entrypoint: ["/bin/sh", "/seed/seed.sh"]
+    user: "0:0"
+    network_mode: none
+    restart: "no"
+    volumes:
+      - ./data/hermes:/opt/data
+      - ./hermes:/seed:ro
+
+  hermes:
+    <<: *hardening
+    image: *hermes-image
+    command: ["gateway", "run"]
+    depends_on:
+      hermes-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    environment:
+      HERMES_UID: "10000"
+      HERMES_GID: "10000"
+      MODEL_BASE_URL: ${MODEL_BASE_URL:?set MODEL_BASE_URL in deploy/.env}
+      MODEL_NAME: ${MODEL_NAME:?set MODEL_NAME in deploy/.env}
+      MODEL_API_KEY: ${MODEL_API_KEY:-none}
+    volumes:
+      - ./data/hermes:/opt/data
+    networks: [backend]
+    expose: ["8642"]
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8642/health', timeout=2).status == 200 else 1)"
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 90s
+    deploy:
+      resources:
+        limits:
+          cpus: "2"
+          memory: 2g
+
+  companion:
+    <<: *hardening
+    build:
+      context: ../companion
+    image: botbotbot/companion:dev
+    user: "10000:10000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      HERMES_URL: http://hermes:8642
+    volumes:
+      - ./data/hermes:/hermes:ro
+      - companion-db:/var/lib/companion
+    networks: [backend]
+    expose: ["8080"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 256m
+
+  ntfy:
+    <<: *hardening
+    image: binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
+    command: ["serve"]
+    restart: unless-stopped
+    environment:
+      NTFY_BASE_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
+    volumes:
+      - ./ntfy/server.yml:/etc/ntfy/server.yml:ro
+      - ntfy-cache:/var/cache/ntfy
+      - ntfy-auth:/var/lib/ntfy
+    networks: [backend]
+    expose: ["80"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 -O- http://127.0.0.1:80/v1/health | grep -q '\"healthy\":true'"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128m
+
+  # The TLS front (ADR-5): a node on your tailnet with a ts.net certificate.
+  # serve.json maps :443 to the companion and :8443 to ntfy, and nothing else.
+  # It needs your auth key, so it sits behind the "tailscale" profile: put
+  # TS_AUTHKEY and COMPOSE_PROFILES=tailscale in deploy/.env to turn it on.
+  # Without it the rest of the stack still boots (reachable from nowhere).
+  tailscale:
+    <<: *hardening
+    profiles: [tailscale]
+    image: tailscale/tailscale:v1.106.5@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387
+    hostname: ${TS_HOSTNAME:-botbotbot}
+    restart: unless-stopped
+    depends_on: [companion, ntfy]
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: ${TS_HOSTNAME:-botbotbot}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      # Userspace networking: no TUN device, no NET_ADMIN; the node only
+      # answers on the ports serve.json lists.
+      TS_USERSPACE: "true"
+      TS_ENABLE_HEALTH_CHECK: "true"
+      TS_LOCAL_ADDR_PORT: 127.0.0.1:9002
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale/serve.json:/config/serve.json:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 -O /dev/null http://127.0.0.1:9002/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256m
+
+  # Fallback front for setups without Tailscale (documented, not tested in CI).
+  caddy:
+    <<: *hardening
+    profiles: [caddy]
+    image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
+    restart: unless-stopped
+    depends_on: [companion, ntfy]
+    environment:
+      CADDY_DOMAIN: ${CADDY_DOMAIN:-}
+      NTFY_DOMAIN: ${NTFY_DOMAIN:-}
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks: [backend]
+
+networks:
+  backend: {}
+
+volumes:
+  companion-db: {}
+  ntfy-cache: {}
+  ntfy-auth: {}
+  tailscale-state: {}
+  caddy-data: {}

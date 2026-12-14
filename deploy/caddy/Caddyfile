@@ -1,0 +1,9 @@
+# Fallback front (profile "caddy"): your own domains with automatic ACME
+# certificates, for setups without Tailscale. Documented only; not tested in CI.
+{$CADDY_DOMAIN} {
+	reverse_proxy companion:8080
+}
+
+{$NTFY_DOMAIN} {
+	reverse_proxy ntfy:80
+}

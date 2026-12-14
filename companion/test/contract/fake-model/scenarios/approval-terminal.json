@@ -1,0 +1,10 @@
+{
+  "description": "S1: a guarded terminal call (recursive delete matches Hermes's dangerous-command patterns), then a final answer. Tool name and argument shape to be confirmed by S1 against the pinned Hermes.",
+  "steps": [
+    {
+      "content": "I will clean up the probe directory.",
+      "tool_calls": [{ "name": "terminal", "arguments": { "command": "rm -rf /tmp/fake-model-probe" } }]
+    },
+    { "content": "Done: approval scenario finished." }
+  ]
+}

@@ -1,0 +1,21 @@
+# ntfy for botbotbot (spec §2, §7). Reached only through the Tailscale front
+# on https://<host>.<tailnet>.ts.net:8443; no host port is published.
+#
+# base-url comes from NTFY_BASE_URL (set by compose.yaml from deploy/.env).
+listen-http: ":80"
+behind-proxy: true
+
+# Nobody reads or writes without an account: one ntfy user per phone (§7).
+auth-file: /var/lib/ntfy/user.db
+auth-default-access: deny-all
+
+# Messages are kept for the default 12 h, so a phone that was offline still
+# gets its push when it reconnects (E2 offline variant).
+cache-file: /var/cache/ntfy/cache.db
+cache-duration: "12h"
+
+# Attachments off: no attachment-cache-dir.
+
+# UnifiedPush topics (up*) need no extra config; the per-phone user grants them.
+enable-signup: false
+enable-login: true

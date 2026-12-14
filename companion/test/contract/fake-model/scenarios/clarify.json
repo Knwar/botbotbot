@@ -1,0 +1,11 @@
+{
+  "description": "S1: a clarify request, then a final answer. Tool name and argument shape to be confirmed by S1 against the pinned Hermes.",
+  "steps": [
+    {
+      "tool_calls": [
+        { "name": "clarify", "arguments": { "question": "Which colour?", "choices": ["red", "blue"] } }
+      ]
+    },
+    { "content": "Done: clarify scenario finished." }
+  ]
+}
