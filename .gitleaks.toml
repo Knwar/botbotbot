@@ -1,0 +1,14 @@
+# gitleaks: the default rule set, plus a narrow allowlist.
+# CI scans the whole git history on every pull request and push to main
+# (see .github/workflows/ci.yml), so the repo stays safe to make public.
+title = "botbotbot"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Lockfiles hold integrity hashes, not secrets"
+paths = [
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)pubspec\.lock$''',
+]

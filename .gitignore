@@ -1,0 +1,39 @@
+# Secrets: only .env.example files are committed
+.env
+.env.*
+!.env.example
+deploy/data/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.pnpm-store/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+.fvm/flutter_sdk
+pubspec_overrides.yaml
+
+# Android / iOS signing and local config
+local.properties
+key.properties
+*.jks
+*.keystore
+**/ios/Pods/
+**/ios/.symlinks/
+google-services.json
+GoogleService-Info.plist

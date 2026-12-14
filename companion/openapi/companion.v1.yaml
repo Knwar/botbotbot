@@ -1,0 +1,35 @@
+openapi: 3.1.0
+info:
+  title: botbotbot companion
+  version: 1.0.0
+  description: >
+    THE contract for the companion service (hand-written, OpenAPI 3.1).
+    Routes are registered from this file and the Dart client is generated
+    from it. A breaking change requires bumping the major of info.version.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /
+paths:
+  /healthz:
+    get:
+      operationId: getHealth
+      summary: Liveness check
+      security: []
+      responses:
+        '200':
+          description: The service is up.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
