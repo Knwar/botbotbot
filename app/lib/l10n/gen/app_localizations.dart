@@ -124,11 +124,245 @@ abstract class AppLocalizations {
   /// **'Pair'**
   String get pairingTitle;
 
-  /// Placeholder on the pairing screen until pairing is built.
+  /// Pairing screen tab: pair by scanning the QR code.
   ///
   /// In en, this message translates to:
-  /// **'Pairing by QR code or link comes in the next update.'**
-  String get pairingComingSoon;
+  /// **'Scan QR code'**
+  String get pairingTabScan;
+
+  /// Pairing screen tab: pair by typing or pasting the server address and code.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter code'**
+  String get pairingTabEnter;
+
+  /// Button under the camera view after a scanned code was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan again'**
+  String get pairingScanAgain;
+
+  /// Hint under the camera view on the pairing screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the QR code your server shows when you run the pair command.'**
+  String get pairingScanHint;
+
+  /// Shown instead of the camera view when the camera cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera is not available. Allow camera access, or enter the code by hand.'**
+  String get pairingCameraUnavailable;
+
+  /// Field label: the companion server's web address. It also accepts the whole pairing link.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get pairingUrlLabel;
+
+  /// Field label: the one-time pairing code.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing code'**
+  String get pairingCodeLabel;
+
+  /// Field label: the name this phone gets in the server's device list.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of this phone'**
+  String get pairingDeviceNameLabel;
+
+  /// The name suggested for this phone in the server's device list.
+  ///
+  /// In en, this message translates to:
+  /// **'My phone'**
+  String get pairingDefaultDeviceName;
+
+  /// Button that pairs with the entered address and code.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair'**
+  String get pairingSubmit;
+
+  /// Shown while pairing is in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing…'**
+  String get pairingWorking;
+
+  /// Error under the form when the address or code is empty or not an address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the server address and the pairing code.'**
+  String get pairingInvalidInput;
+
+  /// Error after scanning a QR code that is not a pairing link.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR code is not a botbotbot pairing code.'**
+  String get pairingInvalidQr;
+
+  /// Pairing error: the server does not know the code.
+  ///
+  /// In en, this message translates to:
+  /// **'That code is not right. Check it and try again.'**
+  String get pairingErrorCodeInvalid;
+
+  /// Pairing error: the code was already redeemed.
+  ///
+  /// In en, this message translates to:
+  /// **'That code was already used. Ask your server for a new one.'**
+  String get pairingErrorCodeUsed;
+
+  /// Pairing error: the code is too old.
+  ///
+  /// In en, this message translates to:
+  /// **'That code has expired. Ask your server for a new one.'**
+  String get pairingErrorCodeExpired;
+
+  /// Pairing error: the server is rate limiting pairing attempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait a minute and try again.'**
+  String get pairingErrorBusy;
+
+  /// Pairing error: the server did not answer properly.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server. Check the address and try again.'**
+  String get pairingErrorUnreachable;
+
+  /// Banner on the pairing screen after the server revoked this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was removed'**
+  String get pairingRevokedTitle;
+
+  /// Banner text under pairingRevokedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair again to keep using your bots.'**
+  String get pairingRevokedMessage;
+
+  /// Banner on the pairing screen after the server stopped accepting this phone's login.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out'**
+  String get pairingSignedOutTitle;
+
+  /// Banner text under pairingSignedOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair again to continue.'**
+  String get pairingSignedOutMessage;
+
+  /// Title shown when the server needs a newer version of the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Update needed'**
+  String get pairingUpdateTitle;
+
+  /// Explains the update-needed state. minVersion is the oldest supported app version, or 'none'.
+  ///
+  /// In en, this message translates to:
+  /// **'{minVersion, select, none{This server needs a newer version of the app. Update the app and pair again.} other{This server needs app version {minVersion} or newer. Update the app and pair again.}}'**
+  String pairingUpdateMessage(String minVersion);
+
+  /// Settings row label: the companion server this phone is paired with.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get settingsServer;
+
+  /// Settings row value when the phone is not paired.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paired'**
+  String get settingsNoServer;
+
+  /// Settings section title and screen title: phones paired with the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Devices'**
+  String get settingsDevices;
+
+  /// Marks this phone in the device list.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone'**
+  String get devicesThisPhone;
+
+  /// Marks a device the server no longer accepts.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get devicesRevoked;
+
+  /// A device that has not contacted the server yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Never seen'**
+  String get devicesNeverSeen;
+
+  /// When a device last contacted the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen {when}'**
+  String devicesLastSeen(DateTime when);
+
+  /// Second line of a device row: its platform and when it was last seen.
+  ///
+  /// In en, this message translates to:
+  /// **'{platform} · {seen}'**
+  String devicesDeviceLine(String platform, String seen);
+
+  /// Button and menu item that removes a device's access.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get devicesRevoke;
+
+  /// Confirm dialog title for revoking a device.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke {name}?'**
+  String devicesRevokeTitle(String name);
+
+  /// Confirm dialog text for revoking another device.
+  ///
+  /// In en, this message translates to:
+  /// **'It is signed out at once and has to pair again.'**
+  String get devicesRevokeMessage;
+
+  /// Confirm dialog text for revoking this phone itself.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is signed out and goes back to pairing.'**
+  String get devicesRevokeSelfMessage;
+
+  /// Button that closes the revoke confirmation without revoking.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get devicesCancel;
+
+  /// Message when revoking a device failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not revoke the device. Try again.'**
+  String get devicesRevokeFailed;
+
+  /// Empty state of the device list.
+  ///
+  /// In en, this message translates to:
+  /// **'No devices'**
+  String get devicesEmptyTitle;
+
+  /// Empty state text of the device list.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired phones show up here.'**
+  String get devicesEmptyMessage;
 
   /// App bar title of the settings screen, and the tooltip of the settings button.
   ///

@@ -20,9 +20,189 @@
   "@pairingTitle": {
     "description": "App bar title of the pairing screen."
   },
-  "pairingComingSoon": "Pairing by QR code or link comes in the next update.",
-  "@pairingComingSoon": {
-    "description": "Placeholder on the pairing screen until pairing is built."
+  "pairingTabScan": "Scan QR code",
+  "@pairingTabScan": {
+    "description": "Pairing screen tab: pair by scanning the QR code."
+  },
+  "pairingTabEnter": "Enter code",
+  "@pairingTabEnter": {
+    "description": "Pairing screen tab: pair by typing or pasting the server address and code."
+  },
+  "pairingScanAgain": "Scan again",
+  "@pairingScanAgain": {
+    "description": "Button under the camera view after a scanned code was refused."
+  },
+  "pairingScanHint":"Point the camera at the QR code your server shows when you run the pair command.",
+  "@pairingScanHint": {
+    "description": "Hint under the camera view on the pairing screen."
+  },
+  "pairingCameraUnavailable": "The camera is not available. Allow camera access, or enter the code by hand.",
+  "@pairingCameraUnavailable": {
+    "description": "Shown instead of the camera view when the camera cannot be opened."
+  },
+  "pairingUrlLabel": "Server address",
+  "@pairingUrlLabel": {
+    "description": "Field label: the companion server's web address. It also accepts the whole pairing link."
+  },
+  "pairingCodeLabel": "Pairing code",
+  "@pairingCodeLabel": {
+    "description": "Field label: the one-time pairing code."
+  },
+  "pairingDeviceNameLabel": "Name of this phone",
+  "@pairingDeviceNameLabel": {
+    "description": "Field label: the name this phone gets in the server's device list."
+  },
+  "pairingDefaultDeviceName": "My phone",
+  "@pairingDefaultDeviceName": {
+    "description": "The name suggested for this phone in the server's device list."
+  },
+  "pairingSubmit": "Pair",
+  "@pairingSubmit": {
+    "description": "Button that pairs with the entered address and code."
+  },
+  "pairingWorking": "Pairing…",
+  "@pairingWorking": {
+    "description": "Shown while pairing is in progress."
+  },
+  "pairingInvalidInput": "Enter the server address and the pairing code.",
+  "@pairingInvalidInput": {
+    "description": "Error under the form when the address or code is empty or not an address."
+  },
+  "pairingInvalidQr": "That QR code is not a botbotbot pairing code.",
+  "@pairingInvalidQr": {
+    "description": "Error after scanning a QR code that is not a pairing link."
+  },
+  "pairingErrorCodeInvalid": "That code is not right. Check it and try again.",
+  "@pairingErrorCodeInvalid": {
+    "description": "Pairing error: the server does not know the code."
+  },
+  "pairingErrorCodeUsed": "That code was already used. Ask your server for a new one.",
+  "@pairingErrorCodeUsed": {
+    "description": "Pairing error: the code was already redeemed."
+  },
+  "pairingErrorCodeExpired": "That code has expired. Ask your server for a new one.",
+  "@pairingErrorCodeExpired": {
+    "description": "Pairing error: the code is too old."
+  },
+  "pairingErrorBusy": "Too many tries. Wait a minute and try again.",
+  "@pairingErrorBusy": {
+    "description": "Pairing error: the server is rate limiting pairing attempts."
+  },
+  "pairingErrorUnreachable": "Could not reach the server. Check the address and try again.",
+  "@pairingErrorUnreachable": {
+    "description": "Pairing error: the server did not answer properly."
+  },
+  "pairingRevokedTitle": "This phone was removed",
+  "@pairingRevokedTitle": {
+    "description": "Banner on the pairing screen after the server revoked this phone."
+  },
+  "pairingRevokedMessage": "Pair again to keep using your bots.",
+  "@pairingRevokedMessage": {
+    "description": "Banner text under pairingRevokedTitle."
+  },
+  "pairingSignedOutTitle": "You were signed out",
+  "@pairingSignedOutTitle": {
+    "description": "Banner on the pairing screen after the server stopped accepting this phone's login."
+  },
+  "pairingSignedOutMessage": "Pair again to continue.",
+  "@pairingSignedOutMessage": {
+    "description": "Banner text under pairingSignedOutTitle."
+  },
+  "pairingUpdateTitle": "Update needed",
+  "@pairingUpdateTitle": {
+    "description": "Title shown when the server needs a newer version of the app."
+  },
+  "pairingUpdateMessage": "{minVersion, select, none{This server needs a newer version of the app. Update the app and pair again.} other{This server needs app version {minVersion} or newer. Update the app and pair again.}}",
+  "@pairingUpdateMessage": {
+    "description": "Explains the update-needed state. minVersion is the oldest supported app version, or 'none'.",
+    "placeholders": {
+      "minVersion": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsServer": "Server",
+  "@settingsServer": {
+    "description": "Settings row label: the companion server this phone is paired with."
+  },
+  "settingsNoServer": "Not paired",
+  "@settingsNoServer": {
+    "description": "Settings row value when the phone is not paired."
+  },
+  "settingsDevices": "Devices",
+  "@settingsDevices": {
+    "description": "Settings section title and screen title: phones paired with the server."
+  },
+  "devicesThisPhone": "This phone",
+  "@devicesThisPhone": {
+    "description": "Marks this phone in the device list."
+  },
+  "devicesRevoked": "Revoked",
+  "@devicesRevoked": {
+    "description": "Marks a device the server no longer accepts."
+  },
+  "devicesNeverSeen": "Never seen",
+  "@devicesNeverSeen": {
+    "description": "A device that has not contacted the server yet."
+  },
+  "devicesLastSeen": "Last seen {when}",
+  "@devicesLastSeen": {
+    "description": "When a device last contacted the server.",
+    "placeholders": {
+      "when": {
+        "type": "DateTime",
+        "format": "yMMMd"
+      }
+    }
+  },
+  "devicesDeviceLine": "{platform} · {seen}",
+  "@devicesDeviceLine": {
+    "description": "Second line of a device row: its platform and when it was last seen.",
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      },
+      "seen": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesRevoke": "Revoke",
+  "@devicesRevoke": {
+    "description": "Button and menu item that removes a device's access."
+  },
+  "devicesRevokeTitle": "Revoke {name}?",
+  "@devicesRevokeTitle": {
+    "description": "Confirm dialog title for revoking a device.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesRevokeMessage": "It is signed out at once and has to pair again.",
+  "@devicesRevokeMessage": {
+    "description": "Confirm dialog text for revoking another device."
+  },
+  "devicesRevokeSelfMessage": "This phone is signed out and goes back to pairing.",
+  "@devicesRevokeSelfMessage": {
+    "description": "Confirm dialog text for revoking this phone itself."
+  },
+  "devicesCancel": "Cancel",
+  "@devicesCancel": {
+    "description": "Button that closes the revoke confirmation without revoking."
+  },
+  "devicesRevokeFailed": "Could not revoke the device. Try again.",
+  "@devicesRevokeFailed": {
+    "description": "Message when revoking a device failed."
+  },
+  "devicesEmptyTitle": "No devices",
+  "@devicesEmptyTitle": {
+    "description": "Empty state of the device list."
+  },
+  "devicesEmptyMessage": "Paired phones show up here.",
+  "@devicesEmptyMessage": {
+    "description": "Empty state text of the device list."
   },
   "settingsTitle": "Settings",
   "@settingsTitle": {

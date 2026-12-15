@@ -1,13 +1,29 @@
 import 'package:botbotbot/app/app.dart';
+import 'package:botbotbot/core/auth/device_token_store.dart';
 import 'package:botbotbot/core/flavor/flavor.dart';
+import 'package:botbotbot/features/pairing/presentation/qr_scanner.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> pumpApp(WidgetTester tester, Flavor flavor) async {
+Future<void> pumpApp(
+  WidgetTester tester,
+  Flavor flavor, {
+  bool paired = true,
+}) async {
+  // ignore: invalid_use_of_visible_for_testing_member
+  FlutterSecureStorage.setMockInitialValues({
+    if (paired) DeviceTokenStore.key: 'bbb_test',
+  });
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [flavorProvider.overrideWithValue(flavor)],
+      overrides: [
+        flavorProvider.overrideWithValue(flavor),
+        qrScannerBuilderProvider.overrideWithValue(
+          (context, onCode) => const SizedBox.expand(),
+        ),
+      ],
       child: const BotbotbotApp(),
     ),
   );
@@ -23,6 +39,13 @@ void main() {
     expect(find.text('botbotbot'), findsOneWidget);
     expect(find.text('No bot yet'), findsOneWidget);
     expect(find.text('Pair with your server'), findsOneWidget);
+  });
+
+  testWidgets('an unpaired phone starts on pairing', (tester) async {
+    await pumpApp(tester, Flavor.foss, paired: false);
+
+    expect(find.text('Scan QR code'), findsWidgets);
+    expect(find.text('No bot yet'), findsNothing);
   });
 
   testWidgets('the pair button opens pairing', (tester) async {

@@ -26,8 +26,150 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingTitle => 'Pair';
 
   @override
-  String get pairingComingSoon =>
-      'Pairing by QR code or link comes in the next update.';
+  String get pairingTabScan => 'Scan QR code';
+
+  @override
+  String get pairingTabEnter => 'Enter code';
+
+  @override
+  String get pairingScanAgain => 'Scan again';
+
+  @override
+  String get pairingScanHint =>
+      'Point the camera at the QR code your server shows when you run the pair command.';
+
+  @override
+  String get pairingCameraUnavailable =>
+      'The camera is not available. Allow camera access, or enter the code by hand.';
+
+  @override
+  String get pairingUrlLabel => 'Server address';
+
+  @override
+  String get pairingCodeLabel => 'Pairing code';
+
+  @override
+  String get pairingDeviceNameLabel => 'Name of this phone';
+
+  @override
+  String get pairingDefaultDeviceName => 'My phone';
+
+  @override
+  String get pairingSubmit => 'Pair';
+
+  @override
+  String get pairingWorking => 'Pairing…';
+
+  @override
+  String get pairingInvalidInput =>
+      'Enter the server address and the pairing code.';
+
+  @override
+  String get pairingInvalidQr =>
+      'That QR code is not a botbotbot pairing code.';
+
+  @override
+  String get pairingErrorCodeInvalid =>
+      'That code is not right. Check it and try again.';
+
+  @override
+  String get pairingErrorCodeUsed =>
+      'That code was already used. Ask your server for a new one.';
+
+  @override
+  String get pairingErrorCodeExpired =>
+      'That code has expired. Ask your server for a new one.';
+
+  @override
+  String get pairingErrorBusy => 'Too many tries. Wait a minute and try again.';
+
+  @override
+  String get pairingErrorUnreachable =>
+      'Could not reach the server. Check the address and try again.';
+
+  @override
+  String get pairingRevokedTitle => 'This phone was removed';
+
+  @override
+  String get pairingRevokedMessage => 'Pair again to keep using your bots.';
+
+  @override
+  String get pairingSignedOutTitle => 'You were signed out';
+
+  @override
+  String get pairingSignedOutMessage => 'Pair again to continue.';
+
+  @override
+  String get pairingUpdateTitle => 'Update needed';
+
+  @override
+  String pairingUpdateMessage(String minVersion) {
+    String _temp0 = intl.Intl.selectLogic(minVersion, {
+      'none': 'This server needs a newer version of the app. Update the app and pair again.',
+      'other':
+          'This server needs app version $minVersion or newer. Update the app and pair again.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsServer => 'Server';
+
+  @override
+  String get settingsNoServer => 'Not paired';
+
+  @override
+  String get settingsDevices => 'Devices';
+
+  @override
+  String get devicesThisPhone => 'This phone';
+
+  @override
+  String get devicesRevoked => 'Revoked';
+
+  @override
+  String get devicesNeverSeen => 'Never seen';
+
+  @override
+  String devicesLastSeen(DateTime when) {
+    final intl.DateFormat whenDateFormat = intl.DateFormat.yMMMd(localeName);
+    final String whenString = whenDateFormat.format(when);
+
+    return 'Last seen $whenString';
+  }
+
+  @override
+  String devicesDeviceLine(String platform, String seen) {
+    return '$platform · $seen';
+  }
+
+  @override
+  String get devicesRevoke => 'Revoke';
+
+  @override
+  String devicesRevokeTitle(String name) {
+    return 'Revoke $name?';
+  }
+
+  @override
+  String get devicesRevokeMessage =>
+      'It is signed out at once and has to pair again.';
+
+  @override
+  String get devicesRevokeSelfMessage =>
+      'This phone is signed out and goes back to pairing.';
+
+  @override
+  String get devicesCancel => 'Cancel';
+
+  @override
+  String get devicesRevokeFailed => 'Could not revoke the device. Try again.';
+
+  @override
+  String get devicesEmptyTitle => 'No devices';
+
+  @override
+  String get devicesEmptyMessage => 'Paired phones show up here.';
 
   @override
   String get settingsTitle => 'Settings';

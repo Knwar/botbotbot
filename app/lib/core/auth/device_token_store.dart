@@ -45,3 +45,26 @@ class DeviceTokenStore {
 final deviceTokenStoreProvider = Provider<DeviceTokenStore>(
   (ref) => DeviceTokenStore(),
 );
+
+/// Which companion this phone is paired with: its base URL, and this
+/// device's id there (to mark "this phone" in the device list). Neither is a
+/// secret, but they live next to the token so they are cleared together.
+class ServerStore {
+  ServerStore([FlutterSecureStorage? storage])
+    : _storage = storage ?? DeviceTokenStore.defaultStorage;
+
+  static const urlKey = 'companion.baseUrl';
+  static const deviceIdKey = 'companion.deviceId';
+
+  final FlutterSecureStorage _storage;
+
+  Future<String?> readUrl() => _storage.read(key: urlKey);
+  Future<String?> readDeviceId() => _storage.read(key: deviceIdKey);
+
+  Future<void> write({required String url, required String deviceId}) async {
+    await _storage.write(key: urlKey, value: url);
+    await _storage.write(key: deviceIdKey, value: deviceId);
+  }
+}
+
+final serverStoreProvider = Provider<ServerStore>((ref) => ServerStore());

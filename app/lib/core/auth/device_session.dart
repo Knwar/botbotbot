@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:companion_api/companion_api.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +35,10 @@ class DeviceSession extends ChangeNotifier {
   /// "this phone was removed" message).
   bool revoked = false;
 
+  /// Whether the token was refused during this run (as opposed to a phone
+  /// that never paired), for the pairing screen's banner.
+  bool lost = false;
+
   /// Reads the stored token once at start.
   Future<void> load() async {
     _set(
@@ -53,16 +59,24 @@ class DeviceSession extends ChangeNotifier {
     final r = await api.pair(
       body: PairRequest(code: code, deviceName: deviceName, platform: platform),
     );
-    await _tokens.write(r.token);
-    revoked = false;
-    _set(PairingState.paired);
+    await storeToken(r.token);
     return r;
+  }
+
+  /// Keeps [token] (from `POST /pair`) and marks the phone paired.
+  Future<void> storeToken(String token) async {
+    await _tokens.write(token);
+    revoked = false;
+    lost = false;
+    _set(PairingState.paired);
   }
 
   /// The token was refused: forget it and go back to pairing.
   Future<void> authLost({bool revoked = false}) async {
+    if (_state == PairingState.unpaired) return;
     await _tokens.clear();
     this.revoked = revoked;
+    lost = true;
     _set(PairingState.unpaired);
   }
 
@@ -75,6 +89,7 @@ class DeviceSession extends ChangeNotifier {
 
 final deviceSessionProvider = Provider<DeviceSession>((ref) {
   final session = DeviceSession(ref.watch(deviceTokenStoreProvider));
+  unawaited(session.load());
   ref.onDispose(session.dispose);
   return session;
 });

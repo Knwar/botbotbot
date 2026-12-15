@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../core/flavor/flavor.dart';
+import '../../../data/remote/providers.dart';
 import '../../../core/push/push_provider.dart';
 import '../../../l10n/gen/app_localizations.dart';
 
@@ -19,6 +22,19 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         children: [
+          ListTile(
+            leading: const Icon(Icons.dns_outlined),
+            title: Text(l10n.settingsServer),
+            subtitle: Text(
+              ref.watch(serverUrlProvider).value ?? l10n.settingsNoServer,
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.devices_outlined),
+            title: Text(l10n.settingsDevices),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Routes.devices),
+          ),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.settingsBuild),

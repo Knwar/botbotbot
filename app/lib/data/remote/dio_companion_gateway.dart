@@ -11,6 +11,7 @@ import '../../core/sse/background_stream_guard.dart';
 import '../../core/sse/sse_client.dart';
 import '../../core/sse/sse_parser.dart';
 import 'companion_gateway.dart';
+import 'device_directory.dart';
 
 /// [CompanionGateway] over the app's dio stack (`createCompanionDio`): the
 /// generated client where companion.v1.yaml describes the call, plain dio and
@@ -30,7 +31,7 @@ import 'companion_gateway.dart';
 ///   `data:` its JSON; `event: snapshot` carries `{run, stepsTruncated}`.
 /// - Hermes run bodies (`GET`/`POST v1/runs`) are read for `id` (or `run_id`)
 ///   and `status`, mapped as `companion/src/runs/events.ts` does.
-class DioCompanionGateway implements CompanionGateway {
+class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
   DioCompanionGateway(
     this._dio, {
     this._sseBackoff,
@@ -62,8 +63,19 @@ class DioCompanionGateway implements CompanionGateway {
       companionVersion: c.companionVersion,
       chatTransport: c.features.chatTransport.value,
       ntfyUrl: c.features.ntfyUrl,
+      minAppVersion: c.minAppVersion,
+      runs: c.features.runs,
+      approvals: c.features.approvals,
+      clarify: c.features.clarify,
     );
   });
+
+  @override
+  Future<List<Device>> listDevices() => _guard(_api.listDevices);
+
+  @override
+  Future<void> revokeDevice(String id) =>
+      _guard(() => _api.revokeDevice(id: id));
 
   /// `GET /bots` (needs a paired device token, like `/capabilities`).
   Future<List<Bot>> listBots() => _guard(_api.listBots);

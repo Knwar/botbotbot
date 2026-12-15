@@ -190,12 +190,35 @@ class FailureInterceptor extends Interceptor {
   }
 }
 
+/// Calls [onLost] when the companion refuses the device token (401
+/// `unauthorized` or `device_revoked`), so the app goes back to pairing
+/// whichever call noticed first. Add it after [FailureInterceptor].
+class AuthLostInterceptor extends Interceptor {
+  AuthLostInterceptor(this._onLost);
+
+  final void Function({required bool revoked}) _onLost;
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    final failure = Failure.from(err);
+    if (failure is Revoked) {
+      _onLost(revoked: true);
+    } else if (failure is Unauthorized &&
+        err.requestOptions.extra[NetExtra.skipAuth] != true) {
+      _onLost(revoked: false);
+    }
+    handler.next(err);
+  }
+}
+
 /// Builds the dio used for every companion call (generated client and SSE
 /// alike): auth, correlation ID, idempotency key, retry, failure mapping,
 /// and network logging (without the token) when [logNetwork] is set.
+/// [onAuthLost] hears about a refused token.
 Dio createCompanionDio({
   required String baseUrl,
   required DeviceTokenStore tokens,
+  void Function({required bool revoked})? onAuthLost,
   bool logNetwork = false,
   void Function(Object)? log,
   HttpClientAdapter? adapter,
@@ -223,6 +246,7 @@ Dio createCompanionDio({
       ),
     RetryInterceptor(dio: dio, backoff: retryBackoff, sleep: sleep),
     FailureInterceptor(),
+    if (onAuthLost != null) AuthLostInterceptor(onAuthLost),
   ]);
   return dio;
 }

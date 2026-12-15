@@ -58,12 +58,24 @@ class CapabilitiesDto {
     required this.companionVersion,
     required this.chatTransport,
     this.ntfyUrl,
+    this.minAppVersion,
+    this.runs = true,
+    this.approvals = true,
+    this.clarify = true,
   });
 
   final int apiVersion;
   final String companionVersion;
   final String chatTransport;
   final String? ntfyUrl;
+
+  /// The oldest app version the server supports (`x.y.z`).
+  final String? minAppVersion;
+
+  /// `features.runs` / `approvals` / `clarify`: what the app may offer.
+  final bool runs;
+  final bool approvals;
+  final bool clarify;
 }
 
 class InboxItemDto {

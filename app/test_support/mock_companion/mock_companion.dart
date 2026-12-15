@@ -6,6 +6,7 @@ import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as io;
 
 import 'fixtures.dart';
+import 'mock_device.dart';
 
 /// One request the mock saw.
 class MockRequest {
@@ -57,6 +58,30 @@ class MockCompanion {
   /// Capabilities `features.chatTransport`.
   String chatTransport = 'chat_stream';
 
+  /// Capabilities `minAppVersion`, and `features.runs` / `approvals` /
+  /// `clarify`.
+  String minAppVersion = '0.0.1';
+  bool featureRuns = true;
+  bool featureApprovals = true;
+  bool featureClarify = true;
+
+  /// The pairing code `POST /pair` accepts (single use is not enforced),
+  /// and codes it answers with `pairing_code_used` / `pairing_code_expired`.
+  static const pairingCode = 'GOODCODE';
+  static const usedCode = 'USEDCODE';
+  static const expiredCode = 'OLDCODE';
+
+  /// Devices: the one holding [token] (this phone) first, then every one
+  /// paired through `POST /pair`.
+  late final devices = <MockDevice>[
+    MockDevice('dev0', 'Test phone', 'android', token),
+  ];
+  final revokedTokens = <String>{};
+  final _pairedTokens = <String?>{};
+
+  /// Bodies of accepted `POST /pair` calls.
+  final pairingAttempts = <Map<String, Object?>>[];
+
   /// When set, the next run-event connection serves this many events and then
   /// ends (a dropped connection mid-run); cleared when used.
   int? dropRunStreamAfter;
@@ -105,11 +130,26 @@ class MockCompanion {
     final body = await req.readAsString();
     requests.add(MockRequest(req.method, path, req.headers, body));
 
-    if (req.headers['authorization'] != 'Bearer $token') {
+    if (req.method == 'POST' && path == '/pair') return _pair(body);
+    final bearer = req.headers['authorization'];
+    if (bearer != null && revokedTokens.contains(bearer.split(' ').last)) {
+      return _json(401, {'code': 'device_revoked'});
+    }
+    if (bearer != 'Bearer $token' &&
+        !_pairedTokens.contains(bearer?.split(' ').last)) {
       return _json(401, {'code': 'unauthorized'});
     }
     final seg = req.url.pathSegments;
     try {
+      if (req.method == 'GET' && path == '/devices') {
+        return _json(200, [for (final d in devices) d.toJson()]);
+      }
+      if (req.method == 'DELETE' && seg.length == 2 && seg[0] == 'devices') {
+        final d = devices.where((d) => d.id == seg[1]).firstOrNull;
+        if (d == null) return _json(404, {'code': 'not_found'});
+        revokeDevice(d.id);
+        return Response(204);
+      }
       if (req.method == 'GET' && path == '/capabilities') {
         return _json(200, _capabilities());
       }
@@ -140,16 +180,16 @@ class MockCompanion {
   Map<String, Object?> _capabilities() => {
     'apiVersion': 1,
     'companionVersion': '1.0.0',
-    'minAppVersion': '0.0.1',
+    'minAppVersion': minAppVersion,
     'hermes': {
       'version': '0.0.0',
       'testedRange': {'min': '0.0.0', 'max': '0.0.0', 'provisional': true},
       'inRange': true,
     },
     'features': {
-      'runs': true,
-      'approvals': true,
-      'clarify': true,
+      'runs': featureRuns,
+      'approvals': featureApprovals,
+      'clarify': featureClarify,
       'chatTransport': chatTransport,
       'push': ['unifiedpush'],
       'ntfyUrl': null,
@@ -238,6 +278,43 @@ class MockCompanion {
     headers: {'content-type': 'text/event-stream', 'cache-control': 'no-cache'},
     context: const {'shelf.io.buffer_output': false},
   );
+
+  /// Marks the device with [id] revoked: its token gets 401
+  /// `device_revoked` from now on.
+  void revokeDevice(String id) {
+    for (final d in devices.where((d) => d.id == id)) {
+      d.revokedAt = DateTime.now().toUtc();
+      revokedTokens.add(d.token);
+    }
+  }
+
+  Response _pair(String body) {
+    final b = jsonDecode(body) as Map;
+    final code = (b['code'] as String).replaceAll(RegExp(r'[\s-]'), '');
+    if (code == usedCode) return _json(409, {'code': 'pairing_code_used'});
+    if (code == expiredCode) {
+      return _json(410, {'code': 'pairing_code_expired'});
+    }
+    if (code != pairingCode) {
+      return _json(404, {'code': 'pairing_code_invalid'});
+    }
+    pairingAttempts.add(b.cast<String, Object?>());
+    final n = devices.length;
+    final d = MockDevice(
+      'dev$n',
+      b['deviceName'] as String,
+      b['platform'] as String,
+      'bbb_paired${n}_${'x' * 30}',
+    );
+    devices.add(d);
+    _pairedTokens.add(d.token);
+    return _json(200, {
+      'deviceId': d.id,
+      'token': d.token,
+      'scopes': ['chat', 'approve'],
+      'companionVersion': '1.0.0',
+    });
+  }
 
   Response _json(int status, Object body) => Response(
     status,
