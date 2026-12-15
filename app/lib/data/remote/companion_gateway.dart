@@ -8,6 +8,10 @@
 // Capabilities, InboxItem, Run or CompanionEvent yet. When the generated
 // models exist, the gateway can convert from them (or these can be replaced).
 
+import 'routine_dto.dart';
+
+export 'routine_dto.dart';
+
 /// What went wrong with a call, as far as the outbox and sync engine care.
 sealed class RemoteError implements Exception {
   const RemoteError();
@@ -76,6 +80,23 @@ class CapabilitiesDto {
   final bool runs;
   final bool approvals;
   final bool clarify;
+}
+
+/// A message a bot sent on its own, such as a scheduled job's result
+/// (`GET /messages`). The app shows it in the bot's main thread.
+class BotMessageDto {
+  const BotMessageDto({
+    required this.id,
+    required this.botId,
+    required this.text,
+    required this.createdAt,
+  });
+
+  /// Increasing; the cursor for the next `GET /messages?after=`.
+  final int id;
+  final String botId;
+  final String text;
+  final DateTime createdAt;
 }
 
 class InboxItemDto {
@@ -209,16 +230,34 @@ final class ChatToolEvent extends ChatStreamEvent {
     required this.started,
     required this.label,
     this.ok = true,
+    this.preview,
   });
   final bool started;
+
+  /// The tool's name as Hermes gives it (`terminal`, `web_search`, …).
   final String label;
+
+  /// False for `tool.failed`.
   final bool ok;
+
+  /// What the tool was asked (a command, a query), when Hermes says.
+  final String? preview;
 }
 
-/// The turn ended: [failed] when Hermes reported an error.
+/// A glimpse of the model's thinking during a turn: Hermes sends the first
+/// part of each step's reasoning as it becomes available.
+final class ChatThinking extends ChatStreamEvent {
+  const ChatThinking(this.text);
+  final String text;
+}
+
+/// The turn ended: [failed] when Hermes reported an error. [reasoning] is
+/// the full thinking of each step, in order, when Hermes includes the turn's
+/// transcript (`run.completed.messages`).
 final class ChatDone extends ChatStreamEvent {
-  const ChatDone({this.failed = false});
+  const ChatDone({this.failed = false, this.reasoning = const []});
   final bool failed;
+  final List<String> reasoning;
 }
 
 /// An accepted chat-stream turn: the companion's ID for it (the
@@ -247,6 +286,21 @@ abstract interface class CompanionGateway {
 
   /// `GET /inbox?status=pending` (also returns unanswerable items).
   Future<List<InboxItemDto>> getPendingInbox();
+
+  /// `GET /messages?after=`: messages bots sent on their own, oldest first,
+  /// at most a page of 100.
+  Future<List<BotMessageDto>> listMessages({int after = 0});
+
+  /// `GET .../hermes/api/jobs?include_disabled=true`: the bot's scheduled
+  /// jobs (Routines), paused and finished ones included.
+  Future<List<RoutineDto>> listRoutines(String botId);
+
+  /// `POST .../hermes/api/jobs/{id}/pause`: the job, now paused.
+  Future<RoutineDto> pauseRoutine(String botId, String id);
+
+  /// `POST .../hermes/api/jobs/{id}/resume`: the job, scheduled again. A
+  /// finished one-shot cannot be resumed ([RoutineDto.canToggle]).
+  Future<RoutineDto> resumeRoutine(String botId, String id);
 
   /// `GET /bots/{botId}/hermes/v1/runs/{runId}`.
   Future<RunDto> getRun(String botId, String runId);

@@ -73,8 +73,12 @@ void main() {
     expect(user.status, MessageStatus.sent);
 
     // Multi-line `data:` (pretty-printed JSON) arrived as one event each.
-    final chips = toolChips(await h.engine.chat.watchSteps(r.runId!).first);
-    expect(chips.map((c) => (c.label, c.done)), [('web search', true)]);
+    final tools = turnActivity(await h.engine.chat.watchSteps(r.runId!).first)
+        .items
+        .whereType<ToolItem>();
+    expect(tools.map((t) => (t.name, t.state)), [
+      ('web search', ToolState.done),
+    ]);
 
     // The turn is a chat-turn run, not a task: not in the run list.
     final run = (await h.engine.runs.run(r.runId!))!;
@@ -203,10 +207,11 @@ void main() {
     expect(r.runId, 'r1');
     // Deltas become text, tool events chips (run.sse has two tools).
     expect(r.content, 'Found 3 files');
-    final chips = toolChips(await h.engine.chat.watchSteps('r1').first);
-    expect(chips.map((c) => (c.label, c.done)), [
-      ('ls -la', true),
-      ('README.md', true),
+    final tools = turnActivity(await h.engine.chat.watchSteps('r1').first).items
+        .whereType<ToolItem>();
+    expect(tools.map((t) => (t.name, t.state)), [
+      ('ls -la', ToolState.done),
+      ('README.md', ToolState.done),
     ]);
     // Not listed among the tasks.
     expect(await h.engine.runs.watchRuns('default').first, isEmpty);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
@@ -11,9 +12,33 @@ import 'runs_repository.dart';
 /// Step kinds the chat thread reads (§8 "chat").
 abstract final class ChatStepKind {
   static const delta = 'message.delta';
+
+  /// Label: `{"n": tool name, "p": preview?}` (older rows: a bare label).
   static const toolStarted = 'tool.started';
+
+  /// Label: `{"n": tool name}`.
   static const toolCompleted = 'tool.completed';
+  static const toolFailed = 'tool.failed';
+
+  /// Label: the first part of one step's reasoning, as it streamed.
+  static const thinking = 'thinking';
+
+  /// Label: one step's full reasoning, stored when the turn completed.
+  static const reasoning = 'reasoning';
+
+  /// What a turn's activity (thinking and tools) is made of.
+  static const activity = [
+    toolStarted,
+    toolCompleted,
+    toolFailed,
+    thinking,
+    reasoning,
+  ];
 }
+
+/// The label of a tool step.
+String toolStepLabel(String name, {String? preview}) =>
+    jsonEncode({'n': name, 'p': ?preview});
 
 /// The text of a delta event's data, if it carries one.
 String? deltaTextOf(Map<String, Object?> data) {
@@ -45,16 +70,11 @@ class ChatRepository {
 
   final _live = <String>{};
 
-  /// Tool chips of a turn, in order.
+  /// The activity of a turn (thinking and tools), in order.
   Stream<List<RunStep>> watchSteps(String runId) =>
       (_db.select(_db.runSteps)
             ..where(
-              (s) =>
-                  s.runId.equals(runId) &
-                  s.kind.isIn([
-                    ChatStepKind.toolStarted,
-                    ChatStepKind.toolCompleted,
-                  ]),
+              (s) => s.runId.equals(runId) & s.kind.isIn(ChatStepKind.activity),
             )
             ..orderBy([(s) => OrderingTerm.asc(s.seq)]))
           .watch();
@@ -135,23 +155,29 @@ class ChatRepository {
               ],
               updates: {_db.messages},
             );
-          case ChatToolEvent(:final started, :final label):
-            await _db
-                .into(_db.runSteps)
-                .insert(
-                  RunStepsCompanion.insert(
-                    runId: runId,
-                    seq: ++seq,
-                    kind: started
-                        ? ChatStepKind.toolStarted
-                        : ChatStepKind.toolCompleted,
-                    label: label,
-                    at: _now(),
-                  ),
-                  mode: InsertMode.insertOrIgnore,
-                );
-          case ChatDone(:final failed):
+          case ChatToolEvent(
+            :final started,
+            :final label,
+            :final ok,
+            :final preview,
+          ):
+            await _step(
+              runId,
+              ++seq,
+              started
+                  ? ChatStepKind.toolStarted
+                  : ok
+                  ? ChatStepKind.toolCompleted
+                  : ChatStepKind.toolFailed,
+              toolStepLabel(label, preview: started ? preview : null),
+            );
+          case ChatThinking(:final text):
+            await _step(runId, ++seq, ChatStepKind.thinking, text);
+          case ChatDone(:final failed, :final reasoning):
             ended = true;
+            for (final r in reasoning) {
+              await _step(runId, ++seq, ChatStepKind.reasoning, r);
+            }
             await finish(runId, failed: failed);
         }
       }
@@ -164,6 +190,19 @@ class ChatRepository {
       _live.remove(runId);
     }
   }
+
+  Future<void> _step(String runId, int seq, String kind, String label) => _db
+      .into(_db.runSteps)
+      .insert(
+        RunStepsCompanion.insert(
+          runId: runId,
+          seq: seq,
+          kind: kind,
+          label: label,
+          at: _now(),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
 
   /// Ends a turn's reply: `done`, or `failed` when it was cut or errored.
   Future<void> finish(String runId, {bool failed = false}) async {

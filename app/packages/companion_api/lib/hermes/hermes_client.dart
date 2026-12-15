@@ -20,6 +20,9 @@ import 'package:retrofit/retrofit.dart'
 import 'models/hermes_answer_request.dart' show HermesAnswerRequest;
 import 'models/hermes_answer_response.dart' show HermesAnswerResponse;
 import 'models/hermes_any.dart' as models show HermesAny;
+import 'models/hermes_list_jobs_include_disabled.dart'
+    as models
+    show HermesListJobsIncludeDisabled;
 import 'models/hermes_object.dart' as models show HermesObject;
 import 'models/run.dart' show Run;
 import 'models/run_create.dart' show RunCreate;
@@ -1189,6 +1192,159 @@ abstract class HermesClient {
     @Path('sid') required String sid,
     @Body() required HermesAnswerRequest body,
   });
+
+  /// List the bot's scheduled jobs (passthrough; the app's Routines)
+  ///
+  /// Hermes answers `{jobs: [...]}`. Without `include_disabled=true` it leaves out paused and finished jobs.
+  Future<models.HermesObject> hermesListJobs({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    required String id,
+    models.HermesListJobsIncludeDisabled? includeDisabled,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + Uri.encodeComponent(id) + "/hermes/api/jobs",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (includeDisabled != null)
+          "include_disabled": includeDisabled.toJson(),
+      },
+      cancelToken: cancelToken,
+    );
+    return models.HermesObject.fromJson(response.data);
+  }
+
+  /// Pause a scheduled job (passthrough)
+  ///
+  /// Hermes answers `{job}`, now `state` paused.
+  Future<models.HermesObject> hermesPauseJob({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    required String id,
+    required String jid,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(jid))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" +
+          Uri.encodeComponent(id) +
+          "/hermes/api/jobs/" +
+          Uri.encodeComponent(jid) +
+          "/pause",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.HermesObject.fromJson(response.data);
+  }
+
+  /// Resume a paused scheduled job (passthrough)
+  ///
+  /// Hermes answers `{job}`, now `state` scheduled. A finished one-shot job cannot be resumed (Hermes answers 500).
+  Future<models.HermesObject> hermesResumeJob({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    required String id,
+    required String jid,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(jid))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" +
+          Uri.encodeComponent(id) +
+          "/hermes/api/jobs/" +
+          Uri.encodeComponent(jid) +
+          "/resume",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.HermesObject.fromJson(response.data);
+  }
 }
 
 class _HermesClientWithOptions extends _HermesClient {

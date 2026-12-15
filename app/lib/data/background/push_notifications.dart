@@ -30,6 +30,9 @@ class PushNotificationStrings {
     required this.alreadyAnswered,
     required this.expired,
     required this.unreachable,
+    required this.messagesChannelName,
+    required this.messageTitle,
+    required this.messageBody,
   });
 
   final String channelName;
@@ -46,6 +49,9 @@ class PushNotificationStrings {
   final String alreadyAnswered;
   final String expired;
   final String unreachable;
+  final String messagesChannelName;
+  final String messageTitle;
+  final String messageBody;
 
   factory PushNotificationStrings.fromL10n(AppLocalizations l) =>
       PushNotificationStrings(
@@ -63,6 +69,9 @@ class PushNotificationStrings {
         alreadyAnswered: l.notificationOutcomeAlreadyAnswered,
         expired: l.notificationOutcomeExpired,
         unreachable: l.notificationOutcomeUnreachable,
+        messagesChannelName: l.notificationChannelMessages,
+        messageTitle: l.notificationMessageTitle,
+        messageBody: l.notificationMessageBody,
       );
 
   /// The phone's own language, for the background isolate (no widget tree).
@@ -96,6 +105,20 @@ AndroidNotificationDetails androidDetails(
   actions: actions,
 );
 
+/// Messages the bot sent on its own: their own channel, at default
+/// importance (they are news, not a request waiting on the user).
+const messagesChannelId = 'messages';
+
+AndroidNotificationDetails messageDetails(PushNotificationStrings strings) =>
+    AndroidNotificationDetails(
+      messagesChannelId,
+      strings.messagesChannelName,
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+      visibility: NotificationVisibility.public,
+      category: AndroidNotificationCategory.message,
+    );
+
 /// What shows for an item push. Built only from the app's own strings and the
 /// ids the push carries: never from anything describing the item.
 class ItemNotification {
@@ -119,6 +142,15 @@ ItemNotification describeItemNotification(
   PushPayload push,
 ) {
   final target = NotificationPayload.fromPush(push);
+  if (push.kind == PushKind.message) {
+    return ItemNotification(
+      id: notificationIdFor('message:${push.messageId ?? push.msgId}'),
+      title: strings.messageTitle,
+      body: strings.messageBody,
+      android: messageDetails(strings),
+      payload: target.encode(),
+    );
+  }
   final buttons = push.kind == PushKind.approval && target.hasButtons;
   return ItemNotification(
     id: notificationIdFor(push.inboxItemId ?? push.msgId),

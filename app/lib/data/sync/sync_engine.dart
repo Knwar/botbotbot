@@ -288,8 +288,9 @@ class SyncEngine {
     // 1. Capabilities, for chatTransport.
     final caps = await _gateway.getCapabilities();
     await servers.applyCapabilities(_serverId, caps);
-    // 2. The inbox.
+    // 2. The inbox, and messages bots sent on their own while the app was away.
     await refreshInbox();
+    await refreshBotMessages();
     // 3. Every local run that is not terminal.
     for (final run in await runs.activeRuns()) {
       try {
@@ -332,6 +333,46 @@ class SyncEngine {
     }
 
     return _inboxRefresh = loop().whenComplete(() => _inboxRefresh = null);
+  }
+
+  Future<void>? _messagesRefresh;
+  bool _messagesDirty = false;
+
+  /// `GET /messages` after the stored cursor, each message into its bot's
+  /// main thread as a message from the bot. A message whose bot has no main
+  /// thread yet stays unread (the cursor stops before it) until one exists.
+  /// Calls during a refresh coalesce into one more refresh.
+  Future<void> refreshBotMessages() {
+    if (_messagesRefresh != null) {
+      _messagesDirty = true;
+      return _messagesRefresh!;
+    }
+    Future<void> loop() async {
+      do {
+        _messagesDirty = false;
+        var after = await settings.messagesAfter(_serverId);
+        for (;;) {
+          final page = await _gateway.listMessages(after: after);
+          if (page.isEmpty) break;
+          var placed = true;
+          for (final m in page) {
+            final session = await servers.mainSession(m.botId);
+            if (session == null) {
+              placed = false;
+              break;
+            }
+            await messages.insertBotMessage(session.id, m);
+            after = m.id;
+            await settings.setMessagesAfter(_serverId, after);
+          }
+          if (!placed) break;
+        }
+      } while (_messagesDirty);
+    }
+
+    return _messagesRefresh = loop().whenComplete(
+      () => _messagesRefresh = null,
+    );
   }
 
   void _attachRun(Run run) {
@@ -398,6 +439,8 @@ class SyncEngine {
               );
             }
             await refreshInbox(); // the failure item
+          case 'message.created':
+            await refreshBotMessages();
           case 'device.revoked':
             online = false;
             _onAuthLost?.call();

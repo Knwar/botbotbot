@@ -73,6 +73,39 @@ Map<String, dynamic> _$CompanionInboxEventToJson(
   'status': ?instance.status,
 };
 
+CompanionMessageEvent _$CompanionMessageEventFromJson(
+  Map<String, dynamic> json,
+) {
+  $checkKeys(
+    json,
+    requiredKeys: const ['seq', 'botId', 'runId', 'at', 'messageId'],
+    disallowNullValues: const ['seq', 'at', 'messageId'],
+  );
+  return CompanionMessageEvent(
+    seq: CompanionMessageEvent._read_seq(json['seq']),
+    botId: json['botId'] as String?,
+    runId: json['runId'] as String?,
+    at: CompanionMessageEvent._read_at(json['at']),
+    messageId: CompanionMessageEvent._read_messageId(json['messageId']),
+    additionalProperties:
+        CompanionMessageEvent._extras(json, 'additionalProperties') == null
+        ? const {}
+        : CompanionMessageEvent._readExtras(
+            CompanionMessageEvent._extras(json, 'additionalProperties'),
+          ),
+  );
+}
+
+Map<String, dynamic> _$CompanionMessageEventToJson(
+  CompanionMessageEvent instance,
+) => <String, dynamic>{
+  'seq': ?CompanionMessageEvent._write_seq(instance.seq),
+  'botId': instance.botId,
+  'runId': instance.runId,
+  'at': ?CompanionMessageEvent._write_at(instance.at),
+  'messageId': ?CompanionMessageEvent._write_messageId(instance.messageId),
+};
+
 CompanionDeviceEvent _$CompanionDeviceEventFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,

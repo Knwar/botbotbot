@@ -28,6 +28,10 @@ dependencies:
   sqlite3: 3.9.3
   workmanager: 0.10.10
   unifiedpush: 6.2.1
+  # Pinned below 1.1.0: 1.1.0 needs window_manager 0.6, whose nativeapi calls
+  # Isolate.create (standalone Dart VM only), so every Flutter build fails to
+  # compile, Android included (the Dart plugin registrant imports it).
+  unifiedpush_linux: 1.0.0
   flutter_local_notifications: 22.3.3
   uuid: 4.7.0
   path_provider: 2.1.6
@@ -46,6 +50,9 @@ dev_dependencies:
 
 flutter:
   generate: true
+  # Bundles the Material Icons font; release builds fail without it
+  # (icon tree shaking finds IconData but no font).
+  uses-material-design: true
 
 # The local store is encrypted with SQLCipher (spec §8). package:sqlite3 3.x
 # bundles it through its build hook; sqlcipher_flutter_libs is end-of-life.

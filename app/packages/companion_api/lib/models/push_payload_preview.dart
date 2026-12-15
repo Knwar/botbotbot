@@ -9,6 +9,7 @@ enum PushPayloadPreview {
   needsYourApproval("Needs your approval"),
   hasAQuestionForYou("Has a question for you"),
   aTaskDidNotFinish("A task did not finish"),
+  sentYouAMessage("Sent you a message"),
   testNotification("Test notification");
 
   const PushPayloadPreview(this.value);

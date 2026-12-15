@@ -20,6 +20,8 @@ class BotbotbotApp extends ConsumerWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: DsTheme.light(),
       darkTheme: DsTheme.dark(),
+      // The app is designed dark first; the light palette follows later.
+      themeMode: ThemeMode.dark,
       debugShowCheckedModeBanner: flavor.showDebugBanner,
       routerConfig: ref.watch(routerProvider),
       // material_ui's own Material localizations, not the deprecated ones in

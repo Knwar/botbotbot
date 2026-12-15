@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'theme.dart';
 import 'tokens.dart';
 
 /// Where an inbox card is in its life (spec §3 statuses, as the UI sees them).
@@ -222,14 +223,17 @@ class _DsApprovalCardState extends State<DsApprovalCard> {
       });
     }
 
-    final border = high && state == DsCardState.pending
-        ? const BorderSide(color: DsColors.riskHigh, width: 2)
+    final p = DsPalette.of(context);
+    final warn = high && state == DsCardState.pending;
+    final border = warn
+        ? BorderSide(color: p.warnBorder)
         : BorderSide(color: scheme.outlineVariant);
 
     return Semantics(
       container: true,
       explicitChildNodes: true,
       child: Card(
+        color: warn ? p.warnSurface : p.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DsRadius.card),
           side: border,
@@ -244,15 +248,18 @@ class _DsApprovalCardState extends State<DsApprovalCard> {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.verified_user_outlined,
-                      size: 20,
-                      color: scheme.primary,
+                      Icons.terminal_rounded,
+                      size: 18,
+                      color: warn ? p.warn : p.textMuted,
                     ),
                     const SizedBox(width: DsSpacing.s),
                     Expanded(
                       child: Text(
                         l.approvalHeading,
-                        style: theme.textTheme.titleSmall,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: warn ? p.warn : p.textMuted,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -263,7 +270,12 @@ class _DsApprovalCardState extends State<DsApprovalCard> {
                 _RiskBanner(title: l.highRiskTitle, message: l.highRiskMessage),
               ],
               const SizedBox(height: DsSpacing.s),
-              Text(widget.summary, style: theme.textTheme.titleMedium),
+              Text(
+                widget.summary,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
               if (widget.inputs.isNotEmpty) ...[
                 const SizedBox(height: DsSpacing.s),
                 for (final i in widget.inputs) _InputRow(input: i),
@@ -297,26 +309,33 @@ class _DsApprovalCardState extends State<DsApprovalCard> {
               ),
               const SizedBox(height: DsSpacing.s),
             ],
-            Wrap(
-              spacing: DsSpacing.s,
-              runSpacing: DsSpacing.s,
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: enabled ? widget.onAllowOnce : null,
+                child: Text(l.allowOnce),
+              ),
+            ),
+            const SizedBox(height: DsSpacing.s),
+            Row(
               children: [
-                FilledButton(
-                  onPressed: enabled ? widget.onAllowOnce : null,
-                  child: Text(l.allowOnce),
-                ),
-                OutlinedButton(
-                  onPressed: enabled && widget.onAlwaysAllow != null
-                      ? _confirmAlways
-                      : null,
-                  child: Text(l.alwaysAllow),
-                ),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: enabled && widget.onAlwaysAllow != null
+                        ? _confirmAlways
+                        : null,
+                    child: Text(l.alwaysAllow),
                   ),
-                  onPressed: enabled ? widget.onDeny : null,
-                  child: Text(l.deny),
+                ),
+                const SizedBox(width: DsSpacing.s),
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: theme.colorScheme.error,
+                    ),
+                    onPressed: enabled ? widget.onDeny : null,
+                    child: Text(l.deny),
+                  ),
                 ),
               ],
             ),
@@ -385,12 +404,13 @@ class _RiskBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final fg = theme.colorScheme.onErrorContainer;
+    final p = DsPalette.of(context);
+    final fg = p.warn;
     // Not colour alone: an icon and a spoken title carry the warning too.
     return Container(
       padding: const EdgeInsets.all(DsSpacing.s),
       decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer,
+        color: p.warn.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(DsRadius.chip),
       ),
       child: Row(
@@ -408,7 +428,9 @@ class _RiskBanner extends StatelessWidget {
                 ),
                 Text(
                   message,
-                  style: theme.textTheme.bodyMedium?.copyWith(color: fg),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: p.textMuted,
+                  ),
                 ),
               ],
             ),
@@ -427,16 +449,24 @@ class _InputRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: DsSpacing.xs),
+      padding: const EdgeInsets.only(bottom: DsSpacing.s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(input.label, style: theme.textTheme.labelMedium),
-          Text(
-            input.value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontFamily: 'monospace',
+          Text(input.label, style: theme.textTheme.labelSmall),
+          const SizedBox(height: DsSpacing.xs),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: DsSpacing.s + 2,
             ),
+            decoration: BoxDecoration(
+              color: DsPalette.of(context).background,
+              borderRadius: BorderRadius.circular(DsRadius.chip),
+              border: Border.all(color: DsPalette.of(context).border),
+            ),
+            child: Text(input.value, style: DsTheme.mono(context)),
           ),
         ],
       ),

@@ -55,6 +55,13 @@ android {
         }
     }
 
+    lint {
+        // lintVitalAnalyzeRelease crashes inside lint itself on
+        // image_picker_android (NoSuchMethodError in JavaDocParser), which
+        // fails every release build. Lint still runs in debug and via `lint`.
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             // No release signing key yet (it must never be committed); release
@@ -72,6 +79,17 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// unifiedpush_android pulls in com.google.crypto.tink:tink (the JVM build) and
+// flutter_secure_storage pulls in tink-android: same classes, so the build fails
+// on duplicate classes. Use the Android artifact for both.
+configurations.all {
+    resolutionStrategy.dependencySubstitution {
+        substitute(module("com.google.crypto.tink:tink"))
+            .using(module("com.google.crypto.tink:tink-android:1.24.0"))
+            .because("tink and tink-android contain the same classes")
+    }
 }
 
 dependencies {

@@ -22,6 +22,10 @@ enum PushKind {
   approval,
   clarify,
   failure,
+
+  /// A message the bot sent on its own (a scheduled job's result). The text
+  /// is fetched with `GET /messages`; a tap opens the chat.
+  message,
   test;
 
   static PushKind? parse(Object? v) {
@@ -53,6 +57,7 @@ class PushPayload {
     this.runId,
     this.expiresAt,
     this.actions = const [],
+    this.messageId,
   });
 
   final String msgId;
@@ -62,6 +67,9 @@ class PushPayload {
   final String? runId;
   final DateTime? expiresAt;
   final List<PushActionToken> actions;
+
+  /// On [PushKind.message]: the message, as `GET /messages` numbers it.
+  final int? messageId;
 
   /// Parses the bytes of a push message. Null when it is not a v1 payload
   /// the app understands (it is then ignored, never half-shown).
@@ -94,6 +102,7 @@ class PushPayload {
         runId: _str(json['runId']),
         expiresAt: expires is String ? DateTime.tryParse(expires) : null,
         actions: actions,
+        messageId: json['messageId'] is int ? json['messageId'] as int : null,
       );
     } on FormatException {
       return null;
@@ -121,10 +130,14 @@ class NotificationPayload {
     this.itemId,
     this.onceToken,
     this.denyToken,
+    this.messageId,
   });
 
   final String? botId;
   final String? itemId;
+
+  /// Set for a message the bot sent on its own: a tap opens the chat.
+  final int? messageId;
   final String? onceToken;
   final String? denyToken;
 
@@ -133,12 +146,13 @@ class NotificationPayload {
     itemId: p.inboxItemId,
     onceToken: p.tokenFor(ActionChoice.once),
     denyToken: p.tokenFor(ActionChoice.deny),
+    messageId: p.kind == PushKind.message ? p.messageId : null,
   );
 
   /// The same link with no tokens: what an outcome notification keeps, so a
   /// tap still opens the card.
   NotificationPayload withoutTokens() =>
-      NotificationPayload(botId: botId, itemId: itemId);
+      NotificationPayload(botId: botId, itemId: itemId, messageId: messageId);
 
   bool get hasButtons => onceToken != null || denyToken != null;
 
@@ -147,16 +161,21 @@ class NotificationPayload {
     ActionChoice.deny => denyToken,
   };
 
-  /// The go_router location a tap opens; null when there is no item.
-  String? get route => botId != null && itemId != null
-      ? '/bots/${Uri.encodeComponent(botId!)}/inbox/${Uri.encodeComponent(itemId!)}'
-      : null;
+  /// The go_router location a tap opens: the card of an item, the chat for
+  /// a message; null when there is neither.
+  String? get route {
+    if (botId != null && itemId != null) {
+      return '/bots/${Uri.encodeComponent(botId!)}/inbox/${Uri.encodeComponent(itemId!)}';
+    }
+    return messageId != null ? '/chat' : null;
+  }
 
   String encode() => jsonEncode({
     if (botId != null) 'b': botId,
     if (itemId != null) 'i': itemId,
     if (onceToken != null) 'o': onceToken,
     if (denyToken != null) 'd': denyToken,
+    if (messageId != null) 'm': messageId,
   });
 
   static NotificationPayload? tryDecode(String? s) {
@@ -169,6 +188,7 @@ class NotificationPayload {
         itemId: j['i'] as String?,
         onceToken: j['o'] as String?,
         denyToken: j['d'] as String?,
+        messageId: j['m'] as int?,
       );
     } on FormatException {
       return null;

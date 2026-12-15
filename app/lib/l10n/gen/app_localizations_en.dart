@@ -242,6 +242,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'A task did not finish. Tap to see what happened.';
 
   @override
+  String get notificationChannelMessages => 'Messages from your bot';
+
+  @override
+  String get notificationMessageTitle => 'Your bot sent you a message';
+
+  @override
+  String get notificationMessageBody => 'Tap to read it in the chat.';
+
+  @override
   String get notificationTestTitle => 'Push works';
 
   @override
@@ -624,4 +633,364 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatWorking => 'Working…';
+
+  @override
+  String get chatHeaderStatus => 'On your server';
+
+  @override
+  String get chatBackHome => 'Home';
+
+  @override
+  String get chatActivityThinking => 'Thinking…';
+
+  @override
+  String chatActivityUsing(String tool) {
+    return '$tool…';
+  }
+
+  @override
+  String chatActivityThought(int seconds) {
+    return 'Thought for ${seconds}s';
+  }
+
+  @override
+  String chatActivityWorked(int seconds) {
+    return 'Worked for ${seconds}s';
+  }
+
+  @override
+  String chatActivityTools(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count steps',
+      one: '1 step',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatActivityShow => 'Show thinking and steps';
+
+  @override
+  String get chatActivityPreview =>
+      'Partial: the rest arrives when the reply is done.';
+
+  @override
+  String get chatActivityFailed => 'Failed';
+
+  @override
+  String get chatCopy => 'Copy';
+
+  @override
+  String get chatCopied => 'Copied';
+
+  @override
+  String chatScheduledLabel(String time) {
+    return 'Sent on its own · $time';
+  }
+
+  @override
+  String get chatRequestApproval => 'Wants to run a command';
+
+  @override
+  String get chatRequestClarify => 'Has a question for you';
+
+  @override
+  String get chatRequestWaiting => 'Waiting on you';
+
+  @override
+  String get chatRequestOpen => 'Review';
+
+  @override
+  String toolLabel(String tool, String fallback) {
+    String _temp0 = intl.Intl.selectLogic(tool, {
+      'terminal': 'Ran a command',
+      'web_search': 'Searched the web',
+      'web_extract': 'Read a web page',
+      'browser': 'Browsed the web',
+      'read_file': 'Read a file',
+      'write_file': 'Wrote a file',
+      'patch': 'Edited a file',
+      'search_files': 'Searched files',
+      'execute_code': 'Ran code',
+      'memory': 'Updated memory',
+      'todo': 'Updated the plan',
+      'skill_view': 'Checked a skill',
+      'skills_list': 'Checked skills',
+      'skill_manage': 'Updated a skill',
+      'cronjob_manage': 'Updated a routine',
+      'cronjob': 'Updated a routine',
+      'send_message': 'Sent a message',
+      'delegate_task': 'Asked a helper',
+      'vision_analyze': 'Looked at an image',
+      'clarify': 'Asked you',
+      'tool_describe': 'Looked up a tool',
+      'other': '$fallback',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String toolLabelLive(String tool, String fallback) {
+    String _temp0 = intl.Intl.selectLogic(tool, {
+      'terminal': 'Running a command',
+      'web_search': 'Searching the web',
+      'web_extract': 'Reading a web page',
+      'browser': 'Browsing the web',
+      'read_file': 'Reading a file',
+      'write_file': 'Writing a file',
+      'patch': 'Editing a file',
+      'search_files': 'Searching files',
+      'execute_code': 'Running code',
+      'memory': 'Updating memory',
+      'todo': 'Planning',
+      'skill_view': 'Checking a skill',
+      'skills_list': 'Checking skills',
+      'skill_manage': 'Updating a skill',
+      'cronjob_manage': 'Updating a routine',
+      'cronjob': 'Updating a routine',
+      'send_message': 'Sending a message',
+      'delegate_task': 'Asking a helper',
+      'vision_analyze': 'Looking at an image',
+      'clarify': 'Asking you',
+      'tool_describe': 'Looking up a tool',
+      'other': 'Using $fallback',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get approvalSheetTitle => 'Run this command?';
+
+  @override
+  String approvalSheetWaiting(String bot, int minutes) {
+    return '$bot is waiting · expires in $minutes min';
+  }
+
+  @override
+  String approvalSheetWaitingNoExpiry(String bot) {
+    return '$bot is waiting';
+  }
+
+  @override
+  String get approvalSheetRisk =>
+      'This can change or delete things, and can\'t be undone.';
+
+  @override
+  String approvalSheetWhere(String bot) {
+    return 'Runs on your server, in $bot\'s sandbox.';
+  }
+
+  @override
+  String get homeGreetingMorning => 'Good morning';
+
+  @override
+  String get homeGreetingAfternoon => 'Good afternoon';
+
+  @override
+  String get homeGreetingEvening => 'Good evening';
+
+  @override
+  String homeOnline(String bot) {
+    return '$bot is online';
+  }
+
+  @override
+  String get homeOffline => 'Can\'t reach your server';
+
+  @override
+  String get homeWaitingLabel => 'Waiting on you';
+
+  @override
+  String homeWaitingMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more',
+      one: '1 more',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get homeComingUp => 'Coming up';
+
+  @override
+  String get homeAllRoutines => 'All routines';
+
+  @override
+  String homeNoRoutines(String bot) {
+    return 'Nothing scheduled. Ask $bot to do something every morning, or remind you later.';
+  }
+
+  @override
+  String get homeLatest => 'Latest';
+
+  @override
+  String get homeNoMessages => 'No messages yet. Say hi.';
+
+  @override
+  String homeAsk(String bot) {
+    return 'Ask $bot anything';
+  }
+
+  @override
+  String get routinesTitle => 'Routines';
+
+  @override
+  String routinesSubtitle(String bot) {
+    return 'What $bot does on its own. Each result arrives as a message in your chat.';
+  }
+
+  @override
+  String get routinesEmptyTitle => 'No routines yet';
+
+  @override
+  String get routinesEmptyMessage =>
+      'Ask in chat, for example \"every Monday at 9, list my week\".';
+
+  @override
+  String get routinesNew => 'New routine';
+
+  @override
+  String get routinesHint =>
+      'Or ask in chat: \"every Monday at 9, list my week\"';
+
+  @override
+  String get routinesPaused => 'Paused';
+
+  @override
+  String routinesNext(String when) {
+    return 'Next: $when';
+  }
+
+  @override
+  String routinesPause(String name) {
+    return 'Pause $name';
+  }
+
+  @override
+  String routinesResume(String name) {
+    return 'Resume $name';
+  }
+
+  @override
+  String get routinesChangeFailed =>
+      'Couldn\'t change that routine. Try again.';
+
+  @override
+  String get routinesNewPrompt => 'Every ';
+
+  @override
+  String get onboardingSteps => 'Connect · Notifications · Say hi';
+
+  @override
+  String onboardingStep(int step) {
+    return 'Step $step of 3';
+  }
+
+  @override
+  String get pairingHeadline => 'Meet your bot';
+
+  @override
+  String pairingIntro(String command) {
+    return 'botbotbot talks to Hermes on your own server. Run $command there and scan the code it shows.';
+  }
+
+  @override
+  String get pairingPrivacy =>
+      'Your messages go only to your server, over Tailscale.';
+
+  @override
+  String get pairingLooking => 'Looking for a code…';
+
+  @override
+  String get pairingTypeInstead => 'Type the code instead';
+
+  @override
+  String get pairingScanInstead => 'Scan a code instead';
+
+  @override
+  String routineDaily(String time) {
+    return 'Every day · $time';
+  }
+
+  @override
+  String routineWeekdays(String time) {
+    return 'Weekdays · $time';
+  }
+
+  @override
+  String routineWeekends(String time) {
+    return 'Weekends · $time';
+  }
+
+  @override
+  String routineWeekly(String days, String time) {
+    return '$days · $time';
+  }
+
+  @override
+  String routineMonthly(int day, String time) {
+    return 'Day $day of each month · $time';
+  }
+
+  @override
+  String get routineHourly => 'Every hour';
+
+  @override
+  String routineEveryMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count minutes',
+      one: 'Every minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String routineEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count hours',
+      one: 'Every hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String routineEveryDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count days',
+      one: 'Every day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get routineDone => 'Done';
+
+  @override
+  String get routineLastFailed => 'Last run failed';
+
+  @override
+  String routineToday(String time) {
+    return 'Today $time';
+  }
+
+  @override
+  String routineTomorrow(String time) {
+    return 'Tomorrow $time';
+  }
+
+  @override
+  String get homeSettings => 'Settings';
+
+  @override
+  String get homeOpenChat => 'Open chat';
 }
