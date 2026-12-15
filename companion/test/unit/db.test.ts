@@ -10,7 +10,7 @@ const SPEC_SCHEMA: Record<string, string[]> = {
   devices: ['id', 'name', 'platform', 'scopes', 'token_hash', 'prev_token_hash', 'prev_valid_until', 'created_at', 'last_seen_at', 'rotated_at', 'revoked_at'],
   pairing_codes: ['code_hash', 'scopes', 'expires_at', 'used_at'],
   bots: ['id', 'display_name', 'color', 'avatar', 'hidden'],
-  runs: ['run_id', 'hermes_run_id', 'bot_id', 'session_id', 'origin', 'status', 'created_by_device', 'idempotency_key', 'correlation_id', 'upstream_last_event_id', 'created_at', 'ended_at'],
+  runs: ['run_id', 'hermes_run_id', 'bot_id', 'session_id', 'origin', 'status', 'created_by_device', 'idempotency_key', 'correlation_id', 'upstream_last_event_id', 'created_at', 'ended_at', 'last_seq'],
   events: ['seq', 'bot_id', 'run_id', 'kind', 'payload', 'created_at'],
   inbox_items: ['id', 'bot_id', 'run_id', 'kind', 'prompt_id', 'execution_generation', 'summary', 'payload', 'risk', 'answer_route', 'status', 'created_at', 'expires_at', 'resolved_at', 'resolved_by_device', 'resolution'],
   push_registrations: ['device_id', 'provider', 'endpoint', 'webpush_keys', 'updated_at'],

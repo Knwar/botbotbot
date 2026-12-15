@@ -59,12 +59,22 @@ describe('RunRing', () => {
     expect(r.after(0)).toBeNull();
   });
 
-  it('a partial ring (after a restart) never replays from the start', () => {
-    const r = new RunRing(10, { partial: true });
+  it('a resumed ring (after a restart) never replays from the start', () => {
+    const r = new RunRing(10, { resumedAt: 0 });
     expect(r.after(0)).toBeNull();
     r.push('e', 'x');
     expect(r.after(0)).toBeNull();
     expect(r.after(1)).toEqual([]);
+  });
+
+  it('a resumed ring continues the persisted seq and replays nothing at or below it', () => {
+    const r = new RunRing(10, { resumedAt: 5 });
+    expect(r.lastSeq).toBe(5);
+    for (let i = 0; i < 6; i++) r.push('e', String(i));
+    expect(r.lastSeq).toBe(11);
+    for (const id of [0, 1, 4, 5]) expect(r.after(id)).toBeNull();
+    expect(r.after(6)?.map((f) => f.id)).toEqual([7, 8, 9, 10, 11]);
+    expect(() => new RunRing(10, { resumedAt: -1 })).toThrow(RangeError);
   });
 });
 
@@ -196,7 +206,7 @@ describe('RunHub', () => {
     const late = must(hub.stream('default', 'r1', '1'))[Symbol.asyncIterator]();
     const frames = await take(late, 5);
     expect(frames).toHaveLength(1);
-    expect(frames[0]).toMatchObject({ id: 0, event: 'snapshot' });
+    expect(frames[0]).toMatchObject({ id: 2, event: 'snapshot' }); // the persisted run seq, not 0
     expect((data(frames[0]) as { run: unknown }).run).toEqual({ id: 'r1', status: 'completed' });
   });
 
@@ -264,6 +274,63 @@ describe('RunHub', () => {
     const it = must(hub.stream('default', 'r-run', undefined))[Symbol.asyncIterator]();
     expect((await take(it, 1))[0]).toMatchObject({ id: 1, event: 'snapshot' });
     await it.return?.();
+  });
+
+  it('after a restart, an old Last-Event-ID gets a snapshot and live seqs continue above the persisted one', async () => {
+    const lastSeq = (): number => (db.prepare(`SELECT last_seq AS s FROM runs WHERE run_id = 'r1'`).get() as { s: number }).s;
+    hermes.runs.set('r1', { status: 'running', events: [] });
+
+    // First process: the app sees run seqs 1..5.
+    const first = makeHub();
+    first.startRun({ botId: 'default', runId: 'r1' });
+    await waitFor(() => hermes.subscribers('r1') === 1);
+    for (let n = 1; n <= 5; n++) hermes.emit('r1', 'run.step', { n });
+    await waitFor(() => events.length === 5);
+    expect(lastSeq()).toBe(5);
+    first.close();
+    await waitFor(() => hermes.subscribers('r1') === 0);
+
+    // Hermes goes on while the companion is down.
+    for (let n = 6; n <= 8; n++) hermes.emit('r1', 'run.step', { n });
+
+    // Second process: resumes from Hermes's last event id; numbering continues at 6.
+    hub = makeHub();
+    expect(hub.resume()).toEqual({ resubscribed: 1, interrupted: 0 });
+    await waitFor(() => events.length === 8);
+    expect(hermes.seen).toContain('GET /v1/runs/r1/events last-event-id=u5');
+    expect(events.slice(5).map((e) => [e.seq, data(e)])).toEqual([[6, { n: 6 }], [7, { n: 7 }], [8, { n: 8 }]]);
+    for (let n = 9; n <= 11; n++) hermes.emit('r1', 'run.step', { n });
+    await waitFor(() => events.length === 11);
+    expect(lastSeq()).toBe(11);
+
+    // The reviewer's case: the app reconnects with an id from the first process.
+    // It must get a snapshot (not a replay that skips n 6..10 and reuses ids).
+    for (const old of ['5', '3']) {
+      const it = must(hub.stream('default', 'r1', old))[Symbol.asyncIterator]();
+      const [snap] = await take(it, 1);
+      const before = lastSeq();
+      expect(before).toBeGreaterThanOrEqual(11);
+      expect(snap).toMatchObject({ id: before, event: 'snapshot' });
+      expect(data(snap)).toMatchObject({ stepsTruncated: true });
+      hermes.emit('r1', 'run.step', { n: old === '5' ? 12 : 13 });
+      const [live] = await take(it, 1);
+      expect(live?.id).toBe(before + 1);
+      await it.return?.();
+    }
+
+    // An id this process issued replays normally.
+    const fromNew = must(hub.stream('default', 'r1', '10'))[Symbol.asyncIterator]();
+    expect((await take(fromNew, 3)).map((f) => f.id)).toEqual([11, 12, 13]);
+    await fromNew.return?.();
+  });
+
+  it('a dropped ring snapshot uses the persisted seq as its id', async () => {
+    db.prepare(`INSERT INTO runs (run_id, hermes_run_id, bot_id, origin, status, last_seq, created_at, ended_at) VALUES ('old', 'old', 'default', 'run', 'completed', 42, 1, 2)`).run();
+    hermes.runs.set('old', { status: 'completed', events: [] });
+    hub = makeHub();
+    const frames = await take(must(hub.stream('default', 'old', '40'))[Symbol.asyncIterator](), 5);
+    expect(frames).toHaveLength(1);
+    expect(frames[0]).toMatchObject({ id: 42, event: 'snapshot' });
   });
 
   it('marks a run Hermes no longer knows as lost (resolve-unknown on 404)', async () => {

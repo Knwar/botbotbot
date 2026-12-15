@@ -93,6 +93,7 @@ interface RunRow {
   origin: 'run' | 'chat';
   status: RunStatus;
   upstream_last_event_id: string | null;
+  last_seq: number;
 }
 
 type Outcome = 'ended' | 'lost' | 'retry';
@@ -175,7 +176,7 @@ export class RunHub {
    * turn with reason `interrupted` (chat streams cannot be re-subscribed).
    */
   resume(): { resubscribed: number; interrupted: number } {
-    const open = this.o.db.prepare(`SELECT run_id, bot_id, origin, status, upstream_last_event_id FROM runs WHERE status IN ('running', 'waiting')`).all() as RunRow[];
+    const open = this.o.db.prepare(`SELECT run_id, bot_id, origin, status, upstream_last_event_id, last_seq FROM runs WHERE status IN ('running', 'waiting')`).all() as RunRow[];
     let resubscribed = 0;
     let interrupted = 0;
     for (const row of open) {
@@ -216,7 +217,7 @@ export class RunHub {
     const t: Tracked = {
       botId: row.bot_id,
       runId: row.run_id,
-      ring: new RunRing(this.o.ringCap, { partial }),
+      ring: new RunRing(this.o.ringCap, { resumedAt: partial ? row.last_seq : null }),
       status: row.status,
       ended: false,
       listeners: new Set(),
@@ -375,16 +376,27 @@ export class RunHub {
       // After a reconnect Hermes may replay what we already have.
       if (t.seenUpstream.has(msg.id)) return;
       t.seenUpstream.add(msg.id);
+      // Bounded like the ring: Set keeps insertion order, so the first is the oldest.
+      if (t.seenUpstream.size > this.o.ringCap) {
+        const oldest = t.seenUpstream.values().next().value;
+        if (oldest !== undefined) t.seenUpstream.delete(oldest);
+      }
       t.upstreamLastId = msg.id;
-      this.o.db.prepare(`UPDATE runs SET upstream_last_event_id = ? WHERE bot_id = ? AND run_id = ?`).run(msg.id, t.botId, t.runId);
     }
     this.append(t, msg.event, msg.data);
   }
 
-  /** Puts one event in the ring, updates the status, tells the normaliser and the app streams. */
+  /**
+   * Puts one event in the ring, persists the run seq (and Hermes's last event
+   * id) so numbering continues after a restart, updates the status, tells the
+   * normaliser and the app streams.
+   */
   private append(t: Tracked, event: string, data: string, forceStatus?: RunStatus): void {
     if (t.ended) return;
     const frame = t.ring.push(event, data);
+    this.o.db
+      .prepare(`UPDATE runs SET last_seq = ?, upstream_last_event_id = ? WHERE bot_id = ? AND run_id = ?`)
+      .run(frame.id, t.upstreamLastId, t.botId, t.runId);
     const next = forceStatus ?? statusAfter(event);
     if (next !== null && next !== t.status) {
       t.status = next;
@@ -426,7 +438,7 @@ export class RunHub {
   }
 
   private row(botId: string, runId: string): RunRow | undefined {
-    return this.o.db.prepare(`SELECT run_id, bot_id, origin, status, upstream_last_event_id FROM runs WHERE bot_id = ? AND run_id = ?`).get(botId, runId) as RunRow | undefined;
+    return this.o.db.prepare(`SELECT run_id, bot_id, origin, status, upstream_last_event_id, last_seq FROM runs WHERE bot_id = ? AND run_id = ?`).get(botId, runId) as RunRow | undefined;
   }
 
   private sleep(ms: number): Promise<void> {
@@ -469,7 +481,7 @@ export class RunHub {
         yield* replay;
       } else {
         // Too old, from before a restart, or the run's ring was dropped.
-        const seq = t?.ring.lastSeq ?? 0;
+        const seq = t?.ring.lastSeq ?? row.last_seq;
         yield { id: seq, event: 'snapshot', data: JSON.stringify({ run: await this.snapshotBody(row), stepsTruncated: true }) };
       }
       if (!live) return;

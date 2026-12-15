@@ -9,21 +9,29 @@ export class RunRing {
   private readonly items: (RunFrame | undefined)[];
   private head = 0; // index of the oldest
   private size = 0;
-  private seq = 0;
+  private seq: number;
   /**
-   * The ring was started after the run's own start (companion restarted), so
-   * events before its first one are unknown: nothing before it can be replayed.
+   * Set when the ring was started after the run's own start (the companion
+   * restarted): the run seq the previous process reached (`runs.last_seq`).
+   * Numbering continues above it, so ids the app already holds are never
+   * reused, and nothing at or below it can be replayed: those events, and
+   * any between the two processes, are not in this ring.
    */
-  readonly partial: boolean;
+  readonly resumedAt: number | null;
 
-  constructor(cap: number, opts: { partial?: boolean } = {}) {
+  constructor(cap: number, opts: { resumedAt?: number | null } = {}) {
     if (!Number.isInteger(cap) || cap < 1) throw new RangeError('ring cap must be a positive integer');
+    const resumedAt = opts.resumedAt ?? null;
+    if (resumedAt !== null && (!Number.isInteger(resumedAt) || resumedAt < 0)) {
+      throw new RangeError('resumedAt must be a non-negative integer');
+    }
     this.cap = cap;
     this.items = new Array<RunFrame | undefined>(cap);
-    this.partial = opts.partial ?? false;
+    this.resumedAt = resumedAt;
+    this.seq = resumedAt ?? 0;
   }
 
-  /** The seq of the newest event (0 before any). */
+  /** The seq of the newest event (0 before any; `resumedAt` before any after a restart). */
   get lastSeq(): number {
     return this.seq;
   }
@@ -47,13 +55,12 @@ export class RunRing {
 
   /**
    * Events after `lastId` (0 = from the start), or null when the ring cannot
-   * give them all: the ID is older than the ring, newer than the run's seq
-   * (from before a restart), or the ring is partial and `lastId` precedes it.
+   * give them all: the ID is older than the ring, newer than the run's seq,
+   * or at or below the seq a resumed ring started from.
    */
   after(lastId: number): RunFrame[] | null {
     if (!Number.isInteger(lastId) || lastId < 0 || lastId > this.seq) return null;
-    // A partial ring never holds the run's start, so "from the start" cannot be replayed.
-    if (this.partial && lastId === 0) return null;
+    if (this.resumedAt !== null && lastId <= this.resumedAt) return null;
     const firstSeq = this.seq - this.size + 1;
     if (lastId < firstSeq - 1) return null;
     const out: RunFrame[] = [];
