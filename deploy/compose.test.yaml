@@ -91,6 +91,34 @@ services:
       - ${CONTRACT_OUT_DIR:-./data/contract-out}:/out
     networks: [backend]
 
+  # The front under test. The Tailscale front needs a real auth key, so CI uses
+  # the Caddy fallback (the same Caddyfile) on plain HTTP and no host ports.
+  # Started by deploy/test/front.sh, never by `up`.
+  caddy:
+    environment:
+      CADDY_DOMAIN: http://:8081
+      NTFY_DOMAIN: http://:8082
+    ports: !reset []
+
+  # Runs deploy/test/front/run.mjs on `backend`: the client that talks to the
+  # companion through the front (SSE not buffered, X-Forwarded-For).
+  front-test:
+    profiles: [front]
+    image: node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+    command: ["node", "/front/run.mjs"]
+    user: "10000:10000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      FRONT_URL: http://caddy:8081
+      COMPANION_URL: http://companion:8080
+      PAIRING_CODE: ${PAIRING_CODE:-}
+    volumes:
+      - ./test/front:/front:ro
+    networks: [backend]
+
   # Runs the phase-0 spikes (companion/spikes/<id>/run.ts) on `backend`, as
   # the companion would: same UID, same read-only view of Hermes's data (for
   # the API server key). Only started by deploy/test/run-spikes.sh, never by

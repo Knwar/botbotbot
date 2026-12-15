@@ -90,6 +90,24 @@ jobs:
       - name: Build and check the image
         run: companion/scripts/image-check.sh botbotbot/companion:ci
 
+  # The home server is probably a 64-bit Raspberry Pi: the companion image is
+  # built there from the same Dockerfile, so prove it builds for arm64 (under
+  # emulation here; slow because better-sqlite3 may compile).
+  companion-image-arm64:
+    name: Companion image builds for linux/arm64
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: Build for arm64 and load the better-sqlite3 module
+        run: |
+          docker buildx build --platform linux/arm64 --load -t botbotbot/companion:arm64 companion
+          docker run --rm --platform linux/arm64 --entrypoint node botbotbot/companion:arm64 -e "console.log(process.arch)"
+
   evals:
     name: Evals harness (lint, typecheck, test, tasks)
     runs-on: ubuntu-latest
@@ -144,8 +162,18 @@ jobs:
       # compose.yaml + compose.test.yaml from a clean state: every service
       # healthy within 120 s of `up`, Hermes configured for and answered by
       # the fake model. --keep leaves the stack up for the spikes.
+      - name: Home stack config (no host ports, healthchecks, limits, Tailscale serve.json)
+        run: deploy/test/config-check.sh
       - name: Boot and smoke test
         run: deploy/test/smoke.sh --keep
+      # Only the companion writes to ntfy, phones (ntfy-add-phone.sh) only read.
+      - name: ntfy accounts (companion write-only, phones read-only)
+        run: deploy/test/ntfy-access.sh
+      # Through the front (Caddy on plain HTTP; the Tailscale front needs a
+      # real key): the event stream arrives as it happens, not at the end, and
+      # X-Forwarded-For reaches the companion.
+      - name: SSE through the front and X-Forwarded-For
+        run: deploy/test/front.sh
       # Phase-0 spikes run against this Hermes (companion/spikes/<id>/run.ts,
       # today S1 and S8). Each writes results.md/.json and .sse fixtures to
       # deploy/data/spikes-out/<id>/; the tables also go on the run summary.
@@ -163,7 +191,7 @@ jobs:
         if: failure()
         working-directory: deploy
         run: |
-          c() { docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml "$@"; }
+          c() { docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml --profile caddy "$@"; }
           c ps -a
           c logs --no-color --timestamps
       - name: Tear down

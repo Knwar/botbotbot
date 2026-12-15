@@ -1,30 +1,51 @@
 #!/bin/sh
-# Makes an ntfy user for one phone (spec §7). Run it on the server, in deploy/:
-#   ./ntfy-add-phone.sh <phone-name>
+# Gives one phone its own ntfy login (spec §7).
 #
-# The phone only SUBSCRIBES to its UnifiedPush topic, so it gets read-only
-# access on up*; only the `companion` user can write. A phone with write access
-# could post spoofed notifications into another phone's topic.
+#   ./ntfy-add-phone.sh <phone-name>        e.g. ./ntfy-add-phone.sh pixel
+#
+# The phone's user is called phone-<name> and may only READ the up* topics
+# (where the companion's pushes for that phone arrive). It cannot send
+# anything, and it sees nothing else: ntfy runs deny-all. Only the companion
+# can write. Run it from the deploy folder, with the stack running.
+#
+# Prints the server address, the user name and a new random password. Type
+# them once into the ntfy app (Settings > Manage users). The password is not
+# stored anywhere else: if you lose it, remove the phone and add it again.
 set -eu
 
-name="${1:-}"
+cd "$(dirname "$0")"
+# The tests set COMPOSE to point at the test stack.
+COMPOSE=${COMPOSE:-docker compose}
+
+name=${1:-}
 case "$name" in
-  '' | *[!A-Za-z0-9_-]*)
-    echo "usage: $0 <phone-name>   (letters, digits, - and _ only)" >&2
-    exit 2
-    ;;
+  '' | -h | --help)
+    echo "usage: $0 <phone-name>   (letters, digits, - and _, up to 30, e.g. pixel)" >&2
+    [ -n "$name" ] && exit 0
+    exit 2 ;;
+  *[!A-Za-z0-9_-]*) echo "The phone name may only contain letters, digits, - and _." >&2; exit 2 ;;
 esac
+if [ "${#name}" -gt 30 ]; then echo "The phone name is too long (30 characters at most)." >&2; exit 2; fi
 user="phone-$name"
 
-# 24 random characters from an unambiguous alphabet.
-password="$(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom | head -c 24)"
+# 24 random letters and digits.
+password=$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24)
+[ "${#password}" -eq 24 ] || { echo "Could not make a password." >&2; exit 1; }
 
-docker compose exec -e NTFY_PASSWORD="$password" ntfy ntfy user add "$user"
-docker compose exec ntfy ntfy access "$user" 'up*' ro
+if ! $COMPOSE exec -T -e NTFY_PASSWORD="$password" ntfy ntfy user add --role=user "$user" >/dev/null; then
+  echo "Could not add $user. If it already exists, remove it first: ./ntfy-remove-phone.sh $name" >&2
+  exit 1
+fi
+# Read only: the phone listens, the companion speaks.
+$COMPOSE exec -T ntfy ntfy access "$user" 'up*' read-only >/dev/null
 
-. ./.env 2>/dev/null || true
+url=$($COMPOSE exec -T ntfy printenv NTFY_BASE_URL | tr -d '\r')
+
+echo "Phone added. Type these into the ntfy app (Settings > Manage users > Add):"
 echo
-echo "Type these into the ntfy app (Settings > Manage users):"
-echo "  Server:   https://${TS_HOSTNAME:-<host>}.${TS_TAILNET:-<tailnet>}:8443"
-echo "  Username: $user"
-echo "  Password: $password"
+echo "  Server:    $url"
+echo "  User name: $user"
+echo "  Password:  $password"
+echo
+echo "This password is shown only now. To take the phone off again:"
+echo "  ./ntfy-remove-phone.sh $name"

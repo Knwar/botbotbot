@@ -9,10 +9,14 @@ when it worked. If you see something else, stop and send the team what you
 saw. Steps marked **[depends on step 1]** or **[depends on step 2]** have a
 variant for each answer you find there.
 
-**Almost ready:** the exact versions of the stack's parts are locked in, and
-they reach the shared code with the team's next update. You can do steps 1 to 9
-now. The team will tell you when that update is in; then pull it (`git pull` in
-`botbotbot`) and run step 10.
+**What you will have at the end:** Botbotbot running on that computer, an
+address your phone can open (only while your phone is on your Tailscale
+network), and a notification login for your phone. You hand the team the
+address and a Tailscale share (step 12); you never hand over a password.
+
+**You need:** about 30 minutes (plus waiting for downloads), the Tailscale
+admin console open in a browser, and a way to type commands on the device
+(sitting at it, or `ssh`).
 
 Never paste a key, password or the contents of a `.env` file into a chat, a card
 or an email. The checklist only ever asks you to hand back an address and a
@@ -218,6 +222,7 @@ Set:
 | `MODEL_API_KEY` | Leave empty unless oMLX asks for a key | oMLX's server settings |
 | `TS_AUTHKEY` | The Tailscale auth key | Step 9 |
 | `COMPOSE_PROFILES=tailscale` | Remove the `#` in front of this line | Turns the Tailscale connection on |
+| `NTFY_COMPANION_PASSWORD` | A password you make up: 32 letters and digits | Run `LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom \| head -c 32; echo`, copy what it prints. This is the one account allowed to send you notifications. You never type it anywhere else |
 | `TS_HOSTNAME` | Botbotbot's name on your tailnet; `botbotbot` is fine | Your choice; must not clash with another machine in your Tailscale admin (so not the Pi's own name) |
 | `TS_TAILNET` | Your tailnet's name, like `tail1234.ts.net` | Tailscale admin console › **DNS** › "Tailnet name" |
 
@@ -258,8 +263,9 @@ The first start downloads and builds for a while (on a Pi, up to 15 minutes).
 Success:
 
 - The command ends without an error (it waits until everything is healthy).
-- `docker compose ps` shows `hermes`, `companion`, `ntfy` and `tailscale` as
-  **running (healthy)**, and `hermes-init` as **exited (0)**.
+- `docker compose ps -a` shows `hermes`, `companion`, `ntfy` and `tailscale` as
+  **running (healthy)**, and `hermes-init` and `ntfy-init` as **exited (0)**.
+  (`exited (0)` is right for those two: they do their one job and stop.)
 - In the Tailscale admin console › **Machines**, a machine named your
   `TS_HOSTNAME` appears as connected (next to the Pi, which stays listed under
   its own name).
@@ -273,7 +279,44 @@ Send the team the last lines of that output after checking they contain no key
 (they shouldn't). A message with `exec format error` or `no matching manifest`
 means a part isn't available for the Pi's chip yet: send it to the team.
 
-## 11. Hand back Botbotbot's address
+Then ask Botbotbot to check itself:
+
+```sh
+docker compose exec companion companion doctor
+```
+
+Success: every line starts with `OK`. A line starting with `SKIP` or `WARN` is
+fine to send along; a line starting with `FAIL` is not: copy the whole output to
+the team (it contains no keys).
+
+## 11. Give your phone its notification login
+
+Notifications reach your phone through the **ntfy** app (from F-Droid or Google
+Play), which waits for messages from your server. Each phone gets its own
+login, and that login can only *receive*: it cannot send anything to your
+server.
+
+1. On the phone, install **ntfy** and open it once.
+2. On the device, in `botbotbot/deploy`, pick a short name for the phone
+   (small letters, digits and dashes, for example `pixel`):
+
+   ```sh
+   ./ntfy-add-phone.sh pixel
+   ```
+
+   Success: it prints a **Server** address, a **User name** (`phone-pixel`) and
+   a **Password**. The password is shown only this once.
+3. In the ntfy app: **Settings › Manage users › Add**, and type the three
+   values exactly as printed. (The server address is your Botbotbot address
+   with `:8443` at the end.)
+
+If you lose the password, or the phone is lost or replaced:
+`./ntfy-remove-phone.sh pixel`, then add it again (or add the new phone) with
+step 2. For a lost phone also stop its access to Botbotbot itself:
+`docker compose exec companion companion devices` lists the paired phones and
+`docker compose exec companion companion revoke <id>` stops one.
+
+## 12. Hand back Botbotbot's address and access
 
 1. Tailscale admin console › **Machines** › the Botbotbot machine (your
    `TS_HOSTNAME`, not the Pi) › **⋯ › Share…**, and invite the email the team
@@ -282,9 +325,21 @@ means a part isn't available for the Pi's chip yet: send it to the team.
 2. Send the team:
    - **The address**: `https://<TS_HOSTNAME>.<TS_TAILNET>/`
      (for example `https://botbotbot.tail1234.ts.net/`).
-   - **A screenshot or copy of `docker compose ps`.**
+   - **A screenshot or copy of `docker compose ps -a`.**
+   - **The output of `docker compose exec companion companion doctor`.**
+   - The **device type** from step 1 (`aarch64` or `x86_64`) and how much memory
+     it has (`free -h`, the "Mem: total" figure).
+
+That is all the team needs: the address (reachable only over your Tailscale
+network), the Tailscale share (revocable by you any time) and those printouts.
+Nothing else leaves your device.
 
 Success: the team confirms they can open `/healthz`.
+
+**Later, when the phone app is ready:** make a one-time code with
+`docker compose exec companion companion pair`. It shows a QR code (valid
+10 minutes, works once) that the app scans. You don't need this to finish the
+checklist.
 
 A remote login to the device can be added later if the live checks need its
 logs; the team will ask then.
@@ -296,11 +351,21 @@ model or Hermes.
 
 ## For the team
 
-- Built against `deploy/` from the "Compose v0 stack" card (commit 792af6a).
-  Image digests are pinned (multi-arch index digests, amd64 + arm64 checked)
-  on the "Compose v0 booted in CI" branch (75f9427). Step 10 can run once that
-  branch lands on main; tell the user then (the checklist asks them to
-  `git pull`).
+- Built against Compose v1 (card D1): the real companion image, the
+  `ntfy-init` service (makes the `companion` ntfy user, write-only on `up*`,
+  from `NTFY_COMPANION_PASSWORD`), `ntfy-add-phone.sh` / `ntfy-remove-phone.sh`
+  (phone users **read-only** on `up*`; the spec §7 text says `rw`, the card
+  tightened it: a phone only subscribes), limits and healthchecks on every
+  service. Image digests are multi-arch index pins.
+- **Not proven until the first GitHub run and the live boot:** the CI jobs
+  (`stack`, `companion-image-arm64`) have not run yet; CI tests the front with
+  Caddy (the Tailscale front needs a real key), so SSE and X-Forwarded-For
+  through `tailscale serve` are checked only at the live boot (step 10:
+  open `/healthz` on the phone; step 12 hands back the address). Add a
+  streamed-run check from the phone then.
+- **Observed, not changed:** the companion re-resolves the front's address
+  every 30 s (`TrustedProxies`), so for up to 30 s after the Tailscale front
+  starts, clients share one rate-limit bucket. Harmless on a tailnet.
 - **arm64 (Raspberry Pi).** The device is most likely a Pi, so step 1 checks
   `uname -m`. On `aarch64`, every image must have a linux/arm64 variant:
   - `nousresearch/hermes-agent:<tag>`: check the tag publishes linux/arm64

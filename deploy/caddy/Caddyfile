@@ -1,9 +1,21 @@
 # Fallback front (profile "caddy"): your own domains with automatic ACME
-# certificates, for setups without Tailscale. Documented only; not tested in CI.
+# certificates, for setups without Tailscale. Documented for home use; CI
+# runs this same file on plain HTTP (CADDY_DOMAIN=http://:8081, see
+# deploy/test/front.sh) to prove that event streams are not held back and that
+# X-Forwarded-For reaches the companion.
+#
+# flush_interval -1: send every byte to the client as soon as it arrives (the
+# companion's event streams and ntfy's subscriptions are long-lived).
+# Caddy replaces any X-Forwarded-For the client sends with the address it
+# really saw, so a phone cannot choose the address the companion rate-limits.
 {$CADDY_DOMAIN} {
-	reverse_proxy companion:8080
+	reverse_proxy companion:8080 {
+		flush_interval -1
+	}
 }
 
 {$NTFY_DOMAIN} {
-	reverse_proxy ntfy:80
+	reverse_proxy ntfy:80 {
+		flush_interval -1
+	}
 }

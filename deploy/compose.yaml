@@ -18,6 +18,8 @@ x-hardening: &hardening
 
 x-hermes-image: &hermes-image ${HERMES_IMAGE:-nousresearch/hermes-agent:v1.0.3@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761}
 
+x-ntfy-image: &ntfy-image binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
+
 services:
   hermes-init:
     image: *hermes-image
@@ -105,10 +107,29 @@ services:
           cpus: "1"
           memory: 256m
 
+  # Makes the `companion` ntfy user (write-only on up*) from
+  # NTFY_COMPANION_PASSWORD, then exits. Phone users come from
+  # ntfy-add-phone.sh.
+  ntfy-init:
+    image: *ntfy-image
+    entrypoint: ["/bin/sh", "/init/init.sh"]
+    network_mode: none
+    restart: "no"
+    environment:
+      NTFY_COMPANION_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
+      NTFY_BASE_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
+    volumes:
+      - ./ntfy/server.yml:/etc/ntfy/server.yml:ro
+      - ./ntfy/init.sh:/init/init.sh:ro
+      - ntfy-auth:/var/lib/ntfy
+
   ntfy:
     <<: *hardening
-    image: binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
+    image: *ntfy-image
     command: ["serve"]
+    depends_on:
+      ntfy-init:
+        condition: service_completed_successfully
     restart: unless-stopped
     environment:
       NTFY_BASE_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
@@ -185,6 +206,17 @@ services:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
     networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 -O /dev/null http://127.0.0.1:2019/config/"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128m
 
 networks:
   backend: {}

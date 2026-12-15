@@ -1,8 +1,8 @@
 # Deploy
 
 The Docker Compose stack you run at home: companion, Hermes, ntfy and a
-Tailscale HTTPS front (Caddy as an optional profile). ntfy login is
-documented with the card that builds it.
+Tailscale HTTPS front (Caddy as an optional profile). First deploy:
+[CHECKLIST.md](CHECKLIST.md).
 
 ## Start
 
@@ -31,6 +31,27 @@ companion, on the `backend` network.
 The phone then reaches the companion at `https://<TS_HOSTNAME>.<TS_TAILNET>/`
 and ntfy at `https://<TS_HOSTNAME>.<TS_TAILNET>:8443/`, on your tailnet only
 (`tailscale/serve.json`, Funnel off). Nothing else is served.
+
+## Phones and notifications (ntfy)
+
+ntfy runs deny-all: nobody reads or writes without an account. Two kinds exist:
+
+- `companion`: made on every start by the `ntfy-init` service from
+  `NTFY_COMPANION_PASSWORD` in `.env`. **Write-only** on `up*`: the only
+  account that can send a notification.
+- one `phone-<name>` per phone, made by you. **Read-only** on `up*`.
+
+```sh
+./ntfy-add-phone.sh pixel      # prints server address, user name and a new password; type them into the ntfy app
+./ntfy-remove-phone.sh pixel   # after revoking a lost phone with `companion revoke`
+```
+
+`test/ntfy-access.sh` (CI) proves each rule against the test stack.
+
+## Deploying for the first time
+
+Follow [CHECKLIST.md](CHECKLIST.md): it is written for someone who is not an
+engineer and ends with the address and access to hand back.
 
 ## Caddy fallback (without Tailscale; not tested in CI)
 
@@ -66,8 +87,17 @@ That stack uses its own project (`botbotbot-test`) and data directory
 for every service to report healthy, then checks that Hermes answers through
 the scripted fake model (`companion/test/contract/fake-model/`).
 
-CI (`.github/workflows/ci.yml`, job `stack`) runs the same script on every
-push and pull request, then the phase-0 spikes against that Hermes with
+CI (`.github/workflows/ci.yml`, job `stack`) first runs `test/config-check.sh`
+(no host ports, healthchecks and limits on every service, Tailscale
+`serve.json`), then the same script on every
+push and pull request, then `test/ntfy-access.sh` (who may read and write on
+ntfy) and `test/front.sh`: it starts the Caddy front (plain HTTP, same
+Caddyfile) and a client on `backend` checks that a run's event stream arrives
+as it happens (not buffered) and that the companion records the client's real
+address from `X-Forwarded-For` (a forged one from an untrusted sender is
+ignored). The Tailscale front cannot be tested in CI (it needs a real auth
+key); the live boot covers it. A separate job builds the companion image for
+`linux/arm64`. Then the phase-0 spikes against that Hermes with
 `test/run-spikes.sh` (see `docs/phase0/answers.md`).
 
 ## Image pins
