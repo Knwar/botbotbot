@@ -20,15 +20,8 @@ import 'device_directory.dart';
 /// Every error is a [Failure] (from the interceptors or [SseClient]) and is
 /// mapped here to the [RemoteError] the data layer understands.
 ///
-/// The generated client has no /inbox, resolve or /events yet: swagger_parser
-/// fails on companion.v1.yaml (HermesAny, `type: [object, array]`), so
-/// app/tool/gen_api.sh cannot regenerate it. Until it can, these stay
-/// PROVISIONAL hand-written shapes (also sessions and chat-stream events),
-/// until companion.v1.yaml is generable and the
-/// contract test records real streams (spec §4, §5, §6):
-/// - `GET /inbox?status=pending` returns a JSON array of items in camelCase
-///   (`id, botId, runId, kind, summary, payload, risk, status, answerable,
-///   expiresAt, resolution`); `POST /inbox/{id}/resolve` returns the item.
+/// PROVISIONAL wire shapes (the inbox calls use the generated client; the
+/// rest are not generated), until the contract test records real streams (spec §4, §5, §6):
 /// - `/events`: `id:` is the seq, `event:` the kind, `data:` the payload
 ///   object; `event: reset` has no data that matters.
 /// - A run stream: `id:` is the per-run seq, `event:` the Hermes event name,
@@ -96,11 +89,8 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
 
   @override
   Future<List<InboxItemDto>> getPendingInbox() => _guard(() async {
-    final r = await _dio.get<List<Object?>>(
-      '/inbox',
-      queryParameters: {'status': 'pending'},
-    );
-    return [for (final i in r.data ?? const []) inboxItemFromJson(_map(i))];
+    final items = await _api.listInbox(status: ListInboxStatus.pending);
+    return [for (final i in items) inboxItemFromApi(i)];
   });
 
   @override
@@ -190,21 +180,17 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
   @override
   Future<InboxItemDto> resolve(String itemId, Map<String, Object?> body) =>
       _guard(() async {
-        final r = await _dio.post<Map<String, Object?>>(
-          '/inbox/${Uri.encodeComponent(itemId)}/resolve',
-          data: body,
+        final item = await _api.resolveInboxItem(
+          id: itemId,
+          body: ResolveRequest.fromJson(body),
           options: Options(receiveTimeout: const Duration(seconds: 15)),
         );
-        return inboxItemFromJson(r.data ?? const {});
+        return inboxItemFromApi(item);
       });
 
   @override
-  Future<String?> retryInboxItem(String itemId) => _guard(() async {
-    final r = await _dio.post<Map<String, Object?>>(
-      '/inbox/${Uri.encodeComponent(itemId)}/retry',
-    );
-    return r.data?['runId'] as String?;
-  });
+  Future<String?> retryInboxItem(String itemId) =>
+      _guard(() async => (await _api.retryInboxItem(id: itemId)).runId);
 
   @override
   Future<void> stopRun(String botId, String runId) => _guard(() async {
@@ -317,20 +303,21 @@ DateTime? _time(Object? v) => v is String
     ? DateTime.fromMillisecondsSinceEpoch((v * 1000).round(), isUtc: true)
     : null;
 
-InboxItemDto inboxItemFromJson(Map<String, Object?> j) => InboxItemDto(
-  id: j['id']! as String,
-  botId: j['botId'] as String? ?? 'default',
-  runId: j['runId'] as String?,
-  sessionId: j['sessionId'] as String?,
-  promptId: j['promptId'] as String?,
-  kind: j['kind']! as String,
-  summary: j['summary'] as String? ?? '',
-  payload: _map(j['payload']),
-  risk: j['risk'] as String? ?? 'low',
-  status: j['status']! as String,
-  answerable: j['answerable'] as bool? ?? true,
-  expiresAt: _time(j['expiresAt']),
-  resolution: j['resolution'] is Map ? _map(j['resolution']) : null,
+/// A generated [InboxItem] as our [InboxItemDto].
+InboxItemDto inboxItemFromApi(InboxItem i) => InboxItemDto(
+  id: i.id,
+  botId: i.botId,
+  runId: i.runId,
+  sessionId: i.sessionId,
+  promptId: i.promptId,
+  kind: i.kind.value,
+  summary: i.summary,
+  payload: i.payload,
+  risk: i.risk.value,
+  status: i.status.value,
+  answerable: i.answerable,
+  expiresAt: i.expiresAt,
+  resolution: i.resolution,
 );
 
 /// A Hermes run body as our [RunDto].

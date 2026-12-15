@@ -3,7 +3,7 @@
 import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart'
-    show Dio, Options, ResponseType, CancelToken, RequestOptions;
+    show Dio, Options, ResponseType, ResponseBody, CancelToken, RequestOptions;
 import 'package:retrofit/retrofit.dart'
     show
         RestApi,
@@ -12,18 +12,30 @@ import 'package:retrofit/retrofit.dart'
         GET,
         POST,
         DELETE,
+        PUT,
         ParseErrorLogger,
         Body,
         Headers,
         Path;
 
+import 'models/ack_push_request.dart' show AckPushRequest;
+import 'models/action_outcome.dart' as models show ActionOutcome;
 import 'models/bot.dart' as models show Bot;
 import 'models/capabilities.dart' show Capabilities;
 import 'models/device.dart' as models show Device;
 import 'models/health.dart' show Health;
+import 'models/inbox_item.dart' show InboxItem;
+import 'models/list_inbox_status.dart' as models show ListInboxStatus;
 import 'models/pair_request.dart' show PairRequest;
 import 'models/pair_response.dart' show PairResponse;
+import 'models/push_registration_request.dart' show PushRegistrationRequest;
+import 'models/redeem_action_token_request.dart'
+    as models
+    show RedeemActionTokenRequest;
+import 'models/resolve_request.dart' show ResolveRequest;
+import 'models/retry_response.dart' show RetryResponse;
 import 'models/rotate_response.dart' show RotateResponse;
+import 'models/send_test_push_response202.dart' show SendTestPushResponse202;
 import 'models/service_status.dart' show ServiceStatus;
 
 part 'api_client.g.dart';
@@ -35,6 +47,64 @@ abstract class ApiClient {
   factory ApiClient(Dio dio) => _ApiClientWithOptions(dio);
 
   final Dio _transport;
+
+  static Stream<Map<String, Object?>> _readEvents(
+    Stream<List<int>> bytes,
+  ) async* {
+    final lines = const convert.LineSplitter().bind(
+      const convert.Utf8Decoder(allowMalformed: true).bind(bytes),
+    );
+    final data = <String>[];
+    String? id;
+    int? retry;
+    String? event;
+    await for (final line in lines) {
+      if (line.isEmpty) {
+        if (data.isNotEmpty) {
+          yield {
+            'data': data.join('\n'),
+            'event': event == null || event.isEmpty ? 'message' : event,
+            if (id != null) 'id': id,
+            if (retry != null) 'retry': retry,
+          };
+        }
+        data.clear();
+        event = null;
+        continue;
+      }
+      final colon = line.indexOf(':');
+      final key = colon < 0 ? line : line.substring(0, colon);
+      var value = colon < 0 ? '' : line.substring(colon + 1);
+      if (value.startsWith(' ')) value = value.substring(1);
+      switch (key) {
+        case 'data':
+          data.add(value);
+        case 'event':
+          event = value;
+        case 'id':
+          if (!value.contains('\u0000')) id = value;
+        case 'retry':
+          if (RegExp(r'^\d+$').hasMatch(value))
+            retry = int.tryParse(value) ?? retry;
+      }
+    }
+  }
+
+  static Stream<T> _cancelStream<T>(Stream<T> source, void Function() cancel) {
+    return Stream<T>.multi((output) {
+      final subscription = source.listen(
+        output.addSync,
+        onError: output.addErrorSync,
+        onDone: output.closeSync,
+      );
+      output.onPause = subscription.pause;
+      output.onResume = subscription.resume;
+      output.onCancel = () {
+        cancel();
+        return subscription.cancel();
+      };
+    });
+  }
 
   Future<Health> _getHealthWithOptions({
     Map<String, Object?> extra = const {
@@ -422,6 +492,479 @@ abstract class ApiClient {
         .map((item) => models.Bot.fromJson(item as Map<String, Object?>))
         .toList();
   }
+
+  /// The inbox: approvals, clarify requests and failures
+  ///
+  /// Newest first. `status=pending` (the default) also returns `unanswerable` items (a request this server version cannot answer from a chat message; the app shows it with "Run as task"). `all` returns every item.
+  Future<List<InboxItem>> listInbox({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    models.ListInboxStatus? status,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/inbox",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (status != null) "status": status.toJson(),
+      },
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map((item) => InboxItem.fromJson(item as Map<String, Object?>))
+        .toList();
+  }
+
+  Future<InboxItem> _resolveInboxItemWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required ResolveRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/inbox/" + id.toString() + "/resolve",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return InboxItem.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Answer an inbox item (the one resolver)
+  ///
+  /// Approval: `{choice}`. Clarify: `{answer}` or `{choiceId}`. Failure or unanswerable: `{dismiss: true}`. Send exactly one field; the others are 400 `invalid_body`, as is a body that does not match the item's kind. The route needs scope `chat`, but anything except `dismiss` needs scope `approve` (403 `insufficient_scope`).
+  ///
+  /// The companion calls Hermes on the item's own answer route, never on `runId` (a `chat:` key never reaches Hermes). Whichever answer arrives first wins; the others get 409 `already_resolved`, as does an item Hermes reports as answered (409 from Hermes marks it `superseded`). 410 `expired`: past `expiresAt`, or Hermes no longer knows the request. 422 `unanswerable`: the item has no answer route. The whole call is capped at 8 s: Hermes busy after retries (or no answer in time) is 503 `hermes_busy` with `Retry-After`, and the item stays pending; repeat the same call (resolving is idempotent). 502: Hermes unreachable or refusing (`hermes_unreachable`, `hermes_unauthorized`, `hermes_error`).
+  @POST('/inbox/{id}/resolve')
+  @Headers({'Content-Type': 'application/json'})
+  Future<InboxItem> resolveInboxItem({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('id') required String id,
+    @Body() required ResolveRequest body,
+  });
+  Future<RetryResponse> _retryInboxItemWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/inbox/" + id.toString() + "/retry",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return RetryResponse.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Ask again after an approval expired
+  ///
+  /// For an expired approval or clarify item. Sends "The approval for '<summary>' expired before I answered. Please ask me again." as a chat-stream turn on the item's session (`chatTransport` is `chat_stream`; the companion opens and drains it, `runId` is null) or as a run (`runs`, `chat_stream_degraded`, or an item without a session; `runId` is the new run). 409 `not_expired` for any other item.
+  @POST('/inbox/{id}/retry')
+  Future<RetryResponse> retryInboxItem({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('id') required String id,
+  });
+
+  /// The companion's event stream (SSE)
+  ///
+  /// `id: <seq>`, `event: <kind>`, `data:` a `CompanionEvent`; resume with `Last-Event-ID`; `: ping` every 15 s.
+  ///
+  /// **Visibility rule:** every device with scope `chat` receives every persisted event, for every bot and run. The one exception is `device.revoked`, which only the revoked device receives, just before its streams close. Token deltas and tool progress are not persisted, so they are never on this stream (they come through the run or chat stream).
+  ///
+  /// **Resume:** without `Last-Event-ID` the stream starts live (fetch `GET /inbox` for the state). With one, the events after it are replayed first. Events are kept 7 days and at most 50,000 rows; when the ID has been pruned (or is newer than anything this companion has issued), the stream sends `event: reset` (data `{}`) and goes live: the client then re-fetches `GET /inbox`.
+  Stream<Map<String, Object?>> streamEvents({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? lastEventId,
+  }) {
+    final _cancelToken = CancelToken();
+    if (cancelToken?.isCancelled ?? false)
+      _cancelToken.cancel(cancelToken!.cancelError);
+    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
+    return _cancelStream(() async* {
+      final _options = (options ?? Options()).copyWith(
+        method: "GET",
+        responseType: ResponseType.stream,
+        extra: {...?options?.extra, ...extra},
+        headers: {
+          ...?options?.headers,
+          'Accept': "text/event-stream",
+          if (lastEventId != null) "Last-Event-ID": lastEventId,
+        },
+        validateStatus: (status) => status != null && (status == 200),
+      );
+      final response = await _transport.request<dynamic>(
+        "/events",
+        options: _options,
+        cancelToken: _cancelToken,
+      );
+      yield* _readEvents((response.data as ResponseBody).stream);
+    }(), _cancelToken.cancel);
+  }
+
+  Future<void> _putPushRegistrationWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required PushRegistrationRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    await _transport.request<dynamic>(
+      "/push/registration",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Register this device's push endpoint
+  ///
+  /// Stores where pushes for this device go (replacing any earlier registration); `provider: none` removes it. The endpoint must be a topic (`/up…`) on the configured ntfy host (`NTFY_PUBLIC_URL`): any other host is refused (400 `invalid_endpoint`), which keeps the companion from posting to addresses the user did not set up. 409 `push_not_configured` when the server has no ntfy URL.
+  @PUT('/push/registration')
+  @Headers({'Content-Type': 'application/json'})
+  Future<void> putPushRegistration({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required PushRegistrationRequest body,
+  });
+  Future<SendTestPushResponse202> _sendTestPushWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/push/test",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return SendTestPushResponse202.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Send a test push to this device
+  ///
+  /// Sends a `test` push (no actions) and returns its `msgId`; the app answers it with `POST /push/ack`. 409 `no_push_registration` before the device has registered; 502 `push_failed` when ntfy refuses or is unreachable.
+  @POST('/push/test')
+  Future<SendTestPushResponse202> sendTestPush({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+  });
+  Future<void> _ackPushWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required AckPushRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    await _transport.request<dynamic>(
+      "/push/ack",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Tell the companion a push arrived
+  ///
+  /// Records the delivery latency of a push to this device. Idempotent; an unknown `msgId` is ignored (204).
+  @POST('/push/ack')
+  @Headers({'Content-Type': 'application/json'})
+  Future<void> ackPush({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required AckPushRequest body,
+  });
+
+  /// Press a notification button (Allow once / Deny)
+  ///
+  /// The token from a push's `actions` is the credential, so this route takes no device token (limited to 30/min per client address). A token is bound to one device, one inbox item and one choice, lives at most 15 minutes (and not past the item's expiry), and works once: using either button of a push spends both. The choice is the token's; the body is empty, so a button cannot be turned into another choice (and "Always allow" is never offered). The answer goes through the inbox resolver like `POST /inbox/{id}/resolve`.
+  ///
+  /// `applied`: Hermes accepted the answer. `already_resolved`: the token or the item was already used or answered. `expired`: the token or the item ran out; open the app to retry. Nothing is queued: a press that fails (503) is not retried by the companion.
+  Future<models.ActionOutcome> redeemActionToken({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String token,
+    models.RedeemActionTokenRequest? body,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(token))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/actions/" + Uri.encodeComponent(token),
+      options: _options,
+      data: body == null ? null : convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return models.ActionOutcome.fromJson(response.data as Map<String, Object?>);
+  }
 }
 
 class _ApiClientWithOptions extends _ApiClient {
@@ -607,6 +1150,191 @@ class _ApiClientWithOptions extends _ApiClient {
             extra: extra,
             cancelToken: cancelToken,
             options: options,
+          );
+  }
+
+  @override
+  Future<InboxItem> resolveInboxItem({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required ResolveRequest body,
+  }) {
+    return options == null
+        ? super.resolveInboxItem(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            body: body,
+          )
+        : _resolveInboxItemWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            body: body,
+          );
+  }
+
+  @override
+  Future<RetryResponse> retryInboxItem({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) {
+    return options == null
+        ? super.retryInboxItem(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+          )
+        : _retryInboxItemWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+          );
+  }
+
+  @override
+  Future<void> putPushRegistration({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required PushRegistrationRequest body,
+  }) {
+    return options == null
+        ? super.putPushRegistration(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _putPushRegistrationWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<SendTestPushResponse202> sendTestPush({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) {
+    return options == null
+        ? super.sendTestPush(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          )
+        : _sendTestPushWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          );
+  }
+
+  @override
+  Future<void> ackPush({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required AckPushRequest body,
+  }) {
+    return options == null
+        ? super.ackPush(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _ackPushWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
           );
   }
 }

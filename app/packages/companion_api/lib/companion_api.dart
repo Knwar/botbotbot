@@ -2,7 +2,7 @@
 
 import 'package:dio/dio.dart' as transport;
 
-import 'exports.dart' as clients show ApiClient;
+import 'exports.dart' as clients show ApiClient, HermesClient;
 
 export 'exports.dart';
 
@@ -20,4 +20,5 @@ final class CompanionApi {
   final transport.Dio _client;
 
   late final clients.ApiClient api = clients.ApiClient(_client);
+  late final clients.HermesClient hermes = clients.HermesClient(_client);
 }

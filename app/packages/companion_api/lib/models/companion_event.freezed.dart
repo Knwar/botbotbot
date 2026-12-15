@@ -1,0 +1,839 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'companion_event.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+CompanionEvent _$CompanionEventFromJson(
+  Map<String, dynamic> json
+) {
+        switch (json['kind']) {
+                  case 'run.stopped':
+          return CompanionRunEvent.fromJson(
+            json
+          );
+                case 'inbox.changed':
+          return CompanionInboxEvent.fromJson(
+            json
+          );
+                case 'device.revoked':
+          return CompanionDeviceEvent.fromJson(
+            json
+          );
+        
+          default:
+            throw CheckedFromJsonException(
+  json,
+  'kind',
+  'CompanionEvent',
+  'Invalid union type "${json['kind']}"!'
+);
+        }
+      
+}
+
+/// @nodoc
+mixin _$CompanionEvent {
+
+ int get seq; String? get botId; String? get runId; DateTime get at;
+/// Create a copy of CompanionEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompanionEventCopyWith<CompanionEvent> get copyWith => _$CompanionEventCopyWithImpl<CompanionEvent>(this as CompanionEvent, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CompanionEvent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionEvent&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.botId, _this.botId) || other.botId == _this.botId)&&(identical(other.runId, _this.runId) || other.runId == _this.runId)&&(identical(other.at, _this.at) || other.at == _this.at));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as CompanionEvent;
+  return Object.hash(runtimeType,_this.seq,_this.botId,_this.runId,_this.at);
+}
+
+@override
+String toString() {
+  final _this = this as CompanionEvent;
+  return 'CompanionEvent(seq: ${_this.seq}, botId: ${_this.botId}, runId: ${_this.runId}, at: ${_this.at})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompanionEventCopyWith<$Res>  {
+  factory $CompanionEventCopyWith(CompanionEvent value, $Res Function(CompanionEvent) _then) = _$CompanionEventCopyWithImpl;
+@useResult
+$Res call({
+ int seq, String? botId, String? runId, DateTime at
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompanionEventCopyWithImpl<$Res>
+    implements $CompanionEventCopyWith<$Res> {
+  _$CompanionEventCopyWithImpl(this._self, this._then);
+
+  final CompanionEvent _self;
+  final $Res Function(CompanionEvent) _then;
+
+/// Create a copy of CompanionEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? seq = null,Object? botId = freezed,Object? runId = freezed,Object? at = null,}) {
+  return _then(_self.copyWith(
+seq: null == seq ? _self.seq : seq // ignore: cast_nullable_to_non_nullable
+as int,botId: freezed == botId ? _self.botId : botId // ignore: cast_nullable_to_non_nullable
+as String?,runId: freezed == runId ? _self.runId : runId // ignore: cast_nullable_to_non_nullable
+as String?,at: null == at ? _self.at : at // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CompanionEvent].
+extension CompanionEventPatterns on CompanionEvent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CompanionRunEvent value)?  asCompanionRunEvent,TResult Function( CompanionInboxEvent value)?  asCompanionInboxEvent,TResult Function( CompanionDeviceEvent value)?  asCompanionDeviceEvent,required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case CompanionRunEvent() when asCompanionRunEvent != null:
+return asCompanionRunEvent(_that);case CompanionInboxEvent() when asCompanionInboxEvent != null:
+return asCompanionInboxEvent(_that);case CompanionDeviceEvent() when asCompanionDeviceEvent != null:
+return asCompanionDeviceEvent(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CompanionRunEvent value)  asCompanionRunEvent,required TResult Function( CompanionInboxEvent value)  asCompanionInboxEvent,required TResult Function( CompanionDeviceEvent value)  asCompanionDeviceEvent,}){
+final _that = this;
+switch (_that) {
+case CompanionRunEvent():
+return asCompanionRunEvent(_that);case CompanionInboxEvent():
+return asCompanionInboxEvent(_that);case CompanionDeviceEvent():
+return asCompanionDeviceEvent(_that);}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CompanionRunEvent value)?  asCompanionRunEvent,TResult? Function( CompanionInboxEvent value)?  asCompanionInboxEvent,TResult? Function( CompanionDeviceEvent value)?  asCompanionDeviceEvent,}){
+final _that = this;
+switch (_that) {
+case CompanionRunEvent() when asCompanionRunEvent != null:
+return asCompanionRunEvent(_that);case CompanionInboxEvent() when asCompanionInboxEvent != null:
+return asCompanionInboxEvent(_that);case CompanionDeviceEvent() when asCompanionDeviceEvent != null:
+return asCompanionDeviceEvent(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int seq,  CompanionRunEventKind kind,  String? botId,  String? runId,  DateTime at,  String? reason)?  asCompanionRunEvent,TResult Function( int seq,  CompanionInboxEventKind kind,  String? botId,  String? runId,  DateTime at,  String itemId,  String? status)?  asCompanionInboxEvent,TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String deviceId)?  asCompanionDeviceEvent,required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case CompanionRunEvent() when asCompanionRunEvent != null:
+return asCompanionRunEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.at,_that.reason);case CompanionInboxEvent() when asCompanionInboxEvent != null:
+return asCompanionInboxEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.at,_that.itemId,_that.status);case CompanionDeviceEvent() when asCompanionDeviceEvent != null:
+return asCompanionDeviceEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.deviceId);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int seq,  CompanionRunEventKind kind,  String? botId,  String? runId,  DateTime at,  String? reason)  asCompanionRunEvent,required TResult Function( int seq,  CompanionInboxEventKind kind,  String? botId,  String? runId,  DateTime at,  String itemId,  String? status)  asCompanionInboxEvent,required TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String deviceId)  asCompanionDeviceEvent,}) {final _that = this;
+switch (_that) {
+case CompanionRunEvent():
+return asCompanionRunEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.at,_that.reason);case CompanionInboxEvent():
+return asCompanionInboxEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.at,_that.itemId,_that.status);case CompanionDeviceEvent():
+return asCompanionDeviceEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.deviceId);}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int seq,  CompanionRunEventKind kind,  String? botId,  String? runId,  DateTime at,  String? reason)?  asCompanionRunEvent,TResult? Function( int seq,  CompanionInboxEventKind kind,  String? botId,  String? runId,  DateTime at,  String itemId,  String? status)?  asCompanionInboxEvent,TResult? Function( int seq,  String? botId,  String? runId,  DateTime at,  String deviceId)?  asCompanionDeviceEvent,}) {final _that = this;
+switch (_that) {
+case CompanionRunEvent() when asCompanionRunEvent != null:
+return asCompanionRunEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.at,_that.reason);case CompanionInboxEvent() when asCompanionInboxEvent != null:
+return asCompanionInboxEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.at,_that.itemId,_that.status);case CompanionDeviceEvent() when asCompanionDeviceEvent != null:
+return asCompanionDeviceEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.deviceId);case _:
+  return null;
+
+}
+}
+
+}
+
+
+
+
+/// @nodoc
+mixin _$CompanionRunEvent {
+
+
+/// Create a copy of CompanionRunEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompanionRunEventCopyWith<CompanionRunEvent> get copyWith => _$CompanionRunEventCopyWithImpl<CompanionRunEvent>(this as CompanionRunEvent, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CompanionRunEvent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionRunEvent&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.botId, _this.botId) || other.botId == _this.botId)&&(identical(other.runId, _this.runId) || other.runId == _this.runId)&&(identical(other.at, _this.at) || other.at == _this.at)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as CompanionRunEvent;
+  return Object.hash(runtimeType,_this.seq,_this.kind,_this.botId,_this.runId,_this.at,_this.reason,const DeepCollectionEquality().hash(_this.additionalProperties));
+}
+
+@override
+String toString() {
+  final _this = this as CompanionRunEvent;
+  return 'CompanionRunEvent(seq: ${_this.seq}, kind: ${_this.kind}, botId: ${_this.botId}, runId: ${_this.runId}, at: ${_this.at}, reason: ${_this.reason}, additionalProperties: ${_this.additionalProperties})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompanionRunEventCopyWith<$Res> implements $CompanionEventCopyWith<$Res> {
+  factory $CompanionRunEventCopyWith(CompanionRunEvent value, $Res Function(CompanionRunEvent) _then) = _$CompanionRunEventCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(required: true, disallowNullValue: true, fromJson: CompanionRunEvent._read_seq, toJson: CompanionRunEvent._write_seq) int seq,@JsonKey(required: true, disallowNullValue: true, fromJson: CompanionRunEvent._read_kind, toJson: CompanionRunEvent._write_kind) CompanionRunEventKind kind,@JsonKey(required: true) String? botId,@JsonKey(required: true) String? runId,@JsonKey(required: true, disallowNullValue: true, fromJson: CompanionRunEvent._read_at, toJson: CompanionRunEvent._write_at) DateTime at,@JsonKey(disallowNullValue: true, includeIfNull: false) String? reason,@JsonKey(readValue: CompanionRunEvent._extras, fromJson: CompanionRunEvent._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompanionRunEventCopyWithImpl<$Res>
+    implements $CompanionRunEventCopyWith<$Res> {
+  _$CompanionRunEventCopyWithImpl(this._self, this._then);
+
+  final CompanionRunEvent _self;
+  final $Res Function(CompanionRunEvent) _then;
+
+/// Create a copy of CompanionRunEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? seq = null,Object? kind = null,Object? botId = freezed,Object? runId = freezed,Object? at = null,Object? reason = freezed,Object? additionalProperties = null,}) {
+  return _then(CompanionRunEvent(
+seq: null == seq ? _self.seq : seq // ignore: cast_nullable_to_non_nullable
+as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as CompanionRunEventKind,botId: freezed == botId ? _self.botId : botId // ignore: cast_nullable_to_non_nullable
+as String?,runId: freezed == runId ? _self.runId : runId // ignore: cast_nullable_to_non_nullable
+as String?,at: null == at ? _self.at : at // ignore: cast_nullable_to_non_nullable
+as DateTime,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as String?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CompanionRunEvent].
+extension CompanionRunEventPatterns on CompanionRunEvent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+mixin _$CompanionInboxEvent {
+
+
+/// Create a copy of CompanionInboxEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompanionInboxEventCopyWith<CompanionInboxEvent> get copyWith => _$CompanionInboxEventCopyWithImpl<CompanionInboxEvent>(this as CompanionInboxEvent, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CompanionInboxEvent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionInboxEvent&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.botId, _this.botId) || other.botId == _this.botId)&&(identical(other.runId, _this.runId) || other.runId == _this.runId)&&(identical(other.at, _this.at) || other.at == _this.at)&&(identical(other.itemId, _this.itemId) || other.itemId == _this.itemId)&&(identical(other.status, _this.status) || other.status == _this.status)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as CompanionInboxEvent;
+  return Object.hash(runtimeType,_this.seq,_this.kind,_this.botId,_this.runId,_this.at,_this.itemId,_this.status,const DeepCollectionEquality().hash(_this.additionalProperties));
+}
+
+@override
+String toString() {
+  final _this = this as CompanionInboxEvent;
+  return 'CompanionInboxEvent(seq: ${_this.seq}, kind: ${_this.kind}, botId: ${_this.botId}, runId: ${_this.runId}, at: ${_this.at}, itemId: ${_this.itemId}, status: ${_this.status}, additionalProperties: ${_this.additionalProperties})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompanionInboxEventCopyWith<$Res> implements $CompanionEventCopyWith<$Res> {
+  factory $CompanionInboxEventCopyWith(CompanionInboxEvent value, $Res Function(CompanionInboxEvent) _then) = _$CompanionInboxEventCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(required: true, disallowNullValue: true, fromJson: CompanionInboxEvent._read_seq, toJson: CompanionInboxEvent._write_seq) int seq,@JsonKey(required: true, disallowNullValue: true, fromJson: CompanionInboxEvent._read_kind, toJson: CompanionInboxEvent._write_kind) CompanionInboxEventKind kind,@JsonKey(required: true) String? botId,@JsonKey(required: true) String? runId,@JsonKey(required: true, disallowNullValue: true, fromJson: CompanionInboxEvent._read_at, toJson: CompanionInboxEvent._write_at) DateTime at,@JsonKey(required: true, disallowNullValue: true) String itemId,@JsonKey(disallowNullValue: true, includeIfNull: false) String? status,@JsonKey(readValue: CompanionInboxEvent._extras, fromJson: CompanionInboxEvent._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompanionInboxEventCopyWithImpl<$Res>
+    implements $CompanionInboxEventCopyWith<$Res> {
+  _$CompanionInboxEventCopyWithImpl(this._self, this._then);
+
+  final CompanionInboxEvent _self;
+  final $Res Function(CompanionInboxEvent) _then;
+
+/// Create a copy of CompanionInboxEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? seq = null,Object? kind = null,Object? botId = freezed,Object? runId = freezed,Object? at = null,Object? itemId = null,Object? status = freezed,Object? additionalProperties = null,}) {
+  return _then(CompanionInboxEvent(
+seq: null == seq ? _self.seq : seq // ignore: cast_nullable_to_non_nullable
+as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as CompanionInboxEventKind,botId: freezed == botId ? _self.botId : botId // ignore: cast_nullable_to_non_nullable
+as String?,runId: freezed == runId ? _self.runId : runId // ignore: cast_nullable_to_non_nullable
+as String?,at: null == at ? _self.at : at // ignore: cast_nullable_to_non_nullable
+as DateTime,itemId: null == itemId ? _self.itemId : itemId // ignore: cast_nullable_to_non_nullable
+as String,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CompanionInboxEvent].
+extension CompanionInboxEventPatterns on CompanionInboxEvent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+mixin _$CompanionDeviceEvent {
+
+
+/// Create a copy of CompanionDeviceEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompanionDeviceEventCopyWith<CompanionDeviceEvent> get copyWith => _$CompanionDeviceEventCopyWithImpl<CompanionDeviceEvent>(this as CompanionDeviceEvent, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CompanionDeviceEvent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionDeviceEvent&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.botId, _this.botId) || other.botId == _this.botId)&&(identical(other.runId, _this.runId) || other.runId == _this.runId)&&(identical(other.at, _this.at) || other.at == _this.at)&&(identical(other.deviceId, _this.deviceId) || other.deviceId == _this.deviceId)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as CompanionDeviceEvent;
+  return Object.hash(runtimeType,_this.seq,_this.botId,_this.runId,_this.at,_this.deviceId,const DeepCollectionEquality().hash(_this.additionalProperties));
+}
+
+@override
+String toString() {
+  final _this = this as CompanionDeviceEvent;
+  return 'CompanionDeviceEvent(seq: ${_this.seq}, botId: ${_this.botId}, runId: ${_this.runId}, at: ${_this.at}, deviceId: ${_this.deviceId}, additionalProperties: ${_this.additionalProperties})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompanionDeviceEventCopyWith<$Res> implements $CompanionEventCopyWith<$Res> {
+  factory $CompanionDeviceEventCopyWith(CompanionDeviceEvent value, $Res Function(CompanionDeviceEvent) _then) = _$CompanionDeviceEventCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(required: true, disallowNullValue: true, fromJson: CompanionDeviceEvent._read_seq, toJson: CompanionDeviceEvent._write_seq) int seq,@JsonKey(required: true) String? botId,@JsonKey(required: true) String? runId,@JsonKey(required: true, disallowNullValue: true, fromJson: CompanionDeviceEvent._read_at, toJson: CompanionDeviceEvent._write_at) DateTime at,@JsonKey(required: true, disallowNullValue: true) String deviceId,@JsonKey(readValue: CompanionDeviceEvent._extras, fromJson: CompanionDeviceEvent._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompanionDeviceEventCopyWithImpl<$Res>
+    implements $CompanionDeviceEventCopyWith<$Res> {
+  _$CompanionDeviceEventCopyWithImpl(this._self, this._then);
+
+  final CompanionDeviceEvent _self;
+  final $Res Function(CompanionDeviceEvent) _then;
+
+/// Create a copy of CompanionDeviceEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? seq = null,Object? botId = freezed,Object? runId = freezed,Object? at = null,Object? deviceId = null,Object? additionalProperties = null,}) {
+  return _then(CompanionDeviceEvent(
+seq: null == seq ? _self.seq : seq // ignore: cast_nullable_to_non_nullable
+as int,botId: freezed == botId ? _self.botId : botId // ignore: cast_nullable_to_non_nullable
+as String?,runId: freezed == runId ? _self.runId : runId // ignore: cast_nullable_to_non_nullable
+as String?,at: null == at ? _self.at : at // ignore: cast_nullable_to_non_nullable
+as DateTime,deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
+as String,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CompanionDeviceEvent].
+extension CompanionDeviceEventPatterns on CompanionDeviceEvent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+// dart format on

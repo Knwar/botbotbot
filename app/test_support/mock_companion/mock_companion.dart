@@ -213,7 +213,8 @@ class MockCompanion {
       if (req.method == 'GET' && path == '/inbox') {
         return _json(200, [
           for (final i in inboxItems)
-            if (i['status'] == 'pending' || i['status'] == 'unanswerable') i,
+            if (i['status'] == 'pending' || i['status'] == 'unanswerable')
+              _wireItem(i),
         ]);
       }
       if (req.method == 'POST' && seg.length == 3 && seg[0] == 'inbox') {
@@ -426,6 +427,24 @@ class MockCompanion {
     context: const {'shelf.io.buffer_output': false},
   );
 
+  /// A test's item as the generated client requires it (every field of the
+  /// `InboxItem` schema present, `null` where it has no value).
+  Map<String, Object?> _wireItem(Map<String, Object?> i) => {
+    'botId': 'default',
+    'runId': null,
+    'sessionId': null,
+    'promptId': null,
+    'payload': <String, Object?>{},
+    'risk': 'low',
+    'answerable': true,
+    'createdAt': DateTime.now().toUtc().toIso8601String(),
+    'expiresAt': null,
+    'resolvedAt': null,
+    'resolvedByDevice': null,
+    'resolution': null,
+    ...i,
+  };
+
   /// `POST /inbox/{id}/resolve` and `/retry` over [inboxItems], with the
   /// companion's refusals: 404, 409 `already_resolved`, 410 `expired` and
   /// 422 `unanswerable` (§4).
@@ -460,7 +479,7 @@ class MockCompanion {
     final answer = jsonDecode(body) as Map<String, Object?>;
     item['status'] = answer['dismiss'] == true ? 'dismissed' : 'resolved';
     item['resolution'] = answer;
-    return _json(200, item);
+    return _json(200, _wireItem(item));
   }
 
   /// Marks the device with [id] revoked: its token gets 401

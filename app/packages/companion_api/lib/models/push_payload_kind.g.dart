@@ -1,0 +1,14 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'push_payload_kind.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+const _$PushPayloadKindEnumMap = {
+  PushPayloadKind.approval: 'approval',
+  PushPayloadKind.clarify: 'clarify',
+  PushPayloadKind.failure: 'failure',
+  PushPayloadKind.test: 'test',
+};

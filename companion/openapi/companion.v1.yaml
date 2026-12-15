@@ -1565,8 +1565,7 @@ components:
       description: A Hermes JSON object, passed through as it is.
       additionalProperties: true
     HermesAny:
-      description: A Hermes JSON value (object or array), passed through as it is.
-      type: [object, array]
+      description: A Hermes JSON value (object or array), passed through as it is. No `type`, because swagger_parser cannot map a type list; it generates `dynamic`.
     RunCreate:
       type: object
       description: Hermes's run request.
