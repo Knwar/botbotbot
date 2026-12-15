@@ -32,7 +32,7 @@
   "@pairingScanAgain": {
     "description": "Button under the camera view after a scanned code was refused."
   },
-  "pairingScanHint":"Point the camera at the QR code your server shows when you run the pair command.",
+  "pairingScanHint": "Point the camera at the QR code your server shows when you run the pair command.",
   "@pairingScanHint": {
     "description": "Hint under the camera view on the pairing screen."
   },
@@ -532,5 +532,111 @@
   "runStepsMissed": "Some steps happened while you were away",
   "@runStepsMissed": {
     "description": "Shown above a task's steps after the app caught up with a summary instead of every step."
+  },
+  "chatLoading": "Opening your chat…",
+  "@chatLoading": {
+    "description": "Chat screen, while the bot and its main thread load."
+  },
+  "chatOfflineTitle": "You're offline",
+  "@chatOfflineTitle": {
+    "description": "Chat screen, when the server cannot be reached and nothing is stored yet."
+  },
+  "chatOfflineMessage": "Check your connection. Messages you write wait here until you are back online.",
+  "@chatOfflineMessage": {
+    "description": "Chat offline state, under chatOfflineTitle."
+  },
+  "chatErrorTitle": "Couldn't open the chat",
+  "@chatErrorTitle": {
+    "description": "Chat screen, when loading the bot or thread failed."
+  },
+  "chatErrorMessage": "Something went wrong talking to your server. Try again.",
+  "@chatErrorMessage": {
+    "description": "Chat error state, under chatErrorTitle."
+  },
+  "chatNoBotTitle": "No bot on this server",
+  "@chatNoBotTitle": {
+    "description": "Chat screen, when the server lists no bots."
+  },
+  "chatNoBotMessage": "Set up a bot on your server, then come back.",
+  "@chatNoBotMessage": {
+    "description": "Chat empty state, under chatNoBotTitle."
+  },
+  "chatRetry": "Try again",
+  "@chatRetry": {
+    "description": "Button on the chat error and offline states."
+  },
+  "chatComposerHint": "Message {bot}",
+  "@chatComposerHint": {
+    "description": "Hint in the message field. bot is the bot name.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSend": "Send",
+  "@chatSend": {
+    "description": "Tooltip of the send button in the chat composer."
+  },
+  "chatRunAsTask": "Run as task",
+  "@chatRunAsTask": {
+    "description": "Button that sends the typed message as a long-running task instead of a chat turn."
+  },
+  "chatTaskStarted": "Started as a task",
+  "@chatTaskStarted": {
+    "description": "Snackbar after Run as task was used."
+  },
+  "chatGreeting": "Hi, I'm {bot}. What can I help you with?",
+  "@chatGreeting": {
+    "description": "The bots first message in a new thread. bot is the bot name.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatIntroPrompt": "Please introduce yourself in one or two sentences and tell me what you can help me with.",
+  "@chatIntroPrompt": {
+    "description": "Sent to the bot on first run, so it introduces itself. Not shown as a message of the user."
+  },
+  "chatChipMorning": "Morning brief",
+  "@chatChipMorning": {
+    "description": "Starter chip on first run."
+  },
+  "chatPromptMorning": "Give me a brief for this morning: what I should know and do today.",
+  "@chatPromptMorning": {
+    "description": "Message sent by the morning brief starter chip."
+  },
+  "chatChipInbox": "Sort my inbox",
+  "@chatChipInbox": {
+    "description": "Starter chip on first run."
+  },
+  "chatPromptInbox": "Help me sort my inbox: what needs a reply, what can wait?",
+  "@chatPromptInbox": {
+    "description": "Message sent by the inbox sort starter chip."
+  },
+  "chatChipResearch": "Research a topic",
+  "@chatChipResearch": {
+    "description": "Starter chip on first run."
+  },
+  "chatPromptResearch": "I'd like you to research a topic for me. Ask me what it is, then run it as a task.",
+  "@chatPromptResearch": {
+    "description": "Message sent by the research starter chip."
+  },
+  "chatMessageFailed": "Not sent. Tap to try again.",
+  "@chatMessageFailed": {
+    "description": "Under a message of the user that could not be sent."
+  },
+  "chatMessageSending": "Sending…",
+  "@chatMessageSending": {
+    "description": "Under a message of the user that is queued or being sent."
+  },
+  "chatReplyInterrupted": "This reply was interrupted.",
+  "@chatReplyInterrupted": {
+    "description": "Under a bot reply that was cut off."
+  },
+  "chatWorking": "Working…",
+  "@chatWorking": {
+    "description": "Placeholder bubble while the bot has not written anything yet."
   }
 }

@@ -20,7 +20,11 @@ import 'device_directory.dart';
 /// Every error is a [Failure] (from the interceptors or [SseClient]) and is
 /// mapped here to the [RemoteError] the data layer understands.
 ///
-/// PROVISIONAL wire shapes, until companion.v1.yaml describes them and the
+/// The generated client has no /inbox, resolve or /events yet: swagger_parser
+/// fails on companion.v1.yaml (HermesAny, `type: [object, array]`), so
+/// app/tool/gen_api.sh cannot regenerate it. Until it can, these stay
+/// PROVISIONAL hand-written shapes (also sessions and chat-stream events),
+/// until companion.v1.yaml is generable and the
 /// contract test records real streams (spec §4, §5, §6):
 /// - `GET /inbox?status=pending` returns a JSON array of items in camelCase
 ///   (`id, botId, runId, kind, summary, payload, risk, status, answerable,
@@ -78,7 +82,14 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
       _guard(() => _api.revokeDevice(id: id));
 
   /// `GET /bots` (needs a paired device token, like `/capabilities`).
-  Future<List<Bot>> listBots() => _guard(_api.listBots);
+  @override
+  Future<List<BotDto>> listBots() => _guard(() async {
+    final bots = await _api.listBots();
+    return [
+      for (final b in bots)
+        BotDto(id: b.id, name: b.displayName, color: b.color),
+    ];
+  });
 
   // ---------------------------------------------------------------------------
   // Plain dio
@@ -100,8 +111,29 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
     return runFromHermes(r.data ?? const {}, fallbackId: runId);
   });
 
+  // PROVISIONAL: Hermes passes sessions through, in a shape the contract test
+  // has not recorded yet. A list, or an object holding one under `sessions`,
+  // `items` or `data`; each with `id` (or `session_id`) and `title`.
   @override
-  Future<void> sendChatMessage({
+  Future<List<SessionDto>> listSessions(String botId) => _guard(() async {
+    final r = await _dio.get<Object?>(_hermes(botId, 'api/sessions'));
+    return sessionsFromJson(r.data);
+  });
+
+  @override
+  Future<SessionDto> createSession(String botId) => _guard(() async {
+    final r = await _dio.post<Object?>(
+      _hermes(botId, 'api/sessions'),
+      data: const <String, Object?>{},
+    );
+    final m = _map(r.data);
+    final s = sessionFromJson(m['session'] is Map ? _map(m['session']) : m);
+    if (s == null) throw const TransientError('session_without_id');
+    return s;
+  });
+
+  @override
+  Future<ChatTurn> sendChatMessage({
     required String botId,
     required String sessionId,
     required String content,
@@ -124,9 +156,17 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
         },
       ),
     );
-    // Accepted. The reply is the chat feature's to render; the companion
-    // drains the upstream on its own, so the body only needs reading off.
-    unawaited(r.data?.stream.drain<void>().catchError((Object _) {}));
+    final body = r.data;
+    return ChatTurn(
+      runKey: r.headers.value('x-companion-run-id'),
+      events: body == null
+          ? const Stream.empty()
+          : SseParser()
+                .bind(body.stream)
+                .map(chatEventFrom)
+                .where((e) => e != null)
+                .cast<ChatStreamEvent>(),
+    );
   });
 
   @override
@@ -311,6 +351,48 @@ String runStatusFromHermes(Object? status) => switch (status) {
   'lost' => 'lost',
   _ => 'running',
 };
+
+/// A list of sessions from Hermes's (provisional) answer.
+List<SessionDto> sessionsFromJson(Object? body) {
+  final list = body is List
+      ? body
+      : body is Map
+      ? (body['sessions'] ?? body['items'] ?? body['data'])
+      : null;
+  return [
+    if (list is List)
+      for (final j in list) ?sessionFromJson(_map(j)),
+  ];
+}
+
+SessionDto? sessionFromJson(Map<String, Object?> j) {
+  final id = j['id'] ?? j['session_id'] ?? j['sessionId'];
+  return id is String && id.isNotEmpty
+      ? SessionDto(id: id, title: j['title'] as String?)
+      : null;
+}
+
+/// One chat-stream event, or null for one the chat does not show.
+ChatStreamEvent? chatEventFrom(SseEvent e) {
+  final data = _json(e.data);
+  switch (e.event) {
+    case 'message.delta':
+      final t = data['delta'] ?? data['text'] ?? data['content'];
+      return t is String && t.isNotEmpty ? ChatTextDelta(t) : null;
+    case 'tool.started' || 'tool.completed':
+      final label = data['label'] ?? data['tool'] ?? data['name'] ?? e.event;
+      return ChatToolEvent(
+        started: e.event == 'tool.started',
+        label: label.toString(),
+        ok: data['ok'] != false,
+      );
+    case 'run.completed':
+      return const ChatDone();
+    case 'run.failed' || 'error':
+      return const ChatDone(failed: true);
+  }
+  return null;
+}
 
 /// One run-stream event, or null for one without a usable `id:`.
 RunStreamEvent? runStreamEventFrom(SseEvent e, String runId) {

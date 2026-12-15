@@ -59,6 +59,17 @@ class MockCompanion {
   /// this list; resolve and retry change them.
   final inboxItems = <Map<String, Object?>>[];
 
+  /// `X-Companion-Run-Id` of each chat-stream turn, in order.
+  final chatRunKeys = <String>[];
+
+  /// The fixture a chat-stream turn replays.
+  String chatFixture = 'chat_turn';
+
+  /// The sessions `GET .../api/sessions` lists (ids).
+  final sessions = <String>['s1'];
+
+  final _eventStreams = <StreamController<List<int>>>[];
+
   /// The `runId` that `POST /inbox/{id}/retry` answers with.
   String? retryRunId = 'r_retry';
 
@@ -152,6 +163,7 @@ class MockCompanion {
       unawaited(c.close());
     }
     _openStreams.clear();
+    _eventStreams.clear();
     await s?.close(force: true);
   }
 
@@ -187,7 +199,17 @@ class MockCompanion {
       if (req.method == 'GET' && path == '/capabilities') {
         return _json(200, _capabilities());
       }
-      if (req.method == 'GET' && path == '/bots') return _json(200, []);
+      if (req.method == 'GET' && path == '/bots') {
+        return _json(200, [
+          {
+            'id': 'default',
+            'displayName': 'Hermes',
+            'color': '#3D5AFE',
+            'avatar': null,
+            'profile': 'default',
+          },
+        ]);
+      }
       if (req.method == 'GET' && path == '/inbox') {
         return _json(200, [
           for (final i in inboxItems)
@@ -205,6 +227,17 @@ class MockCompanion {
         final rest = seg.sublist(3);
         if (rest[0] == 'v1' && rest.length >= 2 && rest[1] == 'runs') {
           return await _runs(req, rest.sublist(2), body);
+        }
+        if (rest[0] == 'api' && rest.length == 2 && rest[1] == 'sessions') {
+          if (req.method == 'POST') {
+            sessions.insert(0, 's${sessions.length + 1}');
+            return _json(201, {'id': sessions.first});
+          }
+          return _json(200, {
+            'sessions': [
+              for (final id in sessions) {'id': id, 'title': 'Chat $id'},
+            ],
+          });
         }
         if (rest[0] == 'api' &&
             rest.length == 5 &&
@@ -320,16 +353,47 @@ class MockCompanion {
   }
 
   Future<Response> _chatTurn(Request req, String session, String body) async {
+    final sessionId = Uri.decodeComponent(session);
     chatTurns.add((
-      sessionId: Uri.decodeComponent(session),
+      sessionId: sessionId,
       message: (jsonDecode(body) as Map)['message'] as String,
       key: req.headers['idempotency-key'],
     ));
+    final runKey = 'chat:$sessionId:${chatTurns.length}';
+    chatRunKeys.add(runKey);
     final out = StringBuffer();
-    for (final e in await fixtures.load('chat_turn')) {
-      out.write('event: ${e.event}\ndata: ${e.data}\n\n');
+    for (final e in await fixtures.load(chatFixture)) {
+      out.write('event: ${e.event}\n');
+      _writeData(out, e.data);
+      out.write('\n');
     }
-    return _sse(Stream.value(utf8.encode('$out')));
+    return Response.ok(
+      Stream.value(utf8.encode('$out')),
+      headers: {
+        'content-type': 'text/event-stream',
+        'cache-control': 'no-cache',
+        'x-companion-run-id': runKey,
+      },
+      context: const {'shelf.io.buffer_output': false},
+    );
+  }
+
+  /// `data:` lines for [data]: one per line, as the SSE format needs (a line
+  /// break in the data must not end the event).
+  static void _writeData(StringSink out, String data) {
+    for (final line in const LineSplitter().convert(data)) {
+      out.write('data: $line\n');
+    }
+  }
+
+  /// Pushes one event to every open `GET /events` stream.
+  void emitEvent(int seq, String kind, Map<String, Object?> payload) {
+    final out = StringBuffer('id: $seq\nevent: $kind\n');
+    _writeData(out, jsonEncode(payload));
+    out.write('\n');
+    for (final c in _eventStreams) {
+      c.add(utf8.encode('$out'));
+    }
   }
 
   /// An SSE response that sends `retry:` and then nothing, until [stop].
@@ -345,12 +409,13 @@ class MockCompanion {
         out.write('id: ${e.key}\nevent: ${e.value}\ndata: {}\n\n');
       }
     }
-    return _hold(utf8.encode(out.toString()));
+    return _hold(utf8.encode(out.toString()), events: true);
   }
 
-  Response _hold(List<int> first) {
+  Response _hold(List<int> first, {bool events = false}) {
     final c = StreamController<List<int>>();
     _openStreams.add(c);
+    if (events) _eventStreams.add(c);
     c.add(first);
     return _sse(c.stream);
   }

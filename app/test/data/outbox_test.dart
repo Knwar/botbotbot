@@ -53,7 +53,10 @@ void main() {
     content: text,
   );
 
-  Future<List<Message>> messages() => db.select(db.messages).get();
+  /// The user's own messages (a chat turn also stores the bot's reply).
+  Future<List<Message>> messages() async => (await db.select(db.messages).get())
+      .where((m) => m.role == 'user')
+      .toList();
   Future<List<OutboxEntry>> queue() => db.select(db.outbox).get();
 
   Future<void> drainOnline() async {

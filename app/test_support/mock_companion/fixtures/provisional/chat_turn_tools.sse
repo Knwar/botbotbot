@@ -1,0 +1,19 @@
+: PROVISIONAL: a chat turn with tool chips and pretty-printed (multi-line) data.
+
+event: tool.started
+data: {"tool":"web_search",
+data:  "label":"web search"}
+
+event: message.delta
+data: {"delta":"Hello"}
+
+event: tool.completed
+data: {"tool":"web_search",
+data:  "label":"web search","ok":true}
+
+event: message.delta
+data: {"delta":", **world**"}
+
+event: run.completed
+data: {"status":"completed"}
+

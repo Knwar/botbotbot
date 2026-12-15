@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../db/app_database.dart';
 import '../remote/companion_gateway.dart';
 import '../sync/outbox.dart';
+import 'chat_repository.dart';
 
 /// Run statuses (§3). The app uses the companion's values.
 abstract final class RunStatus {
@@ -30,6 +31,7 @@ class RunsRepository {
   final AppDatabase _db;
   final OutboxStore _outbox;
   final DateTime Function() _now;
+  late final ChatRepository _chat = ChatRepository(_db, clock: _now);
 
   Stream<List<Run>> watchRuns(String botId) =>
       (_db.select(_db.runs)
@@ -56,7 +58,14 @@ class RunsRepository {
     final rows = await (_db.select(
       _db.runs,
     )..where((r) => r.status.isNotIn(RunStatus.terminal))).get();
-    return rows.where((r) => !isLocalRunId(r.runId)).toList();
+    return rows
+        .where(
+          (r) =>
+              !isLocalRunId(r.runId) &&
+              // A turn read from the chat stream has no run stream to join.
+              r.title != ChatRepository.streamTurn,
+        )
+        .toList();
   }
 
   /// "Run as task": shows a placeholder run at once and queues
@@ -115,20 +124,24 @@ class RunsRepository {
     required String botId,
     String? sessionId,
     bool isChatTurn = false,
-  }) => _db
-      .into(_db.runs)
-      .insertOnConflictUpdate(
-        RunsCompanion.insert(
-          runId: dto.runId,
-          botId: botId,
-          sessionId: Value(sessionId),
-          status: dto.status,
-          title: Value(dto.title),
-          isChatTurn: Value(isChatTurn),
-          startedAt: dto.startedAt ?? _now(),
-          endedAt: Value(dto.endedAt),
-        ),
-      );
+  }) async {
+    await _db
+        .into(_db.runs)
+        .insertOnConflictUpdate(
+          RunsCompanion.insert(
+            runId: dto.runId,
+            botId: botId,
+            sessionId: Value(sessionId),
+            status: dto.status,
+            title: Value(isChatTurn ? null : dto.title),
+            isChatTurn: Value(isChatTurn),
+            startedAt: dto.startedAt ?? _now(),
+            endedAt: Value(dto.endedAt),
+          ),
+        );
+    // A chat turn's reply is a bubble, filled from the run's events.
+    if (isChatTurn) await _chat.ensureReply(dto.runId, sessionId);
+  }
 
   /// Overwrites status and fields from `GET v1/runs/{id}` (reconcile step 3).
   Future<void> applyRemote(RunDto dto) =>
@@ -183,7 +196,14 @@ class RunsRepository {
             ),
           );
         case RunEventMessage(event: final name, :final data):
-          final step = runStepFor(name, data);
+          final current = await run(runId);
+          final chatTurn = current?.isChatTurn ?? false;
+          final delta = chatTurn && name.endsWith('.delta')
+              ? deltaTextOf(data)
+              : null;
+          final step = delta != null
+              ? (kind: ChatStepKind.delta, label: delta)
+              : runStepFor(name, data);
           if (step != null) {
             await _db
                 .into(_db.runSteps)
@@ -198,7 +218,16 @@ class RunsRepository {
                   mode: InsertMode.insertOrIgnore,
                 );
           }
+          if (delta != null) await _chat.syncRunText(runId);
           final status = runStatusFor(name);
+          if (chatTurn && status != null && RunStatus.isTerminal(status)) {
+            final out = data['output'];
+            await _chat.syncRunText(
+              runId,
+              fallback: out is String ? out : null,
+            );
+            await _chat.finish(runId, failed: status != RunStatus.completed);
+          }
           final last = (await run(runId))?.lastEventId;
           await (_db.update(
             _db.runs,

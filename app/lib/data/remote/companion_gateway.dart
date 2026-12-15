@@ -172,7 +172,72 @@ final class CompanionReset extends CompanionStreamEvent {
   const CompanionReset();
 }
 
+/// A bot (Hermes profile) from `GET /bots`.
+class BotDto {
+  const BotDto({required this.id, required this.name, this.color});
+  final String id;
+  final String name;
+  final String? color;
+}
+
+/// A Hermes session (PROVISIONAL shape: Hermes passes it through).
+class SessionDto {
+  const SessionDto({required this.id, this.title});
+  final String id;
+  final String? title;
+}
+
+/// One event of a chat-stream turn's reply (PROVISIONAL, the same names as
+/// the run stream: `message.delta`, `tool.started`, `tool.completed`,
+/// `run.completed`, `run.failed`).
+sealed class ChatStreamEvent {
+  const ChatStreamEvent();
+}
+
+final class ChatTextDelta extends ChatStreamEvent {
+  const ChatTextDelta(this.text);
+  final String text;
+}
+
+/// A tool chip: [started] false means it finished.
+final class ChatToolEvent extends ChatStreamEvent {
+  const ChatToolEvent({
+    required this.started,
+    required this.label,
+    this.ok = true,
+  });
+  final bool started;
+  final String label;
+  final bool ok;
+}
+
+/// The turn ended: [failed] when Hermes reported an error.
+final class ChatDone extends ChatStreamEvent {
+  const ChatDone({this.failed = false});
+  final bool failed;
+}
+
+/// An accepted chat-stream turn: the companion's ID for it (the
+/// `X-Companion-Run-Id` header) and the reply as it streams.
+class ChatTurn {
+  const ChatTurn({this.runKey, required this.events});
+
+  /// `runs.run_id` on the companion, which inbox items and failures of this
+  /// turn carry. Null when the server sent no header.
+  final String? runKey;
+  final Stream<ChatStreamEvent> events;
+}
+
 abstract interface class CompanionGateway {
+  /// `GET /bots`.
+  Future<List<BotDto>> listBots();
+
+  /// `GET .../api/sessions`.
+  Future<List<SessionDto>> listSessions(String botId);
+
+  /// `POST .../api/sessions`.
+  Future<SessionDto> createSession(String botId);
+
   /// `GET /capabilities`.
   Future<CapabilitiesDto> getCapabilities();
 
@@ -194,8 +259,8 @@ abstract interface class CompanionGateway {
 
   /// Sends a main-thread message as a chat-stream turn
   /// (`POST .../api/sessions/{sessionId}/chat/stream`). Completes when the
-  /// companion accepted the turn; rendering the reply is the chat feature's.
-  Future<void> sendChatMessage({
+  /// companion accepted the turn, with the reply's events.
+  Future<ChatTurn> sendChatMessage({
     required String botId,
     required String sessionId,
     required String content,

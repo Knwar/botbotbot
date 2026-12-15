@@ -37,6 +37,15 @@ class ServersRepository {
   Stream<List<Bot>> watchBots(String serverId) =>
       (_db.select(_db.bots)..where((b) => b.serverId.equals(serverId))).watch();
 
+  Future<List<Bot>> bots(String serverId) =>
+      (_db.select(_db.bots)..where((b) => b.serverId.equals(serverId))).get();
+
+  Future<Session?> mainSession(String botId) =>
+      (_db.select(_db.sessions)
+            ..where((s) => s.botId.equals(botId) & s.isMain.equals(true))
+            ..limit(1))
+          .getSingleOrNull();
+
   Future<void> upsertBot(Bot bot) =>
       _db.into(_db.bots).insertOnConflictUpdate(bot);
 

@@ -5,7 +5,7 @@ import '../core/auth/device_session.dart';
 import '../features/bots/presentation/home_screen.dart';
 import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
-import '../features/runs/presentation/runs_screen.dart';
+import '../features/runs/presentation/runs_route.dart';
 import '../features/settings/presentation/devices_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'not_found_screen.dart';
@@ -50,7 +50,7 @@ GoRouter router(Ref ref) {
           GoRoute(
             path: 'bots/:botId/runs',
             builder: (context, state) =>
-                RunsScreen(botId: state.pathParameters['botId']!),
+                RunsRoute(botId: state.pathParameters['botId']!),
           ),
           GoRoute(
             path: Routes.pair.substring(1),

@@ -35,6 +35,17 @@ class InboxRepository {
     return q.watch();
   }
 
+  /// Approvals and clarify requests of [botId] in any status, for the chat
+  /// thread (answered ones stay on the thread as a line).
+  Stream<List<InboxItem>> watchRequests(String botId) =>
+      (_db.select(_db.inboxItems)
+            ..where(
+              (i) =>
+                  i.botId.equals(botId) & i.kind.isIn(['approval', 'clarify']),
+            )
+            ..orderBy([(i) => OrderingTerm.asc(i.expiresAt)]))
+          .watch();
+
   Stream<InboxItem?> watchItem(String id) => (_db.select(
     _db.inboxItems,
   )..where((i) => i.id.equals(id))).watchSingleOrNull();

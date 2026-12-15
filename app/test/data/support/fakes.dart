@@ -116,13 +116,35 @@ class FakeGateway implements CompanionGateway {
     )).stream;
   }
 
+  /// The reply of the next chat turn, and the key the companion names it by.
+  List<ChatStreamEvent> chatReply = const [];
+  String? chatRunKey;
+
   @override
-  Future<void> sendChatMessage({
+  Future<ChatTurn> sendChatMessage({
     required String botId,
     required String sessionId,
     required String content,
     required String idempotencyKey,
-  }) => _call('message', content, () {});
+  }) => _call(
+    'message',
+    content,
+    () => ChatTurn(runKey: chatRunKey, events: Stream.fromIterable(chatReply)),
+  );
+
+  List<BotDto> bots = const [BotDto(id: 'default', name: 'Hermes')];
+  List<SessionDto> sessions = const [SessionDto(id: 's1')];
+
+  @override
+  Future<List<BotDto>> listBots() => _call('bots', '', () => bots);
+
+  @override
+  Future<List<SessionDto>> listSessions(String botId) =>
+      _call('sessions', botId, () => sessions);
+
+  @override
+  Future<SessionDto> createSession(String botId) =>
+      _call('createSession', botId, () => const SessionDto(id: 'new'));
 
   @override
   Future<RunDto> createRun({

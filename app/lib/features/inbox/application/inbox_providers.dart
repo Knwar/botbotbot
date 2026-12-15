@@ -16,12 +16,16 @@ final inboxActionsProvider = Provider<InboxActions>((ref) {
   return InboxActions(
     inbox: ref.watch(inboxRepositoryProvider),
     gateway: ref.watch(gatewayProvider),
-    // "Run as task": the request's summary goes out as a task.
-    runAsTask: (item) => engine.runs.startTask(
-      botId: item.botId,
-      sessionId: null,
-      input: item.summary,
-    ),
+    // "Run as task": the request's summary goes out as a task in the bot's
+    // main session (X-Hermes-Session-Id, spec §8). Left out when the server
+    // has no runs.
+    runAsTask: ref.watch(serverFeatureProvider(ServerFeature.runs))
+        ? (item) async => engine.runs.startTask(
+            botId: item.botId,
+            sessionId: (await engine.servers.mainSession(item.botId))?.id,
+            input: item.summary,
+          )
+        : null,
   );
 });
 

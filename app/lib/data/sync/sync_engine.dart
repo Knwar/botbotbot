@@ -3,6 +3,7 @@ import 'dart:math';
 
 import '../db/app_database.dart';
 import '../remote/companion_gateway.dart';
+import '../repositories/chat_repository.dart';
 import '../repositories/inbox_repository.dart';
 import '../repositories/messages_repository.dart';
 import '../repositories/runs_repository.dart';
@@ -33,6 +34,7 @@ class SyncEngine {
     inbox = InboxRepository(db, outbox, clock: _now);
     runs = RunsRepository(db, outbox, clock: _now);
     messages = MessagesRepository(db, outbox, clock: _now);
+    chat = ChatRepository(db, clock: _now);
   }
 
   final CompanionGateway _gateway;
@@ -48,6 +50,7 @@ class SyncEngine {
   late final InboxRepository inbox;
   late final RunsRepository runs;
   late final MessagesRepository messages;
+  late final ChatRepository chat;
 
   /// Whether the outbox may be drained. [connect] sets it; tests may too.
   bool online = false;
@@ -187,13 +190,17 @@ class SyncEngine {
   Future<void> _dispatch(OutboxEntry e, Map<String, Object?> p) async {
     switch (e.kind) {
       case OutboxKind.message:
-        await _gateway.sendChatMessage(
-          botId: p['botId']! as String,
-          sessionId: p['sessionId']! as String,
+        final botId = p['botId']! as String;
+        final sessionId = p['sessionId']! as String;
+        final turn = await _gateway.sendChatMessage(
+          botId: botId,
+          sessionId: sessionId,
           content: p['content']! as String,
           idempotencyKey: e.idempotencyKey,
         );
-        await messages.setStatus(p['localId']! as String, MessageStatus.sent);
+        await _setSent(p);
+        // The reply streams into Drift while the outbox moves on.
+        unawaited(chat.record(turn, botId: botId, sessionId: sessionId));
       case OutboxKind.runCreate:
         final botId = p['botId']! as String;
         final sessionId = p['sessionId'] as String?;
@@ -210,11 +217,7 @@ class SyncEngine {
             sessionId: sessionId,
             isChatTurn: true,
           );
-          await messages.setStatus(
-            p['localId']! as String,
-            MessageStatus.sent,
-            runId: run.runId,
-          );
+          await _setSent(p, runId: run.runId);
         } else {
           await runs.confirmCreated(localRunId(e.idempotencyKey), run);
         }
@@ -236,20 +239,29 @@ class SyncEngine {
     }
   }
 
+  /// A message (not the hidden intro turn, which has no row) was accepted.
+  Future<void> _setSent(Map<String, Object?> p, {String? runId}) async {
+    final localId = p['localId'] as String?;
+    if (localId != null) {
+      await messages.setStatus(localId, MessageStatus.sent, runId: runId);
+    }
+  }
+
+  Future<void> _setFailed(Map<String, Object?> p) async {
+    final localId = p['localId'] as String?;
+    if (localId != null) {
+      await messages.setStatus(localId, MessageStatus.failed);
+    }
+  }
+
   /// The entry failed for good: undo or settle its optimistic state.
   Future<void> _giveUp(OutboxEntry e, Map<String, Object?> p, String? code) {
     switch (e.kind) {
       case OutboxKind.message:
-        return messages.setStatus(
-          p['localId']! as String,
-          MessageStatus.failed,
-        );
+        return _setFailed(p);
       case OutboxKind.runCreate:
         if (p['isChatTurn'] == true) {
-          return messages.setStatus(
-            p['localId']! as String,
-            MessageStatus.failed,
-          );
+          return _setFailed(p);
         }
         return runs.setStatus(localRunId(e.idempotencyKey), RunStatus.failed);
       case OutboxKind.resolve:
@@ -271,6 +283,8 @@ class SyncEngine {
 
   /// The reconcile steps of spec §8, in order.
   Future<void> reconcile() async {
+    // Chat-stream replies the closed app was reading cannot continue.
+    await chat.settleOrphans();
     // 1. Capabilities, for chatTransport.
     final caps = await _gateway.getCapabilities();
     await servers.applyCapabilities(_serverId, caps);

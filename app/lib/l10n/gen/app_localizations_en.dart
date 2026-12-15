@@ -435,4 +435,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get runStepsMissed => 'Some steps happened while you were away';
+
+  @override
+  String get chatLoading => 'Opening your chat…';
+
+  @override
+  String get chatOfflineTitle => 'You\'re offline';
+
+  @override
+  String get chatOfflineMessage =>
+      'Check your connection. Messages you write wait here until you are back online.';
+
+  @override
+  String get chatErrorTitle => 'Couldn\'t open the chat';
+
+  @override
+  String get chatErrorMessage =>
+      'Something went wrong talking to your server. Try again.';
+
+  @override
+  String get chatNoBotTitle => 'No bot on this server';
+
+  @override
+  String get chatNoBotMessage => 'Set up a bot on your server, then come back.';
+
+  @override
+  String get chatRetry => 'Try again';
+
+  @override
+  String chatComposerHint(String bot) {
+    return 'Message $bot';
+  }
+
+  @override
+  String get chatSend => 'Send';
+
+  @override
+  String get chatRunAsTask => 'Run as task';
+
+  @override
+  String get chatTaskStarted => 'Started as a task';
+
+  @override
+  String chatGreeting(String bot) {
+    return 'Hi, I\'m $bot. What can I help you with?';
+  }
+
+  @override
+  String get chatIntroPrompt =>
+      'Please introduce yourself in one or two sentences and tell me what you can help me with.';
+
+  @override
+  String get chatChipMorning => 'Morning brief';
+
+  @override
+  String get chatPromptMorning =>
+      'Give me a brief for this morning: what I should know and do today.';
+
+  @override
+  String get chatChipInbox => 'Sort my inbox';
+
+  @override
+  String get chatPromptInbox =>
+      'Help me sort my inbox: what needs a reply, what can wait?';
+
+  @override
+  String get chatChipResearch => 'Research a topic';
+
+  @override
+  String get chatPromptResearch =>
+      'I\'d like you to research a topic for me. Ask me what it is, then run it as a task.';
+
+  @override
+  String get chatMessageFailed => 'Not sent. Tap to try again.';
+
+  @override
+  String get chatMessageSending => 'Sending…';
+
+  @override
+  String get chatReplyInterrupted => 'This reply was interrupted.';
+
+  @override
+  String get chatWorking => 'Working…';
 }

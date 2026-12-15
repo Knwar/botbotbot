@@ -819,6 +819,150 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Some steps happened while you were away'**
   String get runStepsMissed;
+
+  /// Chat screen, while the bot and its main thread load.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening your chat…'**
+  String get chatLoading;
+
+  /// Chat screen, when the server cannot be reached and nothing is stored yet.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get chatOfflineTitle;
+
+  /// Chat offline state, under chatOfflineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your connection. Messages you write wait here until you are back online.'**
+  String get chatOfflineMessage;
+
+  /// Chat screen, when loading the bot or thread failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the chat'**
+  String get chatErrorTitle;
+
+  /// Chat error state, under chatErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong talking to your server. Try again.'**
+  String get chatErrorMessage;
+
+  /// Chat screen, when the server lists no bots.
+  ///
+  /// In en, this message translates to:
+  /// **'No bot on this server'**
+  String get chatNoBotTitle;
+
+  /// Chat empty state, under chatNoBotTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a bot on your server, then come back.'**
+  String get chatNoBotMessage;
+
+  /// Button on the chat error and offline states.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get chatRetry;
+
+  /// Hint in the message field. bot is the bot name.
+  ///
+  /// In en, this message translates to:
+  /// **'Message {bot}'**
+  String chatComposerHint(String bot);
+
+  /// Tooltip of the send button in the chat composer.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get chatSend;
+
+  /// Button that sends the typed message as a long-running task instead of a chat turn.
+  ///
+  /// In en, this message translates to:
+  /// **'Run as task'**
+  String get chatRunAsTask;
+
+  /// Snackbar after Run as task was used.
+  ///
+  /// In en, this message translates to:
+  /// **'Started as a task'**
+  String get chatTaskStarted;
+
+  /// The bots first message in a new thread. bot is the bot name.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi, I\'m {bot}. What can I help you with?'**
+  String chatGreeting(String bot);
+
+  /// Sent to the bot on first run, so it introduces itself. Not shown as a message of the user.
+  ///
+  /// In en, this message translates to:
+  /// **'Please introduce yourself in one or two sentences and tell me what you can help me with.'**
+  String get chatIntroPrompt;
+
+  /// Starter chip on first run.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning brief'**
+  String get chatChipMorning;
+
+  /// Message sent by the morning brief starter chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Give me a brief for this morning: what I should know and do today.'**
+  String get chatPromptMorning;
+
+  /// Starter chip on first run.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort my inbox'**
+  String get chatChipInbox;
+
+  /// Message sent by the inbox sort starter chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Help me sort my inbox: what needs a reply, what can wait?'**
+  String get chatPromptInbox;
+
+  /// Starter chip on first run.
+  ///
+  /// In en, this message translates to:
+  /// **'Research a topic'**
+  String get chatChipResearch;
+
+  /// Message sent by the research starter chip.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'d like you to research a topic for me. Ask me what it is, then run it as a task.'**
+  String get chatPromptResearch;
+
+  /// Under a message of the user that could not be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Tap to try again.'**
+  String get chatMessageFailed;
+
+  /// Under a message of the user that is queued or being sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending…'**
+  String get chatMessageSending;
+
+  /// Under a bot reply that was cut off.
+  ///
+  /// In en, this message translates to:
+  /// **'This reply was interrupted.'**
+  String get chatReplyInterrupted;
+
+  /// Placeholder bubble while the bot has not written anything yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get chatWorking;
 }
 
 class _AppLocalizationsDelegate

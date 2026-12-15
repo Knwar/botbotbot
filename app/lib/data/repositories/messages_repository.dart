@@ -47,9 +47,6 @@ class MessagesRepository {
     required String content,
   }) {
     return _db.transaction(() async {
-      final server = await (_db.select(
-        _db.servers,
-      )..where((s) => s.id.equals(serverId))).getSingleOrNull();
       final localId = _uuid.v4();
       await _db
           .into(_db.messages)
@@ -64,15 +61,63 @@ class MessagesRepository {
               localId: Value(localId),
             ),
           );
-      final asRun = server?.chatTransport == ChatTransport.runs;
-      await _outbox.enqueue(asRun ? OutboxKind.runCreate : OutboxKind.message, {
-        'botId': botId,
-        'sessionId': sessionId,
-        if (asRun) 'input': content else 'content': content,
-        if (asRun) 'isChatTurn': true,
-        'localId': localId,
-      });
+      await _enqueue(serverId, botId, sessionId, content, localId: localId);
       return localId;
+    });
+  }
+
+  /// The first run in a thread: the bot's local greeting (once) and, with
+  /// it, a turn asking Hermes to introduce itself, which is not shown as a
+  /// message of the user's. Returns whether the thread was greeted now.
+  Future<bool> greet({
+    required String serverId,
+    required String botId,
+    required String sessionId,
+    required String greeting,
+    required String introPrompt,
+  }) {
+    return _db.transaction(() async {
+      final any =
+          await (_db.select(_db.messages)
+                ..where((m) => m.sessionId.equals(sessionId))
+                ..limit(1))
+              .get();
+      // A thread that has messages was greeted, or has history already.
+      if (any.isNotEmpty) return false;
+      await _db
+          .into(_db.messages)
+          .insert(
+            MessagesCompanion.insert(
+              id: 'greeting:$sessionId',
+              sessionId: sessionId,
+              role: 'assistant',
+              content: greeting,
+              status: MessageStatus.done,
+              createdAt: _now(),
+            ),
+          );
+      await _enqueue(serverId, botId, sessionId, introPrompt, localId: null);
+      return true;
+    });
+  }
+
+  Future<void> _enqueue(
+    String serverId,
+    String botId,
+    String sessionId,
+    String content, {
+    required String? localId,
+  }) async {
+    final server = await (_db.select(
+      _db.servers,
+    )..where((s) => s.id.equals(serverId))).getSingleOrNull();
+    final asRun = server?.chatTransport == ChatTransport.runs;
+    await _outbox.enqueue(asRun ? OutboxKind.runCreate : OutboxKind.message, {
+      'botId': botId,
+      'sessionId': sessionId,
+      if (asRun) 'input': content else 'content': content,
+      if (asRun) 'isChatTurn': true,
+      'localId': ?localId,
     });
   }
 

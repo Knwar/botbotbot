@@ -88,7 +88,9 @@ void main() {
     expect(h.mock.chatTurns.map((t) => t.message), texts);
     expect(h.mock.chatTurns.map((t) => t.sessionId).toSet(), {'s1'});
     expect(h.mock.chatTurns.map((t) => t.key).toSet().length, 3);
-    msgs = await h.db.select(h.db.messages).get();
+    msgs = (await h.db.select(h.db.messages).get())
+        .where((m) => m.role == 'user')
+        .toList();
     expect(msgs.map((m) => m.status).toSet(), {MessageStatus.sent});
   });
 }
