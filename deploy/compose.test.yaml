@@ -50,12 +50,46 @@ services:
       - ./data/test/hermes:/opt/data
 
   companion:
+    environment:
+      # The nightly contract test runs a Hermes newer than tested.json's max
+      # (COMPANION_ALLOW_UNTESTED_HERMES=1: the companion assumes max's facts).
+      COMPANION_ALLOW_UNTESTED_HERMES: ${COMPANION_ALLOW_UNTESTED_HERMES:-0}
     volumes: !override
       - ./data/test/hermes:/hermes:ro
       - companion-db:/var/lib/companion
 
   tailscale:
     profiles: [never-in-tests]
+
+  # Runs the contract test (companion/test/contract/run.ts) through the
+  # companion, on `backend`. Only started by deploy/test/run-contract.sh.
+  # Node runs the TypeScript directly; it needs companion/node_modules (pnpm
+  # install on the host) for the `yaml` package, so ../companion is mounted whole.
+  contract-runner:
+    profiles: [contract]
+    image: node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4
+    command: ["node", "/companion/test/contract/run.ts"]
+    user: "10000:10000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    working_dir: /companion
+    environment:
+      COMPANION_URL: http://companion:8080
+      COMPANION_DIR: /companion
+      PAIRING_CODE: ${PAIRING_CODE:-}
+      HERMES_URL: http://hermes:8642
+      HERMES_ENV_FILE: /hermes/.env
+      HERMES_CONFIG: /hermes/config.yaml
+      FAKE_MODEL_URL: http://fake-model:8080
+      CONTRACT_OUT: /out
+      HERMES_IMAGE_REF: ${HERMES_IMAGE_REF:-}
+    volumes:
+      - ../companion:/companion:ro
+      - ./data/test/hermes:/hermes:ro
+      - ${CONTRACT_OUT_DIR:-./data/contract-out}:/out
+    networks: [backend]
 
   # Runs the phase-0 spikes (companion/spikes/<id>/run.ts) on `backend`, as
   # the companion would: same UID, same read-only view of Hermes's data (for
