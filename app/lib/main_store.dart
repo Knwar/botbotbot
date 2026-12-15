@@ -1,4 +1,4 @@
 import 'app/bootstrap.dart';
 import 'core/flavor/flavor.dart';
 
-void main() => bootstrap(Flavor.store);
+Future<void> main(List<String> args) => bootstrap(Flavor.store, args);

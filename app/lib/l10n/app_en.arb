@@ -278,6 +278,132 @@
   "@notificationPendingClarifyBody": {
     "description": "Body of a background-sync notification for a pending clarify question. Tapping opens the question card."
   },
+  "notificationFailureBody": "A task did not finish. Tap to see what happened.",
+  "@notificationFailureBody": {
+    "description": "Body of a push notification for a failed run. Generic: it can show on the lock screen."
+  },
+  "notificationTestTitle": "Push works",
+  "@notificationTestTitle": {
+    "description": "Title of the test notification sent from push setup."
+  },
+  "notificationTestBody": "This phone gets notifications from your server.",
+  "@notificationTestBody": {
+    "description": "Body of the test notification sent from push setup."
+  },
+  "notificationActionAllowOnce": "Allow once",
+  "@notificationActionAllowOnce": {
+    "description": "Button on an approval notification: allow this one step."
+  },
+  "notificationActionDeny": "Deny",
+  "@notificationActionDeny": {
+    "description": "Button on an approval notification: refuse this step."
+  },
+  "notificationOutcomeAllowed": "Allowed once",
+  "@notificationOutcomeAllowed": {
+    "description": "Replaces an approval notification after Allow once went through."
+  },
+  "notificationOutcomeDenied": "Denied",
+  "@notificationOutcomeDenied": {
+    "description": "Replaces an approval notification after Deny went through."
+  },
+  "notificationOutcomeAlreadyAnswered": "Already answered",
+  "@notificationOutcomeAlreadyAnswered": {
+    "description": "Replaces an approval notification when the step was already answered somewhere else."
+  },
+  "notificationOutcomeExpired": "Expired: open to retry",
+  "@notificationOutcomeExpired": {
+    "description": "Replaces an approval notification when the button no longer works."
+  },
+  "notificationOutcomeUnreachable": "Couldn't reach your server. Tap to open",
+  "@notificationOutcomeUnreachable": {
+    "description": "Replaces an approval notification when the button press could not reach the server. It is not retried later."
+  },
+  "pushSetupTitle": "Notifications",
+  "@pushSetupTitle": {
+    "description": "Title of the push setup screen shown after pairing and from settings."
+  },
+  "pushSetupIntro": "Get a notification when your bot needs you, even when the app is closed. This uses the ntfy app on your phone and your own server. Nothing goes through anyone else.",
+  "@pushSetupIntro": {
+    "description": "Explains push setup."
+  },
+  "pushSetupStepInstall": "Install the ntfy app",
+  "@pushSetupStepInstall": {
+    "description": "Checklist step 1 of push setup."
+  },
+  "pushSetupStepInstallMissing": "No ntfy app found. Install ntfy from F-Droid or Google Play, then come back.",
+  "@pushSetupStepInstallMissing": {
+    "description": "Shown when no UnifiedPush distributor is installed."
+  },
+  "pushSetupStepInstallFound": "Found: {name}",
+  "@pushSetupStepInstallFound": {
+    "description": "Shown when a distributor app is installed.",
+    "placeholders": {"name": {"type": "String"}}
+  },
+  "pushSetupStepLogin": "Log in to your server in ntfy",
+  "@pushSetupStepLogin": {
+    "description": "Checklist step 2 of push setup."
+  },
+  "pushSetupStepLoginBody": "In ntfy, open Settings, Manage users, and add this server with the username and password you got when you added this phone on your server.",
+  "@pushSetupStepLoginBody": {
+    "description": "How to give the ntfy app its login. The login never passes through this app."
+  },
+  "pushSetupServer": "Server: {url}",
+  "@pushSetupServer": {
+    "description": "The push server address to type into ntfy.",
+    "placeholders": {"url": {"type": "String"}}
+  },
+  "pushSetupStepRegister": "Turn on notifications",
+  "@pushSetupStepRegister": {
+    "description": "Checklist step 3 of push setup."
+  },
+  "pushSetupTurnOn": "Turn on",
+  "@pushSetupTurnOn": {
+    "description": "Button that registers this phone for push."
+  },
+  "pushSetupRegistered": "Turned on",
+  "@pushSetupRegistered": {
+    "description": "Shown when this phone is registered for push."
+  },
+  "pushSetupRegisterFailed": "Could not turn on. Check the ntfy login and try again.",
+  "@pushSetupRegisterFailed": {
+    "description": "Shown when registering for push failed."
+  },
+  "pushSetupStepTest": "Send a test notification",
+  "@pushSetupStepTest": {
+    "description": "Checklist step 4 of push setup."
+  },
+  "pushSetupSendTest": "Send test",
+  "@pushSetupSendTest": {
+    "description": "Button that asks the server to send a test push."
+  },
+  "pushSetupTestWaiting": "Waiting for it to arrive...",
+  "@pushSetupTestWaiting": {
+    "description": "Shown while waiting for the test push."
+  },
+  "pushSetupTestReceived": "Test notification received",
+  "@pushSetupTestReceived": {
+    "description": "Shown when the test push arrived."
+  },
+  "pushSetupTestTimedOut": "It did not arrive. Check the ntfy login and try again.",
+  "@pushSetupTestTimedOut": {
+    "description": "Shown when the test push did not arrive in time."
+  },
+  "pushSetupTestFailed": "The server could not send it. Turn on notifications first.",
+  "@pushSetupTestFailed": {
+    "description": "Shown when the server refused to send the test push."
+  },
+  "pushSetupDone": "Done",
+  "@pushSetupDone": {
+    "description": "Button that leaves push setup after the test arrived."
+  },
+  "pushSetupSkip": "Do this later",
+  "@pushSetupSkip": {
+    "description": "Button that leaves push setup without finishing."
+  },
+  "pushSetupNotAvailable": "Push is not available in this build yet.",
+  "@pushSetupNotAvailable": {
+    "description": "Shown in the store build, which has no push in phase 1."
+  },
   "inboxTitle": "Inbox",
   "@inboxTitle": {
     "description": "Title of the inbox screen: approvals, questions and failures waiting for the user."

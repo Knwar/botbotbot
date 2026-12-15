@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/auth/device_session.dart';
 import '../../../core/auth/pairing_link.dart';
+import '../../../core/flavor/flavor.dart';
 import '../../../core/network/failure.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/pairing_service.dart';
@@ -81,7 +82,11 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
       if (!mounted) return;
       switch (outcome) {
         case Paired():
-          context.go(Routes.home);
+          context.go(
+            ref.read(flavorProvider) == Flavor.store
+                ? Routes.home
+                : Routes.pushSetupOnboarding,
+          );
         case final UpdateNeeded u:
           setState(() => _update = u);
       }

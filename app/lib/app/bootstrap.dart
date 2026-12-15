@@ -1,22 +1,95 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/auth/device_token_store.dart';
 import '../core/flavor/flavor.dart';
+import '../core/network/interceptors.dart';
+import '../core/push/notification_actions.dart';
+import '../core/push/push_api.dart';
+import '../core/push/push_providers.dart';
+import '../core/push/push_service.dart';
+import '../core/push/push_transport.dart';
+import '../data/background/push_notifications.dart';
 import '../data/db/open.dart';
 import '../data/providers.dart';
+import '../data/remote/providers.dart';
 import 'app.dart';
+import 'router.dart';
+
+/// The argument the UnifiedPush plugin passes when a push starts the app in
+/// the background: no UI, just show the notification.
+const unifiedPushBackgroundArg = '--unifiedpush-bg';
 
 /// Starts the app for [flavor]. Called by each `main_<flavor>.dart`.
-Future<void> bootstrap(Flavor flavor) async {
+Future<void> bootstrap(Flavor flavor, [List<String> args = const []]) async {
   WidgetsFlutterBinding.ensureInitialized();
+  final usesPush = flavor != Flavor.store;
+  if (usesPush && args.contains(unifiedPushBackgroundArg)) {
+    await _runPushInBackground();
+    return;
+  }
+
   final db = await openEncryptedDatabase(await databaseFile());
+  late final ProviderContainer container;
+  final notifier = await LocalPushNotifier.create(
+    PushNotificationStrings.forDevice(),
+    onResponse: (r) => _handleResponse(container, r),
+    onBackgroundResponse: pushNotificationBackgroundResponse,
+  );
+  container = ProviderContainer(
+    overrides: [
+      flavorProvider.overrideWithValue(flavor),
+      appDatabaseProvider.overrideWithValue(db),
+      pushNotifierProvider.overrideWithValue(notifier),
+    ],
+  );
+  if (usesPush) await container.read(pushServiceProvider).start();
   runApp(
-    ProviderScope(
-      overrides: [
-        flavorProvider.overrideWithValue(flavor),
-        appDatabaseProvider.overrideWithValue(db),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: const BotbotbotApp(),
     ),
   );
+  // The app was started by a tap on a notification (or on its Allow button).
+  final launch = await notifier.plugin.getNotificationAppLaunchDetails();
+  final response = launch?.notificationResponse;
+  if (launch?.didNotificationLaunchApp == true && response != null) {
+    await _handleResponse(container, response);
+  }
+}
+
+Future<void> _handleResponse(
+  ProviderContainer container,
+  NotificationResponse response,
+) async {
+  final url = await container.read(serverUrlProvider.future);
+  await NotificationActions(
+    notifier: container.read(pushNotifierProvider),
+    redeemer: url == null ? null : ActionRedeemer(url),
+    open: (route) => container.read(routerProvider).go(route),
+  ).handle(actionId: response.actionId, payload: response.payload);
+}
+
+/// A push arrived while the app was closed: Android started this isolate
+/// through the UnifiedPush plugin. Show it (and tell the companion it
+/// arrived), with no UI and no database.
+Future<void> _runPushInBackground() async {
+  final url = await ServerStore().readUrl();
+  Dio? dio;
+  final service = PushService(
+    transport: UnifiedPushTransport(),
+    api: () {
+      if (url == null) return null;
+      return DioPushApi(
+        dio ??= createCompanionDio(baseUrl: url, tokens: DeviceTokenStore()),
+      );
+    },
+    notifier: await LocalPushNotifier.create(
+      PushNotificationStrings.forDevice(),
+      onBackgroundResponse: pushNotificationBackgroundResponse,
+    ),
+  );
+  await service.start(register: false);
 }

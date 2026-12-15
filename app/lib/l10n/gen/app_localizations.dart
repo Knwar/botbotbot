@@ -460,6 +460,192 @@ abstract class AppLocalizations {
   /// **'Your bot has a question. Tap to answer it.'**
   String get notificationPendingClarifyBody;
 
+  /// Body of a push notification for a failed run. Generic: it can show on the lock screen.
+  ///
+  /// In en, this message translates to:
+  /// **'A task did not finish. Tap to see what happened.'**
+  String get notificationFailureBody;
+
+  /// Title of the test notification sent from push setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Push works'**
+  String get notificationTestTitle;
+
+  /// Body of the test notification sent from push setup.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone gets notifications from your server.'**
+  String get notificationTestBody;
+
+  /// Button on an approval notification: allow this one step.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow once'**
+  String get notificationActionAllowOnce;
+
+  /// Button on an approval notification: refuse this step.
+  ///
+  /// In en, this message translates to:
+  /// **'Deny'**
+  String get notificationActionDeny;
+
+  /// Replaces an approval notification after Allow once went through.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed once'**
+  String get notificationOutcomeAllowed;
+
+  /// Replaces an approval notification after Deny went through.
+  ///
+  /// In en, this message translates to:
+  /// **'Denied'**
+  String get notificationOutcomeDenied;
+
+  /// Replaces an approval notification when the step was already answered somewhere else.
+  ///
+  /// In en, this message translates to:
+  /// **'Already answered'**
+  String get notificationOutcomeAlreadyAnswered;
+
+  /// Replaces an approval notification when the button no longer works.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired: open to retry'**
+  String get notificationOutcomeExpired;
+
+  /// Replaces an approval notification when the button press could not reach the server. It is not retried later.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach your server. Tap to open'**
+  String get notificationOutcomeUnreachable;
+
+  /// Title of the push setup screen shown after pairing and from settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get pushSetupTitle;
+
+  /// Explains push setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a notification when your bot needs you, even when the app is closed. This uses the ntfy app on your phone and your own server. Nothing goes through anyone else.'**
+  String get pushSetupIntro;
+
+  /// Checklist step 1 of push setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the ntfy app'**
+  String get pushSetupStepInstall;
+
+  /// Shown when no UnifiedPush distributor is installed.
+  ///
+  /// In en, this message translates to:
+  /// **'No ntfy app found. Install ntfy from F-Droid or Google Play, then come back.'**
+  String get pushSetupStepInstallMissing;
+
+  /// Shown when a distributor app is installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Found: {name}'**
+  String pushSetupStepInstallFound(String name);
+
+  /// Checklist step 2 of push setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to your server in ntfy'**
+  String get pushSetupStepLogin;
+
+  /// How to give the ntfy app its login. The login never passes through this app.
+  ///
+  /// In en, this message translates to:
+  /// **'In ntfy, open Settings, Manage users, and add this server with the username and password you got when you added this phone on your server.'**
+  String get pushSetupStepLoginBody;
+
+  /// The push server address to type into ntfy.
+  ///
+  /// In en, this message translates to:
+  /// **'Server: {url}'**
+  String pushSetupServer(String url);
+
+  /// Checklist step 3 of push setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on notifications'**
+  String get pushSetupStepRegister;
+
+  /// Button that registers this phone for push.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get pushSetupTurnOn;
+
+  /// Shown when this phone is registered for push.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned on'**
+  String get pushSetupRegistered;
+
+  /// Shown when registering for push failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not turn on. Check the ntfy login and try again.'**
+  String get pushSetupRegisterFailed;
+
+  /// Checklist step 4 of push setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a test notification'**
+  String get pushSetupStepTest;
+
+  /// Button that asks the server to send a test push.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test'**
+  String get pushSetupSendTest;
+
+  /// Shown while waiting for the test push.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for it to arrive...'**
+  String get pushSetupTestWaiting;
+
+  /// Shown when the test push arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Test notification received'**
+  String get pushSetupTestReceived;
+
+  /// Shown when the test push did not arrive in time.
+  ///
+  /// In en, this message translates to:
+  /// **'It did not arrive. Check the ntfy login and try again.'**
+  String get pushSetupTestTimedOut;
+
+  /// Shown when the server refused to send the test push.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not send it. Turn on notifications first.'**
+  String get pushSetupTestFailed;
+
+  /// Button that leaves push setup after the test arrived.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get pushSetupDone;
+
+  /// Button that leaves push setup without finishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Do this later'**
+  String get pushSetupSkip;
+
+  /// Shown in the store build, which has no push in phase 1.
+  ///
+  /// In en, this message translates to:
+  /// **'Push is not available in this build yet.'**
+  String get pushSetupNotAvailable;
+
   /// Title of the inbox screen: approvals, questions and failures waiting for the user.
   ///
   /// In en, this message translates to:

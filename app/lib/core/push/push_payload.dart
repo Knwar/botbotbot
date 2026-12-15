@@ -1,0 +1,179 @@
+import 'dart:convert';
+
+/// The `choice` of a notification button. "Always allow" is never offered
+/// (spec §7).
+enum ActionChoice {
+  once('once'),
+  deny('deny');
+
+  const ActionChoice(this.wire);
+  final String wire;
+
+  static ActionChoice? parse(Object? v) {
+    for (final c in values) {
+      if (c.wire == v) return c;
+    }
+    return null;
+  }
+}
+
+/// `kind` of a push (spec §7).
+enum PushKind {
+  approval,
+  clarify,
+  failure,
+  test;
+
+  static PushKind? parse(Object? v) {
+    for (final k in values) {
+      if (k.name == v) return k;
+    }
+    return null;
+  }
+}
+
+/// One button on an approval push: a single-use token bound to the item and
+/// the choice.
+class PushActionToken {
+  const PushActionToken({required this.choice, required this.token});
+
+  final ActionChoice choice;
+  final String token;
+}
+
+/// A push as the companion sends it (`PushPayload`, spec §7, ≤ 3 KB). The
+/// preview text is deliberately not carried here: the app renders its own
+/// generic words, so a payload can never put a command on the lock screen.
+class PushPayload {
+  const PushPayload({
+    required this.msgId,
+    required this.kind,
+    this.botId,
+    this.inboxItemId,
+    this.runId,
+    this.expiresAt,
+    this.actions = const [],
+  });
+
+  final String msgId;
+  final PushKind kind;
+  final String? botId;
+  final String? inboxItemId;
+  final String? runId;
+  final DateTime? expiresAt;
+  final List<PushActionToken> actions;
+
+  /// Parses the bytes of a push message. Null when it is not a v1 payload
+  /// the app understands (it is then ignored, never half-shown).
+  static PushPayload? tryParse(List<int> bytes) {
+    try {
+      final json = jsonDecode(utf8.decode(bytes));
+      if (json is! Map<String, Object?>) return null;
+      if (json['v'] != 1) return null;
+      final msgId = json['msgId'];
+      final kind = PushKind.parse(json['kind']);
+      if (msgId is! String || msgId.isEmpty || kind == null) return null;
+      final actions = <PushActionToken>[];
+      final raw = json['actions'];
+      if (raw is List && kind == PushKind.approval) {
+        for (final a in raw) {
+          if (a is! Map) continue;
+          final choice = ActionChoice.parse(a['choice']);
+          final token = a['token'];
+          if (choice != null && token is String && token.isNotEmpty) {
+            actions.add(PushActionToken(choice: choice, token: token));
+          }
+        }
+      }
+      final expires = json['expiresAt'];
+      return PushPayload(
+        msgId: msgId,
+        kind: kind,
+        botId: _str(json['botId']),
+        inboxItemId: _str(json['inboxItemId']),
+        runId: _str(json['runId']),
+        expiresAt: expires is String ? DateTime.tryParse(expires) : null,
+        actions: actions,
+      );
+    } on FormatException {
+      return null;
+    }
+  }
+
+  static String? _str(Object? v) => v is String && v.isNotEmpty ? v : null;
+
+  String? tokenFor(ActionChoice choice) {
+    for (final a in actions) {
+      if (a.choice == choice) return a.token;
+    }
+    return null;
+  }
+}
+
+/// What a notification carries back to the app when it is tapped or one of
+/// its buttons is pressed (the local notification's `payload` string).
+///
+/// It holds the deep link and, for an approval, the two tokens. They stay on
+/// this phone, in the notification, until it is replaced or dismissed.
+class NotificationPayload {
+  const NotificationPayload({
+    this.botId,
+    this.itemId,
+    this.onceToken,
+    this.denyToken,
+  });
+
+  final String? botId;
+  final String? itemId;
+  final String? onceToken;
+  final String? denyToken;
+
+  factory NotificationPayload.fromPush(PushPayload p) => NotificationPayload(
+    botId: p.botId,
+    itemId: p.inboxItemId,
+    onceToken: p.tokenFor(ActionChoice.once),
+    denyToken: p.tokenFor(ActionChoice.deny),
+  );
+
+  /// The same link with no tokens: what an outcome notification keeps, so a
+  /// tap still opens the card.
+  NotificationPayload withoutTokens() =>
+      NotificationPayload(botId: botId, itemId: itemId);
+
+  bool get hasButtons => onceToken != null || denyToken != null;
+
+  String? tokenFor(ActionChoice c) => switch (c) {
+    ActionChoice.once => onceToken,
+    ActionChoice.deny => denyToken,
+  };
+
+  /// The go_router location a tap opens; null when there is no item.
+  String? get route => botId != null && itemId != null
+      ? '/bots/${Uri.encodeComponent(botId!)}/inbox/${Uri.encodeComponent(itemId!)}'
+      : null;
+
+  String encode() => jsonEncode({
+    if (botId != null) 'b': botId,
+    if (itemId != null) 'i': itemId,
+    if (onceToken != null) 'o': onceToken,
+    if (denyToken != null) 'd': denyToken,
+  });
+
+  static NotificationPayload? tryDecode(String? s) {
+    if (s == null || s.isEmpty) return null;
+    try {
+      final j = jsonDecode(s);
+      if (j is! Map) return null;
+      return NotificationPayload(
+        botId: j['b'] as String?,
+        itemId: j['i'] as String?,
+        onceToken: j['o'] as String?,
+        denyToken: j['d'] as String?,
+      );
+    } on FormatException {
+      return null;
+    } on TypeError {
+      return null;
+    }
+  }
+}

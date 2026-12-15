@@ -44,6 +44,8 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.notifications_outlined),
             title: Text(l10n.settingsPush),
             subtitle: Text(l10n.pushStatus(push.status.name)),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Routes.pushSetup),
           ),
         ],
       ),

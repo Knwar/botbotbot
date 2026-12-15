@@ -5,6 +5,7 @@ import 'package:botbotbot/core/auth/device_session.dart';
 import 'package:botbotbot/core/auth/device_token_store.dart';
 import 'package:botbotbot/core/auth/pairing_link.dart';
 import 'package:botbotbot/core/flavor/flavor.dart';
+import 'package:botbotbot/core/push/push_providers.dart';
 import 'package:botbotbot/core/network/failure.dart';
 import 'package:botbotbot/data/remote/companion_gateway.dart';
 import 'package:botbotbot/data/remote/device_directory.dart';
@@ -16,6 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../test_support/push_fakes.dart';
 
 class _FakePairing implements PairingService {
   _FakePairing(this.session);
@@ -103,6 +106,7 @@ void main() {
     container = ProviderContainer(
       overrides: [
         flavorProvider.overrideWithValue(Flavor.foss),
+        pushServiceProvider.overrideWithValue(fakePushService()),
         pairingServiceProvider.overrideWith(
           (ref) => pairing = _FakePairing(ref.watch(deviceSessionProvider)),
         ),
@@ -176,6 +180,10 @@ void main() {
       expect(pairing.links.single.baseUrl, 'https://bots.example.com');
       expect(pairing.links.single.code, 'ABCD');
       expect(pairing.names.single, 'My phone');
+      // Pairing leads into push setup; skipping it opens home.
+      expect(find.text('Do this later'), findsOneWidget);
+      await tester.tap(find.text('Do this later'));
+      await tester.pumpAndSettle();
       expect(find.text('No bot yet'), findsOneWidget);
     });
 
@@ -185,6 +193,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(pairing.links.single.code, 'QR-CODE'.replaceAll('-', ''));
+      await tester.tap(find.text('Do this later'));
+      await tester.pumpAndSettle();
       expect(find.text('No bot yet'), findsOneWidget);
     });
 

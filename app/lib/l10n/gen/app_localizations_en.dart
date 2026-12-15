@@ -238,6 +238,113 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your bot has a question. Tap to answer it.';
 
   @override
+  String get notificationFailureBody =>
+      'A task did not finish. Tap to see what happened.';
+
+  @override
+  String get notificationTestTitle => 'Push works';
+
+  @override
+  String get notificationTestBody =>
+      'This phone gets notifications from your server.';
+
+  @override
+  String get notificationActionAllowOnce => 'Allow once';
+
+  @override
+  String get notificationActionDeny => 'Deny';
+
+  @override
+  String get notificationOutcomeAllowed => 'Allowed once';
+
+  @override
+  String get notificationOutcomeDenied => 'Denied';
+
+  @override
+  String get notificationOutcomeAlreadyAnswered => 'Already answered';
+
+  @override
+  String get notificationOutcomeExpired => 'Expired: open to retry';
+
+  @override
+  String get notificationOutcomeUnreachable =>
+      'Couldn\'t reach your server. Tap to open';
+
+  @override
+  String get pushSetupTitle => 'Notifications';
+
+  @override
+  String get pushSetupIntro =>
+      'Get a notification when your bot needs you, even when the app is closed. This uses the ntfy app on your phone and your own server. Nothing goes through anyone else.';
+
+  @override
+  String get pushSetupStepInstall => 'Install the ntfy app';
+
+  @override
+  String get pushSetupStepInstallMissing =>
+      'No ntfy app found. Install ntfy from F-Droid or Google Play, then come back.';
+
+  @override
+  String pushSetupStepInstallFound(String name) {
+    return 'Found: $name';
+  }
+
+  @override
+  String get pushSetupStepLogin => 'Log in to your server in ntfy';
+
+  @override
+  String get pushSetupStepLoginBody =>
+      'In ntfy, open Settings, Manage users, and add this server with the username and password you got when you added this phone on your server.';
+
+  @override
+  String pushSetupServer(String url) {
+    return 'Server: $url';
+  }
+
+  @override
+  String get pushSetupStepRegister => 'Turn on notifications';
+
+  @override
+  String get pushSetupTurnOn => 'Turn on';
+
+  @override
+  String get pushSetupRegistered => 'Turned on';
+
+  @override
+  String get pushSetupRegisterFailed =>
+      'Could not turn on. Check the ntfy login and try again.';
+
+  @override
+  String get pushSetupStepTest => 'Send a test notification';
+
+  @override
+  String get pushSetupSendTest => 'Send test';
+
+  @override
+  String get pushSetupTestWaiting => 'Waiting for it to arrive...';
+
+  @override
+  String get pushSetupTestReceived => 'Test notification received';
+
+  @override
+  String get pushSetupTestTimedOut =>
+      'It did not arrive. Check the ntfy login and try again.';
+
+  @override
+  String get pushSetupTestFailed =>
+      'The server could not send it. Turn on notifications first.';
+
+  @override
+  String get pushSetupDone => 'Done';
+
+  @override
+  String get pushSetupSkip => 'Do this later';
+
+  @override
+  String get pushSetupNotAvailable =>
+      'Push is not available in this build yet.';
+
+  @override
   String get inboxTitle => 'Inbox';
 
   @override

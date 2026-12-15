@@ -7,6 +7,7 @@ import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
 import '../features/runs/presentation/runs_route.dart';
 import '../features/settings/presentation/devices_screen.dart';
+import '../features/settings/presentation/push_setup_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'not_found_screen.dart';
 
@@ -24,6 +25,10 @@ abstract final class Routes {
   static String inboxItem(String botId, String itemId) =>
       '/bots/${Uri.encodeComponent(botId)}/inbox/${Uri.encodeComponent(itemId)}';
   static const devices = '/settings/devices';
+  static const pushSetup = '/settings/push';
+
+  /// Push setup as the last step of pairing: leaving it goes home.
+  static const pushSetupOnboarding = '/settings/push?onboarding=1';
   static String runs(String botId) => '/bots/$botId/runs';
 }
 
@@ -63,6 +68,12 @@ GoRouter router(Ref ref) {
               GoRoute(
                 path: 'devices',
                 builder: (context, state) => const DevicesScreen(),
+              ),
+              GoRoute(
+                path: 'push',
+                builder: (context, state) => PushSetupScreen(
+                  onboarding: state.uri.queryParameters['onboarding'] == '1',
+                ),
               ),
             ],
           ),

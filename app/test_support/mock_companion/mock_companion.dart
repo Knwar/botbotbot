@@ -119,6 +119,21 @@ class MockCompanion {
   int busyRunCreates = 0;
   int busyRetryAfter = 1;
 
+  /// Bodies of `PUT /push/registration`, and the status it answers with.
+  final pushRegistrations = <Map<String, Object?>>[];
+  int pushRegistrationStatus = 204;
+
+  /// `msgId`s handed out by `POST /push/test`, and those the app acked.
+  final testPushIds = <String>[];
+  final pushAcks = <String>[];
+
+  /// Action tokens pressed, in order; token -> `applied`, `already_resolved`
+  /// or `expired` (unknown tokens get 404). The next [actionFailures] presses
+  /// get 503.
+  final actionPresses = <String>[];
+  final actionOutcomes = <String, String>{};
+  int actionFailures = 0;
+
   /// Runs stopped through `POST .../stop` (their `GET` says `stopped`).
   final stoppedRuns = <String>{};
 
@@ -177,6 +192,11 @@ class MockCompanion {
     requests.add(MockRequest(req.method, path, req.headers, body));
 
     if (req.method == 'POST' && path == '/pair') return _pair(body);
+    if (req.method == 'POST' &&
+        req.url.pathSegments.length == 2 &&
+        req.url.pathSegments[0] == 'actions') {
+      return _action(req.url.pathSegments[1]);
+    }
     final bearer = req.headers['authorization'];
     if (bearer != null && revokedTokens.contains(bearer.split(' ').last)) {
       return _json(401, {'code': 'device_revoked'});
@@ -194,6 +214,22 @@ class MockCompanion {
         final d = devices.where((d) => d.id == seg[1]).firstOrNull;
         if (d == null) return _json(404, {'code': 'not_found'});
         revokeDevice(d.id);
+        return Response(204);
+      }
+      if (req.method == 'PUT' && path == '/push/registration') {
+        pushRegistrations.add(jsonDecode(body) as Map<String, Object?>);
+        return Response(pushRegistrationStatus);
+      }
+      if (req.method == 'POST' && path == '/push/test') {
+        if (pushRegistrations.isEmpty) {
+          return _json(409, {'code': 'no_push_registration'});
+        }
+        final id = 'test${testPushIds.length + 1}';
+        testPushIds.add(id);
+        return _json(202, {'msgId': id});
+      }
+      if (req.method == 'POST' && path == '/push/ack') {
+        pushAcks.add((jsonDecode(body) as Map)['msgId'] as String);
         return Response(204);
       }
       if (req.method == 'GET' && path == '/capabilities') {
@@ -517,6 +553,18 @@ class MockCompanion {
       'scopes': ['chat', 'approve'],
       'companionVersion': '1.0.0',
     });
+  }
+
+  /// `POST /actions/{token}`: no device token, the token is the credential.
+  Response _action(String token) {
+    actionPresses.add(token);
+    if (actionFailures > 0) {
+      actionFailures--;
+      return _json(503, {'code': 'resolver_unavailable'});
+    }
+    final outcome = actionOutcomes[token];
+    if (outcome == null) return _json(404, {'code': 'action_token_invalid'});
+    return _json(200, {'outcome': outcome});
   }
 
   Response _json(int status, Object body) => Response(
