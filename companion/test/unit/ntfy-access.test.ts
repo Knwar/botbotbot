@@ -10,8 +10,8 @@ describe('ntfy access (spec §7, F13)', () => {
   it('gives each phone read-only access on up*, never write', () => {
     const grants = add.split('\n').filter((l) => l.includes('ntfy access'));
     expect(grants).toHaveLength(1);
-    expect(grants[0]).toMatch(/'up\*' ro$/);
-    expect(add).not.toMatch(/'up\*' (rw|wo|write)/);
+    expect(grants[0]).toMatch(/'up\*' (ro|read-only)( >\/dev\/null)?$/);
+    expect(add).not.toMatch(/'up\*' (rw|wo|write|read-write|write-only)/);
   });
 
   it('names the user phone-<name> and rejects odd names', () => {

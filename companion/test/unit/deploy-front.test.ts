@@ -22,7 +22,10 @@ interface Service {
 const compose = parse(read('compose.yaml'), { merge: true }) as { services: Record<string, Service> };
 const testOverlay = parse(read('compose.test.yaml'), {
   merge: true,
-  customTags: [{ tag: '!override', collection: 'seq', resolve: (v: unknown) => v }],
+  customTags: [
+    { tag: '!override', collection: 'seq', resolve: (v: unknown) => v },
+    { tag: '!reset', collection: 'seq', resolve: (v: unknown) => v },
+  ],
 }) as { services: Record<string, Service> };
 
 interface ServeConfig {
@@ -43,8 +46,9 @@ describe('compose exposure', () => {
 
   it('keeps every long-running service on the backend network only', () => {
     for (const [name, svc] of Object.entries(compose.services)) {
-      if (name === 'hermes-init') {
-        expect(svc.network_mode).toBe('none');
+      if (svc.network_mode === 'none') {
+        // One-shot init jobs (hermes-init, ntfy-init): no network at all.
+        expect(svc.networks, name).toBeUndefined();
         continue;
       }
       expect(svc.networks, name).toEqual(['backend']);
@@ -73,7 +77,7 @@ describe('compose exposure', () => {
 
   it('publishes no host port in the test overlay either', () => {
     for (const [name, svc] of Object.entries(testOverlay.services)) {
-      expect(svc.ports, name).toBeUndefined();
+      expect(svc.ports ?? [], name).toHaveLength(0); // caddy resets its ports with !reset
       expect(svc.network_mode === 'host', `${name} uses host networking`).toBe(false);
     }
   });
