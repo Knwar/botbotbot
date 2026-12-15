@@ -236,4 +236,75 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationPendingClarifyBody =>
       'Your bot has a question. Tap to answer it.';
+
+  @override
+  String get runsTitle => 'Tasks';
+
+  @override
+  String get runsEmptyTitle => 'No tasks yet';
+
+  @override
+  String get runsEmptyMessage =>
+      'Start a task and your bot works on it in the background.';
+
+  @override
+  String get runsLoading => 'Loading tasks…';
+
+  @override
+  String get runsErrorTitle => 'Could not load tasks';
+
+  @override
+  String get runsUnavailableTitle => 'Tasks are not available';
+
+  @override
+  String get runsUnavailableMessage => 'This server cannot run tasks.';
+
+  @override
+  String get runsOffline =>
+      'You are offline. Tasks you start are sent when you are back online.';
+
+  @override
+  String get runsStart => 'Run as task';
+
+  @override
+  String get runsStartHint => 'What should your bot do?';
+
+  @override
+  String get runsStartSend => 'Start';
+
+  @override
+  String get runStatusRunning => 'Running';
+
+  @override
+  String get runStatusWaiting => 'Waiting for you';
+
+  @override
+  String get runStatusCompleted => 'Done';
+
+  @override
+  String get runStatusFailed => 'Failed';
+
+  @override
+  String get runStatusStopped => 'Stopped';
+
+  @override
+  String get runStatusLost => 'Lost';
+
+  @override
+  String get runStatusBusyQueued => 'Busy, queued';
+
+  @override
+  String get runStatusQueued => 'Queued';
+
+  @override
+  String get runStopping => 'Stopping…';
+
+  @override
+  String get runStop => 'Stop';
+
+  @override
+  String get runStepsEmpty => 'No steps yet';
+
+  @override
+  String get runStepsMissed => 'Some steps happened while you were away';
 }

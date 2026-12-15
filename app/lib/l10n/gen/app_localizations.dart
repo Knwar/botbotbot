@@ -459,6 +459,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your bot has a question. Tap to answer it.'**
   String get notificationPendingClarifyBody;
+
+  /// Title of the screen listing a bot's tasks (runs).
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get runsTitle;
+
+  /// Empty state of the tasks list.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks yet'**
+  String get runsEmptyTitle;
+
+  /// Empty state of the tasks list, under runsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a task and your bot works on it in the background.'**
+  String get runsEmptyMessage;
+
+  /// Shown while the tasks list loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading tasks…'**
+  String get runsLoading;
+
+  /// Error state of the tasks list.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load tasks'**
+  String get runsErrorTitle;
+
+  /// Shown when the server does not offer tasks (capabilities say runs are off).
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks are not available'**
+  String get runsUnavailableTitle;
+
+  /// Explains runsUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This server cannot run tasks.'**
+  String get runsUnavailableMessage;
+
+  /// Banner on the tasks list while the server cannot be reached.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline. Tasks you start are sent when you are back online.'**
+  String get runsOffline;
+
+  /// Button that starts a task.
+  ///
+  /// In en, this message translates to:
+  /// **'Run as task'**
+  String get runsStart;
+
+  /// Hint in the field where the user types a task.
+  ///
+  /// In en, this message translates to:
+  /// **'What should your bot do?'**
+  String get runsStartHint;
+
+  /// Button that sends the task.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get runsStartSend;
+
+  /// Status of a task in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get runStatusRunning;
+
+  /// Status of a task waiting for an approval or an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get runStatusWaiting;
+
+  /// Status of a finished task.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get runStatusCompleted;
+
+  /// Status of a task that failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get runStatusFailed;
+
+  /// Status of a task the user stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped'**
+  String get runStatusStopped;
+
+  /// Status of a task the server no longer knows.
+  ///
+  /// In en, this message translates to:
+  /// **'Lost'**
+  String get runStatusLost;
+
+  /// Status of a task the server could not take yet because it is busy; it is sent again automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy, queued'**
+  String get runStatusBusyQueued;
+
+  /// Status of a task not yet sent to the server (for example offline).
+  ///
+  /// In en, this message translates to:
+  /// **'Queued'**
+  String get runStatusQueued;
+
+  /// Shown on a task after Stop was pressed, until the server confirms.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopping…'**
+  String get runStopping;
+
+  /// Button that stops a running task.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get runStop;
+
+  /// Shown on a task card before its first step.
+  ///
+  /// In en, this message translates to:
+  /// **'No steps yet'**
+  String get runStepsEmpty;
+
+  /// Shown above a task's steps after the app caught up with a summary instead of every step.
+  ///
+  /// In en, this message translates to:
+  /// **'Some steps happened while you were away'**
+  String get runStepsMissed;
 }
 
 class _AppLocalizationsDelegate

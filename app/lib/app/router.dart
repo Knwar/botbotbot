@@ -4,6 +4,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../core/auth/device_session.dart';
 import '../features/bots/presentation/home_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
+import '../features/runs/presentation/runs_screen.dart';
 import '../features/settings/presentation/devices_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'not_found_screen.dart';
@@ -17,6 +18,7 @@ abstract final class Routes {
   static const pair = '/pair';
   static const settings = '/settings';
   static const devices = '/settings/devices';
+  static String runs(String botId) => '/bots/$botId/runs';
 }
 
 /// Where an unpaired phone goes: pairing, from anywhere else. Null keeps the
@@ -39,6 +41,11 @@ GoRouter router(Ref ref) {
         path: Routes.home,
         builder: (context, state) => const HomeScreen(),
         routes: [
+          GoRoute(
+            path: 'bots/:botId/runs',
+            builder: (context, state) =>
+                RunsScreen(botId: state.pathParameters['botId']!),
+          ),
           GoRoute(
             path: Routes.pair.substring(1),
             builder: (context, state) => const PairingScreen(),

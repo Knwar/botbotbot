@@ -163,6 +163,10 @@ class RunsRepository {
     return _db.transaction(() async {
       switch (event) {
         case RunSnapshot(:final run):
+          // Never moves lastEventId back: after a relaunch the stored one
+          // may be ahead of a stale snapshot, and a lower one would replay
+          // (and so be told to snapshot) again.
+          final stored = (await this.run(runId))?.lastEventId;
           await (_db.update(
             _db.runs,
           )..where((r) => r.runId.equals(runId))).write(
@@ -175,7 +179,7 @@ class RunsRepository {
                   ? const Value.absent()
                   : Value(run.endedAt),
               stepsTruncated: Value(event.stepsTruncated),
-              lastEventId: Value(event.id),
+              lastEventId: Value(max(stored ?? 0, event.id)),
             ),
           );
         case RunEventMessage(event: final name, :final data):

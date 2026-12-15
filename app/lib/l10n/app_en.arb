@@ -277,5 +277,97 @@
   "notificationPendingClarifyBody": "Your bot has a question. Tap to answer it.",
   "@notificationPendingClarifyBody": {
     "description": "Body of a background-sync notification for a pending clarify question. Tapping opens the question card."
+  },
+  "runsTitle": "Tasks",
+  "@runsTitle": {
+    "description": "Title of the screen listing a bot's tasks (runs)."
+  },
+  "runsEmptyTitle": "No tasks yet",
+  "@runsEmptyTitle": {
+    "description": "Empty state of the tasks list."
+  },
+  "runsEmptyMessage": "Start a task and your bot works on it in the background.",
+  "@runsEmptyMessage": {
+    "description": "Empty state of the tasks list, under runsEmptyTitle."
+  },
+  "runsLoading": "Loading tasks…",
+  "@runsLoading": {
+    "description": "Shown while the tasks list loads."
+  },
+  "runsErrorTitle": "Could not load tasks",
+  "@runsErrorTitle": {
+    "description": "Error state of the tasks list."
+  },
+  "runsUnavailableTitle": "Tasks are not available",
+  "@runsUnavailableTitle": {
+    "description": "Shown when the server does not offer tasks (capabilities say runs are off)."
+  },
+  "runsUnavailableMessage": "This server cannot run tasks.",
+  "@runsUnavailableMessage": {
+    "description": "Explains runsUnavailableTitle."
+  },
+  "runsOffline": "You are offline. Tasks you start are sent when you are back online.",
+  "@runsOffline": {
+    "description": "Banner on the tasks list while the server cannot be reached."
+  },
+  "runsStart": "Run as task",
+  "@runsStart": {
+    "description": "Button that starts a task."
+  },
+  "runsStartHint": "What should your bot do?",
+  "@runsStartHint": {
+    "description": "Hint in the field where the user types a task."
+  },
+  "runsStartSend": "Start",
+  "@runsStartSend": {
+    "description": "Button that sends the task."
+  },
+  "runStatusRunning": "Running",
+  "@runStatusRunning": {
+    "description": "Status of a task in progress."
+  },
+  "runStatusWaiting": "Waiting for you",
+  "@runStatusWaiting": {
+    "description": "Status of a task waiting for an approval or an answer."
+  },
+  "runStatusCompleted": "Done",
+  "@runStatusCompleted": {
+    "description": "Status of a finished task."
+  },
+  "runStatusFailed": "Failed",
+  "@runStatusFailed": {
+    "description": "Status of a task that failed."
+  },
+  "runStatusStopped": "Stopped",
+  "@runStatusStopped": {
+    "description": "Status of a task the user stopped."
+  },
+  "runStatusLost": "Lost",
+  "@runStatusLost": {
+    "description": "Status of a task the server no longer knows."
+  },
+  "runStatusBusyQueued": "Busy, queued",
+  "@runStatusBusyQueued": {
+    "description": "Status of a task the server could not take yet because it is busy; it is sent again automatically."
+  },
+  "runStatusQueued": "Queued",
+  "@runStatusQueued": {
+    "description": "Status of a task not yet sent to the server (for example offline)."
+  },
+  "runStopping": "Stopping…",
+  "@runStopping": {
+    "description": "Shown on a task after Stop was pressed, until the server confirms."
+  },
+  "runStop": "Stop",
+  "@runStop": {
+    "description": "Button that stops a running task."
+  },
+  "runStepsEmpty": "No steps yet",
+  "@runStepsEmpty": {
+    "description": "Shown on a task card before its first step."
+  },
+  "runStepsMissed": "Some steps happened while you were away",
+  "@runStepsMissed": {
+    "description": "Shown above a task's steps after the app caught up with a summary instead of every step."
   }
 }

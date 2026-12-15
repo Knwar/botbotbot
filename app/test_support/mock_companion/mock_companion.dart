@@ -89,6 +89,26 @@ class MockCompanion {
   /// When true, run-event connections stay open after their events.
   bool holdRunStream = false;
 
+  /// The next this many `POST v1/runs` get 429 with `Retry-After`
+  /// ([busyRetryAfter] seconds): `max_concurrent_runs` reached.
+  int busyRunCreates = 0;
+  int busyRetryAfter = 1;
+
+  /// Runs stopped through `POST .../stop` (their `GET` says `stopped`).
+  final stoppedRuns = <String>{};
+
+  final _served = <String, int>{}; // run id -> highest seq sent
+  final _bootSeq = <String, int>{}; // run id -> last_seq at "boot"
+
+  /// A companion restart: every run's ring is gone, and numbering continues
+  /// from the last seq it had sent. A reconnect with a `Last-Event-ID` at or
+  /// below that gets `event: snapshot` instead of a replay (spec §5).
+  ///
+  /// [lastSeq] says how far each run had got (run id -> seq), for runs
+  /// whose events this mock instance never served.
+  void restartCompanion([Map<String, int>? lastSeq]) =>
+      _bootSeq.addAll(lastSeq ?? _served);
+
   /// Whether the server is listening.
   bool get running => _server != null;
 
@@ -198,6 +218,17 @@ class MockCompanion {
 
   Future<Response> _runs(Request req, List<String> rest, String body) async {
     if (rest.isEmpty && req.method == 'POST') {
+      if (busyRunCreates > 0) {
+        busyRunCreates--;
+        return Response(
+          429,
+          body: jsonEncode({'code': 'hermes_busy'}),
+          headers: {
+            'content-type': 'application/json',
+            'retry-after': '$busyRetryAfter',
+          },
+        );
+      }
       final key = req.headers['idempotency-key'];
       final existing = key == null ? null : _runKeys[key];
       final id = existing ?? 'r${runInputs.length + 1}';
@@ -212,10 +243,15 @@ class MockCompanion {
     if (rest.length == 1 && req.method == 'GET') {
       return _json(200, {
         'id': id,
-        'status': _runDone.contains(id) ? 'completed' : 'running',
+        'status': stoppedRuns.contains(id)
+            ? 'stopped'
+            : _runDone.contains(id)
+            ? 'completed'
+            : 'running',
       });
     }
     if (rest.length == 2 && rest[1] == 'stop' && req.method == 'POST') {
+      stoppedRuns.add(id);
       return _json(200, {'id': id, 'status': 'stopped'});
     }
     if (rest.length == 2 && rest[1] == 'events' && req.method == 'GET') {
@@ -226,12 +262,22 @@ class MockCompanion {
 
   /// The run's fixture, numbered 1, 2, 3... (as the companion's RunHub does),
   /// from after `Last-Event-ID`.
-  Future<Response> _runStream(String id, int? after) async {
+  Future<Response> _runStream(String id, int? requestedAfter) async {
+    var after = requestedAfter;
     final events = await fixtures.load('run');
     final limit = dropRunStreamAfter;
     dropRunStreamAfter = null;
     final out = StringBuffer('retry: 50\n\n');
     var sent = 0;
+    final boot = _bootSeq[id];
+    if (boot != null && after != null && after <= boot) {
+      final snapshot = jsonEncode({
+        'run': {'id': id, 'status': 'running'},
+        'stepsTruncated': true,
+      });
+      out.write('id: $boot\nevent: snapshot\ndata: $snapshot\n\n');
+      after = boot;
+    }
     for (var i = 0; i < events.length; i++) {
       final seq = i + 1;
       if (after != null && seq <= after) continue;
@@ -242,6 +288,7 @@ class MockCompanion {
       }
       out.write('\n');
       sent++;
+      if (seq > (_served[id] ?? 0)) _served[id] = seq;
       if (seq == events.length) _runDone.add(id);
     }
     if (holdRunStream) return _hold(utf8.encode('$out'));
