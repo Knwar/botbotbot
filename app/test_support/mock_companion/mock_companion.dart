@@ -1,0 +1,238 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:shelf/shelf.dart';
+import 'package:shelf/shelf_io.dart' as io;
+
+import 'fixtures.dart';
+
+/// One request the mock saw.
+class MockRequest {
+  MockRequest(this.method, this.path, this.headers, this.body);
+  final String method;
+  final String path;
+  final Map<String, String> headers;
+  final String body;
+
+  String? get lastEventId => headers['last-event-id'];
+  String? get idempotencyKey => headers['idempotency-key'];
+
+  @override
+  String toString() => '$method $path';
+}
+
+/// An in-process stand-in for the companion (spec ADR 7), served over a real
+/// loopback socket so the app's real dio, SSE client, gateway, repositories
+/// and sync engine run unchanged against it.
+///
+/// It replays `.sse` [Fixtures] as run and chat streams. Wire shapes are the
+/// provisional ones documented on `DioCompanionGateway`.
+///
+/// Handles: `/capabilities`, `/bots`, `/inbox`, `/events` (held open, no
+/// events), `POST/GET /bots/{b}/hermes/v1/runs[/{id}[/events|/stop]]` and
+/// `POST /bots/{b}/hermes/api/sessions/{s}/chat/stream`. A bearer token is
+/// required on everything.
+class MockCompanion {
+  MockCompanion(this.fixtures, {this.token = 'bbb_mock'});
+
+  final Fixtures fixtures;
+  final String token;
+
+  HttpServer? _server;
+  int? _port;
+  final _openStreams = <StreamController<List<int>>>[];
+
+  /// Every request, in arrival order.
+  final requests = <MockRequest>[];
+
+  /// Chat-stream turns received, in order.
+  final chatTurns = <({String sessionId, String message, String? key})>[];
+
+  /// Runs created: id -> input.
+  final runInputs = <String, String>{};
+  final _runKeys = <String, String>{}; // Idempotency-Key -> run id
+  final _runDone = <String>{};
+
+  /// Capabilities `features.chatTransport`.
+  String chatTransport = 'chat_stream';
+
+  /// When set, the next run-event connection serves this many events and then
+  /// ends (a dropped connection mid-run); cleared when used.
+  int? dropRunStreamAfter;
+
+  /// Whether the server is listening.
+  bool get running => _server != null;
+
+  String get baseUrl => 'http://127.0.0.1:$_port';
+
+  /// Run-event connections, in order.
+  List<MockRequest> get runStreamRequests => requests
+      .where((r) => r.path.endsWith('/events') && r.path != '/events')
+      .toList();
+
+  Future<void> start() async {
+    _server = await io.serve(
+      _handle,
+      InternetAddress.loopbackIPv4,
+      _port ?? 0,
+      shared: true,
+    );
+    _port = _server!.port;
+  }
+
+  /// Stops listening and cuts open streams: the phone is offline from here.
+  /// [start] brings it back on the same port.
+  Future<void> stop() async {
+    final s = _server;
+    _server = null;
+    for (final c in _openStreams.toList()) {
+      unawaited(c.close());
+    }
+    _openStreams.clear();
+    await s?.close(force: true);
+  }
+
+  Future<void> close() => stop();
+
+  // ---------------------------------------------------------------------------
+
+  Future<Response> _handle(Request req) async {
+    final path = '/${req.url.path}';
+    final body = await req.readAsString();
+    requests.add(MockRequest(req.method, path, req.headers, body));
+
+    if (req.headers['authorization'] != 'Bearer $token') {
+      return _json(401, {'code': 'unauthorized'});
+    }
+    final seg = req.url.pathSegments;
+    try {
+      if (req.method == 'GET' && path == '/capabilities') {
+        return _json(200, _capabilities());
+      }
+      if (req.method == 'GET' && path == '/bots') return _json(200, []);
+      if (req.method == 'GET' && path == '/inbox') return _json(200, []);
+      if (req.method == 'GET' && path == '/events') return _held();
+      // /bots/{b}/hermes/...
+      if (seg.length >= 4 && seg[0] == 'bots' && seg[2] == 'hermes') {
+        final rest = seg.sublist(3);
+        if (rest[0] == 'v1' && rest.length >= 2 && rest[1] == 'runs') {
+          return await _runs(req, rest.sublist(2), body);
+        }
+        if (rest[0] == 'api' &&
+            rest.length == 5 &&
+            rest[1] == 'sessions' &&
+            rest[3] == 'chat' &&
+            rest[4] == 'stream' &&
+            req.method == 'POST') {
+          return await _chatTurn(req, rest[2], body);
+        }
+      }
+    } on StateError catch (e) {
+      return _json(500, {'code': 'mock_error', 'detail': '$e'});
+    }
+    return _json(404, {'code': 'not_found'});
+  }
+
+  Map<String, Object?> _capabilities() => {
+    'apiVersion': 1,
+    'companionVersion': '1.0.0',
+    'minAppVersion': '0.0.1',
+    'hermes': {
+      'version': '0.0.0',
+      'testedRange': {'min': '0.0.0', 'max': '0.0.0', 'provisional': true},
+      'inRange': true,
+    },
+    'features': {
+      'runs': true,
+      'approvals': true,
+      'clarify': true,
+      'chatTransport': chatTransport,
+      'push': ['unifiedpush'],
+      'ntfyUrl': null,
+    },
+  };
+
+  Future<Response> _runs(Request req, List<String> rest, String body) async {
+    if (rest.isEmpty && req.method == 'POST') {
+      final key = req.headers['idempotency-key'];
+      final existing = key == null ? null : _runKeys[key];
+      final id = existing ?? 'r${runInputs.length + 1}';
+      if (existing == null) {
+        runInputs[id] = (jsonDecode(body) as Map)['input'] as String;
+        if (key != null) _runKeys[key] = id;
+      }
+      return _json(200, {'id': id, 'status': 'running'});
+    }
+    final id = rest.first;
+    if (!runInputs.containsKey(id)) return _json(404, {'code': 'not_found'});
+    if (rest.length == 1 && req.method == 'GET') {
+      return _json(200, {
+        'id': id,
+        'status': _runDone.contains(id) ? 'completed' : 'running',
+      });
+    }
+    if (rest.length == 2 && rest[1] == 'stop' && req.method == 'POST') {
+      return _json(200, {'id': id, 'status': 'stopped'});
+    }
+    if (rest.length == 2 && rest[1] == 'events' && req.method == 'GET') {
+      return _runStream(id, int.tryParse(req.headers['last-event-id'] ?? ''));
+    }
+    return _json(404, {'code': 'not_found'});
+  }
+
+  /// The run's fixture, numbered 1, 2, 3... (as the companion's RunHub does),
+  /// from after `Last-Event-ID`.
+  Future<Response> _runStream(String id, int? after) async {
+    final events = await fixtures.load('run');
+    final limit = dropRunStreamAfter;
+    dropRunStreamAfter = null;
+    final out = StringBuffer('retry: 50\n\n');
+    var sent = 0;
+    for (var i = 0; i < events.length; i++) {
+      final seq = i + 1;
+      if (after != null && seq <= after) continue;
+      if (limit != null && sent >= limit) break;
+      out.write('id: $seq\nevent: ${events[i].event}\n');
+      for (final line in const LineSplitter().convert(events[i].data)) {
+        out.write('data: $line\n');
+      }
+      out.write('\n');
+      sent++;
+      if (seq == events.length) _runDone.add(id);
+    }
+    return _sse(Stream.value(utf8.encode('$out')));
+  }
+
+  Future<Response> _chatTurn(Request req, String session, String body) async {
+    chatTurns.add((
+      sessionId: Uri.decodeComponent(session),
+      message: (jsonDecode(body) as Map)['message'] as String,
+      key: req.headers['idempotency-key'],
+    ));
+    final out = StringBuffer();
+    for (final e in await fixtures.load('chat_turn')) {
+      out.write('event: ${e.event}\ndata: ${e.data}\n\n');
+    }
+    return _sse(Stream.value(utf8.encode('$out')));
+  }
+
+  /// An SSE response that sends `retry:` and then nothing, until [stop].
+  Response _held() {
+    final c = StreamController<List<int>>();
+    _openStreams.add(c);
+    c.add(utf8.encode('retry: 50\n\n'));
+    return _sse(c.stream);
+  }
+
+  Response _sse(Stream<List<int>> body) => Response.ok(
+    body,
+    headers: {'content-type': 'text/event-stream', 'cache-control': 'no-cache'},
+  );
+
+  Response _json(int status, Object body) => Response(
+    status,
+    body: jsonEncode(body),
+    headers: {'content-type': 'application/json'},
+  );
+}

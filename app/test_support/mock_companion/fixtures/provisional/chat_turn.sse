@@ -1,0 +1,12 @@
+: PROVISIONAL: hand-written until the contract test records chat_turn.sse.
+: A chat-stream turn as the companion passes it through (spec §5, the tee).
+
+event: message.delta
+data: {"delta":"Hello"}
+
+event: message.delta
+data: {"delta":", on it."}
+
+event: run.completed
+data: {"status":"completed"}
+

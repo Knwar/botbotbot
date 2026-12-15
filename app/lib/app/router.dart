@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../core/auth/device_session.dart';
 import '../features/bots/presentation/home_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -16,10 +17,21 @@ abstract final class Routes {
   static const settings = '/settings';
 }
 
+/// Where an unpaired phone goes: pairing, from anywhere else. Null keeps the
+/// location (paired, or not known yet).
+String? pairingRedirect(PairingState state, String location) =>
+    state == PairingState.unpaired && location != Routes.pair
+    ? Routes.pair
+    : null;
+
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
+  final session = ref.watch(deviceSessionProvider);
   final router = GoRouter(
     initialLocation: Routes.home,
+    refreshListenable: session,
+    redirect: (context, state) =>
+        pairingRedirect(session.state, state.matchedLocation),
     routes: [
       GoRoute(
         path: Routes.home,
