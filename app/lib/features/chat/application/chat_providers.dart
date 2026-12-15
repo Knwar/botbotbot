@@ -71,9 +71,12 @@ final chatTransportProvider = StreamProvider<String?>((ref) {
 
 /// The id of [botId]'s main session, once the main thread has been found:
 /// what "Run as task" sends as `X-Hermes-Session-Id` (spec §8).
-final mainSessionIdProvider = FutureProvider.family<String?, String>(
-  (ref, botId) async =>
-      (await ref.watch(syncEngineProvider).servers.mainSession(botId))?.id,
+final mainSessionIdProvider = StreamProvider.family<String?, String>(
+  (ref, botId) => ref
+      .watch(syncEngineProvider)
+      .servers
+      .watchMainSession(botId)
+      .map((s) => s?.id),
 );
 
 final messagesProvider = StreamProvider.family<List<Message>, String>(

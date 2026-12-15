@@ -117,6 +117,20 @@ class InboxRepository {
     });
   }
 
+  /// The user's message that started the turn [item] was raised in, or null
+  /// when it is not stored (a task run, or the message was pruned).
+  Future<String?> originalRequest(InboxItem item) async {
+    final runId = item.runId;
+    if (runId == null) return null;
+    final m =
+        await (_db.select(_db.messages)
+              ..where((m) => m.runId.equals(runId) & m.role.equals('user'))
+              ..limit(1))
+            .getSingleOrNull();
+    final text = m?.content.trim();
+    return text == null || text.isEmpty ? null : text;
+  }
+
   /// The push handler calls this when a push for [itemId] was acked, so
   /// background sync does not notify it again.
   Future<void> markNotified(String itemId) =>
@@ -132,6 +146,8 @@ class InboxRepository {
             id: d.id,
             botId: d.botId,
             runId: Value(d.runId),
+            sessionId: Value(d.sessionId),
+            promptId: Value(d.promptId),
             kind: d.kind,
             summary: d.summary,
             payload: jsonEncode(d.payload),
@@ -148,6 +164,8 @@ class InboxRepository {
             (_) => InboxItemsCompanion(
               botId: Value(d.botId),
               runId: Value(d.runId),
+              sessionId: Value(d.sessionId),
+              promptId: Value(d.promptId),
               kind: Value(d.kind),
               summary: Value(d.summary),
               payload: Value(jsonEncode(d.payload)),

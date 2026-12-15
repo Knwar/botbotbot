@@ -87,6 +87,8 @@ class InboxItemDto {
     required this.status,
     required this.answerable,
     this.runId,
+    this.sessionId,
+    this.promptId,
     this.payload = const {},
     this.risk = 'low',
     this.expiresAt,
@@ -96,6 +98,8 @@ class InboxItemDto {
   final String id;
   final String botId;
   final String? runId;
+  final String? sessionId;
+  final String? promptId;
 
   /// `approval` | `clarify` | `failure`.
   final String kind;

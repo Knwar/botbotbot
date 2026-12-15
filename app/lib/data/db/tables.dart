@@ -105,6 +105,11 @@ class InboxItems extends Table {
   TextColumn get botId => text()();
   TextColumn get runId => text().nullable()();
 
+  /// The session the request was raised in, and Hermes's prompt ID (spec §8):
+  /// inline cards match a thread by run + prompt, the session as fallback.
+  TextColumn get sessionId => text().nullable()();
+  TextColumn get promptId => text().nullable()();
+
   /// `approval` | `clarify` | `failure`.
   TextColumn get kind => text()();
   TextColumn get summary => text()();

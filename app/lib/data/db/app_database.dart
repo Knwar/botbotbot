@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import 'app_database.steps.dart';
 import 'tables.dart';
 
 part 'app_database.g.dart';
@@ -26,15 +27,17 @@ class AppDatabase extends _$AppDatabase {
   /// `dart run drift_dev make-migrations` to dump the new schema, generate the
   /// step helpers (`app_database.steps.dart`) and the migration test scaffold.
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
-    onUpgrade: (m, from, to) async {
-      // Versioned steps go here as the schema grows (from 1 to 2, ...), using
-      // the generated `stepByStep` helper. v1 has nothing to upgrade from.
-      throw StateError('No migration from schema $from to $to');
-    },
+    onUpgrade: stepByStep(
+      // v2: inbox items remember the session and prompt they were raised in.
+      from1To2: (m, schema) async {
+        await m.addColumn(schema.inboxItems, schema.inboxItems.sessionId);
+        await m.addColumn(schema.inboxItems, schema.inboxItems.promptId);
+      },
+    ),
   );
 }

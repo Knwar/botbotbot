@@ -343,6 +343,29 @@ void main() {
     expect(jsonDecode(create.payload)['sessionId'], 's1');
     expect(jsonDecode(create.payload)['isChatTurn'], isFalse);
   });
+
+  testWidgets('a deep link to runs still sends the session once it is known', (
+    tester,
+  ) async {
+    // The main session arrives after the screen opened (cold deep link).
+    await pump(tester, home: const RunsRoute(botId: 'default'));
+    await tester.runAsync(
+      () => engine.servers.upsertSession(
+        const Session(id: 's1', botId: 'default', title: null, isMain: true),
+      ),
+    );
+    await settleUi(tester);
+
+    await tester.tap(find.byKey(const ValueKey('run-start')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('run-input')), 'sweep');
+    await tester.tap(find.byKey(const ValueKey('run-send')));
+    await settleUi(tester);
+
+    final queued = await tester.runAsync(() => engine.outbox.watchAll().first);
+    final create = queued!.firstWhere((e) => e.kind == OutboxKind.runCreate);
+    expect(jsonDecode(create.payload)['sessionId'], 's1');
+  });
 }
 
 /// Lets drift's stream queries and the widgets catch up.

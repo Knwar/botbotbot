@@ -21,12 +21,14 @@ class RequestEntry extends ThreadEntry {
 ///
 /// A chat turn's items carry the run the turn is recorded under (Hermes's run
 /// ID, or the companion's `chat:<session>:<turn>` key, spec §8, ADR 8): they
-/// match a turn of this session by `runId`, or by the key's session part.
-/// (PROVISIONAL: the app does not store the item's `sessionId` yet.)
+/// match a turn of this session by `runId` (an item's `promptId` tells its
+/// prompts apart within the run); when no turn row matches, the stored
+/// `sessionId`, or the key's session part, is the fallback.
 bool belongsToThread(InboxItem item, String sessionId, Set<String> turnRunIds) {
   final runId = item.runId;
-  if (runId == null) return false;
-  return turnRunIds.contains(runId) || runId.startsWith('chat:$sessionId:');
+  if (runId != null && turnRunIds.contains(runId)) return true;
+  if (item.sessionId != null) return item.sessionId == sessionId;
+  return runId != null && runId.startsWith('chat:$sessionId:');
 }
 
 /// Messages in order, with each request card right after the reply of the

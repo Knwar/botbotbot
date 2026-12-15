@@ -2580,6 +2580,28 @@ class $InboxItemsTable extends InboxItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _promptIdMeta = const VerificationMeta(
+    'promptId',
+  );
+  @override
+  late final GeneratedColumn<String> promptId = GeneratedColumn<String>(
+    'prompt_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _kindMeta = const VerificationMeta('kind');
   @override
   late final GeneratedColumn<String> kind = GeneratedColumn<String>(
@@ -2685,6 +2707,8 @@ class $InboxItemsTable extends InboxItems
     id,
     botId,
     runId,
+    sessionId,
+    promptId,
     kind,
     summary,
     payload,
@@ -2724,6 +2748,18 @@ class $InboxItemsTable extends InboxItems
       context.handle(
         _runIdMeta,
         runId.isAcceptableOrUnknown(data['run_id']!, _runIdMeta),
+      );
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    }
+    if (data.containsKey('prompt_id')) {
+      context.handle(
+        _promptIdMeta,
+        promptId.isAcceptableOrUnknown(data['prompt_id']!, _promptIdMeta),
       );
     }
     if (data.containsKey('kind')) {
@@ -2816,6 +2852,14 @@ class $InboxItemsTable extends InboxItems
         DriftSqlType.string,
         data['${effectivePrefix}run_id'],
       ),
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      ),
+      promptId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}prompt_id'],
+      ),
       kind: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}kind'],
@@ -2866,6 +2910,11 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
   final String botId;
   final String? runId;
 
+  /// The session the request was raised in, and Hermes's prompt ID (spec §8):
+  /// inline cards match a thread by run + prompt, the session as fallback.
+  final String? sessionId;
+  final String? promptId;
+
   /// `approval` | `clarify` | `failure`.
   final String kind;
   final String summary;
@@ -2892,6 +2941,8 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
     required this.id,
     required this.botId,
     this.runId,
+    this.sessionId,
+    this.promptId,
     required this.kind,
     required this.summary,
     required this.payload,
@@ -2909,6 +2960,12 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
     map['bot_id'] = Variable<String>(botId);
     if (!nullToAbsent || runId != null) {
       map['run_id'] = Variable<String>(runId);
+    }
+    if (!nullToAbsent || sessionId != null) {
+      map['session_id'] = Variable<String>(sessionId);
+    }
+    if (!nullToAbsent || promptId != null) {
+      map['prompt_id'] = Variable<String>(promptId);
     }
     map['kind'] = Variable<String>(kind);
     map['summary'] = Variable<String>(summary);
@@ -2933,6 +2990,12 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
       runId: runId == null && nullToAbsent
           ? const Value.absent()
           : Value(runId),
+      sessionId: sessionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sessionId),
+      promptId: promptId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(promptId),
       kind: Value(kind),
       summary: Value(summary),
       payload: Value(payload),
@@ -2958,6 +3021,8 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
       id: serializer.fromJson<String>(json['id']),
       botId: serializer.fromJson<String>(json['botId']),
       runId: serializer.fromJson<String?>(json['runId']),
+      sessionId: serializer.fromJson<String?>(json['sessionId']),
+      promptId: serializer.fromJson<String?>(json['promptId']),
       kind: serializer.fromJson<String>(json['kind']),
       summary: serializer.fromJson<String>(json['summary']),
       payload: serializer.fromJson<String>(json['payload']),
@@ -2976,6 +3041,8 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
       'id': serializer.toJson<String>(id),
       'botId': serializer.toJson<String>(botId),
       'runId': serializer.toJson<String?>(runId),
+      'sessionId': serializer.toJson<String?>(sessionId),
+      'promptId': serializer.toJson<String?>(promptId),
       'kind': serializer.toJson<String>(kind),
       'summary': serializer.toJson<String>(summary),
       'payload': serializer.toJson<String>(payload),
@@ -2992,6 +3059,8 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
     String? id,
     String? botId,
     Value<String?> runId = const Value.absent(),
+    Value<String?> sessionId = const Value.absent(),
+    Value<String?> promptId = const Value.absent(),
     String? kind,
     String? summary,
     String? payload,
@@ -3005,6 +3074,8 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
     id: id ?? this.id,
     botId: botId ?? this.botId,
     runId: runId.present ? runId.value : this.runId,
+    sessionId: sessionId.present ? sessionId.value : this.sessionId,
+    promptId: promptId.present ? promptId.value : this.promptId,
     kind: kind ?? this.kind,
     summary: summary ?? this.summary,
     payload: payload ?? this.payload,
@@ -3020,6 +3091,8 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
       id: data.id.present ? data.id.value : this.id,
       botId: data.botId.present ? data.botId.value : this.botId,
       runId: data.runId.present ? data.runId.value : this.runId,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      promptId: data.promptId.present ? data.promptId.value : this.promptId,
       kind: data.kind.present ? data.kind.value : this.kind,
       summary: data.summary.present ? data.summary.value : this.summary,
       payload: data.payload.present ? data.payload.value : this.payload,
@@ -3044,6 +3117,8 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
           ..write('id: $id, ')
           ..write('botId: $botId, ')
           ..write('runId: $runId, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('promptId: $promptId, ')
           ..write('kind: $kind, ')
           ..write('summary: $summary, ')
           ..write('payload: $payload, ')
@@ -3062,6 +3137,8 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
     id,
     botId,
     runId,
+    sessionId,
+    promptId,
     kind,
     summary,
     payload,
@@ -3079,6 +3156,8 @@ class InboxItem extends DataClass implements Insertable<InboxItem> {
           other.id == this.id &&
           other.botId == this.botId &&
           other.runId == this.runId &&
+          other.sessionId == this.sessionId &&
+          other.promptId == this.promptId &&
           other.kind == this.kind &&
           other.summary == this.summary &&
           other.payload == this.payload &&
@@ -3094,6 +3173,8 @@ class InboxItemsCompanion extends UpdateCompanion<InboxItem> {
   final Value<String> id;
   final Value<String> botId;
   final Value<String?> runId;
+  final Value<String?> sessionId;
+  final Value<String?> promptId;
   final Value<String> kind;
   final Value<String> summary;
   final Value<String> payload;
@@ -3108,6 +3189,8 @@ class InboxItemsCompanion extends UpdateCompanion<InboxItem> {
     this.id = const Value.absent(),
     this.botId = const Value.absent(),
     this.runId = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.promptId = const Value.absent(),
     this.kind = const Value.absent(),
     this.summary = const Value.absent(),
     this.payload = const Value.absent(),
@@ -3123,6 +3206,8 @@ class InboxItemsCompanion extends UpdateCompanion<InboxItem> {
     required String id,
     required String botId,
     this.runId = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.promptId = const Value.absent(),
     required String kind,
     required String summary,
     required String payload,
@@ -3145,6 +3230,8 @@ class InboxItemsCompanion extends UpdateCompanion<InboxItem> {
     Expression<String>? id,
     Expression<String>? botId,
     Expression<String>? runId,
+    Expression<String>? sessionId,
+    Expression<String>? promptId,
     Expression<String>? kind,
     Expression<String>? summary,
     Expression<String>? payload,
@@ -3160,6 +3247,8 @@ class InboxItemsCompanion extends UpdateCompanion<InboxItem> {
       if (id != null) 'id': id,
       if (botId != null) 'bot_id': botId,
       if (runId != null) 'run_id': runId,
+      if (sessionId != null) 'session_id': sessionId,
+      if (promptId != null) 'prompt_id': promptId,
       if (kind != null) 'kind': kind,
       if (summary != null) 'summary': summary,
       if (payload != null) 'payload': payload,
@@ -3177,6 +3266,8 @@ class InboxItemsCompanion extends UpdateCompanion<InboxItem> {
     Value<String>? id,
     Value<String>? botId,
     Value<String?>? runId,
+    Value<String?>? sessionId,
+    Value<String?>? promptId,
     Value<String>? kind,
     Value<String>? summary,
     Value<String>? payload,
@@ -3192,6 +3283,8 @@ class InboxItemsCompanion extends UpdateCompanion<InboxItem> {
       id: id ?? this.id,
       botId: botId ?? this.botId,
       runId: runId ?? this.runId,
+      sessionId: sessionId ?? this.sessionId,
+      promptId: promptId ?? this.promptId,
       kind: kind ?? this.kind,
       summary: summary ?? this.summary,
       payload: payload ?? this.payload,
@@ -3216,6 +3309,12 @@ class InboxItemsCompanion extends UpdateCompanion<InboxItem> {
     }
     if (runId.present) {
       map['run_id'] = Variable<String>(runId.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (promptId.present) {
+      map['prompt_id'] = Variable<String>(promptId.value);
     }
     if (kind.present) {
       map['kind'] = Variable<String>(kind.value);
@@ -3256,6 +3355,8 @@ class InboxItemsCompanion extends UpdateCompanion<InboxItem> {
           ..write('id: $id, ')
           ..write('botId: $botId, ')
           ..write('runId: $runId, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('promptId: $promptId, ')
           ..write('kind: $kind, ')
           ..write('summary: $summary, ')
           ..write('payload: $payload, ')
@@ -5315,6 +5416,8 @@ typedef $$InboxItemsTableCreateCompanionBuilder = InboxItemsCompanion Function({
   required String id,
   required String botId,
   Value<String?> runId,
+  Value<String?> sessionId,
+  Value<String?> promptId,
   required String kind,
   required String summary,
   required String payload,
@@ -5330,6 +5433,8 @@ typedef $$InboxItemsTableUpdateCompanionBuilder = InboxItemsCompanion Function({
   Value<String> id,
   Value<String> botId,
   Value<String?> runId,
+  Value<String?> sessionId,
+  Value<String?> promptId,
   Value<String> kind,
   Value<String> summary,
   Value<String> payload,
@@ -5363,6 +5468,16 @@ class $$InboxItemsTableFilterComposer
 
   ColumnFilters<String> get runId => $composableBuilder(
     column: $table.runId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get promptId => $composableBuilder(
+    column: $table.promptId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5436,6 +5551,16 @@ class $$InboxItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get promptId => $composableBuilder(
+    column: $table.promptId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get kind => $composableBuilder(
     column: $table.kind,
     builder: (column) => ColumnOrderings(column),
@@ -5499,6 +5624,12 @@ class $$InboxItemsTableAnnotationComposer
 
   GeneratedColumn<String> get runId =>
       $composableBuilder(column: $table.runId, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionId =>
+      $composableBuilder(column: $table.sessionId, builder: (column) => column);
+
+  GeneratedColumn<String> get promptId =>
+      $composableBuilder(column: $table.promptId, builder: (column) => column);
 
   GeneratedColumn<String> get kind =>
       $composableBuilder(column: $table.kind, builder: (column) => column);
@@ -5568,6 +5699,8 @@ class $$InboxItemsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> botId = const Value.absent(),
                 Value<String?> runId = const Value.absent(),
+                Value<String?> sessionId = const Value.absent(),
+                Value<String?> promptId = const Value.absent(),
                 Value<String> kind = const Value.absent(),
                 Value<String> summary = const Value.absent(),
                 Value<String> payload = const Value.absent(),
@@ -5582,6 +5715,8 @@ class $$InboxItemsTableTableManager
                 id: id,
                 botId: botId,
                 runId: runId,
+                sessionId: sessionId,
+                promptId: promptId,
                 kind: kind,
                 summary: summary,
                 payload: payload,
@@ -5598,6 +5733,8 @@ class $$InboxItemsTableTableManager
                 required String id,
                 required String botId,
                 Value<String?> runId = const Value.absent(),
+                Value<String?> sessionId = const Value.absent(),
+                Value<String?> promptId = const Value.absent(),
                 required String kind,
                 required String summary,
                 required String payload,
@@ -5612,6 +5749,8 @@ class $$InboxItemsTableTableManager
                 id: id,
                 botId: botId,
                 runId: runId,
+                sessionId: sessionId,
+                promptId: promptId,
                 kind: kind,
                 summary: summary,
                 payload: payload,

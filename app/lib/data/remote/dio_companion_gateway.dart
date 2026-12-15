@@ -321,6 +321,8 @@ InboxItemDto inboxItemFromJson(Map<String, Object?> j) => InboxItemDto(
   id: j['id']! as String,
   botId: j['botId'] as String? ?? 'default',
   runId: j['runId'] as String?,
+  sessionId: j['sessionId'] as String?,
+  promptId: j['promptId'] as String?,
   kind: j['kind']! as String,
   summary: j['summary'] as String? ?? '',
   payload: _map(j['payload']),
