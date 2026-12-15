@@ -9,7 +9,7 @@ export interface PushRegistration {
   webpushKeys: WebPushKeys | null;
 }
 
-export type PushKindName = 'approval' | 'clarify' | 'failure' | 'test';
+export type PushKindName = 'approval' | 'clarify' | 'failure' | 'message' | 'test';
 
 export interface PushAction {
   label: string;
@@ -34,6 +34,8 @@ export interface PushPayload {
   /** The generic lock-screen line: it never includes a command. */
   preview: string;
   actions?: PushAction[];
+  /** On `message`: the message's ID, which the app fetches with GET /messages. */
+  messageId?: number;
 }
 
 export const MAX_PAYLOAD_BYTES = 3072;
@@ -43,6 +45,7 @@ export const PREVIEWS: Readonly<Record<PushKindName, string>> = {
   approval: 'Needs your approval',
   clarify: 'Has a question for you',
   failure: 'A task did not finish',
+  message: 'Sent you a message',
   test: 'Test notification',
 };
 
@@ -83,12 +86,14 @@ export const TOPIC_PATH = /^\/up[A-Za-z0-9_-]{1,128}$/;
 
 /**
  * The endpoint's topic path, or null when it is not one. The caller has
- * already checked the host: only the path is trusted from here on.
+ * already checked the host: only the path is trusted from here on. The ntfy
+ * Android app hands out endpoints as `/up<random>?up=1`; that one query is
+ * allowed and dropped, any other is refused.
  */
 export function topicPath(endpoint: string): string | null {
   try {
     const u = new URL(endpoint);
-    return TOPIC_PATH.test(u.pathname) && u.search === '' && u.hash === '' ? u.pathname : null;
+    return TOPIC_PATH.test(u.pathname) && (u.search === '' || u.search === '?up=1') && u.hash === '' ? u.pathname : null;
   } catch {
     return null;
   }

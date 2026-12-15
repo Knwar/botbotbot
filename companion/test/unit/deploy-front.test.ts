@@ -124,7 +124,8 @@ describe('tailscale serve config', () => {
   });
 
   it('matches the ports the services listen on', () => {
-    expect(compose.services.companion?.expose).toEqual(['8080']);
+    // 8090 is the delivery port for Hermes on `backend`; the front never routes to it (above).
+    expect(compose.services.companion?.expose).toEqual(['8080', '8090']);
     expect(compose.services.ntfy?.expose).toEqual(['80']);
   });
 

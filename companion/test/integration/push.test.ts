@@ -114,12 +114,19 @@ describe('push and action tokens over HTTP', () => {
       expect(app.core.push.registrationOf(id)).toBeNull();
     });
 
+    it('accepts the ntfy app\'s ?up=1 endpoint form', async () => {
+      const { id, auth } = pair();
+      expect((await register(auth, { provider: 'unifiedpush', endpoint: `${TOPIC}?up=1` })).statusCode).toBe(204);
+      expect(app.core.push.registrationOf(id)?.endpoint).toBe(`${TOPIC}?up=1`);
+    });
+
     it.each([
       ['another host', 'https://evil.example/upAbCdEf123'],
       ['an internal address', 'http://169.254.169.254/upAbCdEf123'],
       ['a different port', 'https://box.tail1234.ts.net:9999/upAbCdEf123'],
       ['not a topic path', 'https://box.tail1234.ts.net:8443/v1/health'],
       ['a query', `${TOPIC}?x=1`],
+      ['up=1 with more', `${TOPIC}?up=1&x=1`],
     ])('refuses %s (SSRF guard)', async (_n, endpoint) => {
       const { auth } = pair();
       const res = await register(auth, { provider: 'unifiedpush', endpoint });

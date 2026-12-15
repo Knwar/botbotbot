@@ -88,3 +88,12 @@ export function decide(event: PolicyEvent, devices: readonly PolicyDevice[], now
   }
   return intents;
 }
+
+/**
+ * Which devices are told about a message Hermes sent on its own (a scheduled
+ * job's result): every device that may chat and can be pushed to, at default
+ * priority, with no buttons. A message is pushed once, when it arrives.
+ */
+export function decideMessage(devices: readonly PolicyDevice[]): string[] {
+  return devices.filter((d) => !d.revoked && d.hasPush && d.scopes.includes('chat')).map((d) => d.id);
+}

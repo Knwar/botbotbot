@@ -17,6 +17,7 @@ const SPEC_SCHEMA: Record<string, string[]> = {
   action_tokens: ['token_hash', 'device_id', 'inbox_item_id', 'choice', 'expires_at', 'used_at'],
   push_log: ['msg_id', 'device_id', 'inbox_item_id', 'sent_at', 'acked_at'],
   audit_log: ['id', 'at', 'device_id', 'action', 'target', 'detail'],
+  bot_messages: ['id', 'bot_id', 'body', 'created_at', 'attached_at'],
 };
 
 const hash = (n: number) => Buffer.alloc(32, n);

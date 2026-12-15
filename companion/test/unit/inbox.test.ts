@@ -303,13 +303,20 @@ describe('resolver', () => {
     return { ...s, item };
   }
 
-  it('calls exactly the run route with choice, prompt_id and execution_generation, then resolves and audits', async () => {
+  it('takes the prompt ID from request_id, as Hermes 1.0.3 events carry it', async () => {
+    const s = withItem({}, { runId: 'r1' }, { command: 'ls', request_id: 'rq7', execution_generation: 13 });
+    expect(s.item.promptId).toBe('rq7');
+    await s.svc.resolver.resolve(s.item.id, { choice: 'once' }, APPROVER);
+    expect(s.calls[0]?.body).toEqual({ choice: 'once', request_id: 'rq7', execution_generation: 13 });
+  });
+
+  it('calls exactly the run route with choice, request_id and execution_generation, then resolves and audits', async () => {
     const s = withItem({}, { runId: 'r1' });
     s.clock.t += 123;
     const out = await s.svc.resolver.resolve(s.item.id, { choice: 'once' }, APPROVER);
     expect(s.calls).toHaveLength(1);
     expect(s.calls[0]?.url).toBe('http://hermes/v1/runs/r1/approval');
-    expect(s.calls[0]?.body).toEqual({ choice: 'once', prompt_id: 'p1', execution_generation: 2 });
+    expect(s.calls[0]?.body).toEqual({ choice: 'once', request_id: 'p1', execution_generation: 2 });
     expect(s.calls[0]?.headers.authorization).toBe('Bearer key-default');
     expect(out).toMatchObject({ status: 'resolved', resolvedByDevice: 'dev1', resolution: { choice: 'once' } });
     const audit = s.db.prepare(`SELECT at, device_id, action, target FROM audit_log WHERE action = 'approval.resolved'`).get() as { at: number; device_id: string; action: string; target: string };
@@ -347,7 +354,7 @@ describe('resolver', () => {
     const clar = s.svc.store.list('pending')[0];
     await s.svc.resolver.resolve(clar?.id ?? '', { choiceId: 'b' }, APPROVER);
     expect(s.calls[1]?.url).toBe('http://hermes/api/sessions/sess/clarify');
-    expect(s.calls[1]?.body).toEqual({ choice_id: 'b', prompt_id: 'c1' });
+    expect(s.calls[1]?.body).toEqual({ choice_id: 'b', request_id: 'c1' });
     s.db.close();
   });
 
@@ -359,7 +366,7 @@ describe('resolver', () => {
     expect(item).toMatchObject({ kind: 'clarify', risk: 'low', summary: 'name?' });
     await s.svc.resolver.resolve(item?.id ?? '', { answer: 'Ada' }, APPROVER);
     expect(s.calls[0]?.url).toBe('http://hermes/v1/runs/r1/clarify');
-    expect(s.calls[0]?.body).toEqual({ answer: 'Ada', prompt_id: 'c1', execution_generation: 1 });
+    expect(s.calls[0]?.body).toEqual({ answer: 'Ada', request_id: 'c1', execution_generation: 1 });
     expect(s.svc.store.get(item?.id ?? '')?.status).toBe('resolved');
     s.db.close();
   });

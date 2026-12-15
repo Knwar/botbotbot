@@ -15,6 +15,24 @@ if [ -z "${NTFY_COMPANION_PASSWORD:-}" ]; then
   exit 0
 fi
 
+# On a fresh ntfy-auth volume the auth database does not exist yet, and the
+# `ntfy user` commands refuse to create it ("please start the server at least
+# once"). Start the server briefly on loopback so it creates the file.
+AUTH_FILE=/var/lib/ntfy/user.db
+if [ ! -f "$AUTH_FILE" ]; then
+  NTFY_CACHE_FILE= NTFY_LISTEN_HTTP=127.0.0.1:2586 ntfy serve >/dev/null 2>&1 &
+  pid=$!
+  i=0
+  while [ ! -f "$AUTH_FILE" ] && [ "$i" -lt 50 ]; do sleep 0.2; i=$((i + 1)); done
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+  if [ ! -f "$AUTH_FILE" ]; then
+    echo "ntfy-init: could not create $AUTH_FILE" >&2
+    exit 1
+  fi
+  echo "ntfy-init: created the auth database"
+fi
+
 export NTFY_PASSWORD="$NTFY_COMPANION_PASSWORD"
 if ntfy user add --role=user companion >/dev/null 2>&1; then
   echo "ntfy-init: user companion created"

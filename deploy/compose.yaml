@@ -45,6 +45,16 @@ services:
       MODEL_BASE_URL: ${MODEL_BASE_URL:?set MODEL_BASE_URL in deploy/.env}
       MODEL_NAME: ${MODEL_NAME:?set MODEL_NAME in deploy/.env}
       MODEL_API_KEY: ${MODEL_API_KEY:-none}
+      # Messages Hermes sends on its own (scheduled jobs, reminders) go to the
+      # companion's delivery port through Hermes's bundled ntfy platform; the
+      # companion shows them in the app's chat. The topic is the bot ID, and
+      # the home channel makes it where a job made from the app delivers.
+      # Off when HERMES_DELIVERY_TOKEN is unset.
+      NTFY_TOPIC: ${HERMES_DELIVERY_TOKEN:+default}
+      NTFY_HOME_CHANNEL: ${HERMES_DELIVERY_TOKEN:+default}
+      NTFY_HOME_CHANNEL_NAME: botbotbot app
+      NTFY_SERVER_URL: http://companion:8090
+      NTFY_TOKEN: ${HERMES_DELIVERY_TOKEN:-}
     volumes:
       - ./data/hermes:/opt/data
     networks: [backend]
@@ -90,11 +100,14 @@ services:
       NTFY_COMPANION_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
       # doctor checks that the model endpoint answers.
       MODEL_BASE_URL: ${MODEL_BASE_URL:-}
+      # The delivery port (8090, `backend` only): Hermes hands over messages
+      # it sends on its own. Never published; the front does not route to it.
+      HERMES_DELIVERY_TOKEN: ${HERMES_DELIVERY_TOKEN:-}
     volumes:
       - ./data/hermes:/hermes:ro
       - companion-db:/var/lib/companion
     networks: [backend]
-    expose: ["8080"]
+    expose: ["8080", "8090"]
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 5s

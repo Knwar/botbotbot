@@ -133,11 +133,16 @@ export function isTimeoutResponse(data: Record<string, unknown>): boolean {
   return data.timeout === true || data.timed_out === true || data.reason === 'timeout' || data.resolved === 'timeout';
 }
 
-/** The body of POST v1/runs/{rid}/approval (and a session approval path): §6 resolver step 2. */
+/**
+ * The body of POST v1/runs/{rid}/approval (and a session approval path): §6 resolver step 2.
+ * Hermes 1.0.3 takes exactly {request_id, execution_generation, choice}: the
+ * prompt's ID goes in `request_id` (events carry it as `prompt_id`), and any
+ * other key is refused with 400 invalid_params.
+ */
 export function approvalAnswerBody(choice: string, promptId: string | null, executionGeneration: number | null): Record<string, unknown> {
   return {
     choice,
-    ...(promptId === null ? {} : { prompt_id: promptId }),
+    ...(promptId === null ? {} : { request_id: promptId }),
     ...(executionGeneration === null ? {} : { execution_generation: executionGeneration }),
   };
 }
@@ -151,7 +156,7 @@ export function clarifyAnswerBody(
   return {
     ...(answer.answer === undefined ? {} : { answer: answer.answer }),
     ...(answer.choiceId === undefined ? {} : { choice_id: answer.choiceId }),
-    ...(promptId === null ? {} : { prompt_id: promptId }),
+    ...(promptId === null ? {} : { request_id: promptId }),
     ...(executionGeneration === null ? {} : { execution_generation: executionGeneration }),
   };
 }
