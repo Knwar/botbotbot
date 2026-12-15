@@ -112,6 +112,13 @@ describe('companion doctor', () => {
     expect(bad['ntfy publish (companion user)']).toMatchObject({ status: 'FAIL', detail: expect.stringContaining('HTTP 403') as unknown });
   });
 
+  it('fails the ntfy publish line, and the exit code, when NTFY_COMPANION_PASSWORD is empty', async () => {
+    const checks = await runDoctor({ config: loadConfig(env({ NTFY_COMPANION_PASSWORD: '' })), tested, timeoutMs: 2000 });
+    const line = byName(checks)['ntfy publish (companion user)'];
+    expect(line).toMatchObject({ status: 'FAIL', detail: expect.stringContaining('NTFY_COMPANION_PASSWORD') as unknown });
+    expect(doctorExitCode(checks)).not.toBe(0);
+  });
+
   it('fails the version line out of range, and warns under COMPANION_ALLOW_UNTESTED_HERMES=1', async () => {
     stub.state.version = '2.0.0';
     try {

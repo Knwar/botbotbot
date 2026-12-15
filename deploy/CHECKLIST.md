@@ -312,7 +312,7 @@ server.
 
 If you lose the password, or the phone is lost or replaced:
 `./ntfy-remove-phone.sh pixel`, then add it again (or add the new phone) with
-step 2. For a lost phone also stop its access to Botbotbot itself:
+`./ntfy-add-phone.sh`, as in sub-step 2 above. For a lost phone also stop its access to Botbotbot itself:
 `docker compose exec companion companion devices` lists the paired phones and
 `docker compose exec companion companion revoke <id>` stops one.
 
@@ -360,8 +360,8 @@ model or Hermes.
 - **Not proven until the first GitHub run and the live boot:** the CI jobs
   (`stack`, `companion-image-arm64`) have not run yet; CI tests the front with
   Caddy (the Tailscale front needs a real key), so SSE and X-Forwarded-For
-  through `tailscale serve` are checked only at the live boot (step 10:
-  open `/healthz` on the phone; step 12 hands back the address). Add a
+  through `tailscale serve` are checked only at the live boot (step 12:
+  open `/healthz` on the phone while handing back the address). Add a
   streamed-run check from the phone then.
 - **Observed, not changed:** the companion re-resolves the front's address
   every 30 s (`TrustedProxies`), so for up to 30 s after the Tailscale front

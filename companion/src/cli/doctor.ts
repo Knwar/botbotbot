@@ -9,7 +9,7 @@ import { chatTransport, inTestedRange, loadTested, type TestedHermes } from '../
  * is in range and its keys load (and are accepted), that ntfy is reachable
  * and the `companion` user can publish, that the DB can be written, that the
  * public URL serves HTTPS, and that the model endpoint answers. One line per
- * check; exits non-zero on any FAIL. SKIP (not configured) and WARN do not fail.
+ * check; exits non-zero on any FAIL. An empty NTFY_COMPANION_PASSWORD is a FAIL; SKIP (not configured) and WARN do not.
  */
 export type CheckStatus = 'OK' | 'FAIL' | 'WARN' | 'SKIP';
 
@@ -127,7 +127,7 @@ async function checkNtfy(deps: DoctorDeps): Promise<Check[]> {
 
   const name = 'ntfy publish (companion user)';
   if (config.ntfyCompanionPassword === null) {
-    checks.push({ name, status: 'SKIP', detail: 'NTFY_COMPANION_PASSWORD is not set' });
+    checks.push({ name, status: 'FAIL', detail: 'NTFY_COMPANION_PASSWORD is empty: set it in deploy/.env, the companion cannot send pushes without it' });
   } else if (!reachable) {
     checks.push({ name, status: 'FAIL', detail: 'not tried: ntfy is unreachable' });
   } else {
