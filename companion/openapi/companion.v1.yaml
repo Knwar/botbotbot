@@ -210,7 +210,423 @@ paths:
                   $ref: '#/components/schemas/Bot'
         default:
           $ref: '#/components/responses/Problem'
+  # ── Hermes proxy (spec §5) ──────────────────────────────────────────────
+  # Only the paths below reach Hermes; anything else under /bots/{id}/hermes
+  # is a 404. The proxy replaces the Authorization header with the bot's
+  # profile key, forwards Idempotency-Key, Last-Event-ID, X-Hermes-Session-Id
+  # and X-Correlation-Id, and streams responses unbuffered. Hermes's 429 and
+  # 503 come back as they are, with Retry-After. 502 `hermes_unavailable`
+  # when Hermes cannot be reached; 503 `hermes_unavailable` (Retry-After: 10)
+  # until its version check passes; 404 `bot_not_found` for an unknown bot.
+  # Bodies are Hermes's own shapes (provisional until phase 0 records them).
+  /bots/{id}/hermes/v1/capabilities:
+    get:
+      operationId: hermesGetCapabilities
+      summary: Hermes's /v1/capabilities for this bot (passthrough)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/v1/models:
+    get:
+      operationId: hermesListModels
+      summary: Hermes's /v1/models for this bot (passthrough)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/api/sessions:
+    get:
+      operationId: hermesListSessions
+      summary: List the bot's sessions (passthrough)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesAny'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: hermesCreateSession
+      summary: Create a session (passthrough)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HermesObject'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        '201':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/api/sessions/{sid}:
+    get:
+      operationId: hermesGetSession
+      summary: One session (passthrough)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: hermesUpdateSession
+      summary: Update a session (passthrough)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HermesObject'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/api/sessions/{sid}/messages:
+    get:
+      operationId: hermesListSessionMessages
+      summary: A session's messages (passthrough)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesAny'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: hermesAddSessionMessage
+      summary: Add a message to a session (passthrough)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionMessage'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        '201':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/api/sessions/{sid}/chat/stream:
+    post:
+      operationId: hermesChatStream
+      summary: Send a chat turn and stream the reply (passthrough + tee)
+      description: >
+        Streams Hermes's SSE reply unbuffered. The companion records the turn
+        as a run with origin `chat` and names it in `X-Companion-Run-Id`
+        (Hermes's run ID when the stream's first event carries one, else
+        `chat:<sid>:<turn uuid>`). It reads the upstream to its end even if
+        the client disconnects, so failures still reach the inbox. 409
+        `use_runs` when `chatTransport` is `runs`: send the turn as
+        `POST v1/runs` with `X-Hermes-Session-Id` instead.
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SessionChatRequest'
+      responses:
+        '200':
+          description: Hermes's event stream.
+          headers:
+            X-Companion-Run-Id:
+              description: The companion's ID for this turn (`runs.run_id`); inbox items and failures carry it.
+              schema:
+                type: string
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '409':
+          description: '`use_runs`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/v1/runs:
+    post:
+      operationId: hermesCreateRun
+      summary: Start a run (intercepted)
+      description: >
+        De-duplicated on `Idempotency-Key` for 24 h: a repeat returns the run
+        the first request created (202, `Idempotent-Replayed: true`) without
+        calling Hermes. The key is forwarded. The companion records the run
+        (session from `X-Hermes-Session-Id`) and follows its events itself.
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/HermesSessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunCreate'
+      responses:
+        '202':
+          description: The run started (or, on a repeat, the run the key created).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        '409':
+          description: '`idempotency_key_conflict`: the key was used for another bot.'
+          $ref: '#/components/responses/Problem'
+        '429':
+          description: Hermes's `max_concurrent_runs`, with `Retry-After`.
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/v1/runs/{rid}:
+    get:
+      operationId: hermesGetRun
+      summary: A run (passthrough)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/v1/runs/{rid}/events:
+    get:
+      operationId: hermesRunEvents
+      summary: A run's events (served by the companion)
+      description: >
+        Served from the companion's buffer, not passed through. `id:` is the
+        run's sequence number (1, 2, 3, …); resume with `Last-Event-ID`. When
+        the ID is older than the buffer, or the companion restarted, the
+        stream starts with one `event: snapshot` whose data is
+        `{run, stepsTruncated: true}`. Events are Hermes's own (`RunEvent`).
+        404 `run_not_found` for a run not started through the companion.
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/RunId'
+        - $ref: '#/components/parameters/LastEventId'
+      responses:
+        '200':
+          description: The run's event stream.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '404':
+          description: '`run_not_found`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/v1/runs/{rid}/stop:
+    post:
+      operationId: hermesStopRun
+      summary: Stop a run (passthrough; idempotent)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/RunId'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        '202':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/v1/runs/{rid}/steer:
+    post:
+      operationId: hermesSteerRun
+      summary: Steer a run (passthrough)
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/RunId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HermesObject'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        '202':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
+  parameters:
+    BotId:
+      name: id
+      in: path
+      required: true
+      description: The bot (Hermes profile) ID, `default` for the root profile.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+    SessionId:
+      name: sid
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 256
+    RunId:
+      name: rid
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 256
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: De-duplicates run creation for 24 h; forwarded to Hermes.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._:-]{1,128}$'
+    HermesSessionId:
+      name: X-Hermes-Session-Id
+      in: header
+      required: false
+      description: The session the run belongs to (the app sends its main session's ID).
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 256
+    LastEventId:
+      name: Last-Event-ID
+      in: header
+      required: false
+      schema:
+        type: string
+        maxLength: 64
   securitySchemes:
     deviceToken:
       type: http
@@ -431,3 +847,55 @@ components:
         revokedAt:
           type: [string, 'null']
           format: date-time
+    # ── Proxied Hermes subset (x-proxied paths). Provisional: phase 0 copies
+    # the real shapes from the pinned Hermes and the contract test checks
+    # them. Until then they name the fields the app relies on and allow more.
+    HermesObject:
+      type: object
+      description: A Hermes JSON object, passed through as it is.
+      additionalProperties: true
+    HermesAny:
+      description: A Hermes JSON value (object or array), passed through as it is.
+      type: [object, array]
+    RunCreate:
+      type: object
+      description: Hermes's run request.
+      additionalProperties: true
+      properties:
+        input:
+          description: The instruction or messages for the run.
+        session_id:
+          type: string
+    Run:
+      type: object
+      description: Hermes's run (POST v1/runs answers with at least `run_id`).
+      additionalProperties: true
+      properties:
+        run_id:
+          type: string
+        id:
+          type: string
+        status:
+          type: string
+    RunEvent:
+      type: object
+      description: The data of one event on a run stream, in Hermes's own shape.
+      additionalProperties: true
+      properties:
+        run_id:
+          type: string
+    SessionChatRequest:
+      type: object
+      description: Hermes's chat-stream request.
+      additionalProperties: true
+      properties:
+        message:
+          type: string
+    SessionMessage:
+      type: object
+      description: A message in a Hermes session.
+      additionalProperties: true
+      properties:
+        role:
+          type: string
+        content: {}

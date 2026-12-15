@@ -23,6 +23,8 @@ export interface HandlerDeps {
   tested: TestedHermes;
   minAppVersion: string;
   ntfyPublicUrl: string | null;
+  /** The Hermes proxy's handlers (proxy/handlers.ts), merged into the service's. */
+  proxy: Handlers;
 }
 
 const iso = (ms: number | null): string | null => (ms === null ? null : new Date(ms).toISOString());
@@ -50,6 +52,7 @@ const PAIR_PROBLEMS = {
 /** Service handlers, keyed by the contract's operationId. */
 export function makeHandlers(deps: HandlerDeps): Handlers {
   return {
+    ...deps.proxy,
     // Liveness only (contract: /healthz → {status: ok}): the process serves
     // HTTP and its database handle is open. Compose polls it; it never
     // depends on Hermes, so a Hermes outage does not restart the companion.

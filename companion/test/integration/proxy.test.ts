@@ -1,0 +1,394 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { FastifyInstance } from 'fastify';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp, type HermesDeps } from '../../src/app.ts';
+import { loadConfig } from '../../src/config.ts';
+import { openDb, type Db } from '../../src/db/db.ts';
+import { HermesGate } from '../../src/hermes/gate.ts';
+import { ProfileStore } from '../../src/hermes/profiles.ts';
+import { loadTested, type TestedHermes } from '../../src/hermes/tested.ts';
+import { RunHub, type HubEvent } from '../../src/runs/hub.ts';
+import { pairedDevice } from '../support/devices.ts';
+
+/** A scriptable Hermes: each test sets `onRequest` for the path it exercises. */
+interface Seen {
+  method: string;
+  path: string;
+  headers: IncomingMessage['headers'];
+  body: string;
+}
+type Handler = (req: IncomingMessage, res: ServerResponse, seen: Seen) => void;
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+async function until(cond: () => boolean, ms = 3000): Promise<void> {
+  const end = Date.now() + ms;
+  while (!cond()) {
+    if (Date.now() > end) throw new Error('condition not met in time');
+    await sleep(10);
+  }
+}
+
+describe('Hermes proxy against a stub Hermes', () => {
+  let dir: string;
+  let db: Db;
+  let app: FastifyInstance;
+  let base: string;
+  let stub: Server;
+  let stubUrl: string;
+  let seen: Seen[];
+  let handler: Handler;
+  let events: HubEvent[];
+  let hub: RunHub;
+  let hermes: HermesDeps;
+  let profiles: ProfileStore;
+  let auth: { authorization: string };
+
+  const json = (res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void => {
+    const s = JSON.stringify(body);
+    res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(s), ...headers });
+    res.end(s);
+  };
+
+  async function start(tested?: Partial<TestedHermes>): Promise<void> {
+    const config = loadConfig({ HERMES_URL: stubUrl, HERMES_DATA_DIR: dir, MIN_APP_VERSION: '0.1.0' });
+    profiles = new ProfileStore(dir, { minReloadIntervalMs: 0 });
+    const t = { ...loadTested(), ...tested };
+    const gate = new HermesGate({ hermesUrl: stubUrl, tested: t, allowUntested: false, defaultKey: () => profiles.keyFor('default'), onOutOfRange: () => undefined });
+    hermes = { tested: t, profiles, gate };
+    db = openDb(':memory:');
+    events = [];
+    hub = new RunHub({ db, hermesUrl: stubUrl, profiles, onEvent: (e) => { events.push(e); }, backoffMinMs: 20, backoffMaxMs: 50 });
+    app = await buildApp({ config, db, hermes, runs: hub, chatHeadWaitMs: 150 });
+    await app.listen({ host: '127.0.0.1', port: 0 });
+    base = `http://127.0.0.1:${String((app.server.address() as AddressInfo).port)}`;
+    await gate.check();
+    auth = pairedDevice(db);
+  }
+
+  beforeAll(async () => {
+    dir = mkdtempSync(join(tmpdir(), 'proxy-mount-'));
+    mkdirSync(join(dir, 'profiles', 'research'), { recursive: true });
+    stub = createServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on('data', (c: Buffer) => chunks.push(c));
+      req.on('end', () => {
+        const s: Seen = { method: req.method ?? '', path: req.url ?? '', headers: req.headers, body: Buffer.concat(chunks).toString('utf8') };
+        if (s.path === '/health') {
+          json(res, 200, { status: 'ok', version: '1.0.3' });
+          return;
+        }
+        seen.push(s);
+        handler(req, res, s);
+      });
+    });
+    await new Promise<void>((r) => stub.listen(0, '127.0.0.1', r));
+    stubUrl = `http://127.0.0.1:${String((stub.address() as AddressInfo).port)}`;
+  });
+  afterAll(async () => {
+    stub.closeAllConnections();
+    await new Promise((r) => stub.close(r));
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  beforeEach(() => {
+    writeFileSync(join(dir, '.env'), 'API_SERVER_KEY=key-default\n');
+    writeFileSync(join(dir, 'profiles', 'research', '.env'), 'API_SERVER_KEY=key-research\n');
+    seen = [];
+    handler = (_req, res) => { json(res, 404, { error: 'unscripted' }); };
+  });
+  afterEach(async () => {
+    hermes.gate.stop();
+    await app.close();
+    db.close();
+  });
+
+  const get = (path: string, headers: Record<string, string> = {}): Promise<Response> => fetch(`${base}${path}`, { headers: { ...auth, ...headers } });
+  const post = (path: string, body: unknown, headers: Record<string, string> = {}): Promise<Response> =>
+    fetch(`${base}${path}`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
+
+  describe('key injection and the allowlist', () => {
+    beforeEach(async () => { await start(); });
+
+    it('uses the root key for default and /p/<name> with the profile key for another bot; drops the client credentials', async () => {
+      handler = (_req, res) => { json(res, 200, { object: 'list', data: [] }); };
+      expect((await get('/bots/default/hermes/v1/models', { cookie: 'a=b' })).status).toBe(200);
+      expect((await get('/bots/research/hermes/v1/models')).status).toBe(200);
+      expect(seen.map((s) => [s.path, s.headers.authorization])).toEqual([
+        ['/v1/models', 'Bearer key-default'],
+        ['/p/research/v1/models', 'Bearer key-research'],
+      ]);
+      expect(seen[0]?.headers.cookie).toBeUndefined();
+      expect(seen[0]?.headers['x-correlation-id']).toBeTruthy();
+    });
+
+    it('answers 404 for a path or method that is not allowlisted, and for an unknown bot', async () => {
+      handler = (_req, res) => { json(res, 200, {}); };
+      expect((await get('/bots/default/hermes/v1/chat/completions')).status).toBe(404);
+      expect((await get('/bots/default/hermes/api/jobs')).status).toBe(404);
+      expect((await fetch(`${base}/bots/default/hermes/api/sessions/s1`, { method: 'DELETE', headers: auth })).status).toBe(404);
+      const unknown = await get('/bots/nobody/hermes/v1/models');
+      expect(unknown.status).toBe(404);
+      expect(((await unknown.json()) as { code: string }).code).toBe('bot_not_found');
+      expect(seen).toHaveLength(0);
+    });
+
+    it('is 502 hermes_unavailable when Hermes drops the connection', async () => {
+      handler = (req) => { req.socket.destroy(); };
+      const res = await get('/bots/default/hermes/v1/models');
+      expect(res.status).toBe(502);
+      expect(((await res.json()) as { code: string }).code).toBe('hermes_unavailable');
+    });
+
+    it('needs a device token', async () => {
+      expect((await fetch(`${base}/bots/default/hermes/v1/models`)).status).toBe(401);
+    });
+
+    it('re-reads the keys on a Hermes 401 and retries once with the new key; a key that stays refused is 502', async () => {
+      handler = (req, res) => {
+        if (req.headers.authorization === 'Bearer key-rotated') json(res, 200, { ok: true });
+        else json(res, 401, { error: 'unauthorized' });
+      };
+      writeFileSync(join(dir, '.env'), 'API_SERVER_KEY=key-rotated\n');
+      const ok = await get('/bots/default/hermes/v1/models');
+      expect(ok.status).toBe(200);
+      expect(seen.map((s) => s.headers.authorization)).toEqual(['Bearer key-default', 'Bearer key-rotated']);
+
+      const stuck = await get('/bots/research/hermes/v1/models');
+      expect(stuck.status).toBe(502);
+      expect(((await stuck.json()) as { code: string }).code).toBe('hermes_key_rejected');
+    });
+  });
+
+  describe('runs', () => {
+    beforeEach(async () => { await start(); });
+
+    it('de-duplicates POST v1/runs on Idempotency-Key: the same run, Hermes called once', async () => {
+      handler = (req, res) => {
+        if (req.method === 'POST' && req.url === '/v1/runs') json(res, 202, { run_id: 'run_1', status: 'started' });
+        else if (req.url?.endsWith('/events') === true) res.writeHead(200, { 'content-type': 'text/event-stream' }).flushHeaders();
+        else json(res, 404, {});
+      };
+      const h = { 'idempotency-key': 'key-abc', 'x-hermes-session-id': 'sess-1' };
+      const first = await post('/bots/default/hermes/v1/runs', { input: 'hi' }, h);
+      expect(first.status).toBe(202);
+      expect(((await first.json()) as { run_id: string }).run_id).toBe('run_1');
+      const second = await post('/bots/default/hermes/v1/runs', { input: 'hi' }, h);
+      expect(second.status).toBe(202);
+      expect(second.headers.get('idempotent-replayed')).toBe('true');
+      expect(((await second.json()) as { run_id: string }).run_id).toBe('run_1');
+
+      expect(seen.filter((s) => s.method === 'POST')).toHaveLength(1);
+      expect(seen.find((s) => s.method === 'POST')?.headers['idempotency-key']).toBe('key-abc');
+      const row = db.prepare(`SELECT run_id, session_id, origin, idempotency_key FROM runs`).all();
+      expect(row).toEqual([{ run_id: 'run_1', session_id: 'sess-1', origin: 'run', idempotency_key: 'key-abc' }]);
+    });
+
+    it('de-duplicates concurrent requests with the same key', async () => {
+      let n = 0;
+      handler = (req, res) => {
+        if (req.method === 'POST' && req.url === '/v1/runs') {
+          n++;
+          setTimeout(() => { json(res, 202, { run_id: `run_${String(n)}` }); }, 100);
+        } else if (req.url?.endsWith('/events') === true) res.writeHead(200, { 'content-type': 'text/event-stream' }).flushHeaders();
+        else json(res, 404, {});
+      };
+      const h = { 'idempotency-key': 'key-race' };
+      const rs = await Promise.all([post('/bots/default/hermes/v1/runs', {}, h), post('/bots/default/hermes/v1/runs', {}, h)]);
+      const ids = await Promise.all(rs.map(async (r) => ((await r.json()) as { run_id: string }).run_id));
+      expect(ids).toEqual(['run_1', 'run_1']);
+      expect(n).toBe(1);
+    });
+
+    it('rejects a key used for another bot with 409', async () => {
+      handler = (req, res) => {
+        if (req.method === 'POST') json(res, 202, { run_id: 'run_x' });
+        else res.writeHead(200, { 'content-type': 'text/event-stream' }).flushHeaders();
+      };
+      const h = { 'idempotency-key': 'shared' };
+      expect((await post('/bots/default/hermes/v1/runs', {}, h)).status).toBe(202);
+      const other = await post('/bots/research/hermes/v1/runs', {}, h);
+      expect(other.status).toBe(409);
+      expect(((await other.json()) as { code: string }).code).toBe('idempotency_key_conflict');
+    });
+
+    it('passes Hermes 429 and 503 through with Retry-After, and records no run', async () => {
+      handler = (_req, res) => { json(res, 429, { error: 'max_concurrent_runs' }, { 'retry-after': '7' }); };
+      const busy = await post('/bots/default/hermes/v1/runs', { input: 'x' });
+      expect(busy.status).toBe(429);
+      expect(busy.headers.get('retry-after')).toBe('7');
+      expect(await busy.json()).toEqual({ error: 'max_concurrent_runs' });
+      handler = (_req, res) => { json(res, 503, { error: 'draining' }, { 'retry-after': '12' }); };
+      const down = await get('/bots/default/hermes/v1/models');
+      expect(down.status).toBe(503);
+      expect(down.headers.get('retry-after')).toBe('12');
+      expect(db.prepare(`SELECT count(*) AS n FROM runs`).get()).toEqual({ n: 0 });
+    });
+
+    it('serves run events from the RunHub, 404 for a run it does not know', async () => {
+      handler = (req, res) => {
+        if (req.method === 'POST') json(res, 202, { run_id: 'run_ev' });
+        else if (req.url?.endsWith('/events') === true) {
+          res.writeHead(200, { 'content-type': 'text/event-stream' });
+          res.write('id: u1\nevent: tool.started\ndata: {"run_id":"run_ev"}\n\n');
+          res.write('id: u2\nevent: run.completed\ndata: {"run_id":"run_ev"}\n\n');
+          res.end();
+        } else json(res, 404, {});
+      };
+      await post('/bots/default/hermes/v1/runs', {});
+      await until(() => events.some((e) => e.event === 'run.completed'));
+      const res = await get('/bots/default/hermes/v1/runs/run_ev/events');
+      expect(res.status).toBe(200);
+      expect(res.headers.get('x-accel-buffering')).toBe('no');
+      const text = await res.text();
+      expect(text).toContain('id: 1\nevent: tool.started');
+      expect(text).toContain('id: 2\nevent: run.completed');
+      expect((await get('/bots/default/hermes/v1/runs/nope/events')).status).toBe(404);
+    });
+  });
+
+  describe('chat stream', () => {
+    beforeEach(async () => { await start(); });
+
+    const chatPath = '/bots/default/hermes/api/sessions/sess-1/chat/stream';
+    const sse = (event: string, data: unknown): string => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+    const row = (): { status: string; origin: string; run_id: string; hermes_run_id: string | null } | undefined =>
+      db.prepare(`SELECT status, origin, run_id, hermes_run_id FROM runs`).get() as never;
+
+    it('relays the first chunk before the upstream ends, with X-Companion-Run-Id', async () => {
+      let release!: () => void;
+      const gate = new Promise<void>((r) => { release = r; });
+      let upstreamEnded = false;
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.write(sse('run.started', { run_id: 'hr_1' }));
+        void gate.then(() => {
+          res.write(sse('run.completed', { run_id: 'hr_1' }));
+          upstreamEnded = true;
+          res.end();
+        });
+      };
+      const res = await post(chatPath, { message: 'hello' });
+      expect(res.status).toBe(200);
+      expect(res.headers.get('content-type')).toContain('text/event-stream');
+      expect(res.headers.get('x-accel-buffering')).toBe('no');
+      expect(res.headers.get('x-companion-run-id')).toBe('hr_1');
+      const reader = res.body?.getReader();
+      const first = await reader?.read();
+      expect(new TextDecoder().decode(first?.value as Uint8Array)).toContain('event: run.started');
+      expect(upstreamEnded).toBe(false);
+      release();
+      let rest = '';
+      for (;;) {
+        const r = await reader?.read();
+        if (r === undefined || r.done) break;
+        rest += new TextDecoder().decode(r.value as Uint8Array);
+      }
+      expect(rest).toContain('run.completed');
+      await until(() => row()?.status === 'completed');
+      expect(row()).toMatchObject({ origin: 'chat', run_id: 'hr_1', hermes_run_id: 'hr_1' });
+    });
+
+    it('uses the local key chat:<sid>:<uuid> when the stream has no run id, and keeps draining after the phone leaves', async () => {
+      let finish!: () => void;
+      const gate = new Promise<void>((r) => { finish = r; });
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.write(sse('message.delta', { text: 'a' }));
+        void gate.then(() => {
+          res.write(sse('run.completed', {}));
+          res.end();
+        });
+      };
+      const ac = new AbortController();
+      const res = await fetch(`${base}${chatPath}`, { method: 'POST', headers: { ...auth, 'content-type': 'application/json' }, body: '{"message":"x"}', signal: ac.signal });
+      const id = res.headers.get('x-companion-run-id') ?? '';
+      expect(id).toMatch(/^chat:sess-1:[0-9a-f-]{36}$/);
+      await res.body?.getReader().read();
+      ac.abort();
+      await sleep(50);
+      expect(row()?.status).toBe('running');
+      finish();
+      await until(() => row()?.status === 'completed');
+      expect(row()?.hermes_run_id).toBeNull();
+      expect(events.map((e) => e.event)).toEqual(['message.delta', 'run.completed']);
+      expect(events.every((e) => e.runId === id && e.origin === 'chat')).toBe(true);
+    });
+
+    it('sends headers after the wait when the first event is slow', async () => {
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.write(': keepalive\n\n');
+        setTimeout(() => { res.write(sse('run.completed', {})); res.end(); }, 400);
+      };
+      const t0 = Date.now();
+      const res = await post(chatPath, { message: 'x' });
+      expect(Date.now() - t0).toBeLessThan(380);
+      expect(res.headers.get('x-companion-run-id')).toMatch(/^chat:/);
+      await res.text();
+    });
+
+    it('fails the turn on an error event (reason error)', async () => {
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.write(sse('message.delta', { text: 'a' }));
+        res.write(sse('error', { message: 'boom' }));
+        res.end();
+      };
+      await (await post(chatPath, { message: 'x' })).text();
+      await until(() => row()?.status === 'failed');
+      const failed = events.find((e) => e.event === 'run.failed');
+      expect(JSON.parse(failed?.data ?? '{}')).toMatchObject({ status: 'failed', reason: 'error', error: { message: 'boom' } });
+      expect(events.map((e) => e.event)).toEqual(['message.delta', 'error', 'run.failed']);
+    });
+
+    it('fails the turn on a non-2xx status (reason http_500) and relays that status', async () => {
+      handler = (_req, res) => { json(res, 500, { error: 'internal' }); };
+      const res = await post(chatPath, { message: 'x' });
+      expect(res.status).toBe(500);
+      expect(res.headers.get('x-companion-run-id')).toMatch(/^chat:sess-1:/);
+      await res.text();
+      expect(row()?.status).toBe('failed');
+      expect(JSON.parse(events.find((e) => e.event === 'run.failed')?.data ?? '{}')).toMatchObject({ reason: 'http_500' });
+    });
+
+    it('fails the turn when the stream ends without run.completed (reason stream_ended)', async () => {
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.write(sse('message.delta', { text: 'a' }));
+        res.end();
+      };
+      await (await post(chatPath, { message: 'x' })).text();
+      await until(() => row()?.status === 'failed');
+      expect(JSON.parse(events.find((e) => e.event === 'run.failed')?.data ?? '{}')).toMatchObject({ reason: 'stream_ended' });
+    });
+
+    it('fails the turn when Hermes drops the connection mid-stream', async () => {
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.write(sse('message.delta', { text: 'a' }));
+        setTimeout(() => { res.destroy(); }, 50);
+      };
+      await (await post(chatPath, { message: 'x' })).text().catch(() => '');
+      await until(() => row()?.status === 'failed');
+      expect(JSON.parse(events.find((e) => e.event === 'run.failed')?.data ?? '{}')).toMatchObject({ reason: 'stream_ended' });
+    });
+  });
+
+  describe('chat stream under chatTransport=runs', () => {
+    beforeEach(async () => { await start({ chatApprovals: 'none', runsHonourSessionId: true }); });
+
+    it('is refused with 409 use_runs and never reaches Hermes', async () => {
+      handler = (_req, res) => { json(res, 200, {}); };
+      const res = await post('/bots/default/hermes/api/sessions/s1/chat/stream', { message: 'x' });
+      expect(res.status).toBe(409);
+      expect(((await res.json()) as { code: string }).code).toBe('use_runs');
+      expect(seen).toHaveLength(0);
+      expect(db.prepare(`SELECT count(*) AS n FROM runs`).get()).toEqual({ n: 0 });
+    });
+  });
+});

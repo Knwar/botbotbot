@@ -17,6 +17,9 @@ import { registerContractValidation } from './http/validation.ts';
 import { HermesGate } from './hermes/gate.ts';
 import { DEFAULT_BOT_ID, ProfileStore } from './hermes/profiles.ts';
 import { loadTested, type TestedHermes } from './hermes/tested.ts';
+import { makeProxyHandlers } from './proxy/handlers.ts';
+import { HermesClient } from './proxy/upstream.ts';
+import { RunHub } from './runs/hub.ts';
 import { COMPANION_VERSION } from './version.ts';
 
 export const CORRELATION_HEADER = 'x-correlation-id';
@@ -70,6 +73,10 @@ export interface AppDeps {
   resolveProxy?: (name: string) => Promise<string[]>;
   /** Hermes facts and state; main.ts passes the started ones. Left out: read from config, gate not started. */
   hermes?: HermesDeps;
+  /** The RunHub (main.ts builds it and owns it). Left out: one is made here and closed with the app. */
+  runs?: RunHub;
+  /** Tests only: how long a chat turn waits for its first event before sending headers. */
+  chatHeadWaitMs?: number;
   /** Tests only: another contract and its handlers (or a function of the core). */
   contract?: OpenApiDoc;
   handlers?: Handlers | ((core: AppCore) => Handlers);
@@ -120,6 +127,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     forceCloseConnections: 'idle',
   });
 
+  const runs =
+    deps.runs ??
+    new RunHub({ db, hermesUrl: config.hermesUrl, profiles: hermes.profiles, ready: () => hermes.gate.ready, ...(deps.log === undefined ? {} : { log: deps.log }), now });
+  const hermesClient = new HermesClient({ hermesUrl: config.hermesUrl, profiles: hermes.profiles });
   const devices = new DeviceStore(db, now);
   const streams = new StreamRegistry();
   const core: AppCore = {
@@ -131,6 +142,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     ...hermes,
     minAppVersion: config.minAppVersion,
     ntfyPublicUrl: config.ntfyPublicUrl,
+    proxy: makeProxyHandlers({ db, client: hermesClient, runs, gate: hermes.gate, tested: hermes.tested, streams, now, ...(deps.chatHeadWaitMs === undefined ? {} : { chatHeadWaitMs: deps.chatHeadWaitMs }) }),
   };
   app.decorate('core', core);
   // Revokes made by the CLI (another process) close streams too.
@@ -142,7 +154,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook('onClose', (_instance, done) => {
     streams.unwatch();
     proxies.stop();
-    done();
+    if (deps.runs === undefined) runs.close();
+    void hermesClient.close().finally(() => { done(); });
   });
 
   app.addHook('onRequest', async (req, reply) => {
