@@ -61,6 +61,9 @@ class MockCompanion {
   /// ends (a dropped connection mid-run); cleared when used.
   int? dropRunStreamAfter;
 
+  /// When true, run-event connections stay open after their events.
+  bool holdRunStream = false;
+
   /// Whether the server is listening.
   bool get running => _server != null;
 
@@ -201,6 +204,7 @@ class MockCompanion {
       sent++;
       if (seq == events.length) _runDone.add(id);
     }
+    if (holdRunStream) return _hold(utf8.encode('$out'));
     return _sse(Stream.value(utf8.encode('$out')));
   }
 
@@ -219,15 +223,20 @@ class MockCompanion {
 
   /// An SSE response that sends `retry:` and then nothing, until [stop].
   Response _held() {
+    return _hold(utf8.encode('retry: 50\n\n'));
+  }
+
+  Response _hold(List<int> first) {
     final c = StreamController<List<int>>();
     _openStreams.add(c);
-    c.add(utf8.encode('retry: 50\n\n'));
+    c.add(first);
     return _sse(c.stream);
   }
 
   Response _sse(Stream<List<int>> body) => Response.ok(
     body,
     headers: {'content-type': 'text/event-stream', 'cache-control': 'no-cache'},
+    context: const {'shelf.io.buffer_output': false},
   );
 
   Response _json(int status, Object body) => Response(

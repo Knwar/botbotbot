@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import '../../core/network/backoff.dart';
 import '../../core/network/failure.dart';
 import '../../core/network/interceptors.dart';
+import '../../core/sse/background_stream_guard.dart';
 import '../../core/sse/sse_client.dart';
 import '../../core/sse/sse_parser.dart';
 import 'companion_gateway.dart';
@@ -30,14 +31,22 @@ import 'companion_gateway.dart';
 /// - Hermes run bodies (`GET`/`POST v1/runs`) are read for `id` (or `run_id`)
 ///   and `status`, mapped as `companion/src/runs/events.ts` does.
 class DioCompanionGateway implements CompanionGateway {
-  DioCompanionGateway(this._dio, {this._sseBackoff, Duration? heartbeat})
-    : _api = CompanionApi(_dio).api,
-      _heartbeat = heartbeat ?? const Duration(seconds: 45);
+  DioCompanionGateway(
+    this._dio, {
+    this._sseBackoff,
+    Duration? heartbeat,
+    this._streamGuard,
+  }) : _api = CompanionApi(_dio).api,
+       _heartbeat = heartbeat ?? const Duration(seconds: 45);
 
   final Dio _dio;
   final ApiClient _api;
   final Backoff? _sseBackoff;
   final Duration _heartbeat;
+
+  /// Pauses every stream this gateway opens when the app goes to `paused`
+  /// and reopens it (with `Last-Event-ID`) on `resumed` (spec §8).
+  final BackgroundStreamGuard? _streamGuard;
 
   static String _hermes(String botId, String path) =>
       '/bots/${Uri.encodeComponent(botId)}/hermes/$path';
@@ -172,6 +181,7 @@ class DioCompanionGateway implements CompanionGateway {
       heartbeatTimeout: _heartbeat,
       backoff: _sseBackoff,
     );
+    _streamGuard?.register(client);
     return client.events.transform(
       StreamTransformer<SseEvent, T>.fromHandlers(
         handleData: (e, sink) {

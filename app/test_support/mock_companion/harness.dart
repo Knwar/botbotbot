@@ -1,6 +1,7 @@
 import 'package:botbotbot/core/auth/device_token_store.dart';
 import 'package:botbotbot/core/network/backoff.dart';
 import 'package:botbotbot/core/network/interceptors.dart';
+import 'package:botbotbot/core/sse/background_stream_guard.dart';
 import 'package:botbotbot/data/db/app_database.dart';
 import 'package:botbotbot/data/remote/dio_companion_gateway.dart';
 import 'package:botbotbot/data/sync/outbox.dart';
@@ -19,13 +20,23 @@ const harnessServerId = 'mock';
 /// SSE client), [DioCompanionGateway], repositories and [SyncEngine] over an
 /// in-memory Drift database.
 class Harness {
-  Harness._(this.mock, this.db, this.dio, this.gateway, this.engine);
+  Harness._(
+    this.mock,
+    this.db,
+    this.dio,
+    this.gateway,
+    this.engine,
+    this.guard,
+  );
 
   final MockCompanion mock;
   final AppDatabase db;
   final Dio dio;
   final DioCompanionGateway gateway;
   final SyncEngine engine;
+
+  /// Holds the gateway's streams; call `guard.handle` to fake lifecycle changes.
+  final BackgroundStreamGuard guard;
 
   static Future<Harness> start({Fixtures? fixtures}) async {
     final mock = MockCompanion(fixtures ?? Fixtures.fromEnvironment());
@@ -45,7 +56,12 @@ class Harness {
       tokens: DeviceTokenStore(),
       retryBackoff: backoff,
     );
-    final gateway = DioCompanionGateway(dio, sseBackoff: backoff);
+    final guard = BackgroundStreamGuard();
+    final gateway = DioCompanionGateway(
+      dio,
+      sseBackoff: backoff,
+      streamGuard: guard,
+    );
     final engine = SyncEngine(
       db: db,
       gateway: gateway,
@@ -53,7 +69,7 @@ class Harness {
       policy: const RetryPolicy(base: Duration(milliseconds: 20)),
     );
     await engine.servers.addServer(harnessServerId, mock.baseUrl);
-    return Harness._(mock, db, dio, gateway, engine);
+    return Harness._(mock, db, dio, gateway, engine, guard);
   }
 
   /// Polls [check] until true, or fails after [timeout].
