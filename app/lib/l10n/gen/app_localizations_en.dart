@@ -238,6 +238,131 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your bot has a question. Tap to answer it.';
 
   @override
+  String get inboxTitle => 'Inbox';
+
+  @override
+  String get inboxEmptyTitle => 'Nothing waiting';
+
+  @override
+  String get inboxEmptyMessage =>
+      'Approvals and questions from your bots show up here.';
+
+  @override
+  String get inboxErrorTitle => 'Could not load the inbox';
+
+  @override
+  String get inboxItemNotFound => 'This request is gone.';
+
+  @override
+  String get inboxRetryFailed => 'Could not ask again. Try again in a moment.';
+
+  @override
+  String get approvalHeading => 'Approval needed';
+
+  @override
+  String get approvalHighRiskTitle => 'High risk';
+
+  @override
+  String get approvalHighRiskMessage =>
+      'This action can change or delete things. Check it before you allow it.';
+
+  @override
+  String get approvalAllowOnce => 'Allow once';
+
+  @override
+  String get approvalAlwaysAllow => 'Always allow';
+
+  @override
+  String get approvalDeny => 'Deny';
+
+  @override
+  String get approvalExpired => 'Expired';
+
+  @override
+  String get approvalRetry => 'Retry';
+
+  @override
+  String get approvalUnanswerable =>
+      'This request cannot be answered from your phone. You can run it as a task instead.';
+
+  @override
+  String get approvalRunAsTask => 'Run as task';
+
+  @override
+  String get approvalAlwaysConfirmTitle => 'Always allow this?';
+
+  @override
+  String get approvalAlwaysConfirmBody =>
+      'This creates a lasting rule: your bot will not ask again for this kind of action.';
+
+  @override
+  String get approvalAlwaysConfirmAction => 'Create rule';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String approvalCountdown(String time) {
+    return 'Expires in $time';
+  }
+
+  @override
+  String approvalCountdownSemantics(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Expires in about $minutes minutes',
+      one: 'Expires in about 1 minute',
+      zero: 'Expires in less than a minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get approvalResolvedOnce => 'Allowed once';
+
+  @override
+  String get approvalResolvedSession => 'Allowed for this session';
+
+  @override
+  String get approvalResolvedAlways => 'Always allowed';
+
+  @override
+  String get approvalResolvedDeny => 'Denied';
+
+  @override
+  String get approvalResolvedElsewhere => 'Answered';
+
+  @override
+  String get approvalSuperseded => 'Asked again';
+
+  @override
+  String get clarifyHeading => 'Question from your bot';
+
+  @override
+  String get clarifyReplyHint => 'Your reply';
+
+  @override
+  String get clarifySend => 'Send';
+
+  @override
+  String clarifyResolved(String answer) {
+    return 'You answered: $answer';
+  }
+
+  @override
+  String get failureHeading => 'Something failed';
+
+  @override
+  String get failureDismiss => 'Dismiss';
+
+  @override
+  String get failureDismissed => 'Dismissed';
+
+  @override
+  String get approvalInputCommand => 'Command';
+
+  @override
   String get runsTitle => 'Tasks';
 
   @override

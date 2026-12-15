@@ -55,6 +55,13 @@ class MockCompanion {
   final _runKeys = <String, String>{}; // Idempotency-Key -> run id
   final _runDone = <String>{};
 
+  /// Inbox items as the companion sends them (camelCase JSON). Tests add to
+  /// this list; resolve and retry change them.
+  final inboxItems = <Map<String, Object?>>[];
+
+  /// The `runId` that `POST /inbox/{id}/retry` answers with.
+  String? retryRunId = 'r_retry';
+
   /// Capabilities `features.chatTransport`.
   String chatTransport = 'chat_stream';
 
@@ -174,7 +181,15 @@ class MockCompanion {
         return _json(200, _capabilities());
       }
       if (req.method == 'GET' && path == '/bots') return _json(200, []);
-      if (req.method == 'GET' && path == '/inbox') return _json(200, []);
+      if (req.method == 'GET' && path == '/inbox') {
+        return _json(200, [
+          for (final i in inboxItems)
+            if (i['status'] == 'pending' || i['status'] == 'unanswerable') i,
+        ]);
+      }
+      if (req.method == 'POST' && seg.length == 3 && seg[0] == 'inbox') {
+        return _inboxAction(seg[1], seg[2], body);
+      }
       if (req.method == 'GET' && path == '/events') return _held();
       // /bots/{b}/hermes/...
       if (seg.length >= 4 && seg[0] == 'bots' && seg[2] == 'hermes') {
@@ -325,6 +340,43 @@ class MockCompanion {
     headers: {'content-type': 'text/event-stream', 'cache-control': 'no-cache'},
     context: const {'shelf.io.buffer_output': false},
   );
+
+  /// `POST /inbox/{id}/resolve` and `/retry` over [inboxItems], with the
+  /// companion's refusals: 404, 409 `already_resolved`, 410 `expired` and
+  /// 422 `unanswerable` (§4).
+  Response _inboxAction(String id, String action, String body) {
+    final item = inboxItems.where((i) => i['id'] == id).firstOrNull;
+    if (item == null) return _json(404, {'code': 'inbox_item_not_found'});
+    final expiresAt = item['expiresAt'] == null
+        ? null
+        : DateTime.parse(item['expiresAt'] as String);
+    final isExpired =
+        item['status'] == 'expired' ||
+        (item['status'] == 'pending' &&
+            expiresAt != null &&
+            !expiresAt.isAfter(DateTime.now().toUtc()));
+    if (action == 'retry') {
+      if (!isExpired) return _json(409, {'code': 'not_expired'});
+      item['status'] = 'superseded';
+      return _json(200, {'runId': retryRunId});
+    }
+    if (action != 'resolve') return _json(404, {'code': 'not_found'});
+    if (isExpired) {
+      item['status'] = 'expired';
+      return _json(410, {'code': 'expired'});
+    }
+    if (item['status'] == 'unanswerable' &&
+        (jsonDecode(body) as Map)['dismiss'] != true) {
+      return _json(422, {'code': 'unanswerable'});
+    }
+    if (item['status'] != 'pending' && item['status'] != 'unanswerable') {
+      return _json(409, {'code': 'already_resolved'});
+    }
+    final answer = jsonDecode(body) as Map<String, Object?>;
+    item['status'] = answer['dismiss'] == true ? 'dismissed' : 'resolved';
+    item['resolution'] = answer;
+    return _json(200, item);
+  }
 
   /// Marks the device with [id] revoked: its token gets 401
   /// `device_revoked` from now on.

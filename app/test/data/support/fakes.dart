@@ -137,6 +137,10 @@ class FakeGateway implements CompanionGateway {
       _call('resolve', itemId, () => item(itemId, status: 'resolved'));
 
   @override
+  Future<String?> retryInboxItem(String itemId) =>
+      _call('retry', itemId, () => null);
+
+  @override
   Future<void> stopRun(String botId, String runId) =>
       _call('stop', runId, () {});
 }

@@ -159,6 +159,14 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
       });
 
   @override
+  Future<String?> retryInboxItem(String itemId) => _guard(() async {
+    final r = await _dio.post<Map<String, Object?>>(
+      '/inbox/${Uri.encodeComponent(itemId)}/retry',
+    );
+    return r.data?['runId'] as String?;
+  });
+
+  @override
   Future<void> stopRun(String botId, String runId) => _guard(() async {
     await _dio.post<void>(
       _hermes(botId, 'v1/runs/${Uri.encodeComponent(runId)}/stop'),

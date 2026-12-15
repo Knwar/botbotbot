@@ -213,6 +213,10 @@ abstract interface class CompanionGateway {
   /// `POST /inbox/{itemId}/resolve`.
   Future<InboxItemDto> resolve(String itemId, Map<String, Object?> body);
 
+  /// `POST /inbox/{itemId}/retry`: re-asks an expired item (§6). Returns the
+  /// new run's id, or null when the re-ask went as a chat-stream turn.
+  Future<String?> retryInboxItem(String itemId);
+
   /// `POST .../v1/runs/{runId}/stop` (idempotent).
   Future<void> stopRun(String botId, String runId);
 }

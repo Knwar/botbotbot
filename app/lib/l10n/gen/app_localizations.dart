@@ -460,6 +460,222 @@ abstract class AppLocalizations {
   /// **'Your bot has a question. Tap to answer it.'**
   String get notificationPendingClarifyBody;
 
+  /// Title of the inbox screen: approvals, questions and failures waiting for the user.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox'**
+  String get inboxTitle;
+
+  /// Inbox empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing waiting'**
+  String get inboxEmptyTitle;
+
+  /// Inbox empty state message.
+  ///
+  /// In en, this message translates to:
+  /// **'Approvals and questions from your bots show up here.'**
+  String get inboxEmptyMessage;
+
+  /// Inbox error state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the inbox'**
+  String get inboxErrorTitle;
+
+  /// Shown when an inbox card is opened (for example from a notification) but no longer exists.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is gone.'**
+  String get inboxItemNotFound;
+
+  /// Snackbar after Retry on an expired approval failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not ask again. Try again in a moment.'**
+  String get inboxRetryFailed;
+
+  /// Heading of an approval card.
+  ///
+  /// In en, this message translates to:
+  /// **'Approval needed'**
+  String get approvalHeading;
+
+  /// Warning title on an approval card for a risky action.
+  ///
+  /// In en, this message translates to:
+  /// **'High risk'**
+  String get approvalHighRiskTitle;
+
+  /// Warning text on a high-risk approval card.
+  ///
+  /// In en, this message translates to:
+  /// **'This action can change or delete things. Check it before you allow it.'**
+  String get approvalHighRiskMessage;
+
+  /// Button: allow this one action.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow once'**
+  String get approvalAllowOnce;
+
+  /// Button: allow this kind of action from now on (asks to confirm).
+  ///
+  /// In en, this message translates to:
+  /// **'Always allow'**
+  String get approvalAlwaysAllow;
+
+  /// Button: refuse the action.
+  ///
+  /// In en, this message translates to:
+  /// **'Deny'**
+  String get approvalDeny;
+
+  /// State of a request nobody answered in time.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get approvalExpired;
+
+  /// Button on an expired request: ask the bot again.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get approvalRetry;
+
+  /// Explanation on a request the phone has no way to answer.
+  ///
+  /// In en, this message translates to:
+  /// **'This request cannot be answered from your phone. You can run it as a task instead.'**
+  String get approvalUnanswerable;
+
+  /// Button on an unanswerable request: start the request as a task.
+  ///
+  /// In en, this message translates to:
+  /// **'Run as task'**
+  String get approvalRunAsTask;
+
+  /// Title of the confirm dialog for Always allow.
+  ///
+  /// In en, this message translates to:
+  /// **'Always allow this?'**
+  String get approvalAlwaysConfirmTitle;
+
+  /// Body of the Always allow confirm dialog. Must say it creates a lasting rule.
+  ///
+  /// In en, this message translates to:
+  /// **'This creates a lasting rule: your bot will not ask again for this kind of action.'**
+  String get approvalAlwaysConfirmBody;
+
+  /// Confirm button of the Always allow dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Create rule'**
+  String get approvalAlwaysConfirmAction;
+
+  /// Cancel button of a dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// Visible countdown on an approval, time is minutes:seconds, for example 4:59.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {time}'**
+  String approvalCountdown(String time);
+
+  /// What a screen reader says about the time left, in whole minutes so it does not change every second.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0{Expires in less than a minute} =1{Expires in about 1 minute} other{Expires in about {minutes} minutes}}'**
+  String approvalCountdownSemantics(int minutes);
+
+  /// Outcome shown on an approval that was allowed once.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed once'**
+  String get approvalResolvedOnce;
+
+  /// Outcome shown on an approval that was allowed for the session.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed for this session'**
+  String get approvalResolvedSession;
+
+  /// Outcome shown on an approval that was always allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Always allowed'**
+  String get approvalResolvedAlways;
+
+  /// Outcome shown on a denied approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Denied'**
+  String get approvalResolvedDeny;
+
+  /// Outcome shown on a request answered somewhere else (another device, or on the server).
+  ///
+  /// In en, this message translates to:
+  /// **'Answered'**
+  String get approvalResolvedElsewhere;
+
+  /// Outcome shown on an expired request that was replaced by a new one.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked again'**
+  String get approvalSuperseded;
+
+  /// Heading of a clarify card.
+  ///
+  /// In en, this message translates to:
+  /// **'Question from your bot'**
+  String get clarifyHeading;
+
+  /// Label of the free-text reply field on a clarify card.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reply'**
+  String get clarifyReplyHint;
+
+  /// Button that sends the typed reply.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get clarifySend;
+
+  /// Outcome shown on an answered question.
+  ///
+  /// In en, this message translates to:
+  /// **'You answered: {answer}'**
+  String clarifyResolved(String answer);
+
+  /// Heading of a failure card in the inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Something failed'**
+  String get failureHeading;
+
+  /// Button that removes a failure from the inbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get failureDismiss;
+
+  /// Outcome shown on a failure that was dismissed.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismissed'**
+  String get failureDismissed;
+
+  /// Label of an approval's command input.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get approvalInputCommand;
+
   /// Title of the screen listing a bot's tasks (runs).
   ///
   /// In en, this message translates to:

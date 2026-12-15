@@ -3,6 +3,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/auth/device_session.dart';
 import '../features/bots/presentation/home_screen.dart';
+import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
 import '../features/runs/presentation/runs_screen.dart';
 import '../features/settings/presentation/devices_screen.dart';
@@ -17,6 +18,11 @@ abstract final class Routes {
   static const home = '/';
   static const pair = '/pair';
   static const settings = '/settings';
+  static const inbox = '/inbox';
+
+  /// A notification's deep link (spec §8).
+  static String inboxItem(String botId, String itemId) =>
+      '/bots/${Uri.encodeComponent(botId)}/inbox/${Uri.encodeComponent(itemId)}';
   static const devices = '/settings/devices';
   static String runs(String botId) => '/bots/$botId/runs';
 }
@@ -60,7 +66,16 @@ GoRouter router(Ref ref) {
               ),
             ],
           ),
+          GoRoute(
+            path: Routes.inbox.substring(1),
+            builder: (context, state) => const InboxScreen(),
+          ),
         ],
+      ),
+      GoRoute(
+        path: '/bots/:botId/inbox/:itemId',
+        builder: (context, state) =>
+            InboxItemScreen(itemId: state.pathParameters['itemId']!),
       ),
     ],
     errorBuilder: (context, state) => const NotFoundScreen(),
