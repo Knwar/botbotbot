@@ -180,6 +180,10 @@ exposure rules (only the companion on 443 and ntfy on 8443) are checked by
 `companion/test/unit/deploy-front.test.ts`, and will be checked live once the
 key is added.
 
+Update: resolved. `COMPOSE_PROFILES=tailscale` is now set by default in
+`deploy/.env.example`, so the front is on by default as ADR-5 says; the
+profile remains so it can be turned off (remove or change that line).
+
 ### D3. Companion liveness route is `/healthz`
 
 The card text says `/health`; the contract (`companion/openapi/companion.v1.yaml`)

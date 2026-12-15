@@ -221,12 +221,12 @@ Set:
 | `MODEL_NAME` | The model's exact `id` | The list `curl …/v1/models` printed in step 3 (your Qwen model), copied character for character |
 | `MODEL_API_KEY` | Leave empty unless oMLX asks for a key | oMLX's server settings |
 | `TS_AUTHKEY` | The Tailscale auth key | Step 9 |
-| `COMPOSE_PROFILES=tailscale` | Remove the `#` in front of this line | Turns the Tailscale connection on |
+| `COMPOSE_PROFILES=tailscale` | Already set in the template: leave it | The Tailscale connection is on by default. To use Caddy instead (unsupported), change it to `caddy`, fill in the `CADDY_…` lines and set `PUBLIC_URL=https://<CADDY_DOMAIN>` (see the Caddy section of `deploy/README.md`) |
 | `NTFY_COMPANION_PASSWORD` | A password you make up: 32 letters and digits | Run `LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom \| head -c 32; echo`, copy what it prints. This is the one account allowed to send you notifications. You never type it anywhere else |
 | `TS_HOSTNAME` | Botbotbot's name on your tailnet; `botbotbot` is fine | Your choice; must not clash with another machine in your Tailscale admin (so not the Pi's own name) |
 | `TS_TAILNET` | Your tailnet's name, like `tail1234.ts.net` | Tailscale admin console › **DNS** › "Tailnet name" |
 
-Leave the `CADDY_…` lines commented out. There is no Hermes key to fill in:
+Leave the `CADDY_…` lines commented out (unless you switch to Caddy). There is no Hermes key to fill in:
 the stack makes one on first start and keeps it in `data/hermes/.env`.
 
 Save with Ctrl+O, Enter, then Ctrl+X.

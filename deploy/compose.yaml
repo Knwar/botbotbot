@@ -153,9 +153,10 @@ services:
 
   # The TLS front (ADR-5): a node on your tailnet with a ts.net certificate.
   # serve.json maps :443 to the companion and :8443 to ntfy, and nothing else.
-  # It needs your auth key, so it sits behind the "tailscale" profile: put
-  # TS_AUTHKEY and COMPOSE_PROFILES=tailscale in deploy/.env to turn it on.
-  # Without it the rest of the stack still boots (reachable from nowhere).
+  # It needs your auth key, so it sits behind the "tailscale" profile, which is
+  # on by default via COMPOSE_PROFILES=tailscale in .env.example: set TS_AUTHKEY
+  # before starting. Remove or change COMPOSE_PROFILES to boot the rest of the
+  # stack without the front (reachable from nowhere).
   tailscale:
     <<: *hardening
     profiles: [tailscale]
@@ -189,7 +190,9 @@ services:
           cpus: "0.5"
           memory: 256m
 
-  # Fallback front for setups without Tailscale (documented, not tested in CI).
+  # Unsupported fallback front for setups without Tailscale. CI exercises the
+  # front through Caddy (compose.test.yaml caddy/front-test) as a stand-in for
+  # Tailscale, which needs a real auth key; Tailscale stays the only supported front.
   caddy:
     <<: *hardening
     profiles: [caddy]

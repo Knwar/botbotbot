@@ -8,9 +8,14 @@ Tailscale HTTPS front (Caddy as an optional profile). First deploy:
 
 ```sh
 cd deploy
-cp .env.example .env      # set MODEL_BASE_URL and MODEL_NAME
+cp .env.example .env      # set MODEL_BASE_URL, MODEL_NAME and the TS_* lines
 docker compose up -d --wait
 ```
+
+`.env.example` turns the Tailscale front on (`COMPOSE_PROFILES=tailscale`), so
+`TS_AUTHKEY`, `TS_HOSTNAME` and `TS_TAILNET` must be set too, or `--wait` fails
+(see "Tailscale front" below). To boot without a front, remove or change the
+`COMPOSE_PROFILES` line.
 
 On first start `hermes-init` seeds `data/hermes/config.yaml` from
 `hermes/config.yaml` and generates the Hermes API server key into
@@ -24,8 +29,8 @@ companion, on the `backend` network.
 ## Tailscale front (how your phone reaches the server)
 
 1. Create an auth key at <https://login.tailscale.com/admin/settings/keys>.
-2. In `.env`, set `TS_AUTHKEY`, `TS_HOSTNAME`, `TS_TAILNET`, and uncomment
-   `COMPOSE_PROFILES=tailscale`.
+2. In `.env`, set `TS_AUTHKEY`, `TS_HOSTNAME`, `TS_TAILNET`. `COMPOSE_PROFILES=tailscale` is already set
+   in the template, so the front is on by default.
 3. `docker compose up -d --wait`.
 
 The phone then reaches the companion at `https://<TS_HOSTNAME>.<TS_TAILNET>/`
@@ -53,10 +58,14 @@ ntfy runs deny-all: nobody reads or writes without an account. Two kinds exist:
 Follow [CHECKLIST.md](CHECKLIST.md): it is written for someone who is not an
 engineer and ends with the address and access to hand back.
 
-## Caddy fallback (without Tailscale; not tested in CI)
+## Caddy fallback (without Tailscale; unsupported)
+
+CI tests the front through Caddy as a stand-in for Tailscale, but Tailscale
+remains the only supported front.
 
 Set `CADDY_DOMAIN` and `NTFY_DOMAIN` in `.env`, point both at this host, and
-run `docker compose --profile caddy up -d`. This profile publishes ports 80
+run `docker compose --profile caddy up -d` (or set `COMPOSE_PROFILES=caddy` in
+`.env` in place of `tailscale`). This profile publishes ports 80
 and 443 on the host. Set `PUBLIC_URL=https://<CADDY_DOMAIN>` in `.env` too, so
 pairing QR codes point at it.
 
