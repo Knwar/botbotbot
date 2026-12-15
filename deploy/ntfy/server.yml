@@ -16,6 +16,6 @@ cache-duration: "12h"
 
 # Attachments off: no attachment-cache-dir.
 
-# UnifiedPush topics (up*) need no extra config; the per-phone user grants them.
+# UnifiedPush topics (up*) need no extra config. Phones get read-only access on up* (deploy/ntfy-add-phone.sh); only the companion user writes.
 enable-signup: false
 enable-login: true

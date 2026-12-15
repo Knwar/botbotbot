@@ -21,6 +21,11 @@ import { makeProxyHandlers } from './proxy/handlers.ts';
 import { HermesClient } from './proxy/upstream.ts';
 import { InboxService } from './inbox/service.ts';
 import { RunHub } from './runs/hub.ts';
+import { ActionService, inboxActionResolver, type ActionResolver } from './push/actions.ts';
+import { makePushHandlers } from './push/handlers.ts';
+import { UnifiedPushProvider, type PushProvider } from './push/provider.ts';
+import { PushService } from './push/service.ts';
+import { ActionTokenStore } from './push/tokens.ts';
 import { COMPANION_VERSION } from './version.ts';
 
 export const CORRELATION_HEADER = 'x-correlation-id';
@@ -54,6 +59,9 @@ export function loggerOptions(config: Pick<Config, 'logLevel'>): LoggerOptions {
 /** The services every handler shares; built once per app. */
 export interface AppCore extends HandlerDeps {
   now: Clock;
+  /** Registrations and sending; the normaliser (C6) calls `push.notify(event)`. */
+  push: PushService;
+  actionTokens: ActionTokenStore;
 }
 
 declare module 'fastify' {
@@ -78,6 +86,10 @@ export interface AppDeps {
   runs?: RunHub;
   /** Events, inbox and resolver. main.ts builds it first (its `onEvent` feeds the RunHub) and starts its timers. Left out: one is made here. */
   inbox?: InboxService;
+  /** Tests only: another resolver for the action buttons (default: the inbox resolver, ADR 3). */
+  actionResolver?: ActionResolver;
+  /** Tests only: another push provider (default: UnifiedPush through ntfy). */
+  pushProvider?: PushProvider;
   /** Tests only: how long a chat turn waits for its first event before sending headers. */
   chatHeadWaitMs?: number;
   /** Tests only: another contract and its handlers (or a function of the core). */
@@ -140,7 +152,31 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const hermesClient = new HermesClient({ hermesUrl: config.hermesUrl, profiles: hermes.profiles });
   const devices = new DeviceStore(db, now);
   const streams = new StreamRegistry();
+  const actionTokens = new ActionTokenStore(db, now);
+  const push = new PushService({
+    db,
+    tokens: actionTokens,
+    provider: deps.pushProvider ?? new UnifiedPushProvider({ ntfyUrl: config.ntfyUrl, password: config.ntfyCompanionPassword }),
+    ntfyPublicUrl: config.ntfyPublicUrl,
+    now,
+    log,
+  });
+  // Each new item goes through the push policy (§6); a failed push never fails the event.
+  inbox.normaliser.setOnItemCreated((item) => {
+    const kind = item.kind === 'approval' ? 'approval.requested' : item.kind === 'clarify' ? 'clarify.requested' : 'run.failed';
+    push
+      .notify({ kind, inboxItemId: item.id, botId: item.botId, runId: item.runId, answerable: item.answerRoute !== null, expiresAt: item.expiresAt })
+      .catch((err: unknown) => { log.warn({ err: err instanceof Error ? err.message : String(err), inboxItemId: item.id }, 'push policy failed'); });
+  });
+  const pushRoutes = makePushHandlers({
+    push,
+    actions: new ActionService(actionTokens, deps.actionResolver ?? inboxActionResolver(inbox.resolver)),
+    actionLimiter: new RateLimiter(30, 60_000, now),
+  });
   const core: AppCore = {
+    push,
+    actionTokens,
+    pushRoutes,
     db,
     devices,
     streams,

@@ -261,7 +261,7 @@ describe('inbox, resolve and /events over HTTP', () => {
           hermes: { tested: core.tested, profiles: core.profiles, gate: core.gate },
           inbox,
           runs: new RunHub({ db, hermesUrl: stubUrl, profiles: core.profiles }),
-          handlers: (c) => ({ ...makeHandlers(c), ...handlers.makeInboxHandlers({ inbox, streams: c.streams, gate: c.gate, pingMs: 50 }) }),
+          handlers: (c) => ({ ...makeHandlers(c), ...handlers.makeInboxHandlers({ inbox, streams: c.streams, gate: c.gate, tested: c.tested, pingMs: 50 }) }),
         });
         await second.listen({ host: '127.0.0.1', port: 0 });
         const url = `http://127.0.0.1:${String((second.server.address() as AddressInfo).port)}`;

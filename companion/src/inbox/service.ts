@@ -22,7 +22,7 @@ export interface InboxServiceOptions {
   log?: Logger;
   now?: () => number;
   fetch?: typeof fetch;
-  /** The push policy's hook (next card). */
+  /** The push policy hook; buildApp binds it late with normaliser.setOnItemCreated. */
   onItemCreated?: (item: InboxRow) => void;
   capMs?: number;
   sleep?: (ms: number) => Promise<void>;

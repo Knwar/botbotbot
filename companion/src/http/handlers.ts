@@ -29,6 +29,8 @@ export interface HandlerDeps {
   inbox: InboxService;
   /** The Hermes proxy's handlers (proxy/handlers.ts), merged into the service's. */
   proxy: Handlers;
+  /** The push and action handlers (push/handlers.ts). */
+  pushRoutes: Handlers;
 }
 
 const iso = (ms: number | null): string | null => (ms === null ? null : new Date(ms).toISOString());
@@ -57,7 +59,8 @@ const PAIR_PROBLEMS = {
 export function makeHandlers(deps: HandlerDeps): Handlers {
   return {
     ...deps.proxy,
-    ...makeInboxHandlers({ inbox: deps.inbox, streams: deps.streams, gate: deps.gate }),
+    ...makeInboxHandlers({ inbox: deps.inbox, streams: deps.streams, gate: deps.gate, tested: deps.tested }),
+    ...deps.pushRoutes,
     // Liveness only (contract: /healthz → {status: ok}): the process serves
     // HTTP and its database handle is open. Compose polls it; it never
     // depends on Hermes, so a Hermes outage does not restart the companion.

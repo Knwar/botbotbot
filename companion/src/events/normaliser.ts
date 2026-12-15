@@ -57,6 +57,11 @@ export class Normaliser {
     this.now = deps.now ?? Date.now;
   }
 
+  /** Late binding: buildApp hooks the push policy here once the push service exists. */
+  setOnItemCreated(fn: (item: InboxRow) => void): void {
+    this.d.onItemCreated = fn;
+  }
+
   /** The RunHub's `onEvent`. */
   onEvent = (e: HubEvent): void => {
     let data: Record<string, unknown> = {};

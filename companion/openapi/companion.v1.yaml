@@ -577,6 +577,120 @@ paths:
                 $ref: '#/components/schemas/HermesObject'
         default:
           $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/v1/runs/{rid}/approval:
+    post:
+      operationId: hermesAnswerRunApproval
+      summary: Answer an approval in Hermes's shape (through the inbox resolver)
+      description: >
+        Not a passthrough: the companion finds the inbox item by the run and
+        `prompt_id` in the body and answers it through the one resolver, so
+        the answer is audited and de-duplicated like any other. 404
+        `inbox_item_not_found` when the companion has no such item yet (the
+        event may not have reached it: retry shortly); 404 `route_not_available`
+        for a session path this Hermes version does not use. Other errors are
+        the resolver's (409 `already_resolved`, 410 `expired`, 422
+        `unanswerable`, 503 `hermes_busy`, 502).
+      tags: [hermes]
+      x-proxied: true
+      x-scope: approve
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/RunId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HermesAnswerRequest'
+      responses:
+        '200':
+          description: Answered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesAnswerResponse'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/v1/runs/{rid}/clarify:
+    post:
+      operationId: hermesAnswerRunClarify
+      summary: Answer a clarify request in Hermes's shape (through the inbox resolver)
+      description: Same as the approval route, for a clarify request (`answer` or `choice_id`).
+      tags: [hermes]
+      x-proxied: true
+      x-scope: approve
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/RunId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HermesAnswerRequest'
+      responses:
+        '200':
+          description: Answered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesAnswerResponse'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/api/sessions/{sid}/approval:
+    post:
+      operationId: hermesAnswerSessionApproval
+      summary: Answer a chat-stream approval by session (`chatApprovals` is `session`)
+      description: >
+        The item is found by session and `prompt_id`. 404 `route_not_available`
+        unless the pinned Hermes answers chat approvals on a session path.
+      tags: [hermes]
+      x-proxied: true
+      x-scope: approve
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HermesAnswerRequest'
+      responses:
+        '200':
+          description: Answered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesAnswerResponse'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/api/sessions/{sid}/clarify:
+    post:
+      operationId: hermesAnswerSessionClarify
+      summary: Answer a chat-stream clarify request by session (`chatApprovals` is `session`)
+      description: Same as the session approval route, for a clarify request.
+      tags: [hermes]
+      x-proxied: true
+      x-scope: approve
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HermesAnswerRequest'
+      responses:
+        '200':
+          description: Answered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesAnswerResponse'
+        default:
+          $ref: '#/components/responses/Problem'
   /inbox:
     get:
       operationId: listInbox
@@ -751,6 +865,146 @@ paths:
             text/event-stream:
               schema:
                 type: string
+        default:
+          $ref: '#/components/responses/Problem'
+  /push/registration:
+    put:
+      operationId: putPushRegistration
+      summary: Register this device's push endpoint
+      description: >
+        Stores where pushes for this device go (replacing any earlier
+        registration); `provider: none` removes it. The endpoint must be a
+        topic (`/up…`) on the configured ntfy host (`NTFY_PUBLIC_URL`): any
+        other host is refused (400 `invalid_endpoint`), which keeps the
+        companion from posting to addresses the user did not set up. 409
+        `push_not_configured` when the server has no ntfy URL.
+      x-scope: any
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushRegistrationRequest'
+      responses:
+        '204':
+          description: Stored.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+        default:
+          $ref: '#/components/responses/Problem'
+  /push/test:
+    post:
+      operationId: sendTestPush
+      summary: Send a test push to this device
+      description: >
+        Sends a `test` push (no actions) and returns its `msgId`; the app
+        answers it with `POST /push/ack`. 409 `no_push_registration` before
+        the device has registered; 502 `push_failed` when ntfy refuses or is
+        unreachable.
+      x-scope: any
+      responses:
+        '202':
+          description: Handed to the push server.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [msgId]
+                additionalProperties: false
+                properties:
+                  msgId:
+                    type: string
+        default:
+          $ref: '#/components/responses/Problem'
+  /push/ack:
+    post:
+      operationId: ackPush
+      summary: Tell the companion a push arrived
+      description: >
+        Records the delivery latency of a push to this device. Idempotent;
+        an unknown `msgId` is ignored (204).
+      x-scope: any
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [msgId]
+              additionalProperties: false
+              properties:
+                msgId:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+      responses:
+        '204':
+          description: Recorded.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+        default:
+          $ref: '#/components/responses/Problem'
+  /actions/{token}:
+    post:
+      operationId: redeemActionToken
+      summary: Press a notification button (Allow once / Deny)
+      description: >
+        The token from a push's `actions` is the credential, so this route
+        takes no device token (limited to 30/min per client address). A token
+        is bound to one device, one inbox item and one choice, lives at most
+        15 minutes (and not past the item's expiry), and works once: using
+        either button of a push spends both. The choice is the token's; the
+        body is empty, so a button cannot be turned into another choice
+        (and "Always allow" is never offered). The answer goes through the
+        inbox resolver like `POST /inbox/{id}/resolve`.
+
+
+        `applied`: Hermes accepted the answer. `already_resolved`: the token
+        or the item was already used or answered. `expired`: the token or the
+        item ran out; open the app to retry. Nothing is queued: a press
+        that fails (503) is not retried by the companion.
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]{43}$'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+      responses:
+        '200':
+          description: What the press came to.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionOutcome'
+        '404':
+          description: '`action_token_invalid`: no such token, or its device was revoked.'
+          $ref: '#/components/responses/Problem'
+        '422':
+          description: '`unanswerable`: the item cannot be answered from a notification.'
+          $ref: '#/components/responses/Problem'
+        '429':
+          description: '`rate_limited`.'
+          $ref: '#/components/responses/Problem'
+        '503':
+          description: '`hermes_busy` or `resolver_unavailable`: not applied, press again or open the app.'
+          $ref: '#/components/responses/Problem'
         default:
           $ref: '#/components/responses/Problem'
 components:
@@ -954,6 +1208,88 @@ components:
     Scope:
       type: string
       enum: [chat, approve, admin]
+    PushRegistrationRequest:
+      type: object
+      required: [provider]
+      additionalProperties: false
+      properties:
+        provider:
+          type: string
+          enum: [unifiedpush, none]
+        endpoint:
+          type: string
+          maxLength: 512
+          description: The UnifiedPush endpoint (an ntfy topic URL); required unless `provider` is `none`; the service rejects a missing one with `invalid_endpoint`.
+        webpushKeys:
+          type: object
+          required: [p256dh, auth]
+          additionalProperties: false
+          description: When given, pushes are encrypted for the app (RFC 8291); otherwise they are plain JSON.
+          properties:
+            p256dh:
+              type: string
+              maxLength: 128
+              description: The app's uncompressed P-256 public key, base64url.
+            auth:
+              type: string
+              maxLength: 32
+              description: The app's 16-byte auth secret, base64url.
+    ActionOutcome:
+      type: object
+      required: [outcome]
+      additionalProperties: false
+      properties:
+        outcome:
+          type: string
+          enum: [applied, already_resolved, expired]
+    PushAction:
+      type: object
+      required: [label, choice, token]
+      additionalProperties: false
+      properties:
+        label:
+          type: string
+        choice:
+          type: string
+          enum: [once, deny]
+          description: '"Always allow" is never offered on a notification.'
+        token:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+    PushPayload:
+      type: object
+      description: >
+        What a push carries (at most 3 KB). Nothing in it is about the
+        request: `preview` is a fixed line, never the command or question.
+        `actions` appear on approvals only; a clarify push opens the card.
+      required: [v, msgId, kind, botId, inboxItemId, runId, expiresAt, preview]
+      additionalProperties: false
+      properties:
+        v:
+          type: integer
+          const: 1
+        msgId:
+          type: string
+        kind:
+          type: string
+          enum: [approval, clarify, failure, test]
+        botId:
+          type: string
+        inboxItemId:
+          type: [string, 'null']
+        runId:
+          type: [string, 'null']
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+        preview:
+          type: string
+          enum: [Needs your approval, Has a question for you, A task did not finish, Test notification]
+        actions:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/PushAction'
     PairRequest:
       type: object
       required: [code, deviceName, platform]
@@ -1188,6 +1524,42 @@ components:
     # ── Proxied Hermes subset (x-proxied paths). Provisional: phase 0 copies
     # the real shapes from the pinned Hermes and the contract test checks
     # them. Until then they name the fields the app relies on and allow more.
+    HermesAnswerRequest:
+      type: object
+      description: >
+        Hermes's answer body. Approval: `choice`. Clarify: `answer` or
+        `choice_id`. `prompt_id` names the request.
+      additionalProperties: true
+      required: [prompt_id]
+      properties:
+        prompt_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+        execution_generation:
+          type: integer
+        choice:
+          type: string
+          enum: [once, session, always, deny]
+        answer:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        choice_id:
+          type: string
+          minLength: 1
+          maxLength: 256
+    HermesAnswerResponse:
+      type: object
+      required: [ok, itemId, status]
+      additionalProperties: false
+      properties:
+        ok:
+          type: boolean
+        itemId:
+          type: string
+        status:
+          type: string
     HermesObject:
       type: object
       description: A Hermes JSON object, passed through as it is.

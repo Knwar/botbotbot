@@ -6,6 +6,7 @@ import type { TestedHermes } from '../../src/hermes/tested.ts';
 import { HttpProblem } from '../../src/http/errors.ts';
 import { RISK_PATTERNS, riskOf } from '../../src/inbox/risk.ts';
 import { retryMessage, retryTransport } from '../../src/inbox/retry.ts';
+import { hermesAnswerOf } from '../../src/inbox/handlers.ts';
 import { InboxService } from '../../src/inbox/service.ts';
 import type { HubEvent } from '../../src/runs/hub.ts';
 
@@ -730,5 +731,23 @@ describe('event bus', () => {
     s.db.prepare(`INSERT INTO pairing_codes (code_hash, scopes, expires_at, used_at) VALUES (zeroblob(32), 'chat', ?, NULL)`).run(s.clock.t - 2 * 86_400_000);
     s.db.prepare(`INSERT INTO pairing_codes (code_hash, scopes, expires_at, used_at) VALUES (randomblob(32), 'chat', ?, NULL)`).run(s.clock.t + 1000);
     expect(s.svc.bus.prune().codes).toBe(1);
+  });
+});
+
+describe("hermesAnswerOf", () => {
+  it("maps an approval body to a choice and a clarify body to an answer or choiceId", () => {
+    expect(hermesAnswerOf("approval", { choice: "once", prompt_id: "p" })).toEqual({ choice: "once" });
+    expect(hermesAnswerOf("clarify", { answer: "x", prompt_id: "p" })).toEqual({ answer: "x" });
+    expect(hermesAnswerOf("clarify", { choice_id: "c", prompt_id: "p" })).toEqual({ choiceId: "c" });
+  });
+
+  it.each([
+    ["approval", { prompt_id: "p" }],
+    ["approval", { choice: "once", answer: "x", prompt_id: "p" }],
+    ["clarify", { choice: "once", prompt_id: "p" }],
+    ["clarify", { answer: "x", choice_id: "c", prompt_id: "p" }],
+    ["clarify", { prompt_id: "p" }],
+  ] as const)("rejects a %s body that does not fit its kind (%j)", (kind, body) => {
+    expect(() => hermesAnswerOf(kind, body)).toThrow(HttpProblem);
   });
 });
