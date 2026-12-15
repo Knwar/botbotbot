@@ -96,7 +96,7 @@ describe('OpenAPI subset', () => {
   it('knows whether the inbox exists yet', () => {
     expect(hasInbox({ paths: { '/inbox': {} } })).toBe(true);
     expect(hasInbox({ paths: { '/inbox/{id}/resolve': {} } })).toBe(true);
-    expect(hasInbox(doc)).toBe(false);
+    expect(hasInbox({ paths: { '/health': {} } })).toBe(false);
   });
 });
 

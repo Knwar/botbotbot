@@ -19,6 +19,7 @@ import { DEFAULT_BOT_ID, ProfileStore } from './hermes/profiles.ts';
 import { loadTested, type TestedHermes } from './hermes/tested.ts';
 import { makeProxyHandlers } from './proxy/handlers.ts';
 import { HermesClient } from './proxy/upstream.ts';
+import { InboxService } from './inbox/service.ts';
 import { RunHub } from './runs/hub.ts';
 import { COMPANION_VERSION } from './version.ts';
 
@@ -75,6 +76,8 @@ export interface AppDeps {
   hermes?: HermesDeps;
   /** The RunHub (main.ts builds it and owns it). Left out: one is made here and closed with the app. */
   runs?: RunHub;
+  /** Events, inbox and resolver. main.ts builds it first (its `onEvent` feeds the RunHub) and starts its timers. Left out: one is made here. */
+  inbox?: InboxService;
   /** Tests only: how long a chat turn waits for its first event before sending headers. */
   chatHeadWaitMs?: number;
   /** Tests only: another contract and its handlers (or a function of the core). */
@@ -127,9 +130,13 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     forceCloseConnections: 'idle',
   });
 
+  const inbox =
+    deps.inbox ??
+    new InboxService({ db, hermesUrl: config.hermesUrl, profiles: hermes.profiles, tested: hermes.tested, now, ...(deps.log === undefined ? {} : { log: deps.log }) });
   const runs =
     deps.runs ??
-    new RunHub({ db, hermesUrl: config.hermesUrl, profiles: hermes.profiles, ready: () => hermes.gate.ready, ...(deps.log === undefined ? {} : { log: deps.log }), now });
+    new RunHub({ db, hermesUrl: config.hermesUrl, profiles: hermes.profiles, ready: () => hermes.gate.ready, onEvent: inbox.onEvent, ...(deps.log === undefined ? {} : { log: deps.log }), now });
+  inbox.attach(runs);
   const hermesClient = new HermesClient({ hermesUrl: config.hermesUrl, profiles: hermes.profiles });
   const devices = new DeviceStore(db, now);
   const streams = new StreamRegistry();
@@ -140,6 +147,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     now,
     pairLimiter: new RateLimiter(5, 60_000, now),
     ...hermes,
+    inbox,
     minAppVersion: config.minAppVersion,
     ntfyPublicUrl: config.ntfyPublicUrl,
     proxy: makeProxyHandlers({ db, client: hermesClient, runs, gate: hermes.gate, tested: hermes.tested, streams, now, ...(deps.chatHeadWaitMs === undefined ? {} : { chatHeadWaitMs: deps.chatHeadWaitMs }) }),
@@ -155,6 +163,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     streams.unwatch();
     proxies.stop();
     if (deps.runs === undefined) runs.close();
+    if (deps.inbox === undefined) inbox.stop();
     void hermesClient.close().finally(() => { done(); });
   });
 

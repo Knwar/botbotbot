@@ -7,6 +7,8 @@ import type { StreamRegistry } from '../devices/streams.ts';
 import type { HermesGate } from '../hermes/gate.ts';
 import type { ProfileStore } from '../hermes/profiles.ts';
 import { chatTransport, type TestedHermes } from '../hermes/tested.ts';
+import { makeInboxHandlers } from '../inbox/handlers.ts';
+import type { InboxService } from '../inbox/service.ts';
 import { API_MAJOR, COMPANION_VERSION } from '../version.ts';
 import type { Handlers } from './contract.ts';
 import { HttpProblem } from './errors.ts';
@@ -23,6 +25,8 @@ export interface HandlerDeps {
   tested: TestedHermes;
   minAppVersion: string;
   ntfyPublicUrl: string | null;
+  /** Events, inbox and resolver (§6). */
+  inbox: InboxService;
   /** The Hermes proxy's handlers (proxy/handlers.ts), merged into the service's. */
   proxy: Handlers;
 }
@@ -53,6 +57,7 @@ const PAIR_PROBLEMS = {
 export function makeHandlers(deps: HandlerDeps): Handlers {
   return {
     ...deps.proxy,
+    ...makeInboxHandlers({ inbox: deps.inbox, streams: deps.streams, gate: deps.gate }),
     // Liveness only (contract: /healthz → {status: ok}): the process serves
     // HTTP and its database handle is open. Compose polls it; it never
     // depends on Hermes, so a Hermes outage does not restart the companion.
@@ -86,6 +91,8 @@ export function makeHandlers(deps: HandlerDeps): Handlers {
       const { id } = req.params as { id: string };
       const result = deps.devices.revoke(id, deviceOf(req).id);
       if (!result.found) throw new HttpProblem(404, 'device_not_found', 'no device with this ID');
+      // The revoked device sees this before its streams close (§6 visibility rule).
+      if (!result.alreadyRevoked) deps.inbox.bus.publish('device.revoked', '', null, { deviceId: id });
       const closed = deps.streams.closeDevice(id);
       if (!result.alreadyRevoked) req.log.info({ target: id, closedStreams: closed }, 'device revoked');
       return reply.code(204).send();

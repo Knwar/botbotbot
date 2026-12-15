@@ -577,6 +577,182 @@ paths:
                 $ref: '#/components/schemas/HermesObject'
         default:
           $ref: '#/components/responses/Problem'
+  /inbox:
+    get:
+      operationId: listInbox
+      summary: 'The inbox: approvals, clarify requests and failures'
+      description: >
+        Newest first. `status=pending` (the default) also returns
+        `unanswerable` items (a request this server version cannot answer from
+        a chat message; the app shows it with "Run as task"). `all` returns
+        every item.
+      x-scope: chat
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, resolved, dismissed, expired, superseded, all]
+            default: pending
+      responses:
+        '200':
+          description: The items.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InboxItem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /inbox/{id}/resolve:
+    post:
+      operationId: resolveInboxItem
+      summary: Answer an inbox item (the one resolver)
+      description: >
+        Approval: `{choice}`. Clarify: `{answer}` or `{choiceId}`. Failure or
+        unanswerable: `{dismiss: true}`. Send exactly one field; the others
+        are 400 `invalid_body`, as is a body that does not match the item's
+        kind. The route needs scope `chat`, but anything except `dismiss`
+        needs scope `approve` (403 `insufficient_scope`).
+
+
+        The companion calls Hermes on the item's own answer route, never on
+        `runId` (a `chat:` key never reaches Hermes). Whichever answer arrives
+        first wins; the others get 409 `already_resolved`, as does an item
+        Hermes reports as answered (409 from Hermes marks it `superseded`).
+        410 `expired`: past `expiresAt`, or Hermes no longer knows the request.
+        422 `unanswerable`: the item has no answer route. The whole call is
+        capped at 8 s: Hermes busy after retries (or no answer in time) is 503
+        `hermes_busy` with `Retry-After`, and the item stays pending; repeat
+        the same call (resolving is idempotent). 502: Hermes unreachable or
+        refusing (`hermes_unreachable`, `hermes_unauthorized`, `hermes_error`).
+      x-scope: chat
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+      responses:
+        '200':
+          description: The item, as it is after the answer.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxItem'
+        '400':
+          description: '`invalid_body`.'
+          $ref: '#/components/responses/Problem'
+        '403':
+          description: '`insufficient_scope`.'
+          $ref: '#/components/responses/Problem'
+        '404':
+          description: '`inbox_item_not_found`.'
+          $ref: '#/components/responses/Problem'
+        '409':
+          description: '`already_resolved`.'
+          $ref: '#/components/responses/Problem'
+        '410':
+          description: '`expired`.'
+          $ref: '#/components/responses/Problem'
+        '422':
+          description: '`unanswerable`.'
+          $ref: '#/components/responses/Problem'
+        '503':
+          description: '`hermes_busy`, with `Retry-After`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /inbox/{id}/retry:
+    post:
+      operationId: retryInboxItem
+      summary: Ask again after an approval expired
+      description: >
+        For an expired approval or clarify item. Sends "The approval for
+        '<summary>' expired before I answered. Please ask me again." as a
+        chat-stream turn on the item's session (`chatTransport` is
+        `chat_stream`; the companion opens and drains it, `runId` is null) or
+        as a run (`runs`, `chat_stream_degraded`, or an item without a
+        session; `runId` is the new run). 409 `not_expired` for any other item.
+      x-scope: approve
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: Asked again.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetryResponse'
+        '404':
+          description: '`inbox_item_not_found`.'
+          $ref: '#/components/responses/Problem'
+        '409':
+          description: '`not_expired`.'
+          $ref: '#/components/responses/Problem'
+        '503':
+          description: '`hermes_busy`, with `Retry-After`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /events:
+    get:
+      operationId: streamEvents
+      summary: The companion's event stream (SSE)
+      description: >
+        `id: <seq>`, `event: <kind>`, `data:` a `CompanionEvent`; resume with
+        `Last-Event-ID`; `: ping` every 15 s.
+
+
+        **Visibility rule:** every device with scope `chat` receives every
+        persisted event, for every bot and run. The one exception is
+        `device.revoked`, which only the revoked device receives, just before
+        its streams close. Token deltas and tool progress are not persisted,
+        so they are never on this stream (they come through the run or chat
+        stream).
+
+
+        **Resume:** without `Last-Event-ID` the stream starts live (fetch
+        `GET /inbox` for the state). With one, the events after it are
+        replayed first. Events are kept 7 days and at most 50,000 rows; when
+        the ID has been pruned (or is newer than anything this companion has
+        issued), the stream sends `event: reset` (data `{}`) and goes live:
+        the client then re-fetches `GET /inbox`.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/LastEventId'
+      responses:
+        '200':
+          description: The event stream.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   parameters:
     BotId:
@@ -847,6 +1023,168 @@ components:
         revokedAt:
           type: [string, 'null']
           format: date-time
+    InboxItem:
+      type: object
+      description: >
+        An approval, a clarify request or a failure. For a chat-stream turn
+        `runId` may be the companion's own key (`chat:<session>:<turn>`):
+        place the card by `sessionId`, and by the `X-Companion-Run-Id`
+        header of the chat stream.
+      required: [id, botId, runId, sessionId, kind, promptId, summary, payload, risk, status, answerable, createdAt, expiresAt, resolvedAt, resolvedByDevice, resolution]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        botId:
+          type: string
+        runId:
+          type: [string, 'null']
+        sessionId:
+          type: [string, 'null']
+        kind:
+          type: string
+          enum: [approval, clarify, failure]
+        promptId:
+          type: [string, 'null']
+        summary:
+          type: string
+          maxLength: 200
+        payload:
+          type: object
+          additionalProperties: true
+          description: The request's inputs (for clarify, the question and any choices).
+        risk:
+          type: string
+          enum: [low, high]
+        status:
+          type: string
+          enum: [pending, unanswerable, resolved, dismissed, expired, superseded]
+        answerable:
+          type: boolean
+          description: False when no route can answer it (then `status` is `unanswerable`).
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+        resolvedAt:
+          type: [string, 'null']
+          format: date-time
+        resolvedByDevice:
+          type: [string, 'null']
+          description: Null when it was answered outside the companion, or closed by expiry.
+        resolution:
+          type: [object, 'null']
+          additionalProperties: true
+    ResolveRequest:
+      type: object
+      description: Exactly one of the fields.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        choice:
+          type: string
+          enum: [once, session, always, deny]
+        answer:
+          type: string
+          minLength: 1
+          maxLength: 10000
+        choiceId:
+          type: string
+          minLength: 1
+          maxLength: 256
+        dismiss:
+          type: boolean
+          const: true
+    RetryResponse:
+      type: object
+      required: [runId]
+      additionalProperties: false
+      properties:
+        runId:
+          type: [string, 'null']
+    CompanionRunEvent:
+      type: object
+      required: [seq, kind, botId, runId, at]
+      additionalProperties: true
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          enum: [run.started, run.completed, run.failed, run.stopped]
+        botId:
+          type: [string, 'null']
+        runId:
+          type: [string, 'null']
+        at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          description: On `run.failed`, why (`error`, `stream_ended`, `lost`, `interrupted`, `http_<status>`).
+    CompanionInboxEvent:
+      type: object
+      required: [seq, kind, botId, runId, at, itemId]
+      additionalProperties: true
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          enum: [approval.requested, approval.resolved, approval.expired, clarify.requested, clarify.resolved, inbox.changed]
+        botId:
+          type: [string, 'null']
+        runId:
+          type: [string, 'null']
+        at:
+          type: string
+          format: date-time
+        itemId:
+          type: string
+        status:
+          type: string
+          description: On `inbox.changed`, the item's new status.
+    CompanionDeviceEvent:
+      type: object
+      required: [seq, kind, botId, runId, at, deviceId]
+      additionalProperties: true
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          const: device.revoked
+        botId:
+          type: [string, 'null']
+        runId:
+          type: [string, 'null']
+        at:
+          type: string
+          format: date-time
+        deviceId:
+          type: string
+    CompanionEvent:
+      description: The data of one event on `GET /events`, keyed by `kind`.
+      oneOf:
+        - $ref: '#/components/schemas/CompanionRunEvent'
+        - $ref: '#/components/schemas/CompanionInboxEvent'
+        - $ref: '#/components/schemas/CompanionDeviceEvent'
+      discriminator:
+        propertyName: kind
+        mapping:
+          run.started: '#/components/schemas/CompanionRunEvent'
+          run.completed: '#/components/schemas/CompanionRunEvent'
+          run.failed: '#/components/schemas/CompanionRunEvent'
+          run.stopped: '#/components/schemas/CompanionRunEvent'
+          approval.requested: '#/components/schemas/CompanionInboxEvent'
+          approval.resolved: '#/components/schemas/CompanionInboxEvent'
+          approval.expired: '#/components/schemas/CompanionInboxEvent'
+          clarify.requested: '#/components/schemas/CompanionInboxEvent'
+          clarify.resolved: '#/components/schemas/CompanionInboxEvent'
+          inbox.changed: '#/components/schemas/CompanionInboxEvent'
+          device.revoked: '#/components/schemas/CompanionDeviceEvent'
     # ── Proxied Hermes subset (x-proxied paths). Provisional: phase 0 copies
     # the real shapes from the pinned Hermes and the contract test checks
     # them. Until then they name the fields the app relies on and allow more.

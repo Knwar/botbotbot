@@ -125,3 +125,33 @@ export function mappingFor(transport: Transport, name: string): EventMapping | u
 export function isTerminalKind(kind: NormalisedKind): boolean {
   return kind === 'run.completed' || kind === 'run.failed' || kind === 'run.cancelled';
 }
+
+// ── Provisional field and body shapes (S1 confirms; kept here with the names) ──
+
+/** Whether an `approval.responded` event is Hermes's own timeout-deny (the item expires instead of resolving). */
+export function isTimeoutResponse(data: Record<string, unknown>): boolean {
+  return data.timeout === true || data.timed_out === true || data.reason === 'timeout' || data.resolved === 'timeout';
+}
+
+/** The body of POST v1/runs/{rid}/approval (and a session approval path): §6 resolver step 2. */
+export function approvalAnswerBody(choice: string, promptId: string | null, executionGeneration: number | null): Record<string, unknown> {
+  return {
+    choice,
+    ...(promptId === null ? {} : { prompt_id: promptId }),
+    ...(executionGeneration === null ? {} : { execution_generation: executionGeneration }),
+  };
+}
+
+/** A clarify answer in Hermes's shape: our `{answer}` or `{choiceId}` translated (provisional). */
+export function clarifyAnswerBody(
+  answer: { answer?: string; choiceId?: string },
+  promptId: string | null,
+  executionGeneration: number | null,
+): Record<string, unknown> {
+  return {
+    ...(answer.answer === undefined ? {} : { answer: answer.answer }),
+    ...(answer.choiceId === undefined ? {} : { choice_id: answer.choiceId }),
+    ...(promptId === null ? {} : { prompt_id: promptId }),
+    ...(executionGeneration === null ? {} : { execution_generation: executionGeneration }),
+  };
+}

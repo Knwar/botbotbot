@@ -2,6 +2,7 @@ import { pino } from 'pino';
 import { buildApp, loggerOptions, makeHermesDeps } from './app.ts';
 import { ConfigError, loadConfig, type Config } from './config.ts';
 import { openDb } from './db/db.ts';
+import { InboxService } from './inbox/service.ts';
 import { RunHub } from './runs/hub.ts';
 
 /** Exit code when Hermes's version is outside tested.json (§5). */
@@ -43,16 +44,19 @@ async function main(): Promise<void> {
   }
 
   // RunHub (§5, ADR 2): its upstream calls wait for the version check. The proxy (C4) takes it from here.
-  const runs = new RunHub({ db, hermesUrl: config.hermesUrl, profiles: hermes.profiles, ready: () => hermes.gate.ready, log });
+  // The inbox service (normaliser, resolver, expiry sweeper) takes every run event the hub sees.
+  const inbox = new InboxService({ db, hermesUrl: config.hermesUrl, profiles: hermes.profiles, tested: hermes.tested, log });
+  const runs = new RunHub({ db, hermesUrl: config.hermesUrl, profiles: hermes.profiles, ready: () => hermes.gate.ready, onEvent: inbox.onEvent, log });
 
   // Fastify gets the same pino instance, so every line has one shape.
-  const server = await buildApp({ config, db, log, hermes, runs });
+  const server = await buildApp({ config, db, log, hermes, runs, inbox });
 
   shutdown = (signal, code = 0) => {
     if (closing) return;
     closing = true;
     hermes.gate.stop();
     runs.close();
+    inbox.stop();
     log.info({ signal, code }, 'shutting down');
     // Do not hang on long-lived streams during `docker compose down`.
     setTimeout(() => process.exit(code), 5000).unref();
@@ -76,6 +80,7 @@ async function main(): Promise<void> {
   hermes.gate.start();
   // Resubscribe the runs the last process left open; fail its open chat turns.
   runs.resume();
+  inbox.start();
 }
 
 main().catch((err: unknown) => {

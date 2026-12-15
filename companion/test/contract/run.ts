@@ -124,13 +124,16 @@ async function resolveRequest(kind: Kind, rid: string, req: SseEvent, route: str
     const deadline = Date.now() + 10_000;
     for (;;) {
       const list = await companion('GET', 'inbox');
-      const items = ((Array.isArray(list.json) ? list.json : (list.json as { items?: unknown[] } | null)?.items) ?? []) as Record<string, unknown>[];
-      const item = items.find((i) => (i.run_id ?? i.runId) === rid && (typeof i.kind === 'string' ? i.kind : '').includes(kind));
+      const items = (Array.isArray(list.json) ? list.json : []) as Record<string, unknown>[];
+      // Spec §4: InboxItem is camelCase and does not expose the answer route (the resolver uses it internally).
+      // A chat-stream item's runId may be the companion's own `chat:<session>:<turn>` key, so match by session too.
+      const item = items.find(
+        (i) => i.kind === kind && i.status !== 'resolved' && ((rid && i.runId === rid) || (sid && i.sessionId === sid)),
+      );
       if (item) {
-        const answerRoute = (item.answer_route ?? item.answerRoute) as string | undefined;
-        if (!answerRoute) return { ok: false, detail: `inbox item ${String(item.id)} has no answer_route` };
+        if (item.answerable !== true) return { ok: false, detail: `inbox item ${String(item.id)} is not answerable (status ${String(item.status)})` };
         const r = await companion('POST', `inbox/${String(item.id)}/resolve`, kind === 'approval' ? { choice } : { answer: choice });
-        return { ok: r.status >= 200 && r.status < 300, detail: `inbox ${String(item.id)} answer_route ${answerRoute}; resolve → ${String(r.status)}` };
+        return { ok: r.status >= 200 && r.status < 300, detail: `inbox ${String(item.id)} resolve → ${String(r.status)}` };
       }
       if (Date.now() > deadline) return { ok: false, detail: 'no inbox item for the request within 10 s' };
       await sleep(500);
