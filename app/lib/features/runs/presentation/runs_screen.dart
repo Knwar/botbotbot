@@ -7,6 +7,7 @@ import '../../../data/remote/companion_gateway.dart' show OfflineError;
 import '../../../data/remote/providers.dart';
 import '../../../data/db/app_database.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../shared/error_state_view.dart';
 import 'run_card.dart';
 
 /// A bot's tasks: the runs list with a RunCard each, and "Run as task".
@@ -52,9 +53,10 @@ class RunsScreen extends ConsumerWidget {
           Expanded(
             child: runs.when(
               loading: () => DsStateView.loading(title: l10n.runsLoading),
-              error: (e, _) => DsStateView(
-                icon: Icons.error_outline,
+              error: (e, _) => ErrorStateView(
+                error: e,
                 title: l10n.runsErrorTitle,
+                onRetry: () => ref.invalidate(botRunsProvider(botId)),
               ),
               data: (list) => list.isEmpty
                   ? DsStateView(

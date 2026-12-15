@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/flavor/flavor.dart';
+import '../data/providers.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'router.dart';
 
@@ -14,6 +15,7 @@ class BotbotbotApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final flavor = ref.watch(flavorProvider);
+    ref.watch(syncStartProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: DsTheme.light(),

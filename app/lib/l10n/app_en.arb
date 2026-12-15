@@ -437,6 +437,10 @@
   "@approvalInputCommand": {
     "description": "Label of an approval's command input."
   },
+  "approvalInputDescription": "Details",
+  "@approvalInputDescription": {
+    "description": "Label of an approval's description input (the reason Hermes gives)."
+  },
   "runsTitle": "Tasks",
   "@runsTitle": {
     "description": "Title of the screen listing a bot's tasks (runs)."

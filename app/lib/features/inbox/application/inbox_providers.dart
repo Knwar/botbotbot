@@ -2,17 +2,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/db/app_database.dart';
 import '../../../data/repositories/inbox_repository.dart';
+import '../../../data/providers.dart';
+import '../../../data/remote/providers.dart';
 import 'inbox_actions.dart';
 
-/// The inbox repository. The app's wiring (database, sync engine) overrides
-/// this; until that exists the inbox screens show their error state.
+/// The inbox repository of the paired server's sync engine.
 final inboxRepositoryProvider = Provider<InboxRepository>(
-  (ref) => throw UnimplementedError('inboxRepositoryProvider not wired'),
+  (ref) => ref.watch(syncEngineProvider).inbox,
 );
 
-final inboxActionsProvider = Provider<InboxActions>(
-  (ref) => throw UnimplementedError('inboxActionsProvider not wired'),
-);
+final inboxActionsProvider = Provider<InboxActions>((ref) {
+  final engine = ref.watch(syncEngineProvider);
+  return InboxActions(
+    inbox: ref.watch(inboxRepositoryProvider),
+    gateway: ref.watch(gatewayProvider),
+    // "Run as task": the request's summary goes out as a task.
+    runAsTask: (item) => engine.runs.startTask(
+      botId: item.botId,
+      sessionId: null,
+      input: item.summary,
+    ),
+  );
+});
 
 /// Pending and unanswerable items, soonest expiry first.
 final openInboxProvider = StreamProvider<List<InboxItem>>(

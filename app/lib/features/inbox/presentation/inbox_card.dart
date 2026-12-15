@@ -99,6 +99,11 @@ class _InboxCardState extends ConsumerState<InboxCard> {
           inputs: [
             for (final i in payload.inputs)
               DsApprovalInput(i.label ?? l10n.approvalInputCommand, i.value),
+            if (payload.description != null)
+              DsApprovalInput(
+                l10n.approvalInputDescription,
+                payload.description!,
+              ),
           ],
           highRisk: item.risk == 'high',
           expiresAt: item.expiresAt,

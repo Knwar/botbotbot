@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
+import '../../shared/error_state_view.dart';
 import '../application/inbox_providers.dart';
 import 'inbox_card.dart';
 
@@ -19,8 +20,11 @@ class InboxScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.inboxTitle)),
       body: items.when(
         loading: () => DsStateView.loading(title: l10n.stateLoading),
-        error: (_, _) =>
-            DsStateView(icon: Icons.error_outline, title: l10n.inboxErrorTitle),
+        error: (e, _) => ErrorStateView(
+          error: e,
+          title: l10n.inboxErrorTitle,
+          onRetry: () => ref.invalidate(openInboxProvider),
+        ),
         data: (list) => list.isEmpty
             ? DsStateView(
                 icon: Icons.inbox_outlined,
@@ -53,8 +57,11 @@ class InboxItemScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.inboxTitle)),
       body: item.when(
         loading: () => DsStateView.loading(title: l10n.stateLoading),
-        error: (_, _) =>
-            DsStateView(icon: Icons.error_outline, title: l10n.inboxErrorTitle),
+        error: (e, _) => ErrorStateView(
+          error: e,
+          title: l10n.inboxErrorTitle,
+          onRetry: () => ref.invalidate(inboxItemProvider(itemId)),
+        ),
         data: (i) => i == null
             ? DsStateView(
                 icon: Icons.inbox_outlined,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:botbotbot/data/db/app_database.dart';
 import 'package:botbotbot/data/remote/companion_gateway.dart';
 import 'package:botbotbot/data/repositories/inbox_repository.dart';
@@ -142,6 +144,31 @@ void main() {
       gateway.calls.clear();
     });
 
+    test(
+      'a disconnect during the reopen after a reset leaves no socket',
+      () async {
+        // The reset closes the old connection slowly; disconnect() lands while
+        // the reopen waits for that. No socket may open after it (spec §8).
+        final hold = Completer<void>();
+        await engine.disconnect();
+        gateway.holdEventsCancel = hold;
+        engine.online = true;
+        await engine.reconcile();
+        gateway.holdEventsCancel = null;
+        gateway.calls.clear();
+
+        gateway.eventsCtl!.add(const CompanionReset());
+        await settle();
+        final disconnecting = engine.disconnect();
+        hold.complete();
+        await disconnecting;
+        await settle();
+
+        expect(gateway.calls, isNot(contains('events@null')));
+        expect(engine.online, isFalse);
+      },
+    );
+
     test('stores the seq after each event', () async {
       gateway.eventsCtl!.add(
         const CompanionEventMessage(seq: 5, kind: 'run.started'),
@@ -159,7 +186,8 @@ void main() {
       gateway.eventsCtl!.add(const CompanionReset());
       await settle();
       expect(await engine.settings.lastSeq('s1'), isNull);
-      expect(gateway.calls, ['inbox']);
+      // The inbox is redone, then /events reopens from the start.
+      expect(gateway.calls, ['inbox', 'events@null']);
       expect((await engine.inbox.item('new'))!.status, InboxStatus.pending);
 
       // The next reconnect starts /events from the beginning.

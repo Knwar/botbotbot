@@ -27,8 +27,13 @@ void main() {
     'runId': 'r1',
     'kind': 'approval',
     'summary': 'Run a shell command',
+    // The companion's shape: Hermes's request fields, flat.
     'payload': {
-      'inputs': {'command': 'rm -rf build/'},
+      'command': 'rm -rf build/',
+      'description': 'Clean the build folder',
+      'choices': ['once', 'session', 'always', 'deny'],
+      'prompt_id': 'p1',
+      'execution_generation': 1,
     },
     'risk': risk,
     'status': status,

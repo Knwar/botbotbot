@@ -93,6 +93,13 @@ class MockCompanion {
   /// ends (a dropped connection mid-run); cleared when used.
   int? dropRunStreamAfter;
 
+  /// The oldest `/events` seq the mock still holds (older ones were pruned):
+  /// a connection with a `Last-Event-ID` below it gets `event: reset`.
+  int? eventsFloor;
+
+  /// Events `/events` sends right after connecting: seq -> kind.
+  final eventsToSend = <int, String>{};
+
   /// When true, run-event connections stay open after their events.
   bool holdRunStream = false;
 
@@ -190,7 +197,9 @@ class MockCompanion {
       if (req.method == 'POST' && seg.length == 3 && seg[0] == 'inbox') {
         return _inboxAction(seg[1], seg[2], body);
       }
-      if (req.method == 'GET' && path == '/events') return _held();
+      if (req.method == 'GET' && path == '/events') {
+        return _held(req.headers['last-event-id']);
+      }
       // /bots/{b}/hermes/...
       if (seg.length >= 4 && seg[0] == 'bots' && seg[2] == 'hermes') {
         final rest = seg.sublist(3);
@@ -324,8 +333,19 @@ class MockCompanion {
   }
 
   /// An SSE response that sends `retry:` and then nothing, until [stop].
-  Response _held() {
-    return _hold(utf8.encode('retry: 50\n\n'));
+  Response _held([String? lastEventId]) {
+    final out = StringBuffer('retry: 50\n\n');
+    final from = int.tryParse(lastEventId ?? '');
+    final floor = eventsFloor;
+    if (from != null && floor != null && from < floor) {
+      out.write('event: reset\ndata: {}\n\n');
+    } else {
+      for (final e in eventsToSend.entries) {
+        if (from != null && e.key <= from) continue;
+        out.write('id: ${e.key}\nevent: ${e.value}\ndata: {}\n\n');
+      }
+    }
+    return _hold(utf8.encode(out.toString()));
   }
 
   Response _hold(List<int> first) {

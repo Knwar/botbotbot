@@ -4,14 +4,22 @@ import 'dart:convert';
 /// normaliser is not final, so unknown shapes degrade to showing nothing
 /// rather than failing.
 ///
-/// Approval: `{inputs: {label: value}}` or `{command: "..."}`.
+/// The companion copies Hermes's request fields flat into `payload`
+/// (companion/src/events/normaliser.ts `payloadOf`). Approval:
+/// `{command, description, choices, prompt_id, ...}` (its `choices` are
+/// Hermes's answer options, not shown). `{inputs: {label: value}}` is also
+/// read, for sources that send it.
 /// Clarify: `{question: "...", choices: ["a", {id, label}]}`.
 class InboxPayload {
   const InboxPayload({
     this.inputs = const [],
     this.question,
     this.choices = const [],
+    this.description,
   });
+
+  /// Hermes's reason for an approval, when it gave one.
+  final String? description;
 
   /// Label/value pairs; a null label means the command input.
   final List<({String? label, String value})> inputs;
@@ -54,6 +62,11 @@ class InboxPayload {
     final q = decoded['question'];
     return InboxPayload(
       inputs: inputs,
+      description:
+          decoded['description'] is String &&
+              (decoded['description'] as String).isNotEmpty
+          ? decoded['description'] as String
+          : null,
       question: q is String && q.isNotEmpty ? q : null,
       choices: choices,
     );

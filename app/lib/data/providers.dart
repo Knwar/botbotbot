@@ -40,6 +40,13 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
   return engine;
 });
 
+/// Starts the sync engine once the phone is paired (nothing else reads it
+/// until a screen needs data). The app watches this at its root.
+final syncStartProvider = Provider<void>((ref) {
+  if (ref.watch(serverUrlProvider).value == null) return;
+  ref.watch(syncEngineProvider);
+});
+
 final runsRepositoryProvider = Provider<RunsRepository>(
   (ref) => ref.watch(syncEngineProvider).runs,
 );

@@ -676,6 +676,12 @@ abstract class AppLocalizations {
   /// **'Command'**
   String get approvalInputCommand;
 
+  /// Label of an approval's description input (the reason Hermes gives).
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get approvalInputDescription;
+
   /// Title of the screen listing a bot's tasks (runs).
   ///
   /// In en, this message translates to:

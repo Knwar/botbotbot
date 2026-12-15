@@ -18,6 +18,12 @@ class HomeScreen extends StatelessWidget {
         title: Text(l10n.appTitle),
         actions: [
           IconButton(
+            key: const ValueKey('home-inbox'),
+            icon: const Icon(Icons.inbox_outlined),
+            tooltip: l10n.inboxTitle,
+            onPressed: () => context.push(Routes.inbox),
+          ),
+          IconButton(
             icon: const Icon(Icons.settings_outlined),
             tooltip: l10n.settingsTitle,
             onPressed: () => context.push(Routes.settings),

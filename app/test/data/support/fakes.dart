@@ -60,6 +60,9 @@ class FakeGateway implements CompanionGateway {
   final runStreamFrom = <String, int?>{};
   StreamController<CompanionStreamEvent>? eventsCtl;
   int? eventsFrom;
+
+  /// Set before the next `events()`: cancelling that stream waits for it.
+  Completer<void>? holdEventsCancel;
   int eventsSubscriptions = 0;
   var _runCounter = 0;
 
@@ -106,7 +109,11 @@ class FakeGateway implements CompanionGateway {
     calls.add('events@$lastSeq');
     eventsFrom = lastSeq;
     eventsSubscriptions++;
-    return (eventsCtl = StreamController<CompanionStreamEvent>()).stream;
+    // [holdEventsCancel] makes closing this connection take a while.
+    final hold = holdEventsCancel;
+    return (eventsCtl = StreamController<CompanionStreamEvent>(
+      onCancel: hold == null ? null : () => hold.future,
+    )).stream;
   }
 
   @override

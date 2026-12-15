@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/auth/device_session.dart';
-import '../../../data/remote/companion_gateway.dart' show OfflineError;
 import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../shared/error_state_view.dart';
 
 /// `GET /devices`, newest state from the server each time it opens.
 final devicesProvider = FutureProvider.autoDispose<List<Device>>(
@@ -68,20 +68,10 @@ class DevicesScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l10n.settingsDevices)),
       body: devices.when(
         loading: () => DsStateView.loading(title: l10n.stateLoading),
-        error: (e, _) => e is OfflineError
-            ? DsStateView(
-                icon: Icons.cloud_off,
-                title: l10n.stateOfflineTitle,
-                message: l10n.stateOfflineMessage,
-                actionLabel: l10n.stateRetry,
-                onAction: () => ref.invalidate(devicesProvider),
-              )
-            : DsStateView(
-                icon: Icons.error_outline,
-                title: l10n.stateErrorTitle,
-                actionLabel: l10n.stateRetry,
-                onAction: () => ref.invalidate(devicesProvider),
-              ),
+        error: (e, _) => ErrorStateView(
+          error: e,
+          onRetry: () => ref.invalidate(devicesProvider),
+        ),
         data: (list) => list.isEmpty
             ? DsStateView(
                 icon: Icons.devices,

@@ -340,6 +340,9 @@ class SyncEngine {
   Future<void> _subscribeEvents() async {
     await _events?.cancel();
     final lastSeq = await settings.lastSeq(_serverId);
+    // disconnect() (paused, offline) may have run during the awaits above:
+    // no socket may open after it.
+    if (!online) return;
     _events = _gateway
         .events(lastSeq: lastSeq)
         .asyncMap(handleCompanionEvent)
@@ -354,6 +357,10 @@ class SyncEngine {
         // The stored seq was pruned: forget it and redo step 2.
         await settings.clearLastSeq(_serverId);
         await refreshInbox();
+        // The open connection would reconnect from the pruned seq and be
+        // reset again: reopen it from the start. Not awaited: this runs
+        // inside the subscription being replaced.
+        if (online) unawaited(_subscribeEvents());
       case CompanionEventMessage(:final seq, :final kind, :final payload):
         final runId = payload['runId'] as String?;
         switch (kind) {
