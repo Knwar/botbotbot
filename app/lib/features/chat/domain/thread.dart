@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../data/db/app_database.dart';
 import '../../../data/repositories/chat_repository.dart';
+import '../../../data/repositories/messages_repository.dart';
 
 /// One row of the main thread, oldest first.
 sealed class ThreadEntry {
@@ -9,8 +10,13 @@ sealed class ThreadEntry {
 }
 
 class MessageEntry extends ThreadEntry {
-  const MessageEntry(this.message);
+  const MessageEntry(this.message, {this.requests = const []});
   final Message message;
+
+  /// Approval and clarify requests raised during this reply's turn: shown
+  /// inside it, above its text, so the text that follows an answer is in
+  /// view below them.
+  final List<InboxItem> requests;
 }
 
 /// An approval or clarify card shown inline, backed by its inbox item.
@@ -33,8 +39,13 @@ bool belongsToThread(InboxItem item, String sessionId, Set<String> turnRunIds) {
   return runId != null && runId.startsWith('chat:$sessionId:');
 }
 
-/// Messages in order, with each request card right after the reply of the
-/// turn it was raised in (or at the end, when that reply is not stored).
+/// Messages in order, each turn's requests inside its reply (or at the end,
+/// when that reply is not stored).
+///
+/// A reply still streaming comes last: a message that arrives meanwhile (one
+/// the bot sent on its own) goes above it, so the reply grows where the user
+/// is looking. Once done, its `createdAt` is its end ([ChatRepository.finish])
+/// and it keeps that place.
 List<ThreadEntry> buildThread({
   required List<Message> messages,
   required List<InboxItem> requests,
@@ -61,11 +72,12 @@ List<ThreadEntry> buildThread({
       loose.add(i);
     }
   }
+  bool live(Message m) =>
+      m.role == 'assistant' && m.status == MessageStatus.streaming;
+  final ordered = [...messages.where((m) => !live(m)), ...messages.where(live)];
   return [
-    for (final m in messages) ...[
-      MessageEntry(m),
-      for (final i in byReply[m.id] ?? const <InboxItem>[]) RequestEntry(i),
-    ],
+    for (final m in ordered)
+      MessageEntry(m, requests: byReply[m.id] ?? const <InboxItem>[]),
     for (final i in loose) RequestEntry(i),
   ];
 }
@@ -131,7 +143,8 @@ class TurnActivity {
 
 /// Builds a turn's activity from its steps (in seq order). Full reasoning,
 /// stored when the turn completed, replaces the streamed previews one for
-/// one, in order; any left over follows the last thought.
+/// one, in order; any left over follows the last thought. A recovered turn's
+/// reasoning ([ChatStepKind.reasoningInPlace]) stays where its step is.
 TurnActivity turnActivity(List<RunStep> steps) {
   final items = <ActivityItem>[];
   final previews = <int>[];
@@ -141,6 +154,8 @@ TurnActivity turnActivity(List<RunStep> steps) {
       case ChatStepKind.thinking:
         previews.add(items.length);
         items.add(ThoughtItem(s.label));
+      case ChatStepKind.reasoningInPlace:
+        items.add(ThoughtItem(s.label, full: true));
       case ChatStepKind.reasoning:
         reasoning.add(s.label);
       case ChatStepKind.toolStarted:

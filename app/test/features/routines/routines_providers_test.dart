@@ -21,6 +21,9 @@ RoutineDto job(
 );
 
 void main() {
+  // The notifier listens for the app coming back to the foreground.
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late FakeGateway gateway;
   late ProviderContainer container;
 

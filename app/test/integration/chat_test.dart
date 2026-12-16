@@ -111,15 +111,17 @@ void main() {
       reason: 'inbox item',
     );
 
-    // It sits right under the reply of the turn it was raised in.
+    // It sits inside the reply of the turn it was raised in.
     final thread = buildThread(
       messages: await messages(),
       requests: await h.engine.inbox.watchRequests('default').first,
       turns: await h.engine.chat.watchTurns('s1').first,
       sessionId: 's1',
     );
-    expect(thread.last, isA<RequestEntry>());
-    expect((thread[thread.length - 2] as MessageEntry).message.runId, key);
+    expect(thread.whereType<RequestEntry>(), isEmpty);
+    final turnEntry = thread.last as MessageEntry;
+    expect(turnEntry.message.runId, key);
+    expect(turnEntry.requests.single.id, 'i1');
 
     // Allow once: optimistic at once, then POST /inbox/i1/resolve.
     await h.engine.inbox.resolve('i1', {'choice': 'once'});
@@ -165,7 +167,8 @@ void main() {
       turns: await h.engine.chat.watchTurns('s1').first,
       sessionId: 's1',
     );
-    expect(thread.whereType<RequestEntry>().single.item.answerable, isFalse);
+    final inTurn = thread.whereType<MessageEntry>().expand((e) => e.requests);
+    expect(inTurn.single.answerable, isFalse);
   });
 
   test('runs: a main-thread turn is a run with isChatTurn, its reply '

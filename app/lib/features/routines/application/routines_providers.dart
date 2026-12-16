@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/remote/companion_gateway.dart';
@@ -15,13 +16,22 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineDto>> {
   final String botId;
 
   @override
-  Future<List<RoutineDto>> build() async =>
-      sortRoutines(await ref.watch(gatewayProvider).listRoutines(botId));
+  Future<List<RoutineDto>> build() async {
+    // Hermes adds routines on its own (asked for in chat, or by itself), so
+    // a list kept alive by the Today screen goes stale: reload when the app
+    // comes back to the foreground.
+    final lifecycle = AppLifecycleListener(onResume: refresh);
+    ref.onDispose(lifecycle.dispose);
+    return sortRoutines(await ref.watch(gatewayProvider).listRoutines(botId));
+  }
 
   /// Reloads from Hermes (pull to refresh); keeps the list on screen while it
   /// loads.
   Future<void> refresh() async {
-    state = await AsyncValue.guard(build);
+    state = await AsyncValue.guard(
+      () async =>
+          sortRoutines(await ref.read(gatewayProvider).listRoutines(botId)),
+    );
   }
 
   /// Pauses or resumes [id]. Throws the [RemoteError] after restoring the

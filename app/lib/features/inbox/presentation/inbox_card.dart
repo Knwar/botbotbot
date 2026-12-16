@@ -14,10 +14,19 @@ import 'inbox_payload.dart';
 /// The same widget serves the inbox list, a notification's deep link and the
 /// inline card in chat (spec §8).
 class InboxCard extends ConsumerStatefulWidget {
-  const InboxCard({super.key, required this.item, this.now = DateTime.now});
+  const InboxCard({
+    super.key,
+    required this.item,
+    this.now = DateTime.now,
+    this.foldWhenAnswered = false,
+  });
 
   final InboxItem item;
   final DateTime Function() now;
+
+  /// In chat: once answered, the card folds to one line (tap to open it
+  /// again), so the reply that follows stays in view.
+  final bool foldWhenAnswered;
 
   @override
   ConsumerState<InboxCard> createState() => _InboxCardState();
@@ -25,6 +34,7 @@ class InboxCard extends ConsumerStatefulWidget {
 
 class _InboxCardState extends ConsumerState<InboxCard> {
   bool _busy = false;
+  bool _open = false;
 
   InboxItem get item => widget.item;
 
@@ -62,6 +72,20 @@ class _InboxCardState extends ConsumerState<InboxCard> {
         ? null
         : () => _run(() => runAsTask(item));
 
+    if (widget.foldWhenAnswered &&
+        state == DsCardState.resolved &&
+        !_open &&
+        item.kind != 'failure') {
+      return _AnsweredRow(
+        icon: _deniedIn(item) ? Icons.block_rounded : Icons.check_rounded,
+        text: _resolvedText(l10n, payload),
+        detail: item.kind == 'clarify'
+            ? (payload.question ?? item.summary)
+            : _approvalTitle(l10n, payload),
+        onTap: () => setState(() => _open = true),
+      );
+    }
+
     switch (item.kind) {
       case 'clarify':
         return DsClarifyCard(
@@ -94,16 +118,13 @@ class _InboxCardState extends ConsumerState<InboxCard> {
           onDismiss: () => _run(() => actions.dismiss(item.id)),
         );
       default:
+        // Hermes's summary is the start of the command, which the card shows
+        // in full below: its reason for asking makes the better title.
         return DsApprovalCard(
-          summary: item.summary,
+          summary: _approvalTitle(l10n, payload),
           inputs: [
             for (final i in payload.inputs)
               DsApprovalInput(i.label ?? l10n.approvalInputCommand, i.value),
-            if (payload.description != null)
-              DsApprovalInput(
-                l10n.approvalInputDescription,
-                payload.description!,
-              ),
           ],
           highRisk: item.risk == 'high',
           expiresAt: item.expiresAt,
@@ -140,6 +161,23 @@ class _InboxCardState extends ConsumerState<InboxCard> {
     }
   }
 
+  /// What the approval is for: Hermes's reason, else its summary unless that
+  /// only repeats the start of an input shown below it.
+  String _approvalTitle(AppLocalizations l10n, InboxPayload payload) {
+    final reason = payload.description?.trim();
+    if (reason != null && reason.isNotEmpty) {
+      return reason[0].toUpperCase() + reason.substring(1);
+    }
+    final summary = item.summary.trim();
+    final repeats = payload.inputs.any(
+      (i) => i.value.trim().startsWith(summary.replaceAll('…', '').trim()),
+    );
+    return repeats || summary.isEmpty ? l10n.approvalCommandTitle : summary;
+  }
+
+  static bool _deniedIn(InboxItem item) =>
+      item.resolution != null && item.resolution!.contains('"deny"');
+
   String _resolvedText(AppLocalizations l10n, InboxPayload payload) {
     if (item.status == InboxStatus.superseded) return l10n.approvalSuperseded;
     if (item.status == InboxStatus.dismissed) return l10n.failureDismissed;
@@ -168,6 +206,65 @@ class _InboxCardState extends ConsumerState<InboxCard> {
   static String _mmss(Duration d) {
     final s = d.inSeconds < 0 ? 0 : d.inSeconds;
     return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+  }
+}
+
+/// An answered request, folded: what was answered and what it was about.
+class _AnsweredRow extends StatelessWidget {
+  const _AnsweredRow({
+    required this.icon,
+    required this.text,
+    required this.detail,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String text;
+  final String detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = DsPalette.of(context);
+    final faint = theme.textTheme.labelMedium?.copyWith(color: p.textFaint);
+    return Material(
+      color: p.surface,
+      shape: StadiumBorder(side: BorderSide(color: p.border)),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: DsSpacing.m,
+            vertical: DsSpacing.s,
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: p.textMuted),
+              const SizedBox(width: DsSpacing.s),
+              Text(
+                text,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: p.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '· $detail',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: faint,
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, size: 18, color: p.textFaint),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

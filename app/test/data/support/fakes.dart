@@ -89,6 +89,20 @@ class FakeGateway implements CompanionGateway {
   Future<List<InboxItemDto>> getPendingInbox() =>
       _call('inbox', '', () => List.of(inbox));
 
+  /// What `listSessionTranscript` serves, by session.
+  Map<String, List<TranscriptRow>> transcripts = {};
+
+  @override
+  Future<List<TranscriptRow>> listSessionTranscript(
+    String botId,
+    String sessionId, {
+    int limit = 100,
+  }) => _call(
+    'transcript',
+    sessionId,
+    () => List.of(transcripts[sessionId] ?? const <TranscriptRow>[]),
+  );
+
   /// What `listRoutines` serves; pause and resume change [RoutineDto.state].
   List<RoutineDto> routines = [];
 

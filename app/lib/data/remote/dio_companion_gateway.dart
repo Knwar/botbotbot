@@ -115,6 +115,19 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
     return runFromHermes(r.data ?? const {}, fallbackId: runId);
   });
 
+  @override
+  Future<List<TranscriptRow>> listSessionTranscript(
+    String botId,
+    String sessionId, {
+    int limit = 100,
+  }) => _guard(() async {
+    final r = await _dio.get<Object?>(
+      _hermes(botId, 'api/sessions/${Uri.encodeComponent(sessionId)}/messages'),
+      queryParameters: {'order': 'latest', 'limit': '$limit'},
+    );
+    return TranscriptRow.listFromJson(r.data);
+  });
+
   // Routines: Hermes's scheduled jobs at api/jobs (shapes in routine_dto.dart).
   @override
   Future<List<RoutineDto>> listRoutines(String botId) => _guard(() async {

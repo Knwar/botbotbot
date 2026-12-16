@@ -58,6 +58,15 @@ class SyncEngine {
   Future<void>? _draining;
   bool _drainAgain = false;
   Timer? _retryTimer;
+  Timer? _recoverTimer;
+  Future<void>? _recovering;
+
+  /// How long a reply whose stream was lost waits for Hermes to finish it
+  /// before it is marked interrupted.
+  static const lostTurnMaxAge = Duration(minutes: 30);
+
+  /// How often a lost reply Hermes is still working on is looked for again.
+  static const lostTurnPoll = Duration(seconds: 5);
   StreamSubscription<void>? _outboxWatch;
   StreamSubscription<void>? _events;
   final Map<String, StreamSubscription<void>> _runStreams = {};
@@ -83,6 +92,8 @@ class SyncEngine {
     online = false;
     _retryTimer?.cancel();
     _retryTimer = null;
+    _recoverTimer?.cancel();
+    _recoverTimer = null;
     await _outboxWatch?.cancel();
     _outboxWatch = null;
     await _events?.cancel();
@@ -199,8 +210,13 @@ class SyncEngine {
           idempotencyKey: e.idempotencyKey,
         );
         await _setSent(p);
-        // The reply streams into Drift while the outbox moves on.
-        unawaited(chat.record(turn, botId: botId, sessionId: sessionId));
+        // The reply streams into Drift while the outbox moves on. A cut
+        // stream is finished from Hermes's transcript.
+        unawaited(
+          chat.record(turn, botId: botId, sessionId: sessionId).then((lost) {
+            if (lost) _scheduleRecovery(Duration.zero);
+          }),
+        );
       case OutboxKind.runCreate:
         final botId = p['botId']! as String;
         final sessionId = p['sessionId'] as String?;
@@ -279,18 +295,65 @@ class SyncEngine {
   }
 
   // ---------------------------------------------------------------------------
+  // Lost replies
+
+  /// Finishes chat replies whose stream was cut (the app went to the
+  /// background mid-turn) from Hermes's transcript: the companion read each
+  /// turn to its end, so the answer is there once Hermes is done. Turns still
+  /// running are looked for again every [lostTurnPoll] while online; past
+  /// [lostTurnMaxAge] they are marked interrupted. Concurrent calls coalesce.
+  Future<void> recoverTurns() =>
+      _recovering ??= _recoverTurns().whenComplete(() => _recovering = null);
+
+  Future<void> _recoverTurns() async {
+    _recoverTimer?.cancel();
+    _recoverTimer = null;
+    final lost = await chat.lostTurns();
+    if (lost.isEmpty) return;
+    final bySession = <String, List<Run>>{};
+    for (final run in lost) {
+      final sid = run.sessionId;
+      if (sid != null) (bySession[sid] ??= []).add(run);
+    }
+    for (final MapEntry(key: sid, value: runs) in bySession.entries) {
+      final List<TranscriptRow> rows;
+      try {
+        rows = await _gateway.listSessionTranscript(runs.first.botId, sid);
+      } on RemoteError {
+        continue; // Offline or refused: the next reconcile tries again.
+      }
+      for (final run in runs) {
+        final t = turnIn(rows, run.startedAt);
+        if (t.reply != null) {
+          await chat.applyRecovered(run.runId, recoveredTurn(t.reply!, t.span));
+        }
+      }
+    }
+    await chat.settleOrphans(maxAge: lostTurnMaxAge);
+    if ((await chat.lostTurns()).isNotEmpty) _scheduleRecovery(lostTurnPoll);
+  }
+
+  void _scheduleRecovery(Duration after) {
+    if (!online) return; // connect() reconciles, which recovers.
+    _recoverTimer?.cancel();
+    _recoverTimer = Timer(after, () => unawaited(recoverTurns()));
+  }
+
+  // ---------------------------------------------------------------------------
   // Reconcile
 
   /// The reconcile steps of spec §8, in order.
   Future<void> reconcile() async {
-    // Chat-stream replies the closed app was reading cannot continue.
-    await chat.settleOrphans();
+    // Chat-stream replies whose stream was lost: too old ones are given up,
+    // the rest are finished from Hermes's transcript (below).
+    await chat.settleOrphans(maxAge: lostTurnMaxAge);
     // 1. Capabilities, for chatTransport.
     final caps = await _gateway.getCapabilities();
     await servers.applyCapabilities(_serverId, caps);
     // 2. The inbox, and messages bots sent on their own while the app was away.
     await refreshInbox();
     await refreshBotMessages();
+    await recoverTurns();
     // 3. Every local run that is not terminal.
     for (final run in await runs.activeRuns()) {
       try {

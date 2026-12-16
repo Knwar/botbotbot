@@ -880,6 +880,12 @@ abstract class AppLocalizations {
   /// **'Command'**
   String get approvalInputCommand;
 
+  /// Title of an approval card when Hermes gave no reason and its summary only repeats the command shown below.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this command?'**
+  String get approvalCommandTitle;
+
   /// Label of an approval's description input (the reason Hermes gives).
   ///
   /// In en, this message translates to:

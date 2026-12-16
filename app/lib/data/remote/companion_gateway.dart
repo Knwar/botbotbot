@@ -9,8 +9,10 @@
 // models exist, the gateway can convert from them (or these can be replaced).
 
 import 'routine_dto.dart';
+import 'transcript_dto.dart';
 
 export 'routine_dto.dart';
+export 'transcript_dto.dart';
 
 /// What went wrong with a call, as far as the outbox and sync engine care.
 sealed class RemoteError implements Exception {
@@ -303,6 +305,14 @@ abstract interface class CompanionGateway {
   Future<RoutineDto> resumeRoutine(String botId, String id);
 
   /// `GET /bots/{botId}/hermes/v1/runs/{runId}`.
+  /// The latest [limit] rows of a session's transcript in Hermes, oldest
+  /// first: how a reply whose stream was lost is finished.
+  Future<List<TranscriptRow>> listSessionTranscript(
+    String botId,
+    String sessionId, {
+    int limit = 100,
+  });
+
   Future<RunDto> getRun(String botId, String runId);
 
   /// `GET /bots/{botId}/hermes/v1/runs/{runId}/events` with `Last-Event-ID`.

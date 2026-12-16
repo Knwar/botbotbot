@@ -583,6 +583,10 @@
   "@approvalInputCommand": {
     "description": "Label of an approval's command input."
   },
+  "approvalCommandTitle": "Run this command?",
+  "@approvalCommandTitle": {
+    "description": "Title of an approval card when Hermes gave no reason and its summary only repeats the command shown below."
+  },
   "approvalInputDescription": "Details",
   "@approvalInputDescription": {
     "description": "Label of an approval's description input (the reason Hermes gives)."

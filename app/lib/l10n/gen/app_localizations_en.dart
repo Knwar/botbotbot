@@ -479,6 +479,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get approvalInputCommand => 'Command';
 
   @override
+  String get approvalCommandTitle => 'Run this command?';
+
+  @override
   String get approvalInputDescription => 'Details';
 
   @override

@@ -156,19 +156,25 @@ class _ChatViewState extends ConsumerState<ChatView> {
                                   await engine.messages.retry(message.localId!);
                                 },
                         ),
-                      MessageEntry(:final message) => _BotMessage(
-                        message: message,
-                        turn: message.runId == null
-                            ? null
-                            : turnById[message.runId],
-                      ),
+                      MessageEntry(:final message, :final requests) =>
+                        _BotMessage(
+                          message: message,
+                          requests: requests,
+                          turn: message.runId == null
+                              ? null
+                              : turnById[message.runId],
+                        ),
                       // The same card as the inbox, backed by the inbox item;
                       // its actions answer through the one resolver.
                       RequestEntry(:final item) => Padding(
                         padding: const EdgeInsets.symmetric(
                           vertical: DsSpacing.s,
                         ),
-                        child: InboxCard(key: ValueKey(item.id), item: item),
+                        child: InboxCard(
+                          key: ValueKey(item.id),
+                          item: item,
+                          foldWhenAnswered: true,
+                        ),
                       ),
                     };
                   },
@@ -264,9 +270,16 @@ class _UserBubble extends StatelessWidget {
 
 /// A reply of the bot: no bubble, its activity folded above it.
 class _BotMessage extends ConsumerWidget {
-  const _BotMessage({required this.message, this.turn});
+  const _BotMessage({
+    required this.message,
+    this.requests = const [],
+    this.turn,
+  });
 
   final Message message;
+
+  /// Requests raised during this turn, shown between its activity and text.
+  final List<InboxItem> requests;
 
   /// The run row of the turn, for how long it took.
   final Run? turn;
@@ -322,6 +335,15 @@ class _BotMessage extends ConsumerWidget {
                 live: streaming,
                 startedAt: turn?.startedAt,
                 endedAt: turn?.endedAt,
+              ),
+            ),
+          for (final item in requests)
+            Padding(
+              padding: const EdgeInsets.only(bottom: DsSpacing.s),
+              child: InboxCard(
+                key: ValueKey(item.id),
+                item: item,
+                foldWhenAnswered: true,
               ),
             ),
           if (body.isNotEmpty)

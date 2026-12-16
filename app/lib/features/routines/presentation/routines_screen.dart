@@ -9,6 +9,7 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../../chat/application/chat_providers.dart';
 import '../application/routines_providers.dart';
 import 'routine_format.dart';
+import 'routines_refresh.dart';
 
 /// What the bot does on its own (Hermes's scheduled jobs): each with its
 /// schedule, next run and a switch to pause or resume it. New routines are
@@ -303,7 +304,11 @@ class RoutinesRoute extends ConsumerWidget {
                 message: l10n.chatNoBotMessage,
               ),
             )
-          : RoutinesScreen(botId: t.botId, botName: t.botName),
+          : RoutinesRefresh(
+              botId: t.botId,
+              onOpen: true,
+              child: RoutinesScreen(botId: t.botId, botName: t.botName),
+            ),
     );
   }
 }
