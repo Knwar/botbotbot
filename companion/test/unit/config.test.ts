@@ -20,7 +20,15 @@ describe('loadConfig', () => {
       ntfyPublicUrl: null,
       ntfyCompanionPassword: null,
       modelBaseUrl: null,
+      hermesDeliveryToken: null,
+      deliveryPort: 8090,
     });
+  });
+
+  it('reads the delivery token and refuses a short one', () => {
+    const token = 'a'.repeat(32);
+    expect(loadConfig({ HERMES_DELIVERY_TOKEN: token, DELIVERY_PORT: '9000' })).toMatchObject({ hermesDeliveryToken: token, deliveryPort: 9000 });
+    expect(() => loadConfig({ HERMES_DELIVERY_TOKEN: 'short' })).toThrow(/HERMES_DELIVERY_TOKEN/);
   });
 
   it('reads the Hermes gate, ntfy, public URL and model settings', () => {

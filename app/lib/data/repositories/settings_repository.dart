@@ -30,4 +30,13 @@ class SettingsRepository {
       write(lastSeqKey(serverId), '$seq');
 
   Future<void> clearLastSeq(String serverId) => delete(lastSeqKey(serverId));
+
+  /// The newest bot message stored from [serverId] (`GET /messages?after=`).
+  static String messagesAfterKey(String serverId) => 'messages.after.$serverId';
+
+  Future<int> messagesAfter(String serverId) async =>
+      int.tryParse(await read(messagesAfterKey(serverId)) ?? '') ?? 0;
+
+  Future<void> setMessagesAfter(String serverId, int id) =>
+      write(messagesAfterKey(serverId), '$id');
 }

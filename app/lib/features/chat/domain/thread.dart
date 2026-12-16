@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import '../../../data/db/app_database.dart';
 import '../../../data/repositories/chat_repository.dart';
+import '../../../data/repositories/messages_repository.dart';
 
 /// One row of the main thread, oldest first.
 sealed class ThreadEntry {
@@ -7,8 +10,13 @@ sealed class ThreadEntry {
 }
 
 class MessageEntry extends ThreadEntry {
-  const MessageEntry(this.message);
+  const MessageEntry(this.message, {this.requests = const []});
   final Message message;
+
+  /// Approval and clarify requests raised during this reply's turn: shown
+  /// inside it, above its text, so the text that follows an answer is in
+  /// view below them.
+  final List<InboxItem> requests;
 }
 
 /// An approval or clarify card shown inline, backed by its inbox item.
@@ -31,8 +39,13 @@ bool belongsToThread(InboxItem item, String sessionId, Set<String> turnRunIds) {
   return runId != null && runId.startsWith('chat:$sessionId:');
 }
 
-/// Messages in order, with each request card right after the reply of the
-/// turn it was raised in (or at the end, when that reply is not stored).
+/// Messages in order, each turn's requests inside its reply (or at the end,
+/// when that reply is not stored).
+///
+/// A reply still streaming comes last: a message that arrives meanwhile (one
+/// the bot sent on its own) goes above it, so the reply grows where the user
+/// is looking. Once done, its `createdAt` is its end ([ChatRepository.finish])
+/// and it keeps that place.
 List<ThreadEntry> buildThread({
   required List<Message> messages,
   required List<InboxItem> requests,
@@ -59,37 +72,120 @@ List<ThreadEntry> buildThread({
       loose.add(i);
     }
   }
+  bool live(Message m) =>
+      m.role == 'assistant' && m.status == MessageStatus.streaming;
+  final ordered = [...messages.where((m) => !live(m)), ...messages.where(live)];
   return [
-    for (final m in messages) ...[
-      MessageEntry(m),
-      for (final i in byReply[m.id] ?? const <InboxItem>[]) RequestEntry(i),
-    ],
+    for (final m in ordered)
+      MessageEntry(m, requests: byReply[m.id] ?? const <InboxItem>[]),
     for (final i in loose) RequestEntry(i),
   ];
 }
 
-/// A tool chip: [done] once its `tool.completed` arrived.
-class ToolChip {
-  const ToolChip(this.label, {this.done = false});
-  final String label;
-  final bool done;
+/// One entry of a turn's activity: a thought or a tool use.
+sealed class ActivityItem {
+  const ActivityItem();
 }
 
-/// Chips from a turn's tool steps: each `tool.started` is a chip, closed by
-/// the next `tool.completed` with the same label.
-List<ToolChip> toolChips(List<RunStep> steps) {
-  final chips = <ToolChip>[];
+/// What the model thought in one step. [full] is false while only the
+/// streamed preview is known.
+class ThoughtItem extends ActivityItem {
+  const ThoughtItem(this.text, {this.full = false});
+  final String text;
+  final bool full;
+}
+
+enum ToolState { running, done, failed }
+
+/// One tool call: Hermes's tool name, what it was asked, how it went.
+class ToolItem extends ActivityItem {
+  const ToolItem(this.name, {this.preview, this.state = ToolState.running});
+  final String name;
+  final String? preview;
+  final ToolState state;
+
+  ToolItem withState(ToolState s) => ToolItem(name, preview: preview, state: s);
+}
+
+/// A turn's thinking and tools, in order, for the collapsed activity row.
+class TurnActivity {
+  const TurnActivity(this.items);
+  final List<ActivityItem> items;
+
+  bool get isEmpty => items.isEmpty;
+  bool get hasThinking => items.any((i) => i is ThoughtItem);
+  int get toolCount => items.whereType<ToolItem>().length;
+
+  /// The tool still running last, if any: what the live row names.
+  ToolItem? get current {
+    for (final i in items.reversed) {
+      if (i is ToolItem && i.state == ToolState.running) return i;
+    }
+    return null;
+  }
+}
+
+/// A tool step's name and preview from its label (`{"n","p"}`; older rows
+/// stored a bare label, or the event name itself).
+({String name, String? preview}) toolStepOf(String label) {
+  try {
+    final j = jsonDecode(label);
+    if (j is Map && j['n'] is String) {
+      final p = j['p'];
+      return (name: j['n'] as String, preview: p is String ? p : null);
+    }
+  } on FormatException {
+    // A bare label.
+  }
+  final bare = label.startsWith('tool.') ? 'tool' : label;
+  return (name: bare, preview: null);
+}
+
+/// Builds a turn's activity from its steps (in seq order). Full reasoning,
+/// stored when the turn completed, replaces the streamed previews one for
+/// one, in order; any left over follows the last thought. A recovered turn's
+/// reasoning ([ChatStepKind.reasoningInPlace]) stays where its step is.
+TurnActivity turnActivity(List<RunStep> steps) {
+  final items = <ActivityItem>[];
+  final previews = <int>[];
+  final reasoning = <String>[];
   for (final s in steps) {
-    if (s.kind == ChatStepKind.toolStarted) {
-      chips.add(ToolChip(s.label));
-    } else if (s.kind == ChatStepKind.toolCompleted) {
-      final open = chips.lastIndexWhere((c) => !c.done && c.label == s.label);
-      if (open >= 0) {
-        chips[open] = ToolChip(s.label, done: true);
-      } else {
-        chips.add(ToolChip(s.label, done: true));
-      }
+    switch (s.kind) {
+      case ChatStepKind.thinking:
+        previews.add(items.length);
+        items.add(ThoughtItem(s.label));
+      case ChatStepKind.reasoningInPlace:
+        items.add(ThoughtItem(s.label, full: true));
+      case ChatStepKind.reasoning:
+        reasoning.add(s.label);
+      case ChatStepKind.toolStarted:
+        final t = toolStepOf(s.label);
+        items.add(ToolItem(t.name, preview: t.preview));
+      case ChatStepKind.toolCompleted || ChatStepKind.toolFailed:
+        final name = toolStepOf(s.label).name;
+        final state = s.kind == ChatStepKind.toolFailed
+            ? ToolState.failed
+            : ToolState.done;
+        final open = items.lastIndexWhere(
+          (i) =>
+              i is ToolItem && i.state == ToolState.running && i.name == name,
+        );
+        if (open >= 0) {
+          items[open] = (items[open] as ToolItem).withState(state);
+        } else {
+          items.add(ToolItem(name, state: state));
+        }
     }
   }
-  return chips;
+  var at = 0;
+  for (; at < reasoning.length && at < previews.length; at++) {
+    items[previews[at]] = ThoughtItem(reasoning[at], full: true);
+  }
+  if (at < reasoning.length) {
+    final insertAt = previews.isEmpty ? 0 : previews.last + 1;
+    items.insertAll(insertAt, [
+      for (final r in reasoning.skip(at)) ThoughtItem(r, full: true),
+    ]);
+  }
+  return TurnActivity(items);
 }

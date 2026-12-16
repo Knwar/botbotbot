@@ -10,5 +10,6 @@ const _$PushPayloadPreviewEnumMap = {
   PushPayloadPreview.needsYourApproval: 'Needs your approval',
   PushPayloadPreview.hasAQuestionForYou: 'Has a question for you',
   PushPayloadPreview.aTaskDidNotFinish: 'A task did not finish',
+  PushPayloadPreview.sentYouAMessage: 'Sent you a message',
   PushPayloadPreview.testNotification: 'Test notification',
 };

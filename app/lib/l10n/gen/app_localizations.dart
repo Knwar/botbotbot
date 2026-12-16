@@ -466,6 +466,24 @@ abstract class AppLocalizations {
   /// **'A task did not finish. Tap to see what happened.'**
   String get notificationFailureBody;
 
+  /// Name of the Android notification channel for messages the bot sends on its own (scheduled jobs, reminders), shown in system settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages from your bot'**
+  String get notificationChannelMessages;
+
+  /// Title of the notification for a message the bot sent on its own, such as a scheduled brief. Generic on purpose: it can show on the lock screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bot sent you a message'**
+  String get notificationMessageTitle;
+
+  /// Body of the notification for a message the bot sent on its own. Tapping opens the chat, where the message is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to read it in the chat.'**
+  String get notificationMessageBody;
+
   /// Title of the test notification sent from push setup.
   ///
   /// In en, this message translates to:
@@ -862,6 +880,12 @@ abstract class AppLocalizations {
   /// **'Command'**
   String get approvalInputCommand;
 
+  /// Title of an approval card when Hermes gave no reason and its summary only repeats the command shown below.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this command?'**
+  String get approvalCommandTitle;
+
   /// Label of an approval's description input (the reason Hermes gives).
   ///
   /// In en, this message translates to:
@@ -1149,6 +1173,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Working…'**
   String get chatWorking;
+
+  /// Under the bot name in the chat header: where the bot runs.
+  ///
+  /// In en, this message translates to:
+  /// **'On your server'**
+  String get chatHeaderStatus;
+
+  /// Tooltip of the chat header back button, which goes to the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get chatBackHome;
+
+  /// The collapsed activity row while the bot is thinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking…'**
+  String get chatActivityThinking;
+
+  /// The collapsed activity row while a tool runs; tool is a short action like "Searching the web".
+  ///
+  /// In en, this message translates to:
+  /// **'{tool}…'**
+  String chatActivityUsing(String tool);
+
+  /// The collapsed activity row after a turn that included thinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thought for {seconds}s'**
+  String chatActivityThought(int seconds);
+
+  /// The collapsed activity row after a turn with tools but no visible thinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Worked for {seconds}s'**
+  String chatActivityWorked(int seconds);
+
+  /// How many tool steps a turn used, after the duration in the activity row.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 step} other{{count} steps}}'**
+  String chatActivityTools(int count);
+
+  /// Accessibility label of the collapsed activity row.
+  ///
+  /// In en, this message translates to:
+  /// **'Show thinking and steps'**
+  String get chatActivityShow;
+
+  /// Under a streamed thought preview in the expanded activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial: the rest arrives when the reply is done.'**
+  String get chatActivityPreview;
+
+  /// Next to a tool step that failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get chatActivityFailed;
+
+  /// Button under a reply that copies it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get chatCopy;
+
+  /// Snackbar after copying a reply.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get chatCopied;
+
+  /// Label on a message the bot sent by itself (a scheduled job or reminder), with the time.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent on its own · {time}'**
+  String chatScheduledLabel(String time);
+
+  /// Inline row in chat for a pending approval.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants to run a command'**
+  String get chatRequestApproval;
+
+  /// Inline row in chat for a pending clarify question.
+  ///
+  /// In en, this message translates to:
+  /// **'Has a question for you'**
+  String get chatRequestClarify;
+
+  /// Small label above a pending request row.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting on you'**
+  String get chatRequestWaiting;
+
+  /// Accessibility hint of a pending request row: opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get chatRequestOpen;
+
+  /// A finished tool step, by Hermes tool name; fallback is the tool name made readable.
+  ///
+  /// In en, this message translates to:
+  /// **'{tool, select, terminal{Ran a command} web_search{Searched the web} web_extract{Read a web page} browser{Browsed the web} read_file{Read a file} write_file{Wrote a file} patch{Edited a file} search_files{Searched files} execute_code{Ran code} memory{Updated memory} todo{Updated the plan} skill_view{Checked a skill} skills_list{Checked skills} skill_manage{Updated a skill} cronjob_manage{Updated a routine} cronjob{Updated a routine} send_message{Sent a message} delegate_task{Asked a helper} vision_analyze{Looked at an image} clarify{Asked you} tool_describe{Looked up a tool} other{{fallback}}}'**
+  String toolLabel(String tool, String fallback);
+
+  /// A tool step in progress, by Hermes tool name.
+  ///
+  /// In en, this message translates to:
+  /// **'{tool, select, terminal{Running a command} web_search{Searching the web} web_extract{Reading a web page} browser{Browsing the web} read_file{Reading a file} write_file{Writing a file} patch{Editing a file} search_files{Searching files} execute_code{Running code} memory{Updating memory} todo{Planning} skill_view{Checking a skill} skills_list{Checking skills} skill_manage{Updating a skill} cronjob_manage{Updating a routine} cronjob{Updating a routine} send_message{Sending a message} delegate_task{Asking a helper} vision_analyze{Looking at an image} clarify{Asking you} tool_describe{Looking up a tool} other{Using {fallback}}}'**
+  String toolLabelLive(String tool, String fallback);
+
+  /// Title of the approval sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this command?'**
+  String get approvalSheetTitle;
+
+  /// Under the approval sheet title.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot} is waiting · expires in {minutes} min'**
+  String approvalSheetWaiting(String bot, int minutes);
+
+  /// Under the approval sheet title when the request does not expire.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot} is waiting'**
+  String approvalSheetWaitingNoExpiry(String bot);
+
+  /// Warning line on a high-risk approval.
+  ///
+  /// In en, this message translates to:
+  /// **'This can change or delete things, and can\'t be undone.'**
+  String get approvalSheetRisk;
+
+  /// Explains where an approved command runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs on your server, in {bot}\'s sandbox.'**
+  String approvalSheetWhere(String bot);
+
+  /// Home greeting before noon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning'**
+  String get homeGreetingMorning;
+
+  /// Home greeting from noon to 6 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon'**
+  String get homeGreetingAfternoon;
+
+  /// Home greeting from 6 pm.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening'**
+  String get homeGreetingEvening;
+
+  /// Status pill on the home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot} is online'**
+  String homeOnline(String bot);
+
+  /// Status pill on the home screen when offline.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach your server'**
+  String get homeOffline;
+
+  /// Label of the home card for pending requests.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting on you'**
+  String get homeWaitingLabel;
+
+  /// After the first pending request on the home card.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more} other{{count} more}}'**
+  String homeWaitingMore(int count);
+
+  /// Home section heading for upcoming routines.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming up'**
+  String get homeComingUp;
+
+  /// Link to the routines screen.
+  ///
+  /// In en, this message translates to:
+  /// **'All routines'**
+  String get homeAllRoutines;
+
+  /// Home, when there are no routines.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing scheduled. Ask {bot} to do something every morning, or remind you later.'**
+  String homeNoRoutines(String bot);
+
+  /// Home section heading for the last message of the chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest'**
+  String get homeLatest;
+
+  /// Home, when the chat is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet. Say hi.'**
+  String get homeNoMessages;
+
+  /// The big button on the home screen that opens the chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {bot} anything'**
+  String homeAsk(String bot);
+
+  /// Title of the routines screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Routines'**
+  String get routinesTitle;
+
+  /// Under the routines title.
+  ///
+  /// In en, this message translates to:
+  /// **'What {bot} does on its own. Each result arrives as a message in your chat.'**
+  String routinesSubtitle(String bot);
+
+  /// Routines screen, empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No routines yet'**
+  String get routinesEmptyTitle;
+
+  /// Routines screen, empty: how to make one.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask in chat, for example \"every Monday at 9, list my week\".'**
+  String get routinesEmptyMessage;
+
+  /// Button on the routines screen; opens the chat to ask for one.
+  ///
+  /// In en, this message translates to:
+  /// **'New routine'**
+  String get routinesNew;
+
+  /// Under the New routine button.
+  ///
+  /// In en, this message translates to:
+  /// **'Or ask in chat: \"every Monday at 9, list my week\"'**
+  String get routinesHint;
+
+  /// A paused routine.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get routinesPaused;
+
+  /// When a routine runs next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {when}'**
+  String routinesNext(String when);
+
+  /// Accessibility label of a routine switch that is on.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause {name}'**
+  String routinesPause(String name);
+
+  /// Accessibility label of a routine switch that is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume {name}'**
+  String routinesResume(String name);
+
+  /// Snackbar when pausing or resuming fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change that routine. Try again.'**
+  String get routinesChangeFailed;
+
+  /// Text put in the chat composer by the New routine button, for the user to finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Every '**
+  String get routinesNewPrompt;
+
+  /// Under the onboarding progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect · Notifications · Say hi'**
+  String get onboardingSteps;
+
+  /// Accessibility label of the onboarding progress bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of 3'**
+  String onboardingStep(int step);
+
+  /// Big heading of the pairing screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet your bot'**
+  String get pairingHeadline;
+
+  /// Under the pairing heading; command is a shell command shown in code style.
+  ///
+  /// In en, this message translates to:
+  /// **'botbotbot talks to Hermes on your own server. Run {command} there and scan the code it shows.'**
+  String pairingIntro(String command);
+
+  /// Footer of the pairing screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your messages go only to your server, over Tailscale.'**
+  String get pairingPrivacy;
+
+  /// Under the camera viewfinder.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a code…'**
+  String get pairingLooking;
+
+  /// Button switching pairing from the camera to typing.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the code instead'**
+  String get pairingTypeInstead;
+
+  /// Button switching pairing from typing to the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a code instead'**
+  String get pairingScanInstead;
+
+  /// A routine that runs daily at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day · {time}'**
+  String routineDaily(String time);
+
+  /// A routine that runs Monday to Friday.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays · {time}'**
+  String routineWeekdays(String time);
+
+  /// A routine that runs on Saturday and Sunday.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekends · {time}'**
+  String routineWeekends(String time);
+
+  /// A routine on some weekdays; days is a short list like "Mon, Thu".
+  ///
+  /// In en, this message translates to:
+  /// **'{days} · {time}'**
+  String routineWeekly(String days, String time);
+
+  /// A monthly routine.
+  ///
+  /// In en, this message translates to:
+  /// **'Day {day} of each month · {time}'**
+  String routineMonthly(int day, String time);
+
+  /// A routine that runs hourly.
+  ///
+  /// In en, this message translates to:
+  /// **'Every hour'**
+  String get routineHourly;
+
+  /// A routine on a minute interval.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every minute} other{Every {count} minutes}}'**
+  String routineEveryMinutes(int count);
+
+  /// A routine on an hour interval.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
+  String routineEveryHours(int count);
+
+  /// A routine on a day interval.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every day} other{Every {count} days}}'**
+  String routineEveryDays(int count);
+
+  /// A one-off routine that has run.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get routineDone;
+
+  /// A routine whose last run failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last run failed'**
+  String get routineLastFailed;
+
+  /// A next run time later today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today {time}'**
+  String routineToday(String time);
+
+  /// A next run time tomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow {time}'**
+  String routineTomorrow(String time);
+
+  /// Tooltip of the settings button on home.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get homeSettings;
+
+  /// Accessibility label of the latest-message card on home.
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get homeOpenChat;
 }
 
 class _AppLocalizationsDelegate

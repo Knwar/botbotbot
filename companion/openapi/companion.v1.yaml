@@ -691,6 +691,75 @@ paths:
                 $ref: '#/components/schemas/HermesAnswerResponse'
         default:
           $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/api/jobs:
+    get:
+      operationId: hermesListJobs
+      summary: List the bot's scheduled jobs (passthrough; the app's Routines)
+      description: >
+        Hermes answers `{jobs: [...]}`. Without `include_disabled=true` it
+        leaves out paused and finished jobs.
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - name: include_disabled
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ['true', 'false']
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/api/jobs/{jid}/pause:
+    post:
+      operationId: hermesPauseJob
+      summary: Pause a scheduled job (passthrough)
+      description: Hermes answers `{job}`, now `state` paused.
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/hermes/api/jobs/{jid}/resume:
+    post:
+      operationId: hermesResumeJob
+      summary: Resume a paused scheduled job (passthrough)
+      description: >
+        Hermes answers `{job}`, now `state` scheduled. A finished one-shot job
+        cannot be resumed (Hermes answers 500).
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
   /inbox:
     get:
       operationId: listInbox
@@ -830,6 +899,38 @@ paths:
         '503':
           description: '`hermes_busy`, with `Retry-After`.'
           $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /messages:
+    get:
+      operationId: listMessages
+      summary: Messages bots sent on their own (scheduled jobs, reminders)
+      description: >
+        Oldest first, at most 100, after the message `after` (0: from the
+        oldest kept). Messages are kept 30 days. The app shows each one in
+        its bot's chat as a message from the bot; `message.created` on
+        `GET /events` and a `message` push say that a new one arrived.
+      x-scope: chat
+      parameters:
+        - name: after
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: The messages.
+          headers:
+            X-Correlation-Id:
+              $ref: '#/components/headers/CorrelationId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BotMessage'
         default:
           $ref: '#/components/responses/Problem'
   /events:
@@ -1033,6 +1134,13 @@ components:
         type: string
         minLength: 1
         maxLength: 256
+    JobId:
+      name: jid
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,64}$'
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -1272,9 +1380,12 @@ components:
           type: string
         kind:
           type: string
-          enum: [approval, clarify, failure, test]
+          enum: [approval, clarify, failure, message, test]
         botId:
           type: string
+        messageId:
+          type: integer
+          description: On `message`, the message to fetch with `GET /messages`.
         inboxItemId:
           type: [string, 'null']
         runId:
@@ -1284,7 +1395,7 @@ components:
           format: date-time
         preview:
           type: string
-          enum: [Needs your approval, Has a question for you, A task did not finish, Test notification]
+          enum: [Needs your approval, Has a question for you, A task did not finish, Sent you a message, Test notification]
         actions:
           type: array
           maxItems: 2
@@ -1482,6 +1593,40 @@ components:
         status:
           type: string
           description: On `inbox.changed`, the item's new status.
+    CompanionMessageEvent:
+      type: object
+      required: [seq, kind, botId, runId, at, messageId]
+      additionalProperties: true
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          const: message.created
+        botId:
+          type: [string, 'null']
+        runId:
+          type: [string, 'null']
+        at:
+          type: string
+          format: date-time
+        messageId:
+          type: integer
+    BotMessage:
+      type: object
+      description: A message a bot sent on its own, such as a scheduled job's result.
+      required: [id, botId, text, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+        botId:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
     CompanionDeviceEvent:
       type: object
       required: [seq, kind, botId, runId, at, deviceId]
@@ -1506,6 +1651,7 @@ components:
       oneOf:
         - $ref: '#/components/schemas/CompanionRunEvent'
         - $ref: '#/components/schemas/CompanionInboxEvent'
+        - $ref: '#/components/schemas/CompanionMessageEvent'
         - $ref: '#/components/schemas/CompanionDeviceEvent'
       discriminator:
         propertyName: kind
@@ -1520,6 +1666,7 @@ components:
           clarify.requested: '#/components/schemas/CompanionInboxEvent'
           clarify.resolved: '#/components/schemas/CompanionInboxEvent'
           inbox.changed: '#/components/schemas/CompanionInboxEvent'
+          message.created: '#/components/schemas/CompanionMessageEvent'
           device.revoked: '#/components/schemas/CompanionDeviceEvent'
     # ── Proxied Hermes subset (x-proxied paths). Provisional: phase 0 copies
     # the real shapes from the pinned Hermes and the contract test checks

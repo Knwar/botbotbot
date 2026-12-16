@@ -27,20 +27,20 @@ $PushPayloadCopyWith<PushPayload> get copyWith => _$PushPayloadCopyWithImpl<Push
 @override
 bool operator ==(Object other) {
   final _this = this as PushPayload;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushPayload&&(identical(other.v, _this.v) || other.v == _this.v)&&(identical(other.msgId, _this.msgId) || other.msgId == _this.msgId)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.botId, _this.botId) || other.botId == _this.botId)&&(identical(other.inboxItemId, _this.inboxItemId) || other.inboxItemId == _this.inboxItemId)&&(identical(other.runId, _this.runId) || other.runId == _this.runId)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.preview, _this.preview) || other.preview == _this.preview)&&const DeepCollectionEquality().equals(other.actions, _this.actions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushPayload&&(identical(other.v, _this.v) || other.v == _this.v)&&(identical(other.msgId, _this.msgId) || other.msgId == _this.msgId)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.botId, _this.botId) || other.botId == _this.botId)&&(identical(other.messageId, _this.messageId) || other.messageId == _this.messageId)&&(identical(other.inboxItemId, _this.inboxItemId) || other.inboxItemId == _this.inboxItemId)&&(identical(other.runId, _this.runId) || other.runId == _this.runId)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.preview, _this.preview) || other.preview == _this.preview)&&const DeepCollectionEquality().equals(other.actions, _this.actions));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PushPayload;
-  return Object.hash(runtimeType,_this.v,_this.msgId,_this.kind,_this.botId,_this.inboxItemId,_this.runId,_this.expiresAt,_this.preview,const DeepCollectionEquality().hash(_this.actions));
+  return Object.hash(runtimeType,_this.v,_this.msgId,_this.kind,_this.botId,_this.messageId,_this.inboxItemId,_this.runId,_this.expiresAt,_this.preview,const DeepCollectionEquality().hash(_this.actions));
 }
 
 @override
 String toString() {
   final _this = this as PushPayload;
-  return 'PushPayload(v: ${_this.v}, msgId: ${_this.msgId}, kind: ${_this.kind}, botId: ${_this.botId}, inboxItemId: ${_this.inboxItemId}, runId: ${_this.runId}, expiresAt: ${_this.expiresAt}, preview: ${_this.preview}, actions: ${_this.actions})';
+  return 'PushPayload(v: ${_this.v}, msgId: ${_this.msgId}, kind: ${_this.kind}, botId: ${_this.botId}, messageId: ${_this.messageId}, inboxItemId: ${_this.inboxItemId}, runId: ${_this.runId}, expiresAt: ${_this.expiresAt}, preview: ${_this.preview}, actions: ${_this.actions})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $PushPayloadCopyWith<$Res>  {
   factory $PushPayloadCopyWith(PushPayload value, $Res Function(PushPayload) _then) = _$PushPayloadCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true, fromJson: PushPayload._read_v, toJson: PushPayload._write_v) PushPayloadV v,@JsonKey(required: true, disallowNullValue: true) String msgId,@JsonKey(required: true, disallowNullValue: true, fromJson: PushPayload._read_kind, toJson: PushPayload._write_kind) PushPayloadKind kind,@JsonKey(required: true, disallowNullValue: true) String botId,@JsonKey(required: true) String? inboxItemId,@JsonKey(required: true) String? runId,@JsonKey(required: true, fromJson: PushPayload._read_expiresAt, toJson: PushPayload._write_expiresAt) DateTime? expiresAt,@JsonKey(required: true, disallowNullValue: true, fromJson: PushPayload._read_preview, toJson: PushPayload._write_preview) PushPayloadPreview preview,@JsonKey(disallowNullValue: true, includeIfNull: false) List<PushAction>? actions
+@JsonKey(required: true, disallowNullValue: true, fromJson: PushPayload._read_v, toJson: PushPayload._write_v) PushPayloadV v,@JsonKey(required: true, disallowNullValue: true) String msgId,@JsonKey(required: true, disallowNullValue: true, fromJson: PushPayload._read_kind, toJson: PushPayload._write_kind) PushPayloadKind kind,@JsonKey(required: true, disallowNullValue: true) String botId,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: PushPayload._read_messageId, toJson: PushPayload._write_messageId) int? messageId,@JsonKey(required: true) String? inboxItemId,@JsonKey(required: true) String? runId,@JsonKey(required: true, fromJson: PushPayload._read_expiresAt, toJson: PushPayload._write_expiresAt) DateTime? expiresAt,@JsonKey(required: true, disallowNullValue: true, fromJson: PushPayload._read_preview, toJson: PushPayload._write_preview) PushPayloadPreview preview,@JsonKey(disallowNullValue: true, includeIfNull: false) List<PushAction>? actions
 });
 
 
@@ -68,13 +68,14 @@ class _$PushPayloadCopyWithImpl<$Res>
 
 /// Create a copy of PushPayload
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? v = null,Object? msgId = null,Object? kind = null,Object? botId = null,Object? inboxItemId = freezed,Object? runId = freezed,Object? expiresAt = freezed,Object? preview = null,Object? actions = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? v = null,Object? msgId = null,Object? kind = null,Object? botId = null,Object? messageId = freezed,Object? inboxItemId = freezed,Object? runId = freezed,Object? expiresAt = freezed,Object? preview = null,Object? actions = freezed,}) {
   return _then(PushPayload(
 v: null == v ? _self.v : v // ignore: cast_nullable_to_non_nullable
 as PushPayloadV,msgId: null == msgId ? _self.msgId : msgId // ignore: cast_nullable_to_non_nullable
 as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as PushPayloadKind,botId: null == botId ? _self.botId : botId // ignore: cast_nullable_to_non_nullable
-as String,inboxItemId: freezed == inboxItemId ? _self.inboxItemId : inboxItemId // ignore: cast_nullable_to_non_nullable
+as String,messageId: freezed == messageId ? _self.messageId : messageId // ignore: cast_nullable_to_non_nullable
+as int?,inboxItemId: freezed == inboxItemId ? _self.inboxItemId : inboxItemId // ignore: cast_nullable_to_non_nullable
 as String?,runId: freezed == runId ? _self.runId : runId // ignore: cast_nullable_to_non_nullable
 as String?,expiresAt: freezed == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,preview: null == preview ? _self.preview : preview // ignore: cast_nullable_to_non_nullable

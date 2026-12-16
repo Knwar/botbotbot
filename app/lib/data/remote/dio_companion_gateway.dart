@@ -94,12 +94,68 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
   });
 
   @override
+  Future<List<BotMessageDto>> listMessages({int after = 0}) => _guard(() async {
+    final list = await _api.listMessages(after: after);
+    return [
+      for (final m in list)
+        BotMessageDto(
+          id: m.id,
+          botId: m.botId,
+          text: m.text,
+          createdAt: m.createdAt,
+        ),
+    ];
+  });
+
+  @override
   Future<RunDto> getRun(String botId, String runId) => _guard(() async {
     final r = await _dio.get<Map<String, Object?>>(
       _hermes(botId, 'v1/runs/${Uri.encodeComponent(runId)}'),
     );
     return runFromHermes(r.data ?? const {}, fallbackId: runId);
   });
+
+  @override
+  Future<List<TranscriptRow>> listSessionTranscript(
+    String botId,
+    String sessionId, {
+    int limit = 100,
+  }) => _guard(() async {
+    final r = await _dio.get<Object?>(
+      _hermes(botId, 'api/sessions/${Uri.encodeComponent(sessionId)}/messages'),
+      queryParameters: {'order': 'latest', 'limit': '$limit'},
+    );
+    return TranscriptRow.listFromJson(r.data);
+  });
+
+  // Routines: Hermes's scheduled jobs at api/jobs (shapes in routine_dto.dart).
+  @override
+  Future<List<RoutineDto>> listRoutines(String botId) => _guard(() async {
+    final r = await _dio.get<Object?>(
+      _hermes(botId, 'api/jobs'),
+      queryParameters: const {'include_disabled': 'true'},
+    );
+    return RoutineDto.listFromJson(r.data);
+  });
+
+  @override
+  Future<RoutineDto> pauseRoutine(String botId, String id) =>
+      _routineAction(botId, id, 'pause');
+
+  @override
+  Future<RoutineDto> resumeRoutine(String botId, String id) =>
+      _routineAction(botId, id, 'resume');
+
+  Future<RoutineDto> _routineAction(String botId, String id, String action) =>
+      _guard(() async {
+        final r = await _dio.post<Object?>(
+          _hermes(botId, 'api/jobs/${Uri.encodeComponent(id)}/$action'),
+          data: const <String, Object?>{},
+        );
+        final job = RoutineDto.fromJobResponse(r.data);
+        if (job == null) throw const RejectedError('bad_routine_response');
+        return job;
+      });
 
   // PROVISIONAL: Hermes passes sessions through, in a shape the contract test
   // has not recorded yet. A list, or an object holding one under `sessions`,
@@ -365,23 +421,53 @@ SessionDto? sessionFromJson(Map<String, Object?> j) {
 ChatStreamEvent? chatEventFrom(SseEvent e) {
   final data = _json(e.data);
   switch (e.event) {
-    case 'message.delta':
+    // Hermes's chat/stream sends `assistant.delta`; `message.delta` is the
+    // run stream's name for the same thing.
+    case 'assistant.delta' || 'message.delta':
       final t = data['delta'] ?? data['text'] ?? data['content'];
       return t is String && t.isNotEmpty ? ChatTextDelta(t) : null;
-    case 'tool.started' || 'tool.completed':
-      final label = data['label'] ?? data['tool'] ?? data['name'] ?? e.event;
+    case 'tool.started' || 'tool.completed' || 'tool.failed':
+      // Hermes 1.0.3 names the tool `tool_name`; the rest are older names.
+      final label =
+          data['tool_name'] ??
+          data['label'] ??
+          data['tool'] ??
+          data['name'] ??
+          'tool';
+      final preview = data['preview'];
       return ChatToolEvent(
         started: e.event == 'tool.started',
         label: label.toString(),
-        ok: data['ok'] != false,
+        ok: e.event != 'tool.failed' && data['ok'] != false,
+        preview: preview is String && preview.trim().isNotEmpty
+            ? preview.trim()
+            : null,
       );
+    case 'tool.progress':
+      // Reasoning arrives as progress of the pseudo-tool `_thinking`.
+      final text = data['delta'];
+      return data['tool_name'] == '_thinking' &&
+              text is String &&
+              text.trim().isNotEmpty
+          ? ChatThinking(text.trim())
+          : null;
     case 'run.completed':
-      return const ChatDone();
+      return ChatDone(reasoning: reasoningOf(data['messages']));
     case 'run.failed' || 'error':
       return const ChatDone(failed: true);
   }
   return null;
 }
+
+/// The full reasoning of each assistant message in a turn transcript.
+List<String> reasoningOf(Object? messages) => [
+  if (messages is List)
+    for (final m in messages)
+      if (m is Map && m['role'] == 'assistant')
+        if ((m['reasoning'] ?? m['reasoning_content']) case final String r
+            when r.trim().isNotEmpty)
+          r.trim(),
+];
 
 /// One run-stream event, or null for one without a usable `id:`.
 RunStreamEvent? runStreamEventFrom(SseEvent e, String runId) {

@@ -139,7 +139,7 @@ export class Normaliser {
 
   private requested(e: HubEvent, data: Record<string, unknown>, kind: 'approval' | 'clarify'): void {
     const row = this.runRow(e.botId, e.runId);
-    const promptId = str(data.prompt_id);
+    const promptId = promptIdOf(data);
     const gen = typeof data.execution_generation === 'number' ? data.execution_generation : null;
     const command = str(data.command);
     const description = str(data.description);
@@ -191,7 +191,7 @@ export class Normaliser {
 
   /** An answer made outside the companion, or Hermes's own timeout (§6). */
   private answeredOutside(e: HubEvent, data: Record<string, unknown>, kind: 'approval' | 'clarify'): void {
-    const item = this.d.store.findOpen(e.botId, e.runId, kind, str(data.prompt_id));
+    const item = this.d.store.findOpen(e.botId, e.runId, kind, promptIdOf(data));
     if (item === null) return; // already closed (our own answer's echo, or an expiry)
     if (this.d.store.answering.has(item.id)) return; // the resolver is answering it and will finish it
     const timedOut = kind === 'approval' && isTimeoutResponse(data);
@@ -208,4 +208,9 @@ function payloadOf(data: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(data)) if (k !== 'event' && k !== 'timestamp' && k !== 'run_id') out[k] = v;
   return out;
+}
+
+/** The prompt's ID: Hermes 1.0.3 events carry it as `request_id`, earlier ones as `prompt_id`. */
+function promptIdOf(data: Record<string, unknown>): string | null {
+  return str(data.prompt_id) ?? str(data.request_id);
 }

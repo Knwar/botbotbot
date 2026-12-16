@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:botbotbot/data/db/app_database.dart';
 import 'package:botbotbot/data/remote/companion_gateway.dart';
 import 'package:botbotbot/data/remote/providers.dart';
+import 'package:botbotbot/data/repositories/chat_repository.dart';
 import 'package:botbotbot/data/repositories/inbox_repository.dart';
 import 'package:botbotbot/data/sync/outbox.dart';
 import 'package:botbotbot/data/providers.dart';
@@ -303,6 +304,52 @@ void main() {
     final create = queued!.firstWhere((e) => e.kind == OutboxKind.runCreate);
     // The request's summary is what runs, in the bot's main session.
     expect(jsonDecode(create.payload)['input'], 'rm -rf build/');
+  });
+
+  testWidgets('a turn thinking and tools fold into one row that opens', (
+    tester,
+  ) async {
+    await insertThread(tester, status: 'resolved_once');
+    await tester.runAsync(() async {
+      Future<void> step(int seq, String kind, String label) => db
+          .into(db.runSteps)
+          .insert(
+            RunStepsCompanion.insert(
+              runId: 'chat:s1:1',
+              seq: seq,
+              kind: kind,
+              label: label,
+              at: DateTime.now(),
+            ),
+          );
+      await step(1, ChatStepKind.thinking, 'The user wants the build gone.');
+      await step(
+        2,
+        ChatStepKind.toolStarted,
+        toolStepLabel('terminal', preview: 'du -sh build/'),
+      );
+      await step(3, ChatStepKind.toolCompleted, toolStepLabel('terminal'));
+      await (db.update(
+        db.runs,
+      )..where((r) => r.runId.equals('chat:s1:1'))).write(
+        RunsCompanion(
+          status: const Value('completed'),
+          endedAt: Value(DateTime.now().add(const Duration(seconds: 7))),
+        ),
+      );
+    });
+    await pump(tester);
+
+    // Folded: one quiet line, no tool chips.
+    expect(find.textContaining('Thought for'), findsOneWidget);
+    expect(find.textContaining('1 step'), findsOneWidget);
+    expect(find.text('Ran a command'), findsNothing);
+
+    await tester.tap(find.textContaining('Thought for'));
+    await settleUi(tester);
+    expect(find.text('The user wants the build gone.'), findsOneWidget);
+    expect(find.text('Ran a command'), findsOneWidget);
+    expect(find.text('du -sh build/'), findsOneWidget);
   });
 
   testWidgets('a server without runs offers no Run as task', (tester) async {

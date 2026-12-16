@@ -54,7 +54,7 @@ void main() {
     await tester.tap(find.text('Pair with your server'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Pair'), findsOneWidget);
+    expect(find.text('Meet your bot'), findsOneWidget);
   });
 
   for (final (flavor, build, push) in [

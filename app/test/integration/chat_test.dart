@@ -73,8 +73,12 @@ void main() {
     expect(user.status, MessageStatus.sent);
 
     // Multi-line `data:` (pretty-printed JSON) arrived as one event each.
-    final chips = toolChips(await h.engine.chat.watchSteps(r.runId!).first);
-    expect(chips.map((c) => (c.label, c.done)), [('web search', true)]);
+    final tools = turnActivity(await h.engine.chat.watchSteps(r.runId!).first)
+        .items
+        .whereType<ToolItem>();
+    expect(tools.map((t) => (t.name, t.state)), [
+      ('web search', ToolState.done),
+    ]);
 
     // The turn is a chat-turn run, not a task: not in the run list.
     final run = (await h.engine.runs.run(r.runId!))!;
@@ -107,15 +111,17 @@ void main() {
       reason: 'inbox item',
     );
 
-    // It sits right under the reply of the turn it was raised in.
+    // It sits inside the reply of the turn it was raised in.
     final thread = buildThread(
       messages: await messages(),
       requests: await h.engine.inbox.watchRequests('default').first,
       turns: await h.engine.chat.watchTurns('s1').first,
       sessionId: 's1',
     );
-    expect(thread.last, isA<RequestEntry>());
-    expect((thread[thread.length - 2] as MessageEntry).message.runId, key);
+    expect(thread.whereType<RequestEntry>(), isEmpty);
+    final turnEntry = thread.last as MessageEntry;
+    expect(turnEntry.message.runId, key);
+    expect(turnEntry.requests.single.id, 'i1');
 
     // Allow once: optimistic at once, then POST /inbox/i1/resolve.
     await h.engine.inbox.resolve('i1', {'choice': 'once'});
@@ -161,7 +167,8 @@ void main() {
       turns: await h.engine.chat.watchTurns('s1').first,
       sessionId: 's1',
     );
-    expect(thread.whereType<RequestEntry>().single.item.answerable, isFalse);
+    final inTurn = thread.whereType<MessageEntry>().expand((e) => e.requests);
+    expect(inTurn.single.answerable, isFalse);
   });
 
   test('runs: a main-thread turn is a run with isChatTurn, its reply '
@@ -203,10 +210,11 @@ void main() {
     expect(r.runId, 'r1');
     // Deltas become text, tool events chips (run.sse has two tools).
     expect(r.content, 'Found 3 files');
-    final chips = toolChips(await h.engine.chat.watchSteps('r1').first);
-    expect(chips.map((c) => (c.label, c.done)), [
-      ('ls -la', true),
-      ('README.md', true),
+    final tools = turnActivity(await h.engine.chat.watchSteps('r1').first).items
+        .whereType<ToolItem>();
+    expect(tools.map((t) => (t.name, t.state)), [
+      ('ls -la', ToolState.done),
+      ('README.md', ToolState.done),
     ]);
     // Not listed among the tasks.
     expect(await h.engine.runs.watchRuns('default').first, isEmpty);

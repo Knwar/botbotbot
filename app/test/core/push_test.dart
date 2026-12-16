@@ -183,6 +183,9 @@ void main() {
       alreadyAnswered: 'aa',
       expired: 'e',
       unreachable: 'u',
+      messagesChannelName: 'mc',
+      messageTitle: 'Your bot sent you a message',
+      messageBody: 'Tap to read it.',
     );
 
     test('shows nothing from the push, whatever it carries', () {
@@ -216,6 +219,33 @@ void main() {
         expect(actions.every((a) => !a.cancelNotification), isTrue);
       },
     );
+
+    test('a message shows only the app\'s words, on its own channel, and opens the chat', () {
+      final push = PushPayload.tryParse(
+        _push(
+          kind: 'message',
+          actions: false,
+          extra: {
+            'messageId': 7,
+            'inboxItemId': null,
+            'preview': 'Sent you a message',
+            'text': 'Brief: rain at 4pm',
+          },
+        ),
+      )!;
+      expect(push.kind, PushKind.message);
+      expect(push.messageId, 7);
+      final n = describeItemNotification(strings, push);
+      expect(n.title, strings.messageTitle);
+      expect(n.body, strings.messageBody);
+      expect(n.title + n.body, isNot(contains('rain')));
+      expect(n.android.channelId, messagesChannelId);
+      expect(n.android.actions, isNull);
+      final target = NotificationPayload.tryDecode(n.payload)!;
+      expect(target.messageId, 7);
+      expect(target.route, '/chat');
+      expect(target.withoutTokens().route, '/chat');
+    });
 
     test('clarify has no buttons and links to the card', () {
       final n = describeItemNotification(

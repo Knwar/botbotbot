@@ -97,6 +97,10 @@ void main() {
   late ProviderContainer container;
 
   Future<void> pump(WidgetTester tester, {required bool paired}) async {
+    // A phone screen (Pixel-sized), not the default 800x600.
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
     // ignore: invalid_use_of_visible_for_testing_member
     FlutterSecureStorage.setMockInitialValues({
       if (paired) DeviceTokenStore.key: 'bbb_old',

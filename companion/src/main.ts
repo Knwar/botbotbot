@@ -3,6 +3,7 @@ import { buildApp, loggerOptions, makeHermesDeps } from './app.ts';
 import { ConfigError, loadConfig, type Config } from './config.ts';
 import { openDb } from './db/db.ts';
 import { InboxService } from './inbox/service.ts';
+import { buildIngress } from './messages/ingress.ts';
 import { RunHub } from './runs/hub.ts';
 
 /** Exit code when Hermes's version is outside tested.json (§5). */
@@ -50,6 +51,17 @@ async function main(): Promise<void> {
 
   // Fastify gets the same pino instance, so every line has one shape.
   const server = await buildApp({ config, db, log, hermes, runs, inbox });
+  // The delivery port (messages/ingress.ts): only with a token, never published.
+  const ingress =
+    config.hermesDeliveryToken === null
+      ? null
+      : await buildIngress({
+          token: config.hermesDeliveryToken,
+          messages: server.core.messages,
+          isBot: (botId) => hermes.profiles.profile(botId) !== undefined,
+          onMessage: server.core.onBotMessage,
+          log: log.child({ listener: 'delivery' }),
+        });
 
   shutdown = (signal, code = 0) => {
     if (closing) return;
@@ -60,8 +72,7 @@ async function main(): Promise<void> {
     log.info({ signal, code }, 'shutting down');
     // Do not hang on long-lived streams during `docker compose down`.
     setTimeout(() => process.exit(code), 5000).unref();
-    server
-      .close()
+    Promise.all([server.close(), ingress?.close()])
       .then(() => {
         db.close();
         process.exit(code);
@@ -77,6 +88,8 @@ async function main(): Promise<void> {
   process.on('SIGHUP', () => { hermes.profiles.reload('SIGHUP'); });
 
   await server.listen({ host: config.host, port: config.port });
+  if (ingress === null) log.info('no HERMES_DELIVERY_TOKEN: the delivery port is off');
+  else await ingress.listen({ host: config.host, port: config.deliveryPort });
   hermes.gate.start();
   // Resubscribe the runs the last process left open; fail its open chat turns.
   runs.resume();

@@ -41,6 +41,13 @@ export interface Config {
   ntfyCompanionPassword: string | null;
   /** The model endpoint Hermes uses (doctor only); null when unset. */
   modelBaseUrl: string | null;
+  /**
+   * The token Hermes sends with messages it delivers on its own (messages/ingress.ts);
+   * null when unset, and then the delivery port does not listen.
+   */
+  hermesDeliveryToken: string | null;
+  /** The delivery port, on `backend` only (never published). */
+  deliveryPort: number;
 }
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -110,6 +117,13 @@ function optionalUrl(env: Env, key: string, protocols: string[] = ['http:', 'htt
   return url;
 }
 
+function secret(env: Env, key: string, minLength: number): string | null {
+  const v = str(env, key, '');
+  if (v === '') return null;
+  if (v.length < minLength || /\s/.test(v)) throw new ConfigError(`${key} must be at least ${String(minLength)} characters with no spaces`);
+  return v;
+}
+
 function semver(env: Env, key: string, fallback: string): string {
   const v = str(env, key, fallback);
   if (!/^\d+\.\d+\.\d+$/.test(v)) throw new ConfigError(`${key} must look like 1.2.3, got "${v}"`);
@@ -158,5 +172,7 @@ export function loadConfig(env: Env = process.env): Config {
     ntfyPublicUrl: optionalUrl(env, 'NTFY_PUBLIC_URL'),
     ntfyCompanionPassword: str(env, 'NTFY_COMPANION_PASSWORD', '') || null,
     modelBaseUrl: optionalUrl(env, 'MODEL_BASE_URL'),
+    hermesDeliveryToken: secret(env, 'HERMES_DELIVERY_TOKEN', 32),
+    deliveryPort: int(env, 'DELIVERY_PORT', 8090, 0, 65535),
   };
 }

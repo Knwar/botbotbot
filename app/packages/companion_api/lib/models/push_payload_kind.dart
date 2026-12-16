@@ -9,6 +9,7 @@ enum PushPayloadKind {
   approval("approval"),
   clarify("clarify"),
   failure("failure"),
+  message("message"),
   test("test");
 
   const PushPayloadKind(this.value);

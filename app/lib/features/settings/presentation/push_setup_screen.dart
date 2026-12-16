@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +9,7 @@ import '../../../core/push/push_providers.dart';
 import '../../../core/push/push_service.dart';
 import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../pairing/presentation/onboarding_header.dart';
 
 /// Push setup: a checklist (install ntfy, log in to it, turn on, test), shown
 /// after pairing and from settings (spec §8). It ends when the test
@@ -45,7 +47,9 @@ class _PushSetupScreenState extends ConsumerState<PushSetupScreen> {
     final service = ref.watch(pushServiceProvider);
     final ntfyUrl = ref.watch(capabilitiesProvider).value?.ntfyUrl;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.pushSetupTitle)),
+      appBar: AppBar(
+        title: widget.onboarding ? null : Text(l10n.pushSetupTitle),
+      ),
       body: ListenableBuilder(
         listenable: service,
         builder: (context, _) {
@@ -53,10 +57,23 @@ class _PushSetupScreenState extends ConsumerState<PushSetupScreen> {
           final registered = s.registration == PushStep.done;
           final received = s.test == TestPush.received;
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(
+              DsSpacing.screen,
+              DsSpacing.s,
+              DsSpacing.screen,
+              DsSpacing.l,
+            ),
             children: [
-              Text(l10n.pushSetupIntro),
-              const SizedBox(height: 16),
+              if (widget.onboarding) ...[
+                const OnboardingProgress(step: 2),
+                const SizedBox(height: DsSpacing.xl),
+                OnboardingIntro(
+                  title: l10n.pushSetupTitle,
+                  body: Text(l10n.pushSetupIntro),
+                ),
+              ] else
+                Text(l10n.pushSetupIntro),
+              const SizedBox(height: DsSpacing.l),
               _Step(
                 done: s.distributors?.isNotEmpty ?? false,
                 title: l10n.pushSetupStepInstall,
@@ -115,17 +132,35 @@ class _PushSetupScreenState extends ConsumerState<PushSetupScreen> {
                         child: Text(l10n.pushSetupSendTest),
                       ),
               ),
-              const SizedBox(height: 16),
-              received
-                  ? FilledButton(
-                      onPressed: () => _leave(context),
-                      child: Text(l10n.pushSetupDone),
-                    )
-                  : TextButton(
-                      onPressed: () => _leave(context),
-                      child: Text(l10n.pushSetupSkip),
-                    ),
             ],
+          );
+        },
+      ),
+      bottomNavigationBar: ListenableBuilder(
+        listenable: service,
+        builder: (context, _) {
+          final received = service.state.test == TestPush.received;
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                DsSpacing.screen,
+                DsSpacing.s,
+                DsSpacing.screen,
+                DsSpacing.m,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: received
+                    ? FilledButton(
+                        onPressed: () => _leave(context),
+                        child: Text(l10n.pushSetupDone),
+                      )
+                    : TextButton(
+                        onPressed: () => _leave(context),
+                        child: Text(l10n.pushSetupSkip),
+                      ),
+              ),
+            ),
           );
         },
       ),

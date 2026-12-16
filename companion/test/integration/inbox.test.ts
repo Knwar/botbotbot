@@ -135,7 +135,7 @@ describe('inbox, resolve and /events over HTTP', () => {
     expect(await res.json()).toMatchObject({ id, status: 'resolved', resolution: { choice: 'once' } });
     expect(seen).toHaveLength(1);
     expect(seen[0]).toMatchObject({ method: 'POST', path: '/v1/runs/r1/approval' });
-    expect(JSON.parse(seen[0]?.body ?? '')).toEqual({ choice: 'once', prompt_id: 'p1', execution_generation: 1 });
+    expect(JSON.parse(seen[0]?.body ?? '')).toEqual({ choice: 'once', request_id: 'p1', execution_generation: 1 });
     // a second press: 409 problem+json, no second call
     const again = await api(`/inbox/${id}/resolve`, { method: 'POST', body: JSON.stringify({ choice: 'deny' }) });
     expect(again.status).toBe(409);

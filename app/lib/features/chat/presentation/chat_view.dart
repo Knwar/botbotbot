@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,23 +12,28 @@ import '../../../l10n/gen/app_localizations.dart';
 import '../application/chat_providers.dart';
 import '../domain/thread.dart';
 import '../../inbox/presentation/inbox_card.dart';
+import 'activity_row.dart';
 
-/// The main thread of one bot: messages with streaming Markdown, tool chips,
-/// inline approval and clarify cards, and the composer (spec §8 "chat").
+/// The main thread of one bot: the user's messages as bubbles, the bot's as
+/// plain text with a collapsed row of its thinking and tool use, inline
+/// approval and clarify cards, and the composer (spec §8 "chat").
 ///
 /// The transport (chat stream or runs) is the sync engine's choice from
 /// `/capabilities`; this view only writes intents and reads Drift.
 class ChatView extends ConsumerStatefulWidget {
-  const ChatView({super.key, required this.target});
+  const ChatView({super.key, required this.target, this.draft});
 
   final ChatTarget target;
+
+  /// Text to start the composer with (from "New routine").
+  final String? draft;
 
   @override
   ConsumerState<ChatView> createState() => _ChatViewState();
 }
 
 class _ChatViewState extends ConsumerState<ChatView> {
-  final _text = TextEditingController();
+  late final _text = TextEditingController(text: widget.draft);
   bool _greeted = false;
 
   ChatTarget get _t => widget.target;
@@ -97,6 +103,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final canRun = ref.watch(serverFeatureProvider(ServerFeature.runs));
     final approvals = ref.watch(serverFeatureProvider(ServerFeature.approvals));
     final clarify = ref.watch(serverFeatureProvider(ServerFeature.clarify));
+    final turnById = {for (final t in turns) t.runId: t};
 
     return Column(
       children: [
@@ -124,7 +131,12 @@ class _ChatViewState extends ConsumerState<ChatView> {
               return SelectionArea(
                 child: ListView.builder(
                   reverse: true,
-                  padding: const EdgeInsets.all(DsSpacing.m),
+                  padding: const EdgeInsets.fromLTRB(
+                    DsSpacing.screen,
+                    DsSpacing.m,
+                    DsSpacing.screen,
+                    DsSpacing.m,
+                  ),
                   itemCount: entries.length + (showChips ? 1 : 0),
                   itemBuilder: (context, i) {
                     if (showChips) {
@@ -133,20 +145,36 @@ class _ChatViewState extends ConsumerState<ChatView> {
                     }
                     final entry = entries[entries.length - 1 - i];
                     return switch (entry) {
-                      MessageEntry(:final message) => _Bubble(
-                        message: message,
-                        onRetry: message.localId == null
-                            ? null
-                            : () async {
-                                final engine = ref.read(syncEngineProvider);
-                                await engine.messages.retry(message.localId!);
-                              },
-                      ),
+                      MessageEntry(:final message)
+                          when message.role == 'user' =>
+                        _UserBubble(
+                          message: message,
+                          onRetry: message.localId == null
+                              ? null
+                              : () async {
+                                  final engine = ref.read(syncEngineProvider);
+                                  await engine.messages.retry(message.localId!);
+                                },
+                        ),
+                      MessageEntry(:final message, :final requests) =>
+                        _BotMessage(
+                          message: message,
+                          requests: requests,
+                          turn: message.runId == null
+                              ? null
+                              : turnById[message.runId],
+                        ),
                       // The same card as the inbox, backed by the inbox item;
                       // its actions answer through the one resolver.
-                      RequestEntry(:final item) => InboxCard(
-                        key: ValueKey(item.id),
-                        item: item,
+                      RequestEntry(:final item) => Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: DsSpacing.s,
+                        ),
+                        child: InboxCard(
+                          key: ValueKey(item.id),
+                          item: item,
+                          foldWhenAnswered: true,
+                        ),
                       ),
                     };
                   },
@@ -176,106 +204,233 @@ class _ChatViewState extends ConsumerState<ChatView> {
   }
 }
 
-class _Bubble extends ConsumerWidget {
-  const _Bubble({required this.message, this.onRetry});
+class _UserBubble extends StatelessWidget {
+  const _UserBubble({required this.message, this.onRetry});
 
   final Message message;
   final VoidCallback? onRetry;
 
   @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final p = DsPalette.of(context);
+    final failed = message.status == MessageStatus.failed;
+    final note = switch (message.status) {
+      MessageStatus.sending => l10n.chatMessageSending,
+      MessageStatus.failed => l10n.chatMessageFailed,
+      _ => null,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: DsSpacing.m, bottom: DsSpacing.s),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * 0.8,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: p.userBubble,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(DsRadius.bubble),
+                  topRight: Radius.circular(DsRadius.bubble),
+                  bottomLeft: Radius.circular(DsRadius.bubble),
+                  bottomRight: Radius.circular(6),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: DsSpacing.m,
+                  vertical: DsSpacing.s + 3,
+                ),
+                child: Text(message.content, style: theme.textTheme.bodyLarge),
+              ),
+            ),
+          ),
+          if (note != null)
+            GestureDetector(
+              onTap: failed ? onRetry : null,
+              child: Padding(
+                padding: const EdgeInsets.only(top: DsSpacing.xs),
+                child: Text(
+                  note,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: failed ? p.danger : null,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A reply of the bot: no bubble, its activity folded above it.
+class _BotMessage extends ConsumerWidget {
+  const _BotMessage({
+    required this.message,
+    this.requests = const [],
+    this.turn,
+  });
+
+  final Message message;
+
+  /// Requests raised during this turn, shown between its activity and text.
+  final List<InboxItem> requests;
+
+  /// The run row of the turn, for how long it took.
+  final Run? turn;
+
+  @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final mine = message.role == 'user';
+    final p = DsPalette.of(context);
     final streaming = message.status == MessageStatus.streaming;
-    final chips = message.runId == null
-        ? const <ToolChip>[]
-        : toolChips(ref.watch(toolStepsProvider(message.runId!)).value ?? []);
+    final failed = message.status == MessageStatus.failed;
+    final activity = message.runId == null
+        ? const TurnActivity([])
+        : turnActivity(
+            ref.watch(toolStepsProvider(message.runId!)).value ?? [],
+          );
     final body = message.content;
+    final scheduled = message.id.startsWith('bot:');
+    final style = theme.textTheme.bodyLarge!.copyWith(color: p.text);
 
-    final Widget content;
-    if (mine) {
-      content = Text(body);
-    } else if (body.isEmpty && streaming) {
-      content = Text(l10n.chatWorking, style: theme.textTheme.bodyMedium);
-    } else {
-      content = GptMarkdown(body);
-    }
-
-    final note = switch (message.status) {
-      MessageStatus.sending when mine => l10n.chatMessageSending,
-      MessageStatus.failed when mine => l10n.chatMessageFailed,
-      MessageStatus.failed => l10n.chatReplyInterrupted,
-      _ => null,
-    };
-
-    return Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.85,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: DsSpacing.xs),
-          child: Column(
-            crossAxisAlignment: mine
-                ? CrossAxisAlignment.end
-                : CrossAxisAlignment.start,
-            children: [
-              if (chips.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: DsSpacing.xs),
-                  child: Wrap(
-                    spacing: DsSpacing.xs,
-                    runSpacing: DsSpacing.xs,
-                    children: [
-                      for (final c in chips)
-                        Chip(
-                          avatar: Icon(
-                            c.done ? Icons.check : Icons.autorenew,
-                            size: 16,
-                          ),
-                          label: Text(c.label),
-                          visualDensity: VisualDensity.compact,
-                        ),
-                    ],
-                  ),
-                ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: mine
-                      ? theme.colorScheme.primaryContainer
-                      : theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(DsRadius.bubble),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: DsSpacing.m,
-                    vertical: DsSpacing.s + 2,
-                  ),
-                  child: content,
-                ),
-              ),
-              if (note != null)
-                GestureDetector(
-                  onTap: mine && message.status == MessageStatus.failed
-                      ? onRetry
-                      : null,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: DsSpacing.xs),
-                    child: Text(
-                      note,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: message.status == MessageStatus.failed
-                            ? theme.colorScheme.error
-                            : null,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: DsSpacing.s),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (scheduled)
+            Padding(
+              padding: const EdgeInsets.only(bottom: DsSpacing.s),
+              child: Row(
+                children: [
+                  Icon(Icons.schedule_rounded, size: 14, color: p.accent),
+                  const SizedBox(width: 6),
+                  Text(
+                    l10n.chatScheduledLabel(
+                      MaterialLocalizations.of(context).formatTimeOfDay(
+                        TimeOfDay.fromDateTime(message.createdAt.toLocal()),
                       ),
                     ),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: p.accent,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
+                ],
+              ),
+            ),
+          if (!activity.isEmpty || (streaming && body.isEmpty))
+            Padding(
+              padding: const EdgeInsets.only(bottom: DsSpacing.s),
+              child: ActivityRow(
+                key: ValueKey('activity-${message.id}'),
+                activity: activity,
+                live: streaming,
+                startedAt: turn?.startedAt,
+                endedAt: turn?.endedAt,
+              ),
+            ),
+          for (final item in requests)
+            Padding(
+              padding: const EdgeInsets.only(bottom: DsSpacing.s),
+              child: InboxCard(
+                key: ValueKey(item.id),
+                item: item,
+                foldWhenAnswered: true,
+              ),
+            ),
+          if (body.isNotEmpty)
+            DefaultTextStyle.merge(
+              style: style,
+              child: GptMarkdown(
+                body,
+                style: style,
+                inlineCodeBuilder: (context, code, codeStyle, chip) =>
+                    CodeTextSpan(
+                      text: code,
+                      codeStyle: chip.copyWith(
+                        backgroundColor: p.surfaceRaised,
+                      ),
+                      style: codeStyle.merge(DsTheme.mono(context, size: 14.5)),
+                    ),
+                codeBuilder: (context, name, code, closed) =>
+                    _CodeBlock(name: name, code: code),
+              ),
+            ),
+          if (failed)
+            Padding(
+              padding: const EdgeInsets.only(top: DsSpacing.xs),
+              child: Text(
+                l10n.chatReplyInterrupted,
+                style: theme.textTheme.labelSmall?.copyWith(color: p.danger),
+              ),
+            ),
+          if (!streaming && body.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: DsSpacing.xs),
+              child: Transform.translate(
+                offset: const Offset(-10, 0),
+                child: IconButton(
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.content_copy_rounded, size: 16),
+                  color: p.textFaint,
+                  tooltip: l10n.chatCopy,
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: body));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(l10n.chatCopied)));
+                  },
                 ),
-            ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A fenced code block: mono, on a raised surface, scrolling sideways.
+class _CodeBlock extends StatelessWidget {
+  const _CodeBlock({required this.name, required this.code});
+  final String name;
+  final String code;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = DsPalette.of(context);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(vertical: DsSpacing.s),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(DsRadius.chip),
+        border: Border.all(color: p.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (name.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+              child: Text(
+                name.trim(),
+                style: Theme.of(context).textTheme.labelSmall,
+              ),
+            ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.all(14),
+            child: Text(code, style: DsTheme.mono(context)),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -288,31 +443,33 @@ class _StarterChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final p = DsPalette.of(context);
+    Widget chip(String label, String prompt) => ActionChip(
+      label: Text(label),
+      labelStyle: TextStyle(color: p.text, fontSize: 14),
+      backgroundColor: p.surface,
+      side: BorderSide(color: p.border),
+      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+      onPressed: () => onPick(prompt),
+    );
     return Padding(
       padding: const EdgeInsets.only(top: DsSpacing.s),
       child: Wrap(
         spacing: DsSpacing.s,
-        runSpacing: DsSpacing.xs,
+        runSpacing: DsSpacing.s,
         children: [
-          ActionChip(
-            label: Text(l10n.chatChipMorning),
-            onPressed: () => onPick(l10n.chatPromptMorning),
-          ),
-          ActionChip(
-            label: Text(l10n.chatChipInbox),
-            onPressed: () => onPick(l10n.chatPromptInbox),
-          ),
-          ActionChip(
-            label: Text(l10n.chatChipResearch),
-            onPressed: () => onPick(l10n.chatPromptResearch),
-          ),
+          chip(l10n.chatChipMorning, l10n.chatPromptMorning),
+          chip(l10n.chatChipInbox, l10n.chatPromptInbox),
+          chip(l10n.chatChipResearch, l10n.chatPromptResearch),
         ],
       ),
     );
   }
 }
 
-class _Composer extends StatelessWidget {
+/// The composer: one pill with the text field, "Run as task" and send.
+class _Composer extends StatefulWidget {
   const _Composer({
     required this.controller,
     required this.hint,
@@ -328,40 +485,88 @@ class _Composer extends StatelessWidget {
   final VoidCallback? onRunAsTask;
 
   @override
+  State<_Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends State<_Composer> {
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() => setState(() {});
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final p = DsPalette.of(context);
+    final hasText = widget.controller.text.trim().isNotEmpty;
     return SafeArea(
+      top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          DsSpacing.m,
-          DsSpacing.xs,
-          DsSpacing.s,
-          DsSpacing.s,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: TextField(
-                controller: controller,
-                minLines: 1,
-                maxLines: 5,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(hintText: hint),
-              ),
+        padding: const EdgeInsets.fromLTRB(12, DsSpacing.xs, 12, 10),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(DsRadius.pill),
+            border: Border.all(color: p.border),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(DsSpacing.xs, 6, 6, 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (widget.onRunAsTask != null)
+                  IconButton(
+                    icon: const Icon(Icons.playlist_play_rounded),
+                    color: p.textMuted,
+                    tooltip: l10n.chatRunAsTask,
+                    onPressed: widget.onRunAsTask,
+                  )
+                else
+                  const SizedBox(width: 12),
+                Expanded(
+                  child: TextField(
+                    controller: widget.controller,
+                    minLines: 1,
+                    maxLines: 6,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                    decoration: InputDecoration(
+                      hintText: widget.hint,
+                      filled: false,
+                      isDense: true,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        vertical: 12,
+                        horizontal: 4,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: DsSpacing.xs),
+                IconButton(
+                  style: IconButton.styleFrom(
+                    backgroundColor: hasText ? p.accent : p.surfaceRaised,
+                    foregroundColor: hasText ? p.onAccent : p.textFaint,
+                    fixedSize: const Size(44, 44),
+                  ),
+                  icon: const Icon(Icons.arrow_upward_rounded, size: 22),
+                  tooltip: l10n.chatSend,
+                  onPressed: widget.onSend,
+                ),
+              ],
             ),
-            if (onRunAsTask != null)
-              IconButton(
-                icon: const Icon(Icons.playlist_play),
-                tooltip: l10n.chatRunAsTask,
-                onPressed: onRunAsTask,
-              ),
-            IconButton.filled(
-              icon: const Icon(Icons.send),
-              tooltip: l10n.chatSend,
-              onPressed: onSend,
-            ),
-          ],
+          ),
         ),
       ),
     );

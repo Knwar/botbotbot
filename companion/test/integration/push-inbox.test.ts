@@ -140,7 +140,7 @@ describe('push, actions and Hermes-shaped answers over the real inbox', () => {
       const allow = await press(tokenFor('once'));
       expect(allow.statusCode).toBe(200);
       expect(allow.json()).toMatchObject({ outcome: 'applied' });
-      expect(calls).toEqual([{ method: 'POST', path: '/v1/runs/r1/approval', body: { choice: 'once', prompt_id: 'p1', execution_generation: 1 } }]);
+      expect(calls).toEqual([{ method: 'POST', path: '/v1/runs/r1/approval', body: { choice: 'once', request_id: 'p1', execution_generation: 1 } }]);
 
       const after = inbox.store.get(item?.id ?? '');
       expect(after).toMatchObject({ status: 'resolved', resolvedByDevice: phone.id, resolution: { choice: 'once' } });
@@ -195,7 +195,7 @@ describe('push, actions and Hermes-shaped answers over the real inbox', () => {
       const res = await app.inject({ method: 'POST', url, headers: auth, payload: { choice: 'once', prompt_id: 'p1' } });
       expect(res.statusCode).toBe(200);
       expect(res.json()).toMatchObject({ ok: true, status: 'resolved' });
-      expect(calls).toEqual([{ method: 'POST', path: '/v1/runs/r1/approval', body: { choice: 'once', prompt_id: 'p1', execution_generation: 1 } }]);
+      expect(calls).toEqual([{ method: 'POST', path: '/v1/runs/r1/approval', body: { choice: 'once', request_id: 'p1', execution_generation: 1 } }]);
       expect(db.prepare(`SELECT device_id FROM audit_log WHERE action = 'approval.resolved'`).all()).toEqual([{ device_id: id }]);
 
       const again = await app.inject({ method: 'POST', url, headers: auth, payload: { choice: 'deny', prompt_id: 'p1' } });
@@ -212,7 +212,7 @@ describe('push, actions and Hermes-shaped answers over the real inbox', () => {
       expect(bad.statusCode).toBe(400);
       const res = await app.inject({ method: 'POST', url, headers: auth, payload: { answer: 'the first', prompt_id: 'c1' } });
       expect(res.statusCode).toBe(200);
-      expect(calls[0]).toMatchObject({ path: '/v1/runs/r1/clarify', body: { answer: 'the first', prompt_id: 'c1' } });
+      expect(calls[0]).toMatchObject({ path: '/v1/runs/r1/clarify', body: { answer: 'the first', request_id: 'c1' } });
     });
 
     it('404 inbox_item_not_found (with Retry-After) when the item does not exist yet', async () => {
@@ -256,7 +256,7 @@ describe('push, actions and Hermes-shaped answers over the real inbox', () => {
       expect(miss.json()).toMatchObject({ code: 'inbox_item_not_found' });
       const res = await app.inject({ method: 'POST', url, headers: auth, payload: { choice: 'deny', prompt_id: 'q1' } });
       expect(res.statusCode).toBe(200);
-      expect(calls).toEqual([{ method: 'POST', path: '/api/sessions/s9/approval', body: { choice: 'deny', prompt_id: 'q1' } }]);
+      expect(calls).toEqual([{ method: 'POST', path: '/api/sessions/s9/approval', body: { choice: 'deny', request_id: 'q1' } }]);
     });
   });
 });

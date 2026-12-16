@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -25,6 +26,7 @@ const unifiedPushBackgroundArg = '--unifiedpush-bg';
 /// Starts the app for [flavor]. Called by each `main_<flavor>.dart`.
 Future<void> bootstrap(Flavor flavor, [List<String> args = const []]) async {
   WidgetsFlutterBinding.ensureInitialized();
+  DsTheme.registerFontLicenses();
   final usesPush = flavor != Flavor.store;
   if (usesPush && args.contains(unifiedPushBackgroundArg)) {
     await _runPushInBackground();

@@ -11,6 +11,7 @@ import { HttpProblem } from '../http/errors.ts';
 import type { RunHub } from '../runs/hub.ts';
 import { formatSse } from '../runs/sse.ts';
 import { ChatTurn } from './chat.ts';
+import { withContext, type MessageStore } from '../messages/store.ts';
 import { HermesClient, queryOf, SSE_HEADERS, type Upstream } from './upstream.ts';
 
 /**
@@ -25,6 +26,8 @@ export const CHAT_HEAD_WAIT_MS = 1000;
 
 export interface ProxyDeps {
   db: Db;
+  /** Messages the bot sent on its own: the next chat turn hands them to Hermes as context. */
+  messages: MessageStore;
   client: HermesClient;
   runs: RunHub;
   gate: HermesGate;
@@ -35,7 +38,7 @@ export interface ProxyDeps {
   chatHeadWaitMs?: number;
 }
 
-type Params = { id: string; sid?: string; rid?: string };
+type Params = { id: string; sid?: string; rid?: string; jid?: string };
 
 const enc = encodeURIComponent;
 
@@ -52,6 +55,10 @@ const PASSTHROUGH: Record<string, { method: 'GET' | 'POST'; path: (p: Params) =>
   hermesGetRun: { method: 'GET', path: (p) => `/v1/runs/${enc(p.rid ?? '')}` },
   hermesStopRun: { method: 'POST', path: (p) => `/v1/runs/${enc(p.rid ?? '')}/stop` },
   hermesSteerRun: { method: 'POST', path: (p) => `/v1/runs/${enc(p.rid ?? '')}/steer` },
+  // Scheduled jobs (the app's Routines). Hermes serves them at /api/jobs.
+  hermesListJobs: { method: 'GET', path: () => '/api/jobs' },
+  hermesPauseJob: { method: 'POST', path: (p) => `/api/jobs/${enc(p.jid ?? '')}/pause` },
+  hermesResumeJob: { method: 'POST', path: (p) => `/api/jobs/${enc(p.jid ?? '')}/resume` },
 };
 
 const NO_BODY = new Set([204, 205, 304]);
@@ -150,6 +157,23 @@ export function makeProxyHandlers(deps: ProxyDeps): Handlers {
     return reply.code(202).send({ run_id: runId, id: runId, status: runs.status(botId, runId) ?? 'running' });
   }
 
+  /**
+   * Puts the bot's unattached messages in front of the user's text in the
+   * request body's `field`. Returns the newest message ID it added, or null
+   * when there were none (or no text to add them to). Chat-stream turns only:
+   * under chatTransport `runs` a chat turn and a task look the same.
+   */
+  function attachContext(req: FastifyRequest, botId: string, field: 'message'): number | null {
+    const body = req.body as Record<string, unknown> | undefined;
+    const text = body?.[field];
+    if (body === undefined || typeof text !== 'string') return null;
+    const pending = deps.messages.unattached(botId);
+    const last = pending.at(-1);
+    if (last === undefined) return null;
+    body[field] = withContext(pending, text);
+    return last.id;
+  }
+
   /** Forwards POST v1/runs. Resolves with the run ID ('' when Hermes did not create one); the client is answered here. */
   async function createRun(req: FastifyRequest, reply: FastifyReply, botId: string, key: string | null): Promise<string> {
     const up = await client.call({ botId, path: '/v1/runs', query: queryOf(req.url), method: 'POST', req });
@@ -209,8 +233,12 @@ export function makeProxyHandlers(deps: ProxyDeps): Handlers {
       { db, now: deps.now, onEvent: (e) => { runs.publish(e); } },
       { botId, sessionId: sid, deviceId: deviceOf(req).id, correlationId: req.id },
     );
+    // Messages the bot sent on its own since the last turn go along, so Hermes
+    // knows what the user is answering. They are marked once Hermes took the turn.
+    const context = attachContext(req, botId, 'message');
     // No abort signal: the upstream is read to its end even if the phone goes away.
     const up = await client.call({ botId, path: `/api/sessions/${enc(sid)}/chat/stream`, query: queryOf(req.url), method: 'POST', req });
+    if (up.status >= 200 && up.status < 300 && context !== null) deps.messages.markAttached(botId, context);
     const runIdHeader = (): Record<string, string> => ({ 'x-companion-run-id': turn.runId ?? turn.open() });
 
     if (up.status < 200 || up.status >= 300) {

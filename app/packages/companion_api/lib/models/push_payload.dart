@@ -38,6 +38,15 @@ class const PushPayload({
 
   @JsonKey(required: true, disallowNullValue: true) required final String botId,
 
+  /// On `message`, the message to fetch with `GET /messages`.
+  @JsonKey(
+    disallowNullValue: true,
+    includeIfNull: false,
+    fromJson: PushPayload._read_messageId,
+    toJson: PushPayload._write_messageId,
+  )
+  final int? messageId,
+
   @JsonKey(required: true) required final String? inboxItemId,
 
   @JsonKey(required: true) required final String? runId,
@@ -68,6 +77,9 @@ class const PushPayload({
   static PushPayloadKind _read_kind(Object? value) =>
       PushPayloadKind.fromJson(value);
   static Object? _write_kind(PushPayloadKind value) => value.toJson();
+  static int? _read_messageId(Object? value) =>
+      value == null ? null : value as int;
+  static Object? _write_messageId(int? value) => value;
   static DateTime? _read_expiresAt(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();
   static Object? _write_expiresAt(DateTime? value) =>

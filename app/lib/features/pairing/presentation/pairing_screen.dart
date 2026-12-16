@@ -12,6 +12,7 @@ import '../../../core/flavor/flavor.dart';
 import '../../../core/network/failure.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../data/pairing_service.dart';
+import 'onboarding_header.dart';
 import 'qr_scanner.dart';
 
 /// Pairing with the companion: scan the QR, or paste the address and code
@@ -144,19 +145,32 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     } else {
       body = _form(context, l10n);
     }
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.pairingTitle)),
-      body: body,
-    );
+    return Scaffold(body: SafeArea(child: body));
   }
 
   Widget _form(BuildContext context, AppLocalizations l10n) {
     final session = ref.watch(deviceSessionProvider);
     final problem = _problem;
     final theme = Theme.of(context);
+    final p = DsPalette.of(context);
+    const command = 'docker compose exec companion companion pair';
     return ListView(
-      padding: const EdgeInsets.all(DsSpacing.m),
+      padding: const EdgeInsets.fromLTRB(
+        DsSpacing.screen,
+        DsSpacing.m,
+        DsSpacing.screen,
+        DsSpacing.l,
+      ),
       children: [
+        const OnboardingProgress(step: 1),
+        const SizedBox(height: DsSpacing.xl),
+        OnboardingIntro(
+          title: l10n.pairingHeadline,
+          body: Text.rich(
+            _withCode(l10n.pairingIntro(command), command, context),
+          ),
+        ),
+        const SizedBox(height: DsSpacing.l),
         if (session.state == PairingState.unpaired && _wasLost(session))
           Card(
             child: ListTile(
@@ -195,29 +209,58 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
             _offline = false;
           }),
         ),
+        if (_offline) ...[
+          const SizedBox(height: DsSpacing.m),
+          _ErrorLine(
+            icon: Icons.cloud_off,
+            title: l10n.stateOfflineTitle,
+            message: l10n.pairingErrorUnreachable,
+          ),
+        ] else if (problem != null) ...[
+          const SizedBox(height: DsSpacing.m),
+          _ErrorLine(
+            icon: Icons.error_outline,
+            title: l10n.stateErrorTitle,
+            message: _message(l10n, problem),
+          ),
+        ],
+        if (_scan && _failedScan != null) ...[
+          const SizedBox(height: DsSpacing.s),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.qr_code_scanner),
+            label: Text(l10n.pairingScanAgain),
+            onPressed: () => setState(() {
+              _failedScan = null;
+              _problem = null;
+              _offline = false;
+            }),
+          ),
+        ],
         const SizedBox(height: DsSpacing.m),
         if (_scan) ...[
-          SizedBox(
-            height: 320,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(DsRadius.card),
-              child: ref.watch(qrScannerBuilderProvider)(context, _onScan),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 300),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(DsRadius.sheet),
+                    border: Border.all(color: p.border),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(DsRadius.sheet),
+                    child: ref.watch(qrScannerBuilderProvider)(
+                      context,
+                      _onScan,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: DsSpacing.s),
           Text(l10n.pairingScanHint, style: theme.textTheme.bodyMedium),
-          if (_failedScan != null) ...[
-            const SizedBox(height: DsSpacing.s),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.qr_code_scanner),
-              label: Text(l10n.pairingScanAgain),
-              onPressed: () => setState(() {
-                _failedScan = null;
-                _problem = null;
-                _offline = false;
-              }),
-            ),
-          ],
         ] else ...[
           TextField(
             controller: _url,
@@ -247,21 +290,25 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
             child: Text(l10n.pairingSubmit),
           ),
         ],
-        if (_offline) ...[
-          const SizedBox(height: DsSpacing.m),
-          _ErrorLine(
-            icon: Icons.cloud_off,
-            title: l10n.stateOfflineTitle,
-            message: l10n.pairingErrorUnreachable,
-          ),
-        ] else if (problem != null) ...[
-          const SizedBox(height: DsSpacing.m),
-          _ErrorLine(
-            icon: Icons.error_outline,
-            title: l10n.stateErrorTitle,
-            message: _message(l10n, problem),
-          ),
-        ],
+      ],
+    );
+  }
+
+  /// [text] with [code] set in the mono face.
+  static TextSpan _withCode(String text, String code, BuildContext context) {
+    final i = text.indexOf(code);
+    if (i < 0) return TextSpan(text: text);
+    return TextSpan(
+      children: [
+        TextSpan(text: text.substring(0, i)),
+        TextSpan(
+          text: code,
+          style: DsTheme.mono(
+            context,
+            size: 14,
+          ).copyWith(color: DsPalette.of(context).text),
+        ),
+        TextSpan(text: text.substring(i + code.length)),
       ],
     );
   }

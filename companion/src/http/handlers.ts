@@ -9,6 +9,7 @@ import type { ProfileStore } from '../hermes/profiles.ts';
 import { chatTransport, type TestedHermes } from '../hermes/tested.ts';
 import { makeInboxHandlers } from '../inbox/handlers.ts';
 import type { InboxService } from '../inbox/service.ts';
+import { messageJson, type MessageStore } from '../messages/store.ts';
 import { API_MAJOR, COMPANION_VERSION } from '../version.ts';
 import type { Handlers } from './contract.ts';
 import { HttpProblem } from './errors.ts';
@@ -31,6 +32,8 @@ export interface HandlerDeps {
   proxy: Handlers;
   /** The push and action handlers (push/handlers.ts). */
   pushRoutes: Handlers;
+  /** Messages bots sent on their own (messages/store.ts). */
+  messages: MessageStore;
 }
 
 const iso = (ms: number | null): string | null => (ms === null ? null : new Date(ms).toISOString());
@@ -145,6 +148,12 @@ export function makeHandlers(deps: HandlerDeps): Handlers {
           ntfyUrl: deps.ntfyPublicUrl,
         },
       };
+    },
+
+    listMessages: async (req: FastifyRequest, reply: FastifyReply) => {
+      void reply.header('cache-control', 'no-store');
+      const after = Number((req.query as { after?: unknown }).after ?? 0);
+      return deps.messages.listAfter(Number.isSafeInteger(after) && after > 0 ? after : 0).map(messageJson);
     },
 
     listBots: async (_req: FastifyRequest, reply: FastifyReply) => {

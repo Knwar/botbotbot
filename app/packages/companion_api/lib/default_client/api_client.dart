@@ -21,6 +21,7 @@ import 'package:retrofit/retrofit.dart'
 import 'models/ack_push_request.dart' show AckPushRequest;
 import 'models/action_outcome.dart' as models show ActionOutcome;
 import 'models/bot.dart' as models show Bot;
+import 'models/bot_message.dart' as models show BotMessage;
 import 'models/capabilities.dart' show Capabilities;
 import 'models/device.dart' as models show Device;
 import 'models/health.dart' show Health;
@@ -671,6 +672,48 @@ abstract class ApiClient {
     Options? options,
     @Path('id') required String id,
   });
+
+  /// Messages bots sent on their own (scheduled jobs, reminders)
+  ///
+  /// Oldest first, at most 100, after the message `after` (0: from the oldest kept). Messages are kept 30 days. The app shows each one in its bot's chat as a message from the bot; `message.created` on `GET /events` and a `message` push say that a new one arrived.
+  Future<List<models.BotMessage>> listMessages({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    int? after,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/messages",
+      options: _options,
+      queryParameters: <String, Object?>{if (after != null) "after": after},
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map((item) => models.BotMessage.fromJson(item as Map<String, Object?>))
+        .toList();
+  }
 
   /// The companion's event stream (SSE)
   ///

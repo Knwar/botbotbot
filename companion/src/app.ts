@@ -26,6 +26,7 @@ import { makePushHandlers } from './push/handlers.ts';
 import { UnifiedPushProvider, type PushProvider } from './push/provider.ts';
 import { PushService } from './push/service.ts';
 import { ActionTokenStore } from './push/tokens.ts';
+import { MessageStore, type BotMessage } from './messages/store.ts';
 import { COMPANION_VERSION } from './version.ts';
 
 export const CORRELATION_HEADER = 'x-correlation-id';
@@ -62,6 +63,8 @@ export interface AppCore extends HandlerDeps {
   /** Registrations and sending; the normaliser (C6) calls `push.notify(event)`. */
   push: PushService;
   actionTokens: ActionTokenStore;
+  /** A message Hermes sent on its own was stored: the event and the push. The delivery port calls it. */
+  onBotMessage: (m: BotMessage) => void;
 }
 
 declare module 'fastify' {
@@ -168,6 +171,23 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       .notify({ kind, inboxItemId: item.id, botId: item.botId, runId: item.runId, answerable: item.answerRoute !== null, expiresAt: item.expiresAt })
       .catch((err: unknown) => { log.warn({ err: err instanceof Error ? err.message : String(err), inboxItemId: item.id }, 'push policy failed'); });
   });
+  const messages = new MessageStore(db, now);
+  const onBotMessage = (m: BotMessage): void => {
+    inbox.bus.publish('message.created', m.botId, null, { messageId: m.id });
+    push.notifyMessage(m.botId, m.id).catch((err: unknown) => {
+      log.warn({ err: err instanceof Error ? err.message : String(err), messageId: m.id }, 'message push failed');
+    });
+  };
+  const pruneMessages = (): void => {
+    try {
+      messages.prune();
+    } catch (err) {
+      log.warn({ err: err instanceof Error ? err.message : String(err) }, 'message prune failed');
+    }
+  };
+  pruneMessages();
+  const pruneTimer = setInterval(pruneMessages, 6 * 60 * 60 * 1000);
+  pruneTimer.unref();
   const pushRoutes = makePushHandlers({
     push,
     actions: new ActionService(actionTokens, deps.actionResolver ?? inboxActionResolver(inbox.resolver)),
@@ -176,6 +196,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const core: AppCore = {
     push,
     actionTokens,
+    messages,
+    onBotMessage,
     pushRoutes,
     db,
     devices,
@@ -186,7 +208,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     inbox,
     minAppVersion: config.minAppVersion,
     ntfyPublicUrl: config.ntfyPublicUrl,
-    proxy: makeProxyHandlers({ db, client: hermesClient, runs, gate: hermes.gate, tested: hermes.tested, streams, now, ...(deps.chatHeadWaitMs === undefined ? {} : { chatHeadWaitMs: deps.chatHeadWaitMs }) }),
+    proxy: makeProxyHandlers({ db, messages, client: hermesClient, runs, gate: hermes.gate, tested: hermes.tested, streams, now, ...(deps.chatHeadWaitMs === undefined ? {} : { chatHeadWaitMs: deps.chatHeadWaitMs }) }),
   };
   app.decorate('core', core);
   // Revokes made by the CLI (another process) close streams too.
@@ -196,6 +218,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     done();
   });
   app.addHook('onClose', (_instance, done) => {
+    clearInterval(pruneTimer);
     streams.unwatch();
     proxies.stop();
     if (deps.runs === undefined) runs.close();

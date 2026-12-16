@@ -121,6 +121,26 @@ class MessagesRepository {
     });
   }
 
+  /// The local ID of a message a bot sent on its own.
+  static String botMessageId(int id) => 'bot:$id';
+
+  /// Stores a message a bot sent on its own (a scheduled job's result) in
+  /// [sessionId] as a finished message from the bot. Storing it again does
+  /// nothing.
+  Future<void> insertBotMessage(String sessionId, BotMessageDto m) => _db
+      .into(_db.messages)
+      .insert(
+        MessagesCompanion.insert(
+          id: botMessageId(m.id),
+          sessionId: sessionId,
+          role: 'assistant',
+          content: m.text,
+          status: MessageStatus.done,
+          createdAt: m.createdAt.toLocal(),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+
   /// Sends a failed message again, at the end of the queue.
   Future<void> retry(String localId) {
     return _db.transaction(() async {

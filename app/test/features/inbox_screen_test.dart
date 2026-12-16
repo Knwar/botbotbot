@@ -5,6 +5,7 @@ import 'package:botbotbot/data/repositories/inbox_repository.dart';
 import 'package:botbotbot/data/sync/outbox.dart';
 import 'package:botbotbot/features/inbox/application/inbox_actions.dart';
 import 'package:botbotbot/features/inbox/application/inbox_providers.dart';
+import 'package:botbotbot/features/inbox/presentation/inbox_card.dart';
 import 'package:botbotbot/features/inbox/presentation/inbox_screen.dart';
 import 'package:botbotbot/l10n/gen/app_localizations.dart';
 import 'package:design_system/design_system.dart';
@@ -93,6 +94,69 @@ void main() {
         answerable: ok,
         expiresAt: DateTime.now().add(const Duration(minutes: 10)),
       );
+
+  // Hermes's own shape: the summary is the start of the command.
+  InboxItemDto hermesApproval(String id) => InboxItemDto(
+    id: id,
+    botId: 'default',
+    kind: 'approval',
+    summary: "execute_code <<'PY'",
+    payload: const {
+      'command': "execute_code <<'PY'\nprint('hi')\nPY",
+      'description':
+          'execute_code script execution. The script can mutate files',
+    },
+    risk: 'low',
+    status: 'pending',
+    answerable: true,
+    expiresAt: DateTime.now().add(const Duration(minutes: 10)),
+  );
+
+  inboxTest('an approval is titled by its reason, the command shown once', (
+    tester,
+  ) async {
+    await seed(tester, [hermesApproval('a1')]);
+    await pumpScreen(tester, const InboxScreen());
+    expect(
+      find.text('Execute_code script execution. The script can mutate files'),
+      findsOneWidget,
+    );
+    expect(find.text("execute_code <<'PY'"), findsNothing);
+    expect(find.textContaining("print('hi')"), findsOneWidget);
+    expect(find.text('Details'), findsNothing);
+  });
+
+  inboxTest('in chat an answered approval folds to one line, tap to open', (
+    tester,
+  ) async {
+    await seed(tester, [hermesApproval('a1')]);
+    await pumpScreen(
+      tester,
+      Scaffold(
+        body: StreamBuilder(
+          stream: repo.watchRequests('default'),
+          builder: (context, snap) => ListView(
+            children: [
+              for (final i in snap.data ?? const <InboxItem>[])
+                InboxCard(key: ValueKey(i.id), item: i, foldWhenAnswered: true),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Allow once'), findsOneWidget);
+
+    await tester.tap(find.text('Allow once'));
+    await tester.runAsync(() => Future<void>.delayed(settle30));
+    await tester.pump();
+    expect(find.text('Allow once'), findsNothing);
+    expect(find.text('Allowed once'), findsOneWidget);
+    expect(find.textContaining("print('hi')"), findsNothing);
+
+    await tester.tap(find.text('Allowed once'));
+    await tester.pump();
+    expect(find.textContaining("print('hi')"), findsOneWidget);
+  });
 
   inboxTest('empty inbox', (tester) async {
     await pumpScreen(tester, const InboxScreen());

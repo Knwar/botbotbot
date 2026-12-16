@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Logger } from 'pino';
 import type { Db } from '../db/db.ts';
 import { parseScopes, type Clock } from '../devices/devices.ts';
-import { decide, type PolicyDevice, type PolicyEvent, type PushIntent } from '../policy/decide.ts';
+import { decide, decideMessage, type PolicyDevice, type PolicyEvent, type PushIntent } from '../policy/decide.ts';
 import { PREVIEWS, PushError, topicPath, type PushAction, type PushPayload, type PushProvider, type PushRegistration } from './provider.ts';
 import { parseKeys, type WebPushKeys } from './webpush.ts';
 import type { ActionTokenStore } from './tokens.ts';
@@ -117,6 +117,27 @@ export class PushService {
     const intents = decide(event, this.devicesFor(event), this.now());
     await Promise.all(intents.map((i) => this.send(i, event)));
     return intents;
+  }
+
+  /**
+   * A message Hermes sent on its own arrived: one default-priority push to
+   * each device that may chat. Returns the devices it tried.
+   */
+  async notifyMessage(botId: string, messageId: number): Promise<string[]> {
+    const ids = decideMessage(this.devicesFor({ kind: 'message.created', inboxItemId: null, botId, runId: null, answerable: false, expiresAt: null }));
+    await Promise.all(
+      ids.map(async (deviceId) => {
+        const reg = this.registrationOf(deviceId);
+        if (reg === null) return;
+        const payload = { ...this.payload({ kind: 'message', botId, inboxItemId: null, runId: null, expiresAt: null }), messageId };
+        try {
+          await this.deliver(reg, payload, 'default', null);
+        } catch (err) {
+          this.deps.log?.warn({ deviceId, messageId, err: err instanceof Error ? err.message : String(err) }, 'push failed');
+        }
+      }),
+    );
+    return ids;
   }
 
   private async send(intent: PushIntent, event: PolicyEvent): Promise<void> {

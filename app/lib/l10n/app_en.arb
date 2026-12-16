@@ -282,6 +282,18 @@
   "@notificationFailureBody": {
     "description": "Body of a push notification for a failed run. Generic: it can show on the lock screen."
   },
+  "notificationChannelMessages": "Messages from your bot",
+  "@notificationChannelMessages": {
+    "description": "Name of the Android notification channel for messages the bot sends on its own (scheduled jobs, reminders), shown in system settings."
+  },
+  "notificationMessageTitle": "Your bot sent you a message",
+  "@notificationMessageTitle": {
+    "description": "Title of the notification for a message the bot sent on its own, such as a scheduled brief. Generic on purpose: it can show on the lock screen."
+  },
+  "notificationMessageBody": "Tap to read it in the chat.",
+  "@notificationMessageBody": {
+    "description": "Body of the notification for a message the bot sent on its own. Tapping opens the chat, where the message is shown."
+  },
   "notificationTestTitle": "Push works",
   "@notificationTestTitle": {
     "description": "Title of the test notification sent from push setup."
@@ -337,7 +349,11 @@
   "pushSetupStepInstallFound": "Found: {name}",
   "@pushSetupStepInstallFound": {
     "description": "Shown when a distributor app is installed.",
-    "placeholders": {"name": {"type": "String"}}
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "pushSetupStepLogin": "Log in to your server in ntfy",
   "@pushSetupStepLogin": {
@@ -350,7 +366,11 @@
   "pushSetupServer": "Server: {url}",
   "@pushSetupServer": {
     "description": "The push server address to type into ntfy.",
-    "placeholders": {"url": {"type": "String"}}
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
   },
   "pushSetupStepRegister": "Turn on notifications",
   "@pushSetupStepRegister": {
@@ -563,6 +583,10 @@
   "@approvalInputCommand": {
     "description": "Label of an approval's command input."
   },
+  "approvalCommandTitle": "Run this command?",
+  "@approvalCommandTitle": {
+    "description": "Title of an approval card when Hermes gave no reason and its summary only repeats the command shown below."
+  },
   "approvalInputDescription": "Details",
   "@approvalInputDescription": {
     "description": "Label of an approval's description input (the reason Hermes gives)."
@@ -764,5 +788,458 @@
   "chatWorking": "Working…",
   "@chatWorking": {
     "description": "Placeholder bubble while the bot has not written anything yet."
+  },
+  "chatHeaderStatus": "On your server",
+  "@chatHeaderStatus": {
+    "description": "Under the bot name in the chat header: where the bot runs."
+  },
+  "chatBackHome": "Home",
+  "@chatBackHome": {
+    "description": "Tooltip of the chat header back button, which goes to the home screen."
+  },
+  "chatActivityThinking": "Thinking…",
+  "@chatActivityThinking": {
+    "description": "The collapsed activity row while the bot is thinking."
+  },
+  "chatActivityUsing": "{tool}…",
+  "@chatActivityUsing": {
+    "description": "The collapsed activity row while a tool runs; tool is a short action like \"Searching the web\".",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      }
+    }
+  },
+  "chatActivityThought": "Thought for {seconds}s",
+  "@chatActivityThought": {
+    "description": "The collapsed activity row after a turn that included thinking.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chatActivityWorked": "Worked for {seconds}s",
+  "@chatActivityWorked": {
+    "description": "The collapsed activity row after a turn with tools but no visible thinking.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "chatActivityTools": "{count, plural, =1{1 step} other{{count} steps}}",
+  "@chatActivityTools": {
+    "description": "How many tool steps a turn used, after the duration in the activity row.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatActivityShow": "Show thinking and steps",
+  "@chatActivityShow": {
+    "description": "Accessibility label of the collapsed activity row."
+  },
+  "chatActivityPreview": "Partial: the rest arrives when the reply is done.",
+  "@chatActivityPreview": {
+    "description": "Under a streamed thought preview in the expanded activity."
+  },
+  "chatActivityFailed": "Failed",
+  "@chatActivityFailed": {
+    "description": "Next to a tool step that failed."
+  },
+  "chatCopy": "Copy",
+  "@chatCopy": {
+    "description": "Button under a reply that copies it."
+  },
+  "chatCopied": "Copied",
+  "@chatCopied": {
+    "description": "Snackbar after copying a reply."
+  },
+  "chatScheduledLabel": "Sent on its own · {time}",
+  "@chatScheduledLabel": {
+    "description": "Label on a message the bot sent by itself (a scheduled job or reminder), with the time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRequestApproval": "Wants to run a command",
+  "@chatRequestApproval": {
+    "description": "Inline row in chat for a pending approval."
+  },
+  "chatRequestClarify": "Has a question for you",
+  "@chatRequestClarify": {
+    "description": "Inline row in chat for a pending clarify question."
+  },
+  "chatRequestWaiting": "Waiting on you",
+  "@chatRequestWaiting": {
+    "description": "Small label above a pending request row."
+  },
+  "chatRequestOpen": "Review",
+  "@chatRequestOpen": {
+    "description": "Accessibility hint of a pending request row: opens it."
+  },
+  "toolLabel": "{tool, select, terminal{Ran a command} web_search{Searched the web} web_extract{Read a web page} browser{Browsed the web} read_file{Read a file} write_file{Wrote a file} patch{Edited a file} search_files{Searched files} execute_code{Ran code} memory{Updated memory} todo{Updated the plan} skill_view{Checked a skill} skills_list{Checked skills} skill_manage{Updated a skill} cronjob_manage{Updated a routine} cronjob{Updated a routine} send_message{Sent a message} delegate_task{Asked a helper} vision_analyze{Looked at an image} clarify{Asked you} tool_describe{Looked up a tool} other{{fallback}}}",
+  "@toolLabel": {
+    "description": "A finished tool step, by Hermes tool name; fallback is the tool name made readable.",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      },
+      "fallback": {
+        "type": "String"
+      }
+    }
+  },
+  "toolLabelLive": "{tool, select, terminal{Running a command} web_search{Searching the web} web_extract{Reading a web page} browser{Browsing the web} read_file{Reading a file} write_file{Writing a file} patch{Editing a file} search_files{Searching files} execute_code{Running code} memory{Updating memory} todo{Planning} skill_view{Checking a skill} skills_list{Checking skills} skill_manage{Updating a skill} cronjob_manage{Updating a routine} cronjob{Updating a routine} send_message{Sending a message} delegate_task{Asking a helper} vision_analyze{Looking at an image} clarify{Asking you} tool_describe{Looking up a tool} other{Using {fallback}}}",
+  "@toolLabelLive": {
+    "description": "A tool step in progress, by Hermes tool name.",
+    "placeholders": {
+      "tool": {
+        "type": "String"
+      },
+      "fallback": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalSheetTitle": "Run this command?",
+  "@approvalSheetTitle": {
+    "description": "Title of the approval sheet."
+  },
+  "approvalSheetWaiting": "{bot} is waiting · expires in {minutes} min",
+  "@approvalSheetWaiting": {
+    "description": "Under the approval sheet title.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "approvalSheetWaitingNoExpiry": "{bot} is waiting",
+  "@approvalSheetWaitingNoExpiry": {
+    "description": "Under the approval sheet title when the request does not expire.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "approvalSheetRisk": "This can change or delete things, and can't be undone.",
+  "@approvalSheetRisk": {
+    "description": "Warning line on a high-risk approval."
+  },
+  "approvalSheetWhere": "Runs on your server, in {bot}'s sandbox.",
+  "@approvalSheetWhere": {
+    "description": "Explains where an approved command runs.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGreetingMorning": "Good morning",
+  "@homeGreetingMorning": {
+    "description": "Home greeting before noon."
+  },
+  "homeGreetingAfternoon": "Good afternoon",
+  "@homeGreetingAfternoon": {
+    "description": "Home greeting from noon to 6 pm."
+  },
+  "homeGreetingEvening": "Good evening",
+  "@homeGreetingEvening": {
+    "description": "Home greeting from 6 pm."
+  },
+  "homeOnline": "{bot} is online",
+  "@homeOnline": {
+    "description": "Status pill on the home screen.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "homeOffline": "Can't reach your server",
+  "@homeOffline": {
+    "description": "Status pill on the home screen when offline."
+  },
+  "homeWaitingLabel": "Waiting on you",
+  "@homeWaitingLabel": {
+    "description": "Label of the home card for pending requests."
+  },
+  "homeWaitingMore": "{count, plural, =1{1 more} other{{count} more}}",
+  "@homeWaitingMore": {
+    "description": "After the first pending request on the home card.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeComingUp": "Coming up",
+  "@homeComingUp": {
+    "description": "Home section heading for upcoming routines."
+  },
+  "homeAllRoutines": "All routines",
+  "@homeAllRoutines": {
+    "description": "Link to the routines screen."
+  },
+  "homeNoRoutines": "Nothing scheduled. Ask {bot} to do something every morning, or remind you later.",
+  "@homeNoRoutines": {
+    "description": "Home, when there are no routines.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "homeLatest": "Latest",
+  "@homeLatest": {
+    "description": "Home section heading for the last message of the chat."
+  },
+  "homeNoMessages": "No messages yet. Say hi.",
+  "@homeNoMessages": {
+    "description": "Home, when the chat is empty."
+  },
+  "homeAsk": "Ask {bot} anything",
+  "@homeAsk": {
+    "description": "The big button on the home screen that opens the chat.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "routinesTitle": "Routines",
+  "@routinesTitle": {
+    "description": "Title of the routines screen."
+  },
+  "routinesSubtitle": "What {bot} does on its own. Each result arrives as a message in your chat.",
+  "@routinesSubtitle": {
+    "description": "Under the routines title.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "routinesEmptyTitle": "No routines yet",
+  "@routinesEmptyTitle": {
+    "description": "Routines screen, empty."
+  },
+  "routinesEmptyMessage": "Ask in chat, for example \"every Monday at 9, list my week\".",
+  "@routinesEmptyMessage": {
+    "description": "Routines screen, empty: how to make one."
+  },
+  "routinesNew": "New routine",
+  "@routinesNew": {
+    "description": "Button on the routines screen; opens the chat to ask for one."
+  },
+  "routinesHint": "Or ask in chat: \"every Monday at 9, list my week\"",
+  "@routinesHint": {
+    "description": "Under the New routine button."
+  },
+  "routinesPaused": "Paused",
+  "@routinesPaused": {
+    "description": "A paused routine."
+  },
+  "routinesNext": "Next: {when}",
+  "@routinesNext": {
+    "description": "When a routine runs next.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "routinesPause": "Pause {name}",
+  "@routinesPause": {
+    "description": "Accessibility label of a routine switch that is on.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "routinesResume": "Resume {name}",
+  "@routinesResume": {
+    "description": "Accessibility label of a routine switch that is off.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "routinesChangeFailed": "Couldn't change that routine. Try again.",
+  "@routinesChangeFailed": {
+    "description": "Snackbar when pausing or resuming fails."
+  },
+  "routinesNewPrompt": "Every ",
+  "@routinesNewPrompt": {
+    "description": "Text put in the chat composer by the New routine button, for the user to finish."
+  },
+  "onboardingSteps": "Connect · Notifications · Say hi",
+  "@onboardingSteps": {
+    "description": "Under the onboarding progress bar."
+  },
+  "onboardingStep": "Step {step} of 3",
+  "@onboardingStep": {
+    "description": "Accessibility label of the onboarding progress bar.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      }
+    }
+  },
+  "pairingHeadline": "Meet your bot",
+  "@pairingHeadline": {
+    "description": "Big heading of the pairing screen."
+  },
+  "pairingIntro": "botbotbot talks to Hermes on your own server. Run {command} there and scan the code it shows.",
+  "@pairingIntro": {
+    "description": "Under the pairing heading; command is a shell command shown in code style.",
+    "placeholders": {
+      "command": {
+        "type": "String"
+      }
+    }
+  },
+  "pairingPrivacy": "Your messages go only to your server, over Tailscale.",
+  "@pairingPrivacy": {
+    "description": "Footer of the pairing screen."
+  },
+  "pairingLooking": "Looking for a code…",
+  "@pairingLooking": {
+    "description": "Under the camera viewfinder."
+  },
+  "pairingTypeInstead": "Type the code instead",
+  "@pairingTypeInstead": {
+    "description": "Button switching pairing from the camera to typing."
+  },
+  "pairingScanInstead": "Scan a code instead",
+  "@pairingScanInstead": {
+    "description": "Button switching pairing from typing to the camera."
+  },
+  "routineDaily": "Every day · {time}",
+  "@routineDaily": {
+    "description": "A routine that runs daily at a time.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "routineWeekdays": "Weekdays · {time}",
+  "@routineWeekdays": {
+    "description": "A routine that runs Monday to Friday.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "routineWeekends": "Weekends · {time}",
+  "@routineWeekends": {
+    "description": "A routine that runs on Saturday and Sunday.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "routineWeekly": "{days} · {time}",
+  "@routineWeekly": {
+    "description": "A routine on some weekdays; days is a short list like \"Mon, Thu\".",
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "routineMonthly": "Day {day} of each month · {time}",
+  "@routineMonthly": {
+    "description": "A monthly routine.",
+    "placeholders": {
+      "day": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "routineHourly": "Every hour",
+  "@routineHourly": {
+    "description": "A routine that runs hourly."
+  },
+  "routineEveryMinutes": "{count, plural, =1{Every minute} other{Every {count} minutes}}",
+  "@routineEveryMinutes": {
+    "description": "A routine on a minute interval.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routineEveryHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@routineEveryHours": {
+    "description": "A routine on an hour interval.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routineEveryDays": "{count, plural, =1{Every day} other{Every {count} days}}",
+  "@routineEveryDays": {
+    "description": "A routine on a day interval.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "routineDone": "Done",
+  "@routineDone": {
+    "description": "A one-off routine that has run."
+  },
+  "routineLastFailed": "Last run failed",
+  "@routineLastFailed": {
+    "description": "A routine whose last run failed."
+  },
+  "routineToday": "Today {time}",
+  "@routineToday": {
+    "description": "A next run time later today.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "routineTomorrow": "Tomorrow {time}",
+  "@routineTomorrow": {
+    "description": "A next run time tomorrow.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSettings": "Settings",
+  "@homeSettings": {
+    "description": "Tooltip of the settings button on home."
+  },
+  "homeOpenChat": "Open chat",
+  "@homeOpenChat": {
+    "description": "Accessibility label of the latest-message card on home."
   }
 }

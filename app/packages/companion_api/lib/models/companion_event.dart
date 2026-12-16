@@ -4,6 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'companion_device_event_kind.dart';
 import 'companion_inbox_event_kind.dart';
+import 'companion_message_event_kind.dart';
 import 'companion_run_event_kind.dart';
 
 part 'companion_event.freezed.dart';
@@ -37,6 +38,15 @@ sealed class CompanionEvent with _$CompanionEvent {
     String? status,
   }) = CompanionInboxEvent;
 
+  @FreezedUnionValue("message.created")
+  const factory CompanionEvent.asCompanionMessageEvent({
+    required int seq,
+    required String? botId,
+    required String? runId,
+    required DateTime at,
+    required int messageId,
+  }) = CompanionMessageEvent;
+
   @FreezedUnionValue("device.revoked")
   const factory CompanionEvent.asCompanionDeviceEvent({
     required int seq,
@@ -52,6 +62,8 @@ sealed class CompanionEvent with _$CompanionEvent {
         return CompanionRunEvent.fromJson(json);
       case "CompanionInboxEvent":
         return CompanionInboxEvent.fromJson(json);
+      case "CompanionMessageEvent":
+        return CompanionMessageEvent.fromJson(json);
       case "CompanionDeviceEvent":
         return CompanionDeviceEvent.fromJson(json);
       case "run.started":
@@ -280,6 +292,93 @@ class const CompanionInboxEvent({
       ..._$CompanionInboxEventToJson(this),
     };
   }
+}
+
+@Freezed(fromJson: false, toJson: false)
+@JsonSerializable(
+  explicitToJson: true,
+  includeIfNull: true,
+  disallowUnrecognizedKeys: false,
+)
+class const CompanionMessageEvent({
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionMessageEvent._read_seq,
+    toJson: CompanionMessageEvent._write_seq,
+  )
+  required final int seq,
+
+  @JsonKey(required: true) required final String? botId,
+
+  @JsonKey(required: true) required final String? runId,
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionMessageEvent._read_at,
+    toJson: CompanionMessageEvent._write_at,
+  )
+  required final DateTime at,
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionMessageEvent._read_messageId,
+    toJson: CompanionMessageEvent._write_messageId,
+  )
+  required final int messageId,
+
+  @JsonKey(
+    readValue: CompanionMessageEvent._extras,
+    fromJson: CompanionMessageEvent._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
+}) with _$CompanionMessageEvent implements CompanionEvent {
+  static const _knownKeys = <String>{
+    "seq",
+    "kind",
+    "botId",
+    "runId",
+    "at",
+    "messageId",
+  };
+
+  factory CompanionMessageEvent.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("kind") || json["kind"] != "message.created") {
+      throw ArgumentError("Invalid discriminator: kind");
+    }
+    return _$CompanionMessageEventFromJson({
+      for (final entry in json.entries)
+        if (!const <String>{"kind"}.contains(entry.key)) entry.key: entry.value,
+    });
+  }
+
+  static int _read_seq(Object? value) => value as int;
+  static Object? _write_seq(int value) => value;
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  CompanionMessageEventKind get kind =>
+      CompanionMessageEventKind.messageCreated;
+  static DateTime _read_at(Object? value) =>
+      DateTime.parse(value as String).toUtc();
+  static Object? _write_at(DateTime value) => value.toUtc().toIso8601String();
+  static int _read_messageId(Object? value) => value as int;
+  static Object? _write_messageId(int value) => value;
+  static Object? _extras(Map map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    ...{
+      for (final entry in additionalProperties.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      ..._$CompanionMessageEventToJson(this),
+    },
+    "kind": "message.created",
+  };
 }
 
 @Freezed(fromJson: false, toJson: false)

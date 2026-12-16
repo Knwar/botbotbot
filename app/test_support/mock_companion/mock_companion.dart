@@ -30,8 +30,8 @@ class MockRequest {
 /// It replays `.sse` [Fixtures] as run and chat streams. Wire shapes are the
 /// provisional ones documented on `DioCompanionGateway`.
 ///
-/// Handles: `/capabilities`, `/bots`, `/inbox`, `/events` (held open, no
-/// events), `POST/GET /bots/{b}/hermes/v1/runs[/{id}[/events|/stop]]` and
+/// Handles: `/capabilities`, `/bots`, `/inbox`, `/messages`, `/events` (held
+/// open, no events), `POST/GET /bots/{b}/hermes/v1/runs[/{id}[/events|/stop]]` and
 /// `POST /bots/{b}/hermes/api/sessions/{s}/chat/stream`. A bearer token is
 /// required on everything.
 class MockCompanion {
@@ -59,6 +59,10 @@ class MockCompanion {
   /// this list; resolve and retry change them.
   final inboxItems = <Map<String, Object?>>[];
 
+  /// `GET /messages` serves these (wire shape: id, botId, text, createdAt),
+  /// after the `after` query parameter.
+  final botMessages = <Map<String, Object?>>[];
+
   /// `X-Companion-Run-Id` of each chat-stream turn, in order.
   final chatRunKeys = <String>[];
 
@@ -68,7 +72,40 @@ class MockCompanion {
   /// The sessions `GET .../api/sessions` lists (ids).
   final sessions = <String>['s1'];
 
+  /// Hermes jobs `GET .../api/jobs` lists (wire shape, snake_case); pause and
+  /// resume set `state` and `enabled`. A `completed` job refuses resume (500).
+  final jobs = <Map<String, Object?>>[];
+
   final _eventStreams = <StreamController<List<int>>>[];
+
+  Response _jobs(Request req, List<String> rest) {
+    if (rest.isEmpty && req.method == 'GET') {
+      final all = req.url.queryParameters['include_disabled'] == 'true';
+      return _json(200, {
+        'jobs': [
+          for (final j in jobs)
+            if (all || j['state'] == 'scheduled') j,
+        ],
+      });
+    }
+    if (rest.length == 2 &&
+        req.method == 'POST' &&
+        (rest[1] == 'pause' || rest[1] == 'resume')) {
+      final i = jobs.indexWhere((j) => j['id'] == rest[0]);
+      if (i < 0) return _json(404, {'error': 'Job not found'});
+      if (rest[1] == 'resume' && jobs[i]['state'] == 'completed') {
+        return _json(500, {'error': 'Cannot activate terminal cron job'});
+      }
+      final paused = rest[1] == 'pause';
+      jobs[i] = {
+        ...jobs[i],
+        'state': paused ? 'paused' : 'scheduled',
+        'enabled': !paused,
+      };
+      return _json(200, {'job': jobs[i]});
+    }
+    return _json(404, {'code': 'not_found'});
+  }
 
   /// The `runId` that `POST /inbox/{id}/retry` answers with.
   String? retryRunId = 'r_retry';
@@ -253,6 +290,13 @@ class MockCompanion {
               _wireItem(i),
         ]);
       }
+      if (req.method == 'GET' && path == '/messages') {
+        final after = int.tryParse(req.url.queryParameters['after'] ?? '') ?? 0;
+        return _json(200, [
+          for (final m in botMessages)
+            if ((m['id']! as int) > after) m,
+        ]);
+      }
       if (req.method == 'POST' && seg.length == 3 && seg[0] == 'inbox') {
         return _inboxAction(seg[1], seg[2], body);
       }
@@ -264,6 +308,9 @@ class MockCompanion {
         final rest = seg.sublist(3);
         if (rest[0] == 'v1' && rest.length >= 2 && rest[1] == 'runs') {
           return await _runs(req, rest.sublist(2), body);
+        }
+        if (rest[0] == 'api' && rest.length >= 2 && rest[1] == 'jobs') {
+          return _jobs(req, rest.sublist(2));
         }
         if (rest[0] == 'api' && rest.length == 2 && rest[1] == 'sessions') {
           if (req.method == 'POST') {

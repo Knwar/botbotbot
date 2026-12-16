@@ -49,6 +49,20 @@ Future<void> loadTestFonts() async {
     }
     await l.load();
   }
+  // The bundled families, under the names a package font is registered as.
+  for (final (family, files) in [
+    ('Inter', ['Inter-Regular', 'Inter-Medium', 'Inter-SemiBold']),
+    ('InstrumentSerif', ['InstrumentSerif-Regular']),
+    ('JetBrainsMono', ['JetBrainsMono-Regular']),
+  ]) {
+    final l = FontLoader('packages/design_system/$family');
+    for (final f in files) {
+      l.addFont(
+        File('fonts/$f.ttf').readAsBytes().then(ByteData.sublistView),
+      );
+    }
+    await l.load();
+  }
   final icons = FontLoader('MaterialIcons')
     ..addFont(read('MaterialIcons-Regular.otf'));
   await icons.load();

@@ -129,7 +129,10 @@ describe('Hermes proxy against a stub Hermes', () => {
     it('answers 404 for a path or method that is not allowlisted, and for an unknown bot', async () => {
       handler = (_req, res) => { json(res, 200, {}); };
       expect((await get('/bots/default/hermes/v1/chat/completions')).status).toBe(404);
-      expect((await get('/bots/default/hermes/api/jobs')).status).toBe(404);
+      // Routines may list, pause and resume jobs; creating, editing, running or deleting one is not allowlisted.
+      expect((await post('/bots/default/hermes/api/jobs', { schedule: '1m', prompt: 'x' })).status).toBe(404);
+      expect((await post('/bots/default/hermes/api/jobs/job1/run', {})).status).toBe(404);
+      expect((await fetch(`${base}/bots/default/hermes/api/jobs/job1`, { method: 'DELETE', headers: auth })).status).toBe(404);
       expect((await fetch(`${base}/bots/default/hermes/api/sessions/s1`, { method: 'DELETE', headers: auth })).status).toBe(404);
       const unknown = await get('/bots/nobody/hermes/v1/models');
       expect(unknown.status).toBe(404);
@@ -161,6 +164,36 @@ describe('Hermes proxy against a stub Hermes', () => {
       const stuck = await get('/bots/research/hermes/v1/models');
       expect(stuck.status).toBe(502);
       expect(((await stuck.json()) as { code: string }).code).toBe('hermes_key_rejected');
+    });
+  });
+
+  describe('scheduled jobs (Routines)', () => {
+    beforeEach(async () => { await start(); });
+
+    it('lists, pauses and resumes through /api/jobs with the bot key, query kept', async () => {
+      handler = (_req, res, s) => {
+        if (s.path.startsWith('/api/jobs?')) json(res, 200, { jobs: [{ id: 'job1', name: 'Morning brief', state: 'scheduled' }] });
+        else json(res, 200, { job: { id: 'job1', state: s.path.endsWith('/pause') ? 'paused' : 'scheduled' } });
+      };
+      const list = await get('/bots/default/hermes/api/jobs?include_disabled=true');
+      expect(list.status).toBe(200);
+      expect(await list.json()).toEqual({ jobs: [{ id: 'job1', name: 'Morning brief', state: 'scheduled' }] });
+      const paused = await post('/bots/research/hermes/api/jobs/job1/pause', {});
+      expect(await paused.json()).toEqual({ job: { id: 'job1', state: 'paused' } });
+      expect((await post('/bots/default/hermes/api/jobs/job1/resume', {})).status).toBe(200);
+      expect(seen.map((s) => [s.method, s.path, s.headers.authorization])).toEqual([
+        ['GET', '/api/jobs?include_disabled=true', 'Bearer key-default'],
+        ['POST', '/p/research/api/jobs/job1/pause', 'Bearer key-research'],
+        ['POST', '/api/jobs/job1/resume', 'Bearer key-default'],
+      ]);
+    });
+
+    it('relays Hermes errors and refuses a malformed job id before Hermes', async () => {
+      handler = (_req, res) => { json(res, 500, { error: 'Cannot activate terminal cron job' }); };
+      expect((await post('/bots/default/hermes/api/jobs/done1/resume', {})).status).toBe(500);
+      expect((await post('/bots/default/hermes/api/jobs/a.b/pause', {})).status).toBe(400);
+      expect((await get('/bots/default/hermes/api/jobs/job1')).status).toBe(404);
+      expect(seen.map((s) => s.path)).toEqual(['/api/jobs/done1/resume']);
     });
   });
 
@@ -258,6 +291,27 @@ describe('Hermes proxy against a stub Hermes', () => {
     const sse = (event: string, data: unknown): string => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
     const row = (): { status: string; origin: string; run_id: string; hermes_run_id: string | null } | undefined =>
       db.prepare(`SELECT status, origin, run_id, hermes_run_id FROM runs`).get() as never;
+
+    it('hands messages the bot sent on its own to Hermes with the next turn, once', async () => {
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.end(sse('run.completed', { run_id: 'hr_ctx' }));
+      };
+      const brief = app.core.messages.add('default', 'Brief: rain at 4pm');
+      app.core.messages.add('research', 'not this bot');
+      await (await post(chatPath, { message: 'move my run?' })).text();
+      await (await post(chatPath, { message: 'thanks' })).text();
+      const sent = seen.map((s) => (JSON.parse(s.body) as { message: string }).message);
+      expect(sent[0]).toBe(`[You sent me this message on your own at ${new Date(brief.createdAt).toISOString()}:]\nBrief: rain at 4pm\n\n[My reply:]\nmove my run?`);
+      expect(sent[1]).toBe('thanks');
+    });
+
+    it('keeps the messages for the next turn when Hermes refuses this one', async () => {
+      handler = (_req, res) => { json(res, 503, { error: 'busy' }); };
+      app.core.messages.add('default', 'Brief');
+      await (await post(chatPath, { message: 'hi' })).text();
+      expect(app.core.messages.unattached('default').map((m) => m.body)).toEqual(['Brief']);
+    });
 
     it('relays the first chunk before the upstream ends, with X-Companion-Run-Id', async () => {
       let release!: () => void;

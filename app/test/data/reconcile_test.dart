@@ -72,6 +72,7 @@ void main() {
       expect(gateway.calls, [
         'capabilities',
         'inbox',
+        'messages:0',
         'getRun:r1', // r2 is terminal: not fetched
         'runEvents:r1@7',
         'events@41',
@@ -106,6 +107,7 @@ void main() {
         expect(gateway.calls, [
           'capabilities',
           'inbox',
+          'messages:0',
           'getRun:r1', // 502: left as stored
           'getRun:r2',
           'runEvents:r1@3',
@@ -221,6 +223,77 @@ void main() {
       );
       await settle();
       expect(authLost, 1);
+    });
+  });
+
+  group('messages bots sent on their own', () {
+    BotMessageDto msg(int id, {String botId = 'default'}) => BotMessageDto(
+      id: id,
+      botId: botId,
+      text: 'brief $id',
+      createdAt: DateTime.utc(2026, 12, 15, 8, id),
+    );
+
+    Future<List<Message>> thread() =>
+        engine.messages.watchSession('main').first;
+
+    Future<void> addMain(String botId, String sessionId) => engine.servers
+        .upsertSession(Session(id: sessionId, botId: botId, isMain: true));
+
+    test(
+      'land in the main thread as finished bot messages, page by page, once',
+      () async {
+        await addMain('default', 'main');
+        gateway.botMessages = [msg(1), msg(2), msg(3)];
+        gateway.messagesPage = 2;
+        await engine.refreshBotMessages();
+        expect(gateway.calls, ['messages:0', 'messages:2', 'messages:3']);
+        final rows = await thread();
+        expect(rows.map((m) => (m.id, m.role, m.status, m.content)), [
+          ('bot:1', 'assistant', 'done', 'brief 1'),
+          ('bot:2', 'assistant', 'done', 'brief 2'),
+          ('bot:3', 'assistant', 'done', 'brief 3'),
+        ]);
+        expect(await engine.settings.messagesAfter('s1'), 3);
+
+        // Asked again from 0 (a lost cursor): nothing is duplicated.
+        await engine.settings.setMessagesAfter('s1', 0);
+        await engine.refreshBotMessages();
+        expect(await thread(), hasLength(3));
+      },
+    );
+
+    test('wait at the first one whose bot has no main thread yet', () async {
+      await addMain('default', 'main');
+      gateway.botMessages = [msg(1), msg(2, botId: 'research'), msg(3)];
+      await engine.refreshBotMessages();
+      expect((await thread()).map((m) => m.id), ['bot:1']);
+      expect(await engine.settings.messagesAfter('s1'), 1);
+
+      await addMain('research', 'r-main');
+      await engine.refreshBotMessages();
+      expect((await thread()).map((m) => m.id), ['bot:1', 'bot:3']);
+      expect(await engine.settings.messagesAfter('s1'), 3);
+    });
+
+    test('message.created on /events fetches the new message', () async {
+      await addMain('default', 'main');
+      engine.online = true;
+      await engine.reconcile();
+      gateway.calls.clear();
+      gateway.botMessages = [msg(1)];
+      gateway.eventsCtl!.add(
+        const CompanionEventMessage(
+          seq: 20,
+          kind: 'message.created',
+          payload: {'messageId': 1},
+        ),
+      );
+      await settle();
+      // The second call finds nothing more.
+      expect(gateway.calls, ['messages:0', 'messages:1']);
+      expect((await thread()).single.content, 'brief 1');
+      expect(await engine.settings.lastSeq('s1'), 20);
     });
   });
 

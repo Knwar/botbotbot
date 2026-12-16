@@ -3,8 +3,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/auth/device_session.dart';
 import '../features/bots/presentation/home_screen.dart';
+import '../features/chat/presentation/chat_screen.dart';
 import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
+import '../features/routines/presentation/routines_screen.dart';
 import '../features/runs/presentation/runs_route.dart';
 import '../features/settings/presentation/devices_screen.dart';
 import '../features/settings/presentation/push_setup_screen.dart';
@@ -20,6 +22,14 @@ abstract final class Routes {
   static const pair = '/pair';
   static const settings = '/settings';
   static const inbox = '/inbox';
+
+  /// The chat with the main bot. A message notification opens it.
+  static const chat = '/chat';
+
+  /// The chat, with [text] in the composer.
+  static String chatDraft(String text) =>
+      Uri(path: chat, queryParameters: {'draft': text}).toString();
+  static const routines = '/routines';
 
   /// A notification's deep link (spec §8).
   static String inboxItem(String botId, String itemId) =>
@@ -52,6 +62,15 @@ GoRouter router(Ref ref) {
         path: Routes.home,
         builder: (context, state) => const HomeScreen(),
         routes: [
+          GoRoute(
+            path: Routes.chat.substring(1),
+            builder: (context, state) =>
+                ChatScreen(draft: state.uri.queryParameters['draft']),
+          ),
+          GoRoute(
+            path: Routes.routines.substring(1),
+            builder: (context, state) => const RoutinesRoute(),
+          ),
           GoRoute(
             path: 'bots/:botId/runs',
             builder: (context, state) =>
