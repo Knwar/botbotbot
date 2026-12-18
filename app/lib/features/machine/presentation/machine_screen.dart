@@ -320,17 +320,18 @@ class _ActiveMachineTile extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return MachineTile(
       name: state.value?.name ?? machineLabel(machine),
+      // An error shows at once, also while the provider retries.
       status: switch (state) {
-        AsyncData(value: final m) => l10n.controlMachineOnlineBots(m.bots),
-        AsyncError(:final error) =>
+        AsyncValue(value: final m?) => l10n.controlMachineOnlineBots(m.bots),
+        AsyncValue(:final error?) =>
           error is OfflineError
               ? l10n.controlMachineOffline
               : l10n.controlMachineUnreachable,
         _ => l10n.controlMachineChecking,
       },
       tone: switch (state) {
-        AsyncData() => DsTone.ok,
-        AsyncError() => DsTone.danger,
+        AsyncValue(hasValue: true) => DsTone.ok,
+        AsyncValue(hasError: true) => DsTone.danger,
         _ => DsTone.neutral,
       },
       active: true,

@@ -1,5 +1,4 @@
 import 'package:botbotbot/features/models/presentation/models_screen.dart';
-import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -280,10 +279,7 @@ void main() {
 
   testWidgets('offline shows an error with a retry', (tester) async {
     final c = FakeCompanion({
-      'GET /models': (o) => throw DioException.connectionError(
-        requestOptions: o,
-        reason: 'offline',
-      ),
+      'GET /models': (o) => throw connectionError(o),
       'GET /keys': (_) => <Object>[],
       'GET /bots': (_) => bots,
     });

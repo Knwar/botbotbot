@@ -184,12 +184,13 @@ class _MachineCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final p = DsPalette.of(context);
     final m = machine.value;
+    // An error shows at once, also while the provider retries.
     final (String status, DsTone tone) = switch (machine) {
-      AsyncData(value: final m) => (
+      AsyncValue(value: final m?) => (
         l10n.controlSettingsMachineOnline(m.gateway.state),
         m.gateway.running ? DsTone.ok : DsTone.warn,
       ),
-      AsyncError(:final error) => (
+      AsyncValue(:final error?) => (
         error is OfflineError
             ? l10n.controlMachineOffline
             : l10n.controlMachineUnreachable,
