@@ -9,6 +9,7 @@ import '../../core/push/push_api.dart';
 import '../../core/push/push_payload.dart';
 import '../../core/push/push_service.dart';
 import '../../l10n/gen/app_localizations.dart';
+import 'bot_pictures.dart';
 import 'local_notifier.dart';
 
 /// The words of every push notification (from ARB). Generic on purpose: a
@@ -106,6 +107,7 @@ AndroidNotificationDetails androidDetails(
   PushNotificationStrings strings, {
   List<AndroidNotificationAction> actions = const [],
   bool silent = false,
+  String? picture,
 }) => AndroidNotificationDetails(
   approvalsChannelId,
   strings.channelName,
@@ -115,21 +117,30 @@ AndroidNotificationDetails androidDetails(
   category: AndroidNotificationCategory.reminder,
   silent: silent,
   actions: actions,
+  largeIcon: botLargeIcon(picture),
 );
+
+/// The bot's picture (a PNG from the picture cache) as a notification's
+/// large icon; none without one.
+AndroidBitmap<Object>? botLargeIcon(String? picture) =>
+    picture == null ? null : FilePathAndroidBitmap(picture);
 
 /// Messages the bot sent on its own: their own channel, at default
 /// importance (they are news, not a request waiting on the user).
 const messagesChannelId = 'messages';
 
-AndroidNotificationDetails messageDetails(PushNotificationStrings strings) =>
-    AndroidNotificationDetails(
-      messagesChannelId,
-      strings.messagesChannelName,
-      importance: Importance.defaultImportance,
-      priority: Priority.defaultPriority,
-      visibility: NotificationVisibility.public,
-      category: AndroidNotificationCategory.message,
-    );
+AndroidNotificationDetails messageDetails(
+  PushNotificationStrings strings, {
+  String? picture,
+}) => AndroidNotificationDetails(
+  messagesChannelId,
+  strings.messagesChannelName,
+  importance: Importance.defaultImportance,
+  priority: Priority.defaultPriority,
+  visibility: NotificationVisibility.public,
+  category: AndroidNotificationCategory.message,
+  largeIcon: botLargeIcon(picture),
+);
 
 /// What shows for an item push. Built only from the app's own strings and the
 /// ids the push carries: never from anything describing the item.
@@ -149,17 +160,19 @@ class ItemNotification {
   final String payload;
 }
 
+/// [picture] is the bot's picture (a PNG path), shown as the large icon.
 ItemNotification describeItemNotification(
   PushNotificationStrings strings,
-  PushPayload push,
-) {
+  PushPayload push, {
+  String? picture,
+}) {
   final target = NotificationPayload.fromPush(push);
   if (push.kind == PushKind.message) {
     return ItemNotification(
       id: notificationIdFor('message:${push.messageId ?? push.msgId}'),
       title: strings.messageTitle,
       body: strings.messageBody,
-      android: messageDetails(strings),
+      android: messageDetails(strings, picture: picture),
       payload: target.encode(),
     );
   }
@@ -169,7 +182,7 @@ ItemNotification describeItemNotification(
       id: notificationIdFor('task:${push.taskId ?? ''}:${push.msgId}'),
       title: strings.taskTitle,
       body: strings.taskBody,
-      android: messageDetails(strings),
+      android: messageDetails(strings, picture: picture),
       payload: target.encode(),
     );
   }
@@ -180,7 +193,7 @@ ItemNotification describeItemNotification(
       id: notificationIdFor('pairing:${push.botId ?? ''}'),
       title: strings.pairingTitle,
       body: strings.pairingBody,
-      android: androidDetails(strings),
+      android: androidDetails(strings, picture: picture),
       payload: target.encode(),
     );
   }
@@ -195,6 +208,7 @@ ItemNotification describeItemNotification(
     },
     android: androidDetails(
       strings,
+      picture: picture,
       actions: [
         if (buttons && target.onceToken != null)
           // Allow needs the phone unlocked: it opens the app, which presses
@@ -222,10 +236,25 @@ ItemNotification describeItemNotification(
 
 /// Shows pushes with flutter_local_notifications. No Google libraries.
 class LocalPushNotifier implements PushNotifier {
-  LocalPushNotifier(this._plugin, this._strings);
+  LocalPushNotifier(
+    this._plugin,
+    this._strings, {
+    this._pictures = BotPictureCache.lookup,
+  });
 
   final FlutterLocalNotificationsPlugin _plugin;
   final PushNotificationStrings _strings;
+  final BotPictureLookup _pictures;
+
+  /// The bot's cached picture; null when it has none (or cannot be read).
+  Future<String?> _picture(String? botId) async {
+    if (botId == null) return null;
+    try {
+      return await _pictures(botId);
+    } on Object {
+      return null;
+    }
+  }
 
   /// Initialises the plugin. [onResponse] runs in the app's isolate;
   /// [onBackgroundResponse] must be a top-level `@pragma('vm:entry-point')`
@@ -252,8 +281,12 @@ class LocalPushNotifier implements PushNotifier {
       androidDetails(_strings, silent: silent);
 
   @override
-  Future<void> showItem(PushPayload push) {
-    final n = describeItemNotification(_strings, push);
+  Future<void> showItem(PushPayload push) async {
+    final n = describeItemNotification(
+      _strings,
+      push,
+      picture: await _picture(push.botId),
+    );
     return _plugin.show(
       id: n.id,
       title: n.title,
@@ -285,8 +318,9 @@ class LocalPushNotifier implements PushNotifier {
     NotificationPayload target,
     ActionChoice choice,
     ActionResult result,
-  ) {
+  ) async {
     final itemId = target.itemId;
+    final picture = await _picture(target.botId);
     return _plugin.show(
       id: notificationIdFor(itemId ?? 'unknown'),
       title: _strings.title,
@@ -297,7 +331,9 @@ class LocalPushNotifier implements PushNotifier {
         ActionResult.expired => _strings.expired,
         ActionResult.unreachable => _strings.unreachable,
       },
-      notificationDetails: NotificationDetails(android: _details(silent: true)),
+      notificationDetails: NotificationDetails(
+        android: androidDetails(_strings, silent: true, picture: picture),
+      ),
       // No tokens any more: a tap still opens the card.
       payload: target.withoutTokens().encode(),
     );

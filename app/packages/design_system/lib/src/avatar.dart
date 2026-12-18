@@ -151,6 +151,16 @@ class PhotoAvatar extends StatelessWidget {
   );
 }
 
+/// Paints the generated picture [spec] draws for a bot of colour [color],
+/// [size] wide, on [canvas] (what [GeneratedAvatar] shows; also drawn off
+/// screen, for notification pictures).
+void dsPaintGeneratedAvatar(
+  Canvas canvas,
+  Size size,
+  Color color,
+  DsAvatarSpec spec,
+) => _AvatarPainter(color, spec).paint(canvas, size);
+
 class _AvatarPainter extends CustomPainter {
   _AvatarPainter(this.color, this.spec);
 
@@ -162,6 +172,12 @@ class _AvatarPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.save();
+    _paint(canvas, size);
+    canvas.restore();
+  }
+
+  void _paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 44);
     const box = Rect.fromLTWH(0, 0, 44, 44);
     final shape = RRect.fromRectAndRadius(

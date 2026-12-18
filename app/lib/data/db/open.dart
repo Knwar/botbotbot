@@ -17,6 +17,11 @@ import 'app_database.dart';
 Future<File> databaseFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/botbotbot.db');
 
+/// The folder of the bots' pictures for notifications (no secrets: PNGs
+/// and an index of bot ids).
+Future<Directory> botPicturesDirectory() async =>
+    Directory('${(await getApplicationSupportDirectory()).path}/bot_pictures');
+
 /// Where the database key lives. The real one is [SecureStorageKeyStore].
 abstract interface class DatabaseKeyStore {
   Future<String?> read();

@@ -1,6 +1,7 @@
 // No testWidgets in this file: it talks to a real loopback server, and one
 // testWidgets would install a binding that answers every HTTP call with 400.
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:botbotbot/core/auth/device_token_store.dart';
@@ -10,7 +11,10 @@ import 'package:botbotbot/core/push/push_api.dart';
 import 'package:botbotbot/core/push/push_payload.dart';
 import 'package:botbotbot/core/push/push_service.dart';
 import 'package:botbotbot/core/push/push_transport.dart';
+import 'package:botbotbot/data/background/bot_pictures.dart';
 import 'package:botbotbot/data/background/push_notifications.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show FilePathAndroidBitmap;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -319,6 +323,45 @@ void main() {
         '/bots/b1/tasks/j1',
       );
     });
+
+    test(
+      'every kind shows its bot\'s picture when cached, none when not',
+      () async {
+        final dir = Directory.systemTemp.createTempSync('pictures');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final cache = BotPictureCache(dir);
+        await cache.sync({'b1': 'k1'}, (_) async => Uint8List.fromList([1]));
+        for (final kind in [
+          'approval',
+          'clarify',
+          'failure',
+          'message',
+          'task',
+          'pairing',
+        ]) {
+          final push = PushPayload.tryParse(
+            _push(kind: kind, extra: {'messageId': 1, 'taskId': 't'}),
+          )!;
+          final withPicture = describeItemNotification(
+            strings,
+            push,
+            picture: cache.pathFor(push.botId!),
+          );
+          final icon = withPicture.android.largeIcon;
+          expect(icon, isA<FilePathAndroidBitmap>(), reason: kind);
+          expect(
+            (icon! as FilePathAndroidBitmap).data,
+            '${dir.path}/${BotPictureCache.fileName('b1', 'k1')}',
+          );
+          final without = describeItemNotification(
+            strings,
+            push,
+            picture: cache.pathFor('nobody'),
+          );
+          expect(without.android.largeIcon, isNull, reason: kind);
+        }
+      },
+    );
 
     test('clarify has no buttons and links to the card', () {
       final n = describeItemNotification(

@@ -107,6 +107,12 @@ void main() {
       expect(d.channelId, approvalsChannelId);
     });
 
+    test('carries the bot\'s picture when there is one', () {
+      expect(pendingItemAndroidDetails(strings).largeIcon, isNull);
+      final d = pendingItemAndroidDetails(strings, picture: '/p/b.png');
+      expect((d.largeIcon! as FilePathAndroidBitmap).data, '/p/b.png');
+    });
+
     test('opens the item card and has a stable ID', () async {
       await inbox.mergePending([item('i-42', botId: 'work')]);
       final row = (await inbox.item('i-42'))!;

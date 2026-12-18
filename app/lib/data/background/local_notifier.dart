@@ -2,6 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../db/app_database.dart';
 import 'background_sync.dart';
+import 'bot_pictures.dart';
 
 /// The user-visible strings of a pending-item notification (from ARB).
 class PendingNotificationStrings {
@@ -39,8 +40,9 @@ const approvalsChannelId = 'approvals';
 /// approvals channel, generic lock-screen text, no full-screen intent and
 /// **no actions**.
 AndroidNotificationDetails pendingItemAndroidDetails(
-  PendingNotificationStrings s,
-) => AndroidNotificationDetails(
+  PendingNotificationStrings s, {
+  String? picture,
+}) => AndroidNotificationDetails(
   approvalsChannelId,
   s.channelName,
   importance: Importance.high,
@@ -48,13 +50,19 @@ AndroidNotificationDetails pendingItemAndroidDetails(
   visibility: NotificationVisibility.public,
   category: AndroidNotificationCategory.reminder,
   actions: const [],
+  largeIcon: picture == null ? null : FilePathAndroidBitmap(picture),
 );
 
 class LocalNotificationsNotifier implements PendingItemNotifier {
-  LocalNotificationsNotifier(this._plugin, this._strings);
+  LocalNotificationsNotifier(
+    this._plugin,
+    this._strings, {
+    this._pictures = BotPictureCache.lookup,
+  });
 
   final FlutterLocalNotificationsPlugin _plugin;
   final PendingNotificationStrings _strings;
+  final BotPictureLookup _pictures;
 
   static Future<LocalNotificationsNotifier> create(
     PendingNotificationStrings strings,
@@ -69,13 +77,23 @@ class LocalNotificationsNotifier implements PendingItemNotifier {
   }
 
   @override
-  Future<void> notifyPending(InboxItem item) => _plugin.show(
-    id: notificationIdFor(item.id),
-    title: _strings.title,
-    body: item.kind == 'clarify' ? _strings.clarifyBody : _strings.approvalBody,
-    notificationDetails: NotificationDetails(
-      android: pendingItemAndroidDetails(_strings),
-    ),
-    payload: inboxItemRoute(item),
-  );
+  Future<void> notifyPending(InboxItem item) async {
+    String? picture;
+    try {
+      picture = await _pictures(item.botId);
+    } on Object {
+      picture = null;
+    }
+    await _plugin.show(
+      id: notificationIdFor(item.id),
+      title: _strings.title,
+      body: item.kind == 'clarify'
+          ? _strings.clarifyBody
+          : _strings.approvalBody,
+      notificationDetails: NotificationDetails(
+        android: pendingItemAndroidDetails(_strings, picture: picture),
+      ),
+      payload: inboxItemRoute(item),
+    );
+  }
 }

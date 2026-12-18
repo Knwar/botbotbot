@@ -56,11 +56,15 @@ class GeneratedBotAvatar extends StatelessWidget {
     return GeneratedAvatar(
       color: color ?? dsParseHex(bot.color) ?? DsBotColors.yellow,
       seed: own,
-      // A face chosen before pictures had seeds, until the bot gets a new one.
-      face: bot.appearance == null || own == bot.id
-          ? DsFace.fromAvatar(bot.avatar)
-          : null,
+      face: legacyFaceOf(bot, own),
       size: size,
     );
   }
 }
+
+/// A face chosen before pictures had seeds, kept until the bot gets a new
+/// picture; null when [seed] draws its own.
+DsFace? legacyFaceOf(api.Bot bot, String seed) =>
+    bot.appearance == null || seed == bot.id
+    ? DsFace.fromAvatar(bot.avatar)
+    : null;
