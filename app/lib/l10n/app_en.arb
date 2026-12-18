@@ -591,109 +591,9 @@
   "@approvalInputDescription": {
     "description": "Label of an approval's description input (the reason Hermes gives)."
   },
-  "runsTitle": "Tasks",
-  "@runsTitle": {
-    "description": "Title of the screen listing a bot's tasks (runs)."
-  },
-  "runsEmptyTitle": "No tasks yet",
-  "@runsEmptyTitle": {
-    "description": "Empty state of the tasks list."
-  },
-  "runsEmptyMessage": "Start a task and your bot works on it in the background.",
-  "@runsEmptyMessage": {
-    "description": "Empty state of the tasks list, under runsEmptyTitle."
-  },
-  "runsLoading": "Loading tasks…",
-  "@runsLoading": {
-    "description": "Shown while the tasks list loads."
-  },
-  "runsErrorTitle": "Could not load tasks",
-  "@runsErrorTitle": {
-    "description": "Error state of the tasks list."
-  },
-  "runsUnavailableTitle": "Tasks are not available",
-  "@runsUnavailableTitle": {
-    "description": "Shown when the server does not offer tasks (capabilities say runs are off)."
-  },
-  "runsUnavailableMessage": "This server cannot run tasks.",
-  "@runsUnavailableMessage": {
-    "description": "Explains runsUnavailableTitle."
-  },
-  "runsOffline": "You are offline. Tasks you start are sent when you are back online.",
-  "@runsOffline": {
-    "description": "Banner on the tasks list while the server cannot be reached."
-  },
-  "runsStart": "Run as task",
-  "@runsStart": {
-    "description": "Button that starts a task."
-  },
-  "runsStartHint": "What should your bot do?",
-  "@runsStartHint": {
-    "description": "Hint in the field where the user types a task."
-  },
-  "runsStartSend": "Start",
-  "@runsStartSend": {
-    "description": "Button that sends the task."
-  },
-  "runStatusRunning": "Running",
-  "@runStatusRunning": {
-    "description": "Status of a task in progress."
-  },
-  "runStatusWaiting": "Waiting for you",
-  "@runStatusWaiting": {
-    "description": "Status of a task waiting for an approval or an answer."
-  },
-  "runStatusCompleted": "Done",
-  "@runStatusCompleted": {
-    "description": "Status of a finished task."
-  },
-  "runStatusFailed": "Failed",
-  "@runStatusFailed": {
-    "description": "Status of a task that failed."
-  },
-  "runStatusStopped": "Stopped",
-  "@runStatusStopped": {
-    "description": "Status of a task the user stopped."
-  },
-  "runStatusLost": "Lost",
-  "@runStatusLost": {
-    "description": "Status of a task the server no longer knows."
-  },
-  "runStatusBusyQueued": "Busy, queued",
-  "@runStatusBusyQueued": {
-    "description": "Status of a task the server could not take yet because it is busy; it is sent again automatically."
-  },
-  "runStatusQueued": "Queued",
-  "@runStatusQueued": {
-    "description": "Status of a task not yet sent to the server (for example offline)."
-  },
-  "runStopping": "Stopping…",
-  "@runStopping": {
-    "description": "Shown on a task after Stop was pressed, until the server confirms."
-  },
-  "runStop": "Stop",
-  "@runStop": {
-    "description": "Button that stops a running task."
-  },
-  "runStepsEmpty": "No steps yet",
-  "@runStepsEmpty": {
-    "description": "Shown on a task card before its first step."
-  },
-  "runStepsMissed": "Some steps happened while you were away",
-  "@runStepsMissed": {
-    "description": "Shown above a task's steps after the app caught up with a summary instead of every step."
-  },
   "chatLoading": "Opening your chat…",
   "@chatLoading": {
     "description": "Chat screen, while the bot and its main thread load."
-  },
-  "chatOfflineTitle": "You're offline",
-  "@chatOfflineTitle": {
-    "description": "Chat screen, when the server cannot be reached and nothing is stored yet."
-  },
-  "chatOfflineMessage": "Check your connection. Messages you write wait here until you are back online.",
-  "@chatOfflineMessage": {
-    "description": "Chat offline state, under chatOfflineTitle."
   },
   "chatErrorTitle": "Couldn't open the chat",
   "@chatErrorTitle": {
@@ -727,14 +627,6 @@
   "chatSend": "Send",
   "@chatSend": {
     "description": "Tooltip of the send button in the chat composer."
-  },
-  "chatRunAsTask": "Run as task",
-  "@chatRunAsTask": {
-    "description": "Button that sends the typed message as a long-running task instead of a chat turn."
-  },
-  "chatTaskStarted": "Started as a task",
-  "@chatTaskStarted": {
-    "description": "Snackbar after Run as task was used."
   },
   "chatGreeting": "Hi, I'm {bot}. What can I help you with?",
   "@chatGreeting": {
@@ -788,14 +680,6 @@
   "chatWorking": "Working…",
   "@chatWorking": {
     "description": "Placeholder bubble while the bot has not written anything yet."
-  },
-  "chatHeaderStatus": "On your server",
-  "@chatHeaderStatus": {
-    "description": "Under the bot name in the chat header: where the bot runs."
-  },
-  "chatBackHome": "Home",
-  "@chatBackHome": {
-    "description": "Tooltip of the chat header back button, which goes to the home screen."
   },
   "chatActivityThinking": "Thinking…",
   "@chatActivityThinking": {
@@ -865,14 +749,6 @@
         "type": "String"
       }
     }
-  },
-  "chatRequestApproval": "Wants to run a command",
-  "@chatRequestApproval": {
-    "description": "Inline row in chat for a pending approval."
-  },
-  "chatRequestClarify": "Has a question for you",
-  "@chatRequestClarify": {
-    "description": "Inline row in chat for a pending clarify question."
   },
   "chatRequestWaiting": "Waiting on you",
   "@chatRequestWaiting": {
@@ -944,82 +820,6 @@
       }
     }
   },
-  "homeGreetingMorning": "Good morning",
-  "@homeGreetingMorning": {
-    "description": "Home greeting before noon."
-  },
-  "homeGreetingAfternoon": "Good afternoon",
-  "@homeGreetingAfternoon": {
-    "description": "Home greeting from noon to 6 pm."
-  },
-  "homeGreetingEvening": "Good evening",
-  "@homeGreetingEvening": {
-    "description": "Home greeting from 6 pm."
-  },
-  "homeOnline": "{bot} is online",
-  "@homeOnline": {
-    "description": "Status pill on the home screen.",
-    "placeholders": {
-      "bot": {
-        "type": "String"
-      }
-    }
-  },
-  "homeOffline": "Can't reach your server",
-  "@homeOffline": {
-    "description": "Status pill on the home screen when offline."
-  },
-  "homeWaitingLabel": "Waiting on you",
-  "@homeWaitingLabel": {
-    "description": "Label of the home card for pending requests."
-  },
-  "homeWaitingMore": "{count, plural, =1{1 more} other{{count} more}}",
-  "@homeWaitingMore": {
-    "description": "After the first pending request on the home card.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "homeComingUp": "Coming up",
-  "@homeComingUp": {
-    "description": "Home section heading for upcoming routines."
-  },
-  "homeAllRoutines": "All routines",
-  "@homeAllRoutines": {
-    "description": "Link to the routines screen."
-  },
-  "homeNoRoutines": "Nothing scheduled. Ask {bot} to do something every morning, or remind you later.",
-  "@homeNoRoutines": {
-    "description": "Home, when there are no routines.",
-    "placeholders": {
-      "bot": {
-        "type": "String"
-      }
-    }
-  },
-  "homeLatest": "Latest",
-  "@homeLatest": {
-    "description": "Home section heading for the last message of the chat."
-  },
-  "homeNoMessages": "No messages yet. Say hi.",
-  "@homeNoMessages": {
-    "description": "Home, when the chat is empty."
-  },
-  "homeAsk": "Ask {bot} anything",
-  "@homeAsk": {
-    "description": "The big button on the home screen that opens the chat.",
-    "placeholders": {
-      "bot": {
-        "type": "String"
-      }
-    }
-  },
-  "routinesTitle": "Routines",
-  "@routinesTitle": {
-    "description": "Title of the routines screen."
-  },
   "onboardingSteps": "Connect · Notifications · Say hi",
   "@onboardingSteps": {
     "description": "Under the onboarding progress bar."
@@ -1061,114 +861,6 @@
   "pairingScanInstead": "Scan a code instead",
   "@pairingScanInstead": {
     "description": "Button switching pairing from typing to the camera."
-  },
-  "routineDaily": "Every day · {time}",
-  "@routineDaily": {
-    "description": "A routine that runs daily at a time.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineWeekdays": "Weekdays · {time}",
-  "@routineWeekdays": {
-    "description": "A routine that runs Monday to Friday.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineWeekends": "Weekends · {time}",
-  "@routineWeekends": {
-    "description": "A routine that runs on Saturday and Sunday.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineWeekly": "{days} · {time}",
-  "@routineWeekly": {
-    "description": "A routine on some weekdays; days is a short list like \"Mon, Thu\".",
-    "placeholders": {
-      "days": {
-        "type": "String"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineMonthly": "Day {day} of each month · {time}",
-  "@routineMonthly": {
-    "description": "A monthly routine.",
-    "placeholders": {
-      "day": {
-        "type": "int"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineHourly": "Every hour",
-  "@routineHourly": {
-    "description": "A routine that runs hourly."
-  },
-  "routineEveryMinutes": "{count, plural, =1{Every minute} other{Every {count} minutes}}",
-  "@routineEveryMinutes": {
-    "description": "A routine on a minute interval.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "routineEveryHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
-  "@routineEveryHours": {
-    "description": "A routine on an hour interval.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "routineEveryDays": "{count, plural, =1{Every day} other{Every {count} days}}",
-  "@routineEveryDays": {
-    "description": "A routine on a day interval.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "routineToday": "Today {time}",
-  "@routineToday": {
-    "description": "A next run time later today.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineTomorrow": "Tomorrow {time}",
-  "@routineTomorrow": {
-    "description": "A next run time tomorrow.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "homeSettings": "Settings",
-  "@homeSettings": {
-    "description": "Tooltip of the settings button on home."
-  },
-  "homeOpenChat": "Open chat",
-  "@homeOpenChat": {
-    "description": "Accessibility label of the latest-message card on home."
   },
   "stateManagementOffTitle": "Management is off on this machine",
   "@stateManagementOffTitle": {

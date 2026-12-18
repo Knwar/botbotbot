@@ -1,12 +1,9 @@
 import 'dart:async';
 
-import 'package:botbotbot/data/db/app_database.dart' show InboxItem, Run;
+import 'package:botbotbot/data/db/app_database.dart' show InboxItem;
 import 'package:botbotbot/features/inbox/application/inbox_providers.dart';
 import 'package:botbotbot/features/inbox/presentation/inbox_screen.dart';
-import 'package:botbotbot/data/providers.dart';
 import 'package:botbotbot/data/remote/companion_gateway.dart';
-import 'package:botbotbot/data/remote/providers.dart';
-import 'package:botbotbot/features/runs/presentation/runs_screen.dart';
 import 'package:botbotbot/l10n/gen/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -39,14 +36,6 @@ void main() {
   }
 
   const secret = 'SECRET-STACK-TRACE';
-  final runsOn = capabilitiesProvider.overrideWith(
-    (ref) async => const CapabilitiesDto(
-      apiVersion: 1,
-      companionVersion: '1.0.0',
-      chatTransport: ChatTransport.runs,
-      runs: true,
-    ),
-  );
 
   group('inbox', () {
     const screen = InboxScreen();
@@ -84,48 +73,6 @@ void main() {
           return Stream.error(StateError(secret));
         }),
       ]);
-      expect(find.textContaining(secret), findsNothing);
-      await tester.tap(find.text('Try again'));
-      await tester.pump();
-      await tester.pump();
-      expect(calls, 2);
-    });
-  });
-
-  group('runs', () {
-    const screen = RunsScreen(botId: 'default', sessionId: 's');
-
-    testWidgets('loading', (tester) async {
-      final never = StreamController<List<Run>>();
-      addTearDown(never.close);
-      await pump(tester, screen, [
-        runsOn,
-        botRunsProvider('default').overrideWith((ref) => never.stream),
-      ]);
-      expect(find.text('Loading tasks…'), findsOneWidget);
-    });
-
-    testWidgets('offline: the banner shows over the list', (tester) async {
-      await pump(tester, screen, [
-        capabilitiesProvider.overrideWith(
-          (ref) async => throw const OfflineError(),
-        ),
-        botRunsProvider('default').overrideWith((ref) => Stream.value([])),
-      ]);
-      expect(find.textContaining('You are offline'), findsOneWidget);
-      expect(find.text('No tasks yet'), findsOneWidget);
-    });
-
-    testWidgets('error shows no raw exception, and retries', (tester) async {
-      var calls = 0;
-      await pump(tester, screen, [
-        runsOn,
-        botRunsProvider('default').overrideWith((ref) {
-          calls++;
-          return Stream.error(StateError(secret));
-        }),
-      ]);
-      expect(find.text('Could not load tasks'), findsOneWidget);
       expect(find.textContaining(secret), findsNothing);
       await tester.tap(find.text('Try again'));
       await tester.pump();

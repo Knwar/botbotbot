@@ -485,85 +485,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get approvalInputDescription => 'Details';
 
   @override
-  String get runsTitle => 'Tasks';
-
-  @override
-  String get runsEmptyTitle => 'No tasks yet';
-
-  @override
-  String get runsEmptyMessage =>
-      'Start a task and your bot works on it in the background.';
-
-  @override
-  String get runsLoading => 'Loading tasks…';
-
-  @override
-  String get runsErrorTitle => 'Could not load tasks';
-
-  @override
-  String get runsUnavailableTitle => 'Tasks are not available';
-
-  @override
-  String get runsUnavailableMessage => 'This server cannot run tasks.';
-
-  @override
-  String get runsOffline =>
-      'You are offline. Tasks you start are sent when you are back online.';
-
-  @override
-  String get runsStart => 'Run as task';
-
-  @override
-  String get runsStartHint => 'What should your bot do?';
-
-  @override
-  String get runsStartSend => 'Start';
-
-  @override
-  String get runStatusRunning => 'Running';
-
-  @override
-  String get runStatusWaiting => 'Waiting for you';
-
-  @override
-  String get runStatusCompleted => 'Done';
-
-  @override
-  String get runStatusFailed => 'Failed';
-
-  @override
-  String get runStatusStopped => 'Stopped';
-
-  @override
-  String get runStatusLost => 'Lost';
-
-  @override
-  String get runStatusBusyQueued => 'Busy, queued';
-
-  @override
-  String get runStatusQueued => 'Queued';
-
-  @override
-  String get runStopping => 'Stopping…';
-
-  @override
-  String get runStop => 'Stop';
-
-  @override
-  String get runStepsEmpty => 'No steps yet';
-
-  @override
-  String get runStepsMissed => 'Some steps happened while you were away';
-
-  @override
   String get chatLoading => 'Opening your chat…';
-
-  @override
-  String get chatOfflineTitle => 'You\'re offline';
-
-  @override
-  String get chatOfflineMessage =>
-      'Check your connection. Messages you write wait here until you are back online.';
 
   @override
   String get chatErrorTitle => 'Couldn\'t open the chat';
@@ -588,12 +510,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatSend => 'Send';
-
-  @override
-  String get chatRunAsTask => 'Run as task';
-
-  @override
-  String get chatTaskStarted => 'Started as a task';
 
   @override
   String chatGreeting(String bot) {
@@ -636,12 +552,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatWorking => 'Working…';
-
-  @override
-  String get chatHeaderStatus => 'On your server';
-
-  @override
-  String get chatBackHome => 'Home';
 
   @override
   String get chatActivityThinking => 'Thinking…';
@@ -692,12 +602,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String chatScheduledLabel(String time) {
     return 'Sent on its own · $time';
   }
-
-  @override
-  String get chatRequestApproval => 'Wants to run a command';
-
-  @override
-  String get chatRequestClarify => 'Has a question for you';
 
   @override
   String get chatRequestWaiting => 'Waiting on you';
@@ -786,62 +690,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get homeGreetingMorning => 'Good morning';
-
-  @override
-  String get homeGreetingAfternoon => 'Good afternoon';
-
-  @override
-  String get homeGreetingEvening => 'Good evening';
-
-  @override
-  String homeOnline(String bot) {
-    return '$bot is online';
-  }
-
-  @override
-  String get homeOffline => 'Can\'t reach your server';
-
-  @override
-  String get homeWaitingLabel => 'Waiting on you';
-
-  @override
-  String homeWaitingMore(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count more',
-      one: '1 more',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String get homeComingUp => 'Coming up';
-
-  @override
-  String get homeAllRoutines => 'All routines';
-
-  @override
-  String homeNoRoutines(String bot) {
-    return 'Nothing scheduled. Ask $bot to do something every morning, or remind you later.';
-  }
-
-  @override
-  String get homeLatest => 'Latest';
-
-  @override
-  String get homeNoMessages => 'No messages yet. Say hi.';
-
-  @override
-  String homeAsk(String bot) {
-    return 'Ask $bot anything';
-  }
-
-  @override
-  String get routinesTitle => 'Routines';
-
-  @override
   String get onboardingSteps => 'Connect · Notifications · Say hi';
 
   @override
@@ -869,83 +717,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingScanInstead => 'Scan a code instead';
-
-  @override
-  String routineDaily(String time) {
-    return 'Every day · $time';
-  }
-
-  @override
-  String routineWeekdays(String time) {
-    return 'Weekdays · $time';
-  }
-
-  @override
-  String routineWeekends(String time) {
-    return 'Weekends · $time';
-  }
-
-  @override
-  String routineWeekly(String days, String time) {
-    return '$days · $time';
-  }
-
-  @override
-  String routineMonthly(int day, String time) {
-    return 'Day $day of each month · $time';
-  }
-
-  @override
-  String get routineHourly => 'Every hour';
-
-  @override
-  String routineEveryMinutes(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Every $count minutes',
-      one: 'Every minute',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String routineEveryHours(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Every $count hours',
-      one: 'Every hour',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String routineEveryDays(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: 'Every $count days',
-      one: 'Every day',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String routineToday(String time) {
-    return 'Today $time';
-  }
-
-  @override
-  String routineTomorrow(String time) {
-    return 'Tomorrow $time';
-  }
-
-  @override
-  String get homeSettings => 'Settings';
-
-  @override
-  String get homeOpenChat => 'Open chat';
 
   @override
   String get stateManagementOffTitle => 'Management is off on this machine';

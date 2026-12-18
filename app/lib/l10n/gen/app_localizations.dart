@@ -892,161 +892,11 @@ abstract class AppLocalizations {
   /// **'Details'**
   String get approvalInputDescription;
 
-  /// Title of the screen listing a bot's tasks (runs).
-  ///
-  /// In en, this message translates to:
-  /// **'Tasks'**
-  String get runsTitle;
-
-  /// Empty state of the tasks list.
-  ///
-  /// In en, this message translates to:
-  /// **'No tasks yet'**
-  String get runsEmptyTitle;
-
-  /// Empty state of the tasks list, under runsEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Start a task and your bot works on it in the background.'**
-  String get runsEmptyMessage;
-
-  /// Shown while the tasks list loads.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading tasks…'**
-  String get runsLoading;
-
-  /// Error state of the tasks list.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load tasks'**
-  String get runsErrorTitle;
-
-  /// Shown when the server does not offer tasks (capabilities say runs are off).
-  ///
-  /// In en, this message translates to:
-  /// **'Tasks are not available'**
-  String get runsUnavailableTitle;
-
-  /// Explains runsUnavailableTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'This server cannot run tasks.'**
-  String get runsUnavailableMessage;
-
-  /// Banner on the tasks list while the server cannot be reached.
-  ///
-  /// In en, this message translates to:
-  /// **'You are offline. Tasks you start are sent when you are back online.'**
-  String get runsOffline;
-
-  /// Button that starts a task.
-  ///
-  /// In en, this message translates to:
-  /// **'Run as task'**
-  String get runsStart;
-
-  /// Hint in the field where the user types a task.
-  ///
-  /// In en, this message translates to:
-  /// **'What should your bot do?'**
-  String get runsStartHint;
-
-  /// Button that sends the task.
-  ///
-  /// In en, this message translates to:
-  /// **'Start'**
-  String get runsStartSend;
-
-  /// Status of a task in progress.
-  ///
-  /// In en, this message translates to:
-  /// **'Running'**
-  String get runStatusRunning;
-
-  /// Status of a task waiting for an approval or an answer.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for you'**
-  String get runStatusWaiting;
-
-  /// Status of a finished task.
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get runStatusCompleted;
-
-  /// Status of a task that failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed'**
-  String get runStatusFailed;
-
-  /// Status of a task the user stopped.
-  ///
-  /// In en, this message translates to:
-  /// **'Stopped'**
-  String get runStatusStopped;
-
-  /// Status of a task the server no longer knows.
-  ///
-  /// In en, this message translates to:
-  /// **'Lost'**
-  String get runStatusLost;
-
-  /// Status of a task the server could not take yet because it is busy; it is sent again automatically.
-  ///
-  /// In en, this message translates to:
-  /// **'Busy, queued'**
-  String get runStatusBusyQueued;
-
-  /// Status of a task not yet sent to the server (for example offline).
-  ///
-  /// In en, this message translates to:
-  /// **'Queued'**
-  String get runStatusQueued;
-
-  /// Shown on a task after Stop was pressed, until the server confirms.
-  ///
-  /// In en, this message translates to:
-  /// **'Stopping…'**
-  String get runStopping;
-
-  /// Button that stops a running task.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop'**
-  String get runStop;
-
-  /// Shown on a task card before its first step.
-  ///
-  /// In en, this message translates to:
-  /// **'No steps yet'**
-  String get runStepsEmpty;
-
-  /// Shown above a task's steps after the app caught up with a summary instead of every step.
-  ///
-  /// In en, this message translates to:
-  /// **'Some steps happened while you were away'**
-  String get runStepsMissed;
-
   /// Chat screen, while the bot and its main thread load.
   ///
   /// In en, this message translates to:
   /// **'Opening your chat…'**
   String get chatLoading;
-
-  /// Chat screen, when the server cannot be reached and nothing is stored yet.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re offline'**
-  String get chatOfflineTitle;
-
-  /// Chat offline state, under chatOfflineTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Check your connection. Messages you write wait here until you are back online.'**
-  String get chatOfflineMessage;
 
   /// Chat screen, when loading the bot or thread failed.
   ///
@@ -1089,18 +939,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send'**
   String get chatSend;
-
-  /// Button that sends the typed message as a long-running task instead of a chat turn.
-  ///
-  /// In en, this message translates to:
-  /// **'Run as task'**
-  String get chatRunAsTask;
-
-  /// Snackbar after Run as task was used.
-  ///
-  /// In en, this message translates to:
-  /// **'Started as a task'**
-  String get chatTaskStarted;
 
   /// The bots first message in a new thread. bot is the bot name.
   ///
@@ -1174,18 +1012,6 @@ abstract class AppLocalizations {
   /// **'Working…'**
   String get chatWorking;
 
-  /// Under the bot name in the chat header: where the bot runs.
-  ///
-  /// In en, this message translates to:
-  /// **'On your server'**
-  String get chatHeaderStatus;
-
-  /// Tooltip of the chat header back button, which goes to the home screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Home'**
-  String get chatBackHome;
-
   /// The collapsed activity row while the bot is thinking.
   ///
   /// In en, this message translates to:
@@ -1252,18 +1078,6 @@ abstract class AppLocalizations {
   /// **'Sent on its own · {time}'**
   String chatScheduledLabel(String time);
 
-  /// Inline row in chat for a pending approval.
-  ///
-  /// In en, this message translates to:
-  /// **'Wants to run a command'**
-  String get chatRequestApproval;
-
-  /// Inline row in chat for a pending clarify question.
-  ///
-  /// In en, this message translates to:
-  /// **'Has a question for you'**
-  String get chatRequestClarify;
-
   /// Small label above a pending request row.
   ///
   /// In en, this message translates to:
@@ -1318,90 +1132,6 @@ abstract class AppLocalizations {
   /// **'Runs on your server, in {bot}\'s sandbox.'**
   String approvalSheetWhere(String bot);
 
-  /// Home greeting before noon.
-  ///
-  /// In en, this message translates to:
-  /// **'Good morning'**
-  String get homeGreetingMorning;
-
-  /// Home greeting from noon to 6 pm.
-  ///
-  /// In en, this message translates to:
-  /// **'Good afternoon'**
-  String get homeGreetingAfternoon;
-
-  /// Home greeting from 6 pm.
-  ///
-  /// In en, this message translates to:
-  /// **'Good evening'**
-  String get homeGreetingEvening;
-
-  /// Status pill on the home screen.
-  ///
-  /// In en, this message translates to:
-  /// **'{bot} is online'**
-  String homeOnline(String bot);
-
-  /// Status pill on the home screen when offline.
-  ///
-  /// In en, this message translates to:
-  /// **'Can\'t reach your server'**
-  String get homeOffline;
-
-  /// Label of the home card for pending requests.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting on you'**
-  String get homeWaitingLabel;
-
-  /// After the first pending request on the home card.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 more} other{{count} more}}'**
-  String homeWaitingMore(int count);
-
-  /// Home section heading for upcoming routines.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming up'**
-  String get homeComingUp;
-
-  /// Link to the routines screen.
-  ///
-  /// In en, this message translates to:
-  /// **'All routines'**
-  String get homeAllRoutines;
-
-  /// Home, when there are no routines.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing scheduled. Ask {bot} to do something every morning, or remind you later.'**
-  String homeNoRoutines(String bot);
-
-  /// Home section heading for the last message of the chat.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest'**
-  String get homeLatest;
-
-  /// Home, when the chat is empty.
-  ///
-  /// In en, this message translates to:
-  /// **'No messages yet. Say hi.'**
-  String get homeNoMessages;
-
-  /// The big button on the home screen that opens the chat.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask {bot} anything'**
-  String homeAsk(String bot);
-
-  /// Title of the routines screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Routines'**
-  String get routinesTitle;
-
   /// Under the onboarding progress bar.
   ///
   /// In en, this message translates to:
@@ -1449,84 +1179,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan a code instead'**
   String get pairingScanInstead;
-
-  /// A routine that runs daily at a time.
-  ///
-  /// In en, this message translates to:
-  /// **'Every day · {time}'**
-  String routineDaily(String time);
-
-  /// A routine that runs Monday to Friday.
-  ///
-  /// In en, this message translates to:
-  /// **'Weekdays · {time}'**
-  String routineWeekdays(String time);
-
-  /// A routine that runs on Saturday and Sunday.
-  ///
-  /// In en, this message translates to:
-  /// **'Weekends · {time}'**
-  String routineWeekends(String time);
-
-  /// A routine on some weekdays; days is a short list like "Mon, Thu".
-  ///
-  /// In en, this message translates to:
-  /// **'{days} · {time}'**
-  String routineWeekly(String days, String time);
-
-  /// A monthly routine.
-  ///
-  /// In en, this message translates to:
-  /// **'Day {day} of each month · {time}'**
-  String routineMonthly(int day, String time);
-
-  /// A routine that runs hourly.
-  ///
-  /// In en, this message translates to:
-  /// **'Every hour'**
-  String get routineHourly;
-
-  /// A routine on a minute interval.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every minute} other{Every {count} minutes}}'**
-  String routineEveryMinutes(int count);
-
-  /// A routine on an hour interval.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
-  String routineEveryHours(int count);
-
-  /// A routine on a day interval.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every day} other{Every {count} days}}'**
-  String routineEveryDays(int count);
-
-  /// A next run time later today.
-  ///
-  /// In en, this message translates to:
-  /// **'Today {time}'**
-  String routineToday(String time);
-
-  /// A next run time tomorrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Tomorrow {time}'**
-  String routineTomorrow(String time);
-
-  /// Tooltip of the settings button on home.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get homeSettings;
-
-  /// Accessibility label of the latest-message card on home.
-  ///
-  /// In en, this message translates to:
-  /// **'Open chat'**
-  String get homeOpenChat;
 
   /// Error state when the companion has no Hermes management (HERMES_DASHBOARD_TOKEN unset).
   ///

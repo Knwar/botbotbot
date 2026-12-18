@@ -395,7 +395,11 @@ class SyncEngine {
       _backfills[sessionId] ??= _backfill(
         botId,
         sessionId,
-      ).whenComplete(() => _backfills.remove(sessionId));
+      ).whenComplete(() {
+        // Not `=> remove(...)`: whenComplete would wait for the removed
+        // future, this one.
+        _backfills.remove(sessionId);
+      });
 
   Future<int> _backfill(String botId, String sessionId) async {
     final known = {
