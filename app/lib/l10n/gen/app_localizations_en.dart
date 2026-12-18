@@ -2919,4 +2919,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatReadAloudFailed => 'Couldn\'t read this aloud.';
+
+  @override
+  String get chatToolInput => 'Input';
+
+  @override
+  String get chatToolOutput => 'Output';
+
+  @override
+  String chatToolShowAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count more lines',
+      one: 'Show 1 more line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatToolShowDetails => 'Show input and output';
 }

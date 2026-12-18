@@ -512,13 +512,18 @@ ChatStreamEvent? chatEventFrom(SseEvent e) {
           data['name'] ??
           'tool';
       final preview = data['preview'];
+      final args = data['args'];
       return ChatToolEvent(
         started: e.event == 'tool.started',
         label: label.toString(),
-        ok: e.event != 'tool.failed' && data['ok'] != false,
+        ok:
+            e.event != 'tool.failed' &&
+            data['ok'] != false &&
+            data['error'] != true,
         preview: preview is String && preview.trim().isNotEmpty
             ? preview.trim()
             : null,
+        args: args is Map && args.isNotEmpty ? jsonEncode(args) : null,
       );
     case 'tool.progress':
       // Reasoning arrives as progress of the pseudo-tool `_thinking`.
@@ -529,7 +534,10 @@ ChatStreamEvent? chatEventFrom(SseEvent e) {
           ? ChatThinking(text.trim())
           : null;
     case 'run.completed':
-      return ChatDone(reasoning: reasoningOf(data['messages']));
+      return ChatDone(
+        reasoning: reasoningOf(data['messages']),
+        tools: toolResultsOf(data['messages']),
+      );
     case 'run.cancelled' || 'run.stopped':
       return const ChatDone(stopped: true);
     case 'run.failed' || 'error':
@@ -547,6 +555,35 @@ List<String> reasoningOf(Object? messages) => [
             when r.trim().isNotEmpty)
           r.trim(),
 ];
+
+/// Each tool's call and answer in a turn transcript, in order: the `tool`
+/// rows, with the arguments of the call each answers.
+List<ToolResult> toolResultsOf(Object? messages) {
+  if (messages is! List) return const [];
+  final rows = [
+    for (final m in messages) ?TranscriptRow.fromJson(_withTime(m)),
+  ];
+  final calls = {
+    for (final r in rows)
+      for (final c in r.toolCalls)
+        if (c.id != null) c.id!: c,
+  };
+  return [
+    for (final r in rows)
+      if (r.role == 'tool')
+        if ((r.toolName ?? calls[r.toolCallId]?.name) case final name?)
+          (
+            name: name,
+            args: calls[r.toolCallId]?.arguments,
+            output: r.content.isEmpty ? null : r.content,
+          ),
+  ];
+}
+
+/// A turn-transcript message as a [TranscriptRow] reads it (these carry no
+/// timestamp of their own).
+Object? _withTime(Object? m) =>
+    m is Map && m['timestamp'] is! num ? {...m, 'timestamp': 0} : m;
 
 /// One run-stream event, or null for one without a usable `id:`.
 RunStreamEvent? runStreamEventFrom(SseEvent e, String runId) {

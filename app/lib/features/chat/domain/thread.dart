@@ -97,14 +97,41 @@ class ThoughtItem extends ActivityItem {
 
 enum ToolState { running, done, failed }
 
-/// One tool call: Hermes's tool name, what it was asked, how it went.
+/// One tool call: Hermes's tool name, what it was asked, how it went, and
+/// (once known) its arguments, its output and how long it took.
 class ToolItem extends ActivityItem {
-  const ToolItem(this.name, {this.preview, this.state = ToolState.running});
+  const ToolItem(
+    this.name, {
+    this.preview,
+    this.state = ToolState.running,
+    this.args,
+    this.output,
+    this.duration,
+  });
   final String name;
   final String? preview;
   final ToolState state;
 
-  ToolItem withState(ToolState s) => ToolItem(name, preview: preview, state: s);
+  /// The arguments, as Hermes sent them (usually JSON text).
+  final String? args;
+
+  /// What the tool answered (possibly cut short).
+  final String? output;
+  final Duration? duration;
+
+  ToolItem copyWith({
+    ToolState? state,
+    String? args,
+    String? output,
+    Duration? duration,
+  }) => ToolItem(
+    name,
+    preview: preview,
+    state: state ?? this.state,
+    args: args ?? this.args,
+    output: output ?? this.output,
+    duration: duration ?? this.duration,
+  );
 }
 
 /// A turn's thinking and tools, in order, for the collapsed activity row.
@@ -125,30 +152,51 @@ class TurnActivity {
   }
 }
 
-/// A tool step's name and preview from its label (`{"n","p"}`; older rows
+/// What a tool step's label says (`{"n","p","a","o","d"}`; older rows
 /// stored a bare label, or the event name itself).
-({String name, String? preview}) toolStepOf(String label) {
+typedef ToolStep = ({
+  String name,
+  String? preview,
+  String? args,
+  String? output,
+  Duration? duration,
+});
+
+ToolStep toolStepOf(String label) {
   try {
     final j = jsonDecode(label);
     if (j is Map && j['n'] is String) {
-      final p = j['p'];
-      return (name: j['n'] as String, preview: p is String ? p : null);
+      String? text(Object? v) => v is String && v.isNotEmpty ? v : null;
+      final d = j['d'];
+      return (
+        name: j['n'] as String,
+        preview: text(j['p']),
+        args: text(j['a']),
+        output: text(j['o']),
+        duration: d is num ? Duration(milliseconds: (d * 1000).round()) : null,
+      );
     }
   } on FormatException {
     // A bare label.
   }
   final bare = label.startsWith('tool.') ? 'tool' : label;
-  return (name: bare, preview: null);
+  return (name: bare, preview: null, args: null, output: null, duration: null);
 }
 
 /// Builds a turn's activity from its steps (in seq order). Full reasoning,
 /// stored when the turn completed, replaces the streamed previews one for
 /// one, in order; any left over follows the last thought. A recovered turn's
 /// reasoning ([ChatStepKind.reasoningInPlace]) stays where its step is.
+/// A tool's duration is what Hermes said, else the time between its start
+/// and end steps; its arguments and output come from its steps or, stored
+/// at the end, from the turn's transcript ([ChatStepKind.toolResult]: the
+/// n-th result of a tool fills in the n-th call of that tool).
 TurnActivity turnActivity(List<RunStep> steps) {
   final items = <ActivityItem>[];
   final previews = <int>[];
   final reasoning = <String>[];
+  final startedAt = <int, DateTime>{};
+  final results = <ToolStep>[];
   for (final s in steps) {
     switch (s.kind) {
       case ChatStepKind.thinking:
@@ -160,22 +208,61 @@ TurnActivity turnActivity(List<RunStep> steps) {
         reasoning.add(s.label);
       case ChatStepKind.toolStarted:
         final t = toolStepOf(s.label);
-        items.add(ToolItem(t.name, preview: t.preview));
+        startedAt[items.length] = s.at;
+        items.add(ToolItem(t.name, preview: t.preview, args: t.args));
       case ChatStepKind.toolCompleted || ChatStepKind.toolFailed:
-        final name = toolStepOf(s.label).name;
+        final t = toolStepOf(s.label);
         final state = s.kind == ChatStepKind.toolFailed
             ? ToolState.failed
             : ToolState.done;
         final open = items.lastIndexWhere(
           (i) =>
-              i is ToolItem && i.state == ToolState.running && i.name == name,
+              i is ToolItem && i.state == ToolState.running && i.name == t.name,
         );
         if (open >= 0) {
-          items[open] = (items[open] as ToolItem).withState(state);
+          final began = startedAt[open];
+          items[open] = (items[open] as ToolItem).copyWith(
+            state: state,
+            output: t.output,
+            duration:
+                t.duration ?? (began == null ? null : s.at.difference(began)),
+          );
         } else {
-          items.add(ToolItem(name, state: state));
+          items.add(
+            ToolItem(
+              t.name,
+              state: state,
+              output: t.output,
+              duration: t.duration,
+            ),
+          );
         }
+      case ChatStepKind.toolResult:
+        results.add(toolStepOf(s.label));
     }
+  }
+  final filled = <int>{};
+  for (final r in results) {
+    final at = items.indexed
+        .where((e) => e.$2 is ToolItem && (e.$2 as ToolItem).name == r.name)
+        .map((e) => e.$1)
+        .where((i) => !filled.contains(i))
+        .firstOrNull;
+    if (at == null) {
+      items.add(
+        ToolItem(r.name, state: ToolState.done, args: r.args, output: r.output),
+      );
+      continue;
+    }
+    filled.add(at);
+    final t = items[at] as ToolItem;
+    items[at] = t.copyWith(
+      // The transcript's arguments and output are whole; the stream's are
+      // a start.
+      args: r.args,
+      output: r.output,
+      state: t.state == ToolState.running ? ToolState.done : null,
+    );
   }
   var at = 0;
   for (; at < reasoning.length && at < previews.length; at++) {

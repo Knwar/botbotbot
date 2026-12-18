@@ -13,6 +13,7 @@ import '../../../data/remote/companion_gateway.dart';
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../chats/presentation/chats_format.dart';
+import 'code_highlight.dart';
 
 /// Opens a link outside the app. Tests replace it.
 final linkLauncherProvider = Provider<Future<void> Function(Uri uri)>(
@@ -525,7 +526,14 @@ class ChatCodeBlock extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-            child: Text(code, style: DsTheme.mono(context)),
+            child: Text.rich(
+              highlightedSpan(
+                context,
+                code,
+                name.trim().isEmpty ? 'text' : name.trim(),
+                style: DsTheme.mono(context),
+              ),
+            ),
           ),
         ],
       ),

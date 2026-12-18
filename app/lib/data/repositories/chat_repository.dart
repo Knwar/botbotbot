@@ -16,9 +16,14 @@ abstract final class ChatStepKind {
   /// Label: `{"n": tool name, "p": preview?}` (older rows: a bare label).
   static const toolStarted = 'tool.started';
 
-  /// Label: `{"n": tool name}`.
+  /// Label: `{"n": tool name, "o": output?, "d": seconds?}`.
   static const toolCompleted = 'tool.completed';
   static const toolFailed = 'tool.failed';
+
+  /// Label: `{"n": tool name, "a": arguments?, "o": output?}`: one tool's
+  /// call and answer from the turn's transcript, stored when it completed.
+  /// It fills in the tool of that name in the same place among the tools.
+  static const toolResult = 'tool.result';
 
   /// Label: the first part of one step's reasoning, as it streamed.
   static const thinking = 'thinking';
@@ -35,15 +40,38 @@ abstract final class ChatStepKind {
     toolStarted,
     toolCompleted,
     toolFailed,
+    toolResult,
     thinking,
     reasoning,
     reasoningInPlace,
   ];
 }
 
-/// The label of a tool step.
-String toolStepLabel(String name, {String? preview}) =>
-    jsonEncode({'n': name, 'p': ?preview});
+/// How much of a tool's arguments and output a step keeps.
+const toolArgsMaxChars = 4000;
+const toolOutputMaxChars = 12000;
+
+String? _cut(String? s, int max) => s == null || s.isEmpty
+    ? null
+    : s.length > max
+    ? '${s.substring(0, max)}…'
+    : s;
+
+/// The label of a tool step: its name, and what is known of it (what it
+/// was asked, its arguments, its output, how long it took).
+String toolStepLabel(
+  String name, {
+  String? preview,
+  String? args,
+  String? output,
+  Duration? duration,
+}) => jsonEncode({
+  'n': name,
+  'p': ?preview,
+  'a': ?_cut(args, toolArgsMaxChars),
+  'o': ?_cut(output, toolOutputMaxChars),
+  'd': ?(duration == null ? null : duration.inMilliseconds / 1000),
+});
 
 /// The text of a delta event's data, if it carries one.
 String? deltaTextOf(Map<String, Object?> data) {
@@ -169,6 +197,7 @@ class ChatRepository {
             :final label,
             :final ok,
             :final preview,
+            :final args,
           ):
             await _step(
               runId,
@@ -178,14 +207,29 @@ class ChatRepository {
                   : ok
                   ? ChatStepKind.toolCompleted
                   : ChatStepKind.toolFailed,
-              toolStepLabel(label, preview: started ? preview : null),
+              started
+                  ? toolStepLabel(label, preview: preview, args: args)
+                  : toolStepLabel(label, output: preview),
             );
           case ChatThinking(:final text):
             await _step(runId, ++seq, ChatStepKind.thinking, text);
-          case ChatDone(:final failed, :final stopped, :final reasoning):
+          case ChatDone(
+            :final failed,
+            :final stopped,
+            :final reasoning,
+            :final tools,
+          ):
             ended = true;
             for (final r in reasoning) {
               await _step(runId, ++seq, ChatStepKind.reasoning, r);
+            }
+            for (final t in tools) {
+              await _step(
+                runId,
+                ++seq,
+                ChatStepKind.toolResult,
+                toolStepLabel(t.name, args: t.args, output: t.output),
+              );
             }
             await finish(runId, failed: failed, stopped: stopped);
         }
@@ -351,25 +395,44 @@ class ChatRepository {
 }
 
 /// A lost turn's text and activity from its transcript rows ([turnIn]).
-RecoveredTurn recoveredTurn(String reply, List<TranscriptRow> span) {
+RecoveredTurn recoveredTurn(String reply, List<TranscriptRow> span) =>
+    RecoveredTurn(reply: reply, steps: activitySteps(span));
+
+/// The activity (thinking and tools, with their arguments, output and how
+/// long each took) of a turn's transcript rows, as [ChatRepository] stores
+/// steps.
+List<({String kind, String label})> activitySteps(List<TranscriptRow> span) {
   final steps = <({String kind, String label})>[];
+  // When each call was asked for, by call ID (or by name, without one).
+  final askedAt = <String, DateTime>{};
+  final calls = <String, TranscriptToolCall>{};
   for (final r in span) {
     if (r.role == 'assistant') {
       if (r.reasoning != null) {
         steps.add((kind: ChatStepKind.reasoningInPlace, label: r.reasoning!));
       }
       for (final c in r.toolCalls) {
+        askedAt[c.id ?? c.name] = r.at;
+        if (c.id != null) calls[c.id!] = c;
         steps.add((
           kind: ChatStepKind.toolStarted,
-          label: toolStepLabel(c.name, preview: c.preview),
+          label: toolStepLabel(c.name, preview: c.preview, args: c.arguments),
         ));
       }
-    } else if (r.role == 'tool' && r.toolName != null) {
+    } else if (r.role == 'tool') {
+      final call = r.toolCallId == null ? null : calls[r.toolCallId];
+      final name = r.toolName ?? call?.name;
+      if (name == null) continue;
+      final asked = askedAt.remove(r.toolCallId ?? name);
       steps.add((
         kind: ChatStepKind.toolCompleted,
-        label: toolStepLabel(r.toolName!),
+        label: toolStepLabel(
+          name,
+          output: r.content,
+          duration: asked == null ? null : r.at.difference(asked),
+        ),
       ));
     }
   }
-  return RecoveredTurn(reply: reply, steps: steps);
+  return steps;
 }

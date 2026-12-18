@@ -13,10 +13,19 @@
 // background mid-turn): the companion reads every turn to its end, so the
 // reply is in the transcript even though the phone missed it.
 
+import 'dart:convert';
+
 import '../attachments/attachment.dart';
 
-/// One tool call an assistant row asked for.
-typedef TranscriptToolCall = ({String name, String? preview});
+/// One tool call an assistant row asked for: its name, the start of its
+/// arguments ([preview]), the arguments ([arguments], JSON text) and the
+/// call's ID, which the `tool` row answering it names.
+typedef TranscriptToolCall = ({
+  String name,
+  String? preview,
+  String? arguments,
+  String? id,
+});
 
 class TranscriptRow {
   const TranscriptRow({
@@ -27,6 +36,7 @@ class TranscriptRow {
     this.reasoning,
     this.toolCalls = const [],
     this.toolName,
+    this.toolCallId,
     this.images = const [],
     this.files = const [],
   });
@@ -38,8 +48,9 @@ class TranscriptRow {
   final String? reasoning;
   final List<TranscriptToolCall> toolCalls;
 
-  /// On a `tool` row: which tool answered.
+  /// On a `tool` row: which tool answered, and the call it answers.
   final String? toolName;
+  final String? toolCallId;
 
   /// Images the row carries (`image_url` parts): `data:` or `https:` URLs.
   final List<String> images;
@@ -61,12 +72,20 @@ class TranscriptRow {
       for (final c in raw) {
         final f = c is Map ? c['function'] : null;
         if (f is Map && f['name'] is String) {
-          final args = f['arguments'];
+          final raw = f['arguments'];
+          final args = raw is String
+              ? raw
+              : raw is Map || raw is List
+              ? jsonEncode(raw)
+              : null;
+          final id = (c as Map)['id'];
           calls.add((
             name: f['name'] as String,
-            preview: args is String && args.isNotEmpty
+            preview: args != null && args.isNotEmpty
                 ? (args.length > 200 ? '${args.substring(0, 200)}…' : args)
                 : null,
+            arguments: args != null && args.isNotEmpty ? args : null,
+            id: id is String && id.isNotEmpty ? id : null,
           ));
         }
       }
@@ -112,6 +131,7 @@ class TranscriptRow {
       reasoning: str(json['reasoning']) ?? str(json['reasoning_content']),
       toolCalls: calls,
       toolName: str(json['tool_name']),
+      toolCallId: str(json['tool_call_id']),
       images: images,
       files: files,
     );

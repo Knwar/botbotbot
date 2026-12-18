@@ -3860,5 +3860,26 @@
   "chatReadAloudFailed": "Couldn't read this aloud.",
   "@chatReadAloudFailed": {
     "description": "Shown when Read aloud fails without a reason from the server."
+  },
+  "chatToolInput": "Input",
+  "@chatToolInput": {
+    "description": "Label of the block showing what a tool was asked (its command or arguments), in a turn's activity."
+  },
+  "chatToolOutput": "Output",
+  "@chatToolOutput": {
+    "description": "Label of the block showing what a tool answered, in a turn's activity."
+  },
+  "chatToolShowAll": "{count, plural, =1{Show 1 more line} other{Show {count} more lines}}",
+  "@chatToolShowAll": {
+    "description": "Button under a folded tool output: shows the rest.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatToolShowDetails": "Show input and output",
+  "@chatToolShowDetails": {
+    "description": "Accessibility hint of a tool row that opens its details."
   }
 }

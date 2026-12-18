@@ -851,6 +851,7 @@ class _BotMessage extends ConsumerWidget {
                 key: ValueKey('activity-${message.id}'),
                 activity: activity,
                 live: streaming,
+                botId: botId,
                 startedAt: turn?.startedAt,
                 endedAt: turn?.endedAt,
               ),

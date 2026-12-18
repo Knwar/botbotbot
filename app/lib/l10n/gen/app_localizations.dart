@@ -4623,6 +4623,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t read this aloud.'**
   String get chatReadAloudFailed;
+
+  /// Label of the block showing what a tool was asked (its command or arguments), in a turn's activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get chatToolInput;
+
+  /// Label of the block showing what a tool answered, in a turn's activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get chatToolOutput;
+
+  /// Button under a folded tool output: shows the rest.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show 1 more line} other{Show {count} more lines}}'**
+  String chatToolShowAll(int count);
+
+  /// Accessibility hint of a tool row that opens its details.
+  ///
+  /// In en, this message translates to:
+  /// **'Show input and output'**
+  String get chatToolShowDetails;
 }
 
 class _AppLocalizationsDelegate

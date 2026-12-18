@@ -248,6 +248,7 @@ final class ChatToolEvent extends ChatStreamEvent {
     required this.label,
     this.ok = true,
     this.preview,
+    this.args,
   });
   final bool started;
 
@@ -257,8 +258,12 @@ final class ChatToolEvent extends ChatStreamEvent {
   /// False for `tool.failed`.
   final bool ok;
 
-  /// What the tool was asked (a command, a query), when Hermes says.
+  /// What the tool was asked (a command, a query), when Hermes says; on a
+  /// finished tool, the start of its output when Hermes sends it (runs).
   final String? preview;
+
+  /// The tool's arguments (JSON text), when Hermes sends them.
+  final String? args;
 }
 
 /// A glimpse of the model's thinking during a turn: Hermes sends the first
@@ -268,19 +273,25 @@ final class ChatThinking extends ChatStreamEvent {
   final String text;
 }
 
+/// One tool's call and answer in a turn's transcript.
+typedef ToolResult = ({String name, String? args, String? output});
+
 /// The turn ended: [failed] when Hermes reported an error, [stopped] when
 /// it was stopped on request (`run.cancelled`). [reasoning] is the full
-/// thinking of each step, in order, when Hermes includes the turn's
-/// transcript (`run.completed.messages`).
+/// thinking of each step and [tools] each tool's arguments and output, in
+/// order, when Hermes includes the turn's transcript
+/// (`run.completed.messages`).
 final class ChatDone extends ChatStreamEvent {
   const ChatDone({
     this.failed = false,
     this.stopped = false,
     this.reasoning = const [],
+    this.tools = const [],
   });
   final bool failed;
   final bool stopped;
   final List<String> reasoning;
+  final List<ToolResult> tools;
 }
 
 /// An accepted chat-stream turn: the companion's ID for it (the
