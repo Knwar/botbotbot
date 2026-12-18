@@ -133,6 +133,21 @@ class PushService extends ChangeNotifier implements PushTransportEvents {
     }
   }
 
+  /// The active machine changed: [previous] stops pushing to this phone, and
+  /// the new one gets its endpoint when push is on. Pushes carry no machine,
+  /// so only the active machine pushes (an approval's buttons and a tap go to
+  /// it).
+  Future<void> moveTo({PushApi? previous}) async {
+    try {
+      await previous?.unregister();
+    } on Object {
+      // Unreachable: it stops when the distributor reports the endpoint gone.
+    }
+    if (await _transport.currentDistributor() != null) {
+      await _transport.register();
+    }
+  }
+
   Future<void> turnOff() async {
     await _transport.unregister();
     try {

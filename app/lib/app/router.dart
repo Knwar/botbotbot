@@ -10,6 +10,7 @@ import '../features/chat/presentation/bot_chat_screen.dart';
 import '../features/chat/presentation/threads_screen.dart';
 import '../features/chats/presentation/chats_screen.dart';
 import '../features/config/presentation/config_screen.dart';
+import '../features/machine/presentation/logs_screen.dart';
 import '../features/machine/presentation/machine_screen.dart';
 import '../features/models/presentation/models_screen.dart';
 import '../features/rooms/presentation/new_room_screen.dart';
@@ -76,7 +77,13 @@ abstract final class Routes {
   static String room(String roomId) => '/rooms/${Uri.encodeComponent(roomId)}';
 
   static const machine = '/settings/machine';
+
+  /// A Hermes log of the machine.
+  static const logs = '/settings/logs';
   static const models = '/settings/models';
+
+  /// Models, scrolled to the API keys.
+  static const modelsKeys = '/settings/models?section=keys';
   static String capabilities({String? botId}) => Uri(
     path: '/settings/capabilities',
     queryParameters: botId == null ? null : {'bot': botId},
@@ -226,8 +233,14 @@ GoRouter router(Ref ref) {
         builder: (context, state) => const MachineScreen(),
       ),
       GoRoute(
+        path: Routes.logs,
+        builder: (context, state) => const LogsScreen(),
+      ),
+      GoRoute(
         path: Routes.models,
-        builder: (context, state) => const ModelsScreen(),
+        builder: (context, state) => ModelsScreen(
+          showKeys: state.uri.queryParameters['section'] == 'keys',
+        ),
       ),
       GoRoute(
         path: '/settings/capabilities',

@@ -26,7 +26,7 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
     db: ref.watch(appDatabaseProvider),
     gateway: ref.watch(gatewayProvider),
     serverId: url,
-    onAuthLost: () => session.authLost(revoked: false).ignore(),
+    onAuthLost: () => session.authLost(server: url).ignore(),
   );
   ref.onDispose(() => unawaited(engine.disconnect()));
   unawaited(

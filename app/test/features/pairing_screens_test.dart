@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:botbotbot/app/app.dart';
+import 'package:botbotbot/app/router.dart';
 import 'package:botbotbot/core/auth/device_session.dart';
 import 'package:botbotbot/core/auth/device_token_store.dart';
 import 'package:botbotbot/core/auth/pairing_link.dart';
@@ -153,25 +154,37 @@ void main() {
     String url = 'bots.example.com',
     String code = 'AB-CD',
   }) async {
-    await tester.tap(find.text('Enter code'));
-    await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, 'Server address'),
+      find.widgetWithText(TextField, 'Companion address'),
       url,
     );
     await tester.enterText(
       find.widgetWithText(TextField, 'Pairing code'),
       code,
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Pair'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
   }
 
+  Future<void> openScanner(WidgetTester tester) async {
+    await tester.tap(find.text('Scan pairing code'));
+    await tester.pumpAndSettle();
+  }
+
+  String location() => container
+      .read(routerProvider)
+      .routerDelegate
+      .currentConfiguration
+      .uri
+      .path;
+
   group('pairing screen', () {
-    testWidgets('an unpaired phone lands on pairing with the camera tab', (
+    testWidgets('an unpaired phone lands on Connect; the scanner opens', (
       tester,
     ) async {
       await pump(tester, paired: false);
-      expect(find.text('Scan QR code'), findsWidgets);
+      expect(find.text('Connect your Hermes'), findsOneWidget);
+      expect(find.text('fake scan good'), findsNothing);
+      await openScanner(tester);
       expect(find.text('fake scan good'), findsOneWidget);
       expect(find.text('This phone was removed'), findsNothing);
     });
@@ -188,22 +201,24 @@ void main() {
       expect(find.text('Do this later'), findsOneWidget);
       await tester.tap(find.text('Do this later'));
       await tester.pumpAndSettle();
-      expect(find.text('No bot yet'), findsOneWidget);
+      expect(location(), Routes.home);
     });
 
     testWidgets('a scanned QR pairs', (tester) async {
       await pump(tester, paired: false);
+      await openScanner(tester);
       await tester.tap(find.text('fake scan good'));
       await tester.pumpAndSettle();
 
       expect(pairing.links.single.code, 'QR-CODE'.replaceAll('-', ''));
       await tester.tap(find.text('Do this later'));
       await tester.pumpAndSettle();
-      expect(find.text('No bot yet'), findsOneWidget);
+      expect(location(), Routes.home);
     });
 
     testWidgets('a QR that is not a pairing code is explained', (tester) async {
       await pump(tester, paired: false);
+      await openScanner(tester);
       await tester.tap(find.text('fake scan bad'));
       await tester.pumpAndSettle();
 
@@ -269,6 +284,7 @@ void main() {
       await pump(tester, paired: false);
       pairing.handler = (_) async =>
           throw const Unknown(code: 'pairing_code_used');
+      await openScanner(tester);
       await tester.tap(find.text('fake scan good'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('fake scan good'));
@@ -315,14 +331,14 @@ void main() {
       );
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('Enter code'), findsOneWidget);
+      expect(find.text('Companion address'), findsOneWidget);
     });
 
     testWidgets('a revoked token returns to pairing with a banner', (
       tester,
     ) async {
       await pump(tester, paired: true);
-      expect(find.text('No bot yet'), findsOneWidget);
+      expect(location(), Routes.home);
 
       await container.read(deviceSessionProvider).authLost(revoked: true);
       await tester.pumpAndSettle();
