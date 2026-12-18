@@ -31,6 +31,8 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
   final _role = TextEditingController();
   final _what = TextEditingController();
   final _id = TextEditingController();
+  final _persona = TextEditingController();
+  var _advanced = false;
   var _idEdited = false;
   var _color = DsBotColors.blue;
   var _face = DsFace.shuffle(DsFace.smile);
@@ -53,6 +55,7 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
     _role.dispose();
     _what.dispose();
     _id.dispose();
+    _persona.dispose();
     super.dispose();
   }
 
@@ -74,6 +77,7 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
     });
     final role = _role.text.trim();
     final what = _what.text.trim();
+    final persona = _persona.text.trim();
     try {
       final bot = await manage(
         () => ref
@@ -87,6 +91,8 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
                 color: dsHex(_color),
                 avatar: _face.avatar,
                 cloneFrom: _clone ? cloneFrom : null,
+                // A copy keeps the persona of the bot it copies.
+                soul: _clone || persona.isEmpty ? null : persona,
                 // A copy keeps the tools of the bot it copies.
                 toolsets: _clone
                     ? null
@@ -144,6 +150,8 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
     final cloneFrom = _cloneFrom ?? bots.firstOrNull?.id;
     final canCreate = !_busy && (!_clone || cloneFrom != null);
     final defaultModel = ref.watch(modelsProvider).value?.default2.model;
+    // A bot is made on the active machine; switch machines in Settings.
+    final machineName = ref.watch(machineProvider).value?.name;
     final cloneName = bots
         .where((b) => b.id == cloneFrom)
         .firstOrNull
@@ -191,6 +199,7 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
         ],
       ),
       body: ListView(
+        key: const ValueKey('new-bot-form'),
         padding: const EdgeInsets.fromLTRB(
           DsSpacing.screen,
           DsSpacing.m,
@@ -334,6 +343,42 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
                       : (on) => setState(() => _messageOtherBots = on),
                 ),
               ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const ValueKey('new-bot-advanced'),
+              onPressed: () => setState(() => _advanced = !_advanced),
+              icon: Icon(
+                _advanced
+                    ? Icons.expand_less_rounded
+                    : Icons.expand_more_rounded,
+              ),
+              label: Text(l10n.chatsAdvanced),
+            ),
+          ),
+          if (_advanced) ...[
+            if (!_clone) ...[
+              LabeledField(
+                fieldKey: const ValueKey('new-bot-persona'),
+                label: l10n.chatsSetupPersona,
+                hint: l10n.chatsPersonaHint,
+                controller: _persona,
+                enabled: !_busy,
+                minLines: 4,
+                maxLines: 12,
+              ),
+              const SizedBox(height: 14),
+            ],
+            DsCard(
+              padding: EdgeInsets.zero,
+              child: DsNavRow(
+                label: l10n.chatsMachine,
+                value: machineName ?? '…',
+                divider: false,
+              ),
             ),
           ],
           const SizedBox(height: 18),

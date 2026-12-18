@@ -2097,7 +2097,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatsNewBotFootnote =>
-      'Each bot is its own Hermes profile, with separate memory, skills and keys.';
+      'Each bot is its own Hermes profile, with separate memory, skills and keys. Persona and machine are under Advanced.';
 
   @override
   String get chatsBotName => 'Name';
@@ -2589,4 +2589,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get activityOpenChat => 'Open chat';
+
+  @override
+  String get chatsAdvanced => 'Advanced';
+
+  @override
+  String get chatsPersonaHint =>
+      'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.';
 }

@@ -144,17 +144,29 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
   });
 
   Future<void> _edit(api.Bot bot) async {
-    final update = await showModalBottomSheet<api.BotUpdate>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => _EditSheet(bot: bot),
-    );
-    if (update == null || !mounted) return;
+    final description =
+        ref.read(botSetupProvider(_botId)).value?.description ?? '';
+    final edited =
+        await showModalBottomSheet<
+          ({api.BotUpdate update, String description})
+        >(
+          context: context,
+          isScrollControlled: true,
+          useSafeArea: true,
+          builder: (context) => _EditSheet(bot: bot, description: description),
+        );
+    if (edited == null || !mounted) return;
     await _change(() async {
-      await manage(
-        () => ref.read(apiClientProvider).updateBot(id: _botId, body: update),
-      );
+      final client = ref.read(apiClientProvider);
+      await manage(() => client.updateBot(id: _botId, body: edited.update));
+      if (edited.description != description.trim()) {
+        await manage(
+          () => client.updateBotSetup(
+            id: _botId,
+            body: api.BotSetupUpdate(description: edited.description),
+          ),
+        );
+      }
       ref
         ..invalidate(allBotsProvider)
         ..invalidate(botSetupProvider(_botId));
@@ -315,6 +327,16 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
                 role,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14, color: p.textMuted),
+              ),
+            ),
+          if (setup.description.trim().isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
+              child: Text(
+                setup.description.trim(),
+                key: const ValueKey('bot-description'),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: p.text, height: 1.45),
               ),
             ),
           if (running ?? false)
@@ -506,9 +528,12 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
 }
 
 /// Edit a bot's look, name and role; pops the change (null: cancelled).
+/// Edits the bot's look, name, role and what it does; pops the changes
+/// (null: dismissed).
 class _EditSheet extends StatefulWidget {
-  const _EditSheet({required this.bot});
+  const _EditSheet({required this.bot, required this.description});
   final api.Bot bot;
+  final String description;
 
   @override
   State<_EditSheet> createState() => _EditSheetState();
@@ -517,6 +542,7 @@ class _EditSheet extends StatefulWidget {
 class _EditSheetState extends State<_EditSheet> {
   late final _name = TextEditingController(text: widget.bot.displayName);
   late final _role = TextEditingController(text: widget.bot.role ?? '');
+  late final _what = TextEditingController(text: widget.description);
   late var _color = dsParseHex(widget.bot.color) ?? DsBotColors.yellow;
   late var _face =
       DsFace.fromAvatar(widget.bot.avatar) ?? DsFace.forId(widget.bot.id);
@@ -525,6 +551,7 @@ class _EditSheetState extends State<_EditSheet> {
   void dispose() {
     _name.dispose();
     _role.dispose();
+    _what.dispose();
     super.dispose();
   }
 
@@ -568,20 +595,29 @@ class _EditSheetState extends State<_EditSheet> {
               label: l10n.chatsBotRole,
               controller: _role,
             ),
+            const SizedBox(height: 14),
+            LabeledField(
+              fieldKey: const ValueKey('edit-bot-what'),
+              label: l10n.chatsBotWhat,
+              hint: l10n.chatsBotWhatHint,
+              controller: _what,
+              minLines: 2,
+              maxLines: 5,
+            ),
             const SizedBox(height: DsSpacing.l),
             FilledButton(
               key: const ValueKey('edit-bot-save'),
               onPressed: name.isEmpty
                   ? null
-                  : () => Navigator.pop(
-                      context,
-                      api.BotUpdate(
+                  : () => Navigator.pop(context, (
+                      update: api.BotUpdate(
                         displayName: _name.text.trim(),
                         role: _role.text.trim(),
                         color: dsHex(_color),
                         avatar: _face.avatar,
                       ),
-                    ),
+                      description: _what.text.trim(),
+                    )),
               child: Text(l10n.chatsSave),
             ),
           ],

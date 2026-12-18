@@ -47,6 +47,27 @@ void main() {
       (await engine.messages.session('main'))
         ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
 
+  test('a Bot Chat never opened here loads for its Chats preview', () async {
+    final t = clock.now.subtract(const Duration(hours: 1));
+    gateway.transcripts['scout-chat'] = [bot('Found 3 new releases', t)];
+
+    await engine.previewBotChat('scout');
+    expect(
+      gateway.calls,
+      containsAll(['openBotChat:scout', 'transcript:scout-chat']),
+    );
+    expect((await engine.servers.mainSession('scout'))?.id, 'scout-chat');
+    expect(
+      (await engine.messages.session('scout-chat')).map((m) => m.content),
+      ['Found 3 new releases'],
+    );
+
+    // Once per bot.
+    gateway.calls.clear();
+    await engine.previewBotChat('scout');
+    expect(gateway.calls, isEmpty);
+  });
+
   test('opening a chat brings in what the server has', () async {
     final t = clock.now.subtract(const Duration(hours: 2));
     gateway.transcripts['main'] = [

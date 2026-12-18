@@ -236,6 +236,36 @@ void main() {
 
     final sent = FakeCompanion.body(companion.sent('PATCH /bots/scout').single);
     expect(sent['displayName'], 'Sc');
+    // What it does was left as it was: not sent.
+    expect(companion.sent('PATCH /bots/scout/setup'), isEmpty);
+  });
+
+  testWidgets('the profile shows what the bot does, and Edit changes it', (
+    tester,
+  ) async {
+    final companion = await pump(
+      tester,
+      'scout',
+      extra: {
+        'PATCH /bots/scout': (_) => botJson(id: 'scout', name: 'Scout'),
+        'PATCH /bots/scout/setup': (_) => setupJson('scout', 'Scout'),
+      },
+    );
+    expect(find.text('Tracks competitors.'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('bot-edit')));
+    await settleScreen(tester);
+    await tester.enterText(
+      find.byKey(const ValueKey('edit-bot-what')),
+      'Tracks competitors and their releases.',
+    );
+    await tester.tap(find.byKey(const ValueKey('edit-bot-save')));
+    await settleScreen(tester);
+
+    final sent = FakeCompanion.body(
+      companion.sent('PATCH /bots/scout/setup').single,
+    );
+    expect(sent, {'description': 'Tracks competitors and their releases.'});
   });
 
   testWidgets('a load error shows Try again', (tester) async {

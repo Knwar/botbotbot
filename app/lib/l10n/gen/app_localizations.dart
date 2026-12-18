@@ -3241,7 +3241,7 @@ abstract class AppLocalizations {
   /// Footnote of New bot. Hermes is a product name.
   ///
   /// In en, this message translates to:
-  /// **'Each bot is its own Hermes profile, with separate memory, skills and keys.'**
+  /// **'Each bot is its own Hermes profile, with separate memory, skills and keys. Persona and machine are under Advanced.'**
   String get chatsNewBotFootnote;
 
   /// Label of a bot's name field.
@@ -4089,6 +4089,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open chat'**
   String get activityOpenChat;
+
+  /// New Bot: shows or hides the persona and machine
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get chatsAdvanced;
+
+  /// Hint of the Persona field on New Bot
+  ///
+  /// In en, this message translates to:
+  /// **'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.'**
+  String get chatsPersonaHint;
 }
 
 class _AppLocalizationsDelegate

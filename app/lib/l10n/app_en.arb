@@ -2711,7 +2711,7 @@
   "@chatsNewBotFailed": {
     "description": "A bot could not be created (no detail from the server)."
   },
-  "chatsNewBotFootnote": "Each bot is its own Hermes profile, with separate memory, skills and keys.",
+  "chatsNewBotFootnote": "Each bot is its own Hermes profile, with separate memory, skills and keys. Persona and machine are under Advanced.",
   "@chatsNewBotFootnote": {
     "description": "Footnote of New bot. Hermes is a product name."
   },
@@ -3408,5 +3408,13 @@
   "activityOpenChat": "Open chat",
   "@activityOpenChat": {
     "description": "Link from a Needs you card to the chat it was raised in"
+  },
+  "chatsAdvanced": "Advanced",
+  "@chatsAdvanced": {
+    "description": "New Bot: shows or hides the persona and machine"
+  },
+  "chatsPersonaHint": "Who the bot is and how it talks (SOUL.md). Leave empty for Hermes's default.",
+  "@chatsPersonaHint": {
+    "description": "Hint of the Persona field on New Bot"
   }
 }

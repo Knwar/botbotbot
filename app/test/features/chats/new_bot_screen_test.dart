@@ -3,6 +3,7 @@ import 'package:botbotbot/features/bots/presentation/new_bot_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../control/control_support.dart' show machineJson;
 import 'chats_test_support.dart';
 
 void main() {
@@ -22,6 +23,7 @@ void main() {
       'GET /bots': (_) => [botJson(id: 'default', name: 'Hermes')],
       'POST /bots': (_) => create(),
       'GET /models': (_) => modelsJson(),
+      'GET /machine': (_) => machineJson(),
     });
     await pumpChatsApp(
       tester,
@@ -106,6 +108,42 @@ void main() {
     expect(sent['model'], 'big/model');
     expect(sent['modelProvider'], 'openrouter');
   });
+
+  testWidgets(
+    'Advanced: a persona goes with a new bot, and the machine shows',
+    (tester) async {
+      final companion = await pump(
+        tester,
+        create: () => botJson(id: 'scout', name: 'Scout'),
+      );
+      await tester.enterText(field('new-bot-name'), 'Scout');
+      final list = find
+          .descendant(
+            of: field('new-bot-form'),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        field('new-bot-advanced'),
+        200,
+        scrollable: list,
+      );
+      await tester.tap(field('new-bot-advanced'));
+      await settleScreen(tester);
+      await tester.scrollUntilVisible(
+        find.text('mac-mini'),
+        200,
+        scrollable: list,
+      );
+      await tester.ensureVisible(field('new-bot-persona'));
+      await tester.enterText(field('new-bot-persona'), 'You are terse.');
+      await tester.tap(field('new-bot-create'));
+      await settleScreen(tester);
+
+      final sent = FakeCompanion.body(companion.sent('POST /bots').single);
+      expect(sent['soul'], 'You are terse.');
+    },
+  );
 
   testWidgets('a refusal shows the server detail and keeps the form', (
     tester,

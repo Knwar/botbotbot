@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:companion_api/companion_api.dart' as api;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,19 +9,20 @@ import '../../bots/application/bots_providers.dart';
 import '../../inbox/application/inbox_providers.dart';
 
 /// The newest message of a bot's Bot Chat in the local store: the preview
-/// line of its row on Chats. Null until the chat has been opened once.
+/// line of its row on Chats. A Bot Chat this phone has not opened yet is
+/// loaded for it (`SyncEngine.previewBotChat`); null until then.
 final lastMessageProvider = StreamProvider.family<Message?, String>((
   ref,
   botId,
 ) {
   final engine = ref.watch(syncEngineProvider);
-  return engine.servers
-      .watchMainSession(botId)
-      .asyncExpand(
-        (s) => s == null
-            ? Stream<Message?>.value(null)
-            : engine.messages.watchSession(s.id).map(_newest),
-      );
+  return engine.servers.watchMainSession(botId).asyncExpand((s) {
+    if (s == null) {
+      unawaited(engine.previewBotChat(botId));
+      return Stream<Message?>.value(null);
+    }
+    return engine.messages.watchSession(s.id).map(_newest);
+  });
 });
 
 Message? _newest(List<Message> messages) {

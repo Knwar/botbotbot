@@ -522,6 +522,20 @@ class SyncEngine {
   Future<void>? _messagesRefresh;
   bool _messagesDirty = false;
 
+  final _previews = <String, Future<void>>{};
+
+  /// Loads [botId]'s Bot Chat for its preview on Chats when this phone has
+  /// not opened it yet: finds (or makes) the session and backfills its
+  /// transcript. Once per bot; a failure lets the next call try again.
+  Future<void> previewBotChat(String botId) => _previews[botId] ??=
+      () async {
+        await ready;
+        final id = await _botChatSession(botId);
+        if (id != null) await backfillSession(botId, id);
+      }().onError<Object>((_, _) {
+        _previews.remove(botId);
+      });
+
   /// The session id of [botId]'s Bot Chat, stored on first use; null when
   /// the bot no longer exists on the server.
   Future<String?> _botChatSession(String botId) async {
