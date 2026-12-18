@@ -20,6 +20,13 @@ GoRouter _router() => GoRouter(
       builder: (context, state) => const ActivityScreen(),
     ),
     GoRoute(
+      path: '/bots/:botId',
+      builder: (context, state) => Text(
+        'chat ${state.pathParameters['botId']}/'
+        '${state.uri.queryParameters['session']}',
+      ),
+    ),
+    GoRoute(
       path: '/bots/:botId/tasks/:taskId',
       builder: (context, state) => Text(
         'thread ${state.pathParameters['botId']}/'
@@ -87,6 +94,7 @@ void main() {
           'name': 'Release watch',
         },
       ],
+      'webhookRuns': <Object>[],
     };
     server = FakeCompanion({
       'GET /bots': (_) => [
@@ -135,10 +143,44 @@ void main() {
   });
 
   testWidgets('nothing at all shows the empty state', (tester) async {
-    activity = {'running': [], 'upNext': [], 'recent': []};
+    activity = {'running': [], 'upNext': [], 'recent': [], 'webhookRuns': []};
     await pump(tester);
 
     expect(find.text('Nothing scheduled'), findsOneWidget);
+  });
+
+  testWidgets('webhook runs show on their own and open their chat', (
+    tester,
+  ) async {
+    activity = {
+      'running': [],
+      'upNext': [],
+      'recent': [],
+      'webhookRuns': [
+        {
+          'botId': 'default',
+          'route': 'github-issues',
+          'sessionId': 'w1',
+          'title': null,
+          'startedAt': now
+              .subtract(const Duration(minutes: 5))
+              .toUtc()
+              .toIso8601String(),
+          'endedAt': null,
+          'preview': 'New issue: login fails',
+        },
+      ],
+    };
+    await pump(tester);
+
+    expect(find.text('Nothing scheduled'), findsNothing);
+    expect(find.text('WEBHOOK RUNS'), findsOneWidget);
+    expect(find.text('Webhook github-issues'), findsOneWidget);
+    expect(find.text('Hermes · New issue: login fails'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('webhook-run-w1')));
+    await tester.pumpAndSettle();
+    expect(find.text('chat default/w1'), findsOneWidget);
   });
 
   testWidgets('pull to refresh reloads', (tester) async {

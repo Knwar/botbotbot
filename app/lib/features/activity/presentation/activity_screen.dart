@@ -16,6 +16,7 @@ import '../../messaging/presentation/pairing_card.dart';
 import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
 import '../../tasks/presentation/task_format.dart';
+import '../../webhooks/presentation/webhooks_screen.dart' show WebhookRunRow;
 
 /// What runs now, next and lately (design: Activity): what needs the user
 /// (the inbox), running tasks with their progress, the next runs and the
@@ -67,7 +68,8 @@ class ActivityScreen extends ConsumerWidget {
                       waiting == 0 &&
                       a.running.isEmpty &&
                       a.upNext.isEmpty &&
-                      a.recent.isEmpty;
+                      a.recent.isEmpty &&
+                      a.webhookRuns.isEmpty;
                   return RefreshIndicator(
                     onRefresh: () => _refresh(ref),
                     child: empty
@@ -150,6 +152,16 @@ class ActivityScreen extends ConsumerWidget {
                                 _Label(l10n.tasksActivityRecent),
                                 for (final (i, r) in a.recent.indexed)
                                   _RecentRow(
+                                    run: r,
+                                    botName:
+                                        bots[r.botId]?.displayName ?? r.botId,
+                                    divider: i > 0,
+                                  ),
+                              ],
+                              if (a.webhookRuns.isNotEmpty) ...[
+                                _Label(l10n.webhooksRuns),
+                                for (final (i, r) in a.webhookRuns.indexed)
+                                  WebhookRunRow(
                                     run: r,
                                     botName:
                                         bots[r.botId]?.displayName ?? r.botId,

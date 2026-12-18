@@ -96,6 +96,21 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.push(Routes.integrations()),
                     ),
                     DsNavRow(
+                      key: const ValueKey('settings-webhooks'),
+                      label: l10n.webhooksTitle,
+                      onTap: () => context.push(Routes.webhooks()),
+                    ),
+                    DsNavRow(
+                      key: const ValueKey('settings-library'),
+                      label: l10n.libraryTitle,
+                      onTap: () => context.push(Routes.library()),
+                    ),
+                    DsNavRow(
+                      key: const ValueKey('settings-usage'),
+                      label: l10n.usageTitle,
+                      onTap: () => context.push(Routes.usage()),
+                    ),
+                    DsNavRow(
                       label: l10n.controlSettingsKeys,
                       value: keys == null
                           ? null

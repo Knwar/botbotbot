@@ -139,6 +139,23 @@ void main() {
     expect(find.text('route:/settings/machine'), findsOneWidget);
   });
 
+  for (final (key, route) in [
+    ('settings-webhooks', '/settings/webhooks'),
+    ('settings-library', '/library'),
+    ('settings-usage', '/usage'),
+  ]) {
+    testWidgets('$key opens $route', (tester) async {
+      await pumpSettings(tester);
+
+      await tester.scrollUntilVisible(find.byKey(ValueKey(key)), 200);
+      await tester.ensureVisible(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey(key)));
+      await tester.pumpAndSettle();
+      expect(find.text('route:$route'), findsOneWidget);
+    });
+  }
+
   testWidgets('API keys opens Models at the keys', (tester) async {
     await pumpSettings(tester);
 
@@ -165,6 +182,8 @@ void main() {
     final db = await pumpSettings(tester, auth: auth);
 
     await tester.scrollUntilVisible(find.text('Appearance and app lock'), 200);
+    await tester.ensureVisible(find.text('Appearance and app lock'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Appearance and app lock'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Light'));
@@ -188,6 +207,8 @@ void main() {
     final db = await pumpSettings(tester);
 
     await tester.scrollUntilVisible(find.text('Appearance and app lock'), 200);
+    await tester.ensureVisible(find.text('Appearance and app lock'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Appearance and app lock'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel('Teal'), findsOneWidget);
@@ -232,6 +253,8 @@ void main() {
     final db = await pumpSettings(tester, auth: auth);
 
     await tester.scrollUntilVisible(find.text('Appearance and app lock'), 200);
+    await tester.ensureVisible(find.text('Appearance and app lock'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Appearance and app lock'));
     await tester.pumpAndSettle();
     await tester.tap(dsSwitch('Lock the app'));

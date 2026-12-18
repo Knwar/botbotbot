@@ -14,6 +14,8 @@ import '../../models/application/models_providers.dart';
 import '../../models/presentation/model_picker.dart';
 import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
+import '../../usage/application/usage_providers.dart';
+import '../../usage/presentation/usage_screen.dart' show usageCost, usageTokens;
 import '../application/bot_profile_providers.dart';
 import '../application/bots_providers.dart';
 import 'appearance_sheets.dart';
@@ -291,6 +293,7 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
         .any((r) => r.botId == _botId);
     final machine = ref.watch(machineProvider).value?.name;
     final tasks = ref.watch(tasksProvider(_botId)).value ?? const <api.Task>[];
+    final usage = ref.watch(usageProvider((botId: _botId, days: 30))).value;
     final isMain = _botId == 'default';
     final toolLabels = {
       'web': l10n.chatsToolWeb,
@@ -457,8 +460,33 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
                   key: const ValueKey('bot-memory'),
                   label: l10n.chatsSetupMemory,
                   value: l10n.chatsMemoryViewEdit,
-                  divider: false,
                   onTap: () => _openMemories(bot),
+                ),
+                DsNavRow(
+                  key: const ValueKey('bot-library'),
+                  label: l10n.libraryTitle,
+                  onTap: () => context.push(Routes.library(botId: _botId)),
+                ),
+                DsNavRow(
+                  key: const ValueKey('bot-usage'),
+                  label: l10n.usageTitle,
+                  value: usage == null
+                      ? null
+                      : l10n.usageBotValue(
+                          usageTokens(
+                            context,
+                            usage.totals.inputTokens +
+                                usage.totals.outputTokens,
+                          ),
+                          usageCost(context, usage.totals.costUsd),
+                        ),
+                  onTap: () => context.push(Routes.usage(botId: _botId)),
+                ),
+                DsNavRow(
+                  key: const ValueKey('bot-webhooks'),
+                  label: l10n.webhooksTitle,
+                  divider: false,
+                  onTap: () => context.push(Routes.webhooks(botId: _botId)),
                 ),
                 DsSectionLabel(l10n.appearanceSection),
                 DsNavRow(

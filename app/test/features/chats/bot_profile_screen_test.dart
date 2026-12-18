@@ -60,6 +60,7 @@ void main() {
         'running': <Object?>[],
         'upNext': <Object?>[],
         'recent': <Object?>[],
+        'webhookRuns': <Object?>[],
       },
       for (final e in extra.entries) e.key: (o) => e.value(o),
     });
@@ -159,6 +160,56 @@ void main() {
       companion.sent('PATCH /bots/scout/setup').single,
     );
     expect(sent, {'model': ''});
+  });
+
+  testWidgets('Library, Usage and Webhooks open for this bot', (tester) async {
+    final companion = await pump(
+      tester,
+      'scout',
+      extra: {
+        'GET /usage': (_) => {
+          'days': 30,
+          'totals': {
+            'inputTokens': 40000,
+            'outputTokens': 2000,
+            'cacheReadTokens': 0,
+            'reasoningTokens': 0,
+            'costUsd': 0.12,
+            'actualCostUsd': 0,
+            'chats': 3,
+            'modelCalls': 9,
+          },
+          'daily': <Object?>[],
+          'bots': <Object?>[],
+          'models': <Object?>[],
+          'unpricedTokens': 0,
+        },
+      },
+    );
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('bot-webhooks')),
+      200,
+    );
+    expect(companion.sent('GET /usage').single.queryParameters, {
+      'days': 30,
+      'bot': 'scout',
+    });
+    expect(find.text(r'30 days: 42K tokens · $0.12'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('bot-library')));
+    await settleScreen(tester);
+    expect(landedAt('/library?bot=scout'), findsOneWidget);
+    router.pop();
+    await settleScreen(tester);
+    await tester.tap(find.byKey(const ValueKey('bot-usage')));
+    await settleScreen(tester);
+    expect(landedAt('/usage?bot=scout'), findsOneWidget);
+    router.pop();
+    await settleScreen(tester);
+    await tester.tap(find.byKey(const ValueKey('bot-webhooks')));
+    await settleScreen(tester);
+    expect(landedAt('/settings/webhooks?bot=scout'), findsOneWidget);
   });
 
   testWidgets('delete asks first, then deletes and goes home', (tester) async {

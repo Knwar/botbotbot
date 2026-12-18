@@ -26,10 +26,13 @@ import '../features/rooms/presentation/room_screen.dart';
 import '../features/tasks/presentation/new_task_screen.dart';
 import '../features/tasks/presentation/task_thread_screen.dart';
 import '../features/inbox/presentation/inbox_screen.dart';
+import '../features/library/presentation/library_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
 import '../features/settings/presentation/devices_screen.dart';
 import '../features/settings/presentation/push_setup_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/usage/presentation/usage_screen.dart';
+import '../features/webhooks/presentation/webhooks_screen.dart';
 import 'not_found_screen.dart';
 import 'shell.dart';
 
@@ -122,6 +125,16 @@ abstract final class Routes {
     queryParameters: botId == null ? null : {'bot': botId},
   ).toString();
   static const config = '/settings/config';
+
+  /// The files and images the bots made or received, for one bot or all.
+  static String library({String? botId}) => _withBot('/library', botId);
+
+  /// Usage and cost, for one bot or all.
+  static String usage({String? botId}) => _withBot('/usage', botId);
+
+  /// Webhooks; [botId] is the bot whose profile led here.
+  static String webhooks({String? botId}) =>
+      _withBot('/settings/webhooks', botId);
 
   /// A notification's deep link (spec §8).
   static String inboxItem(String botId, String itemId) =>
@@ -326,6 +339,21 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: Routes.config,
         builder: (context, state) => const ConfigScreen(),
+      ),
+      GoRoute(
+        path: '/library',
+        builder: (context, state) =>
+            LibraryScreen(botId: state.uri.queryParameters['bot']),
+      ),
+      GoRoute(
+        path: '/usage',
+        builder: (context, state) =>
+            UsageScreen(botId: state.uri.queryParameters['bot']),
+      ),
+      GoRoute(
+        path: '/settings/webhooks',
+        builder: (context, state) =>
+            WebhooksScreen(botId: state.uri.queryParameters['bot']),
       ),
       GoRoute(
         path: Routes.devices,
