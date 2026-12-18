@@ -55,10 +55,17 @@ services:
       NTFY_HOME_CHANNEL_NAME: botbotbot app
       NTFY_SERVER_URL: http://companion:8090
       NTFY_TOKEN: ${HERMES_DELIVERY_TOKEN:-}
+      # Hermes's management API (bots, tasks, keys, models, config.yaml, rooms)
+      # for the app's bot and settings screens. It runs in this container,
+      # beside the gateway, so it can restart it; port 9119 on `backend` only,
+      # for the companion, which holds the token. Off when the token is unset.
+      HERMES_DASHBOARD: ${HERMES_DASHBOARD_TOKEN:+1}
+      HERMES_DASHBOARD_SESSION_TOKEN: ${HERMES_DASHBOARD_TOKEN:-}
+      GATEWAY_HEALTH_URL: http://127.0.0.1:8642
     volumes:
       - ./data/hermes:/opt/data
     networks: [backend]
-    expose: ["8642"]
+    expose: ["8642", "9119"]
     healthcheck:
       test:
         - CMD
@@ -103,6 +110,15 @@ services:
       # The delivery port (8090, `backend` only): Hermes hands over messages
       # it sends on its own. Never published; the front does not route to it.
       HERMES_DELIVERY_TOKEN: ${HERMES_DELIVERY_TOKEN:-}
+      # Hermes's management API (see the hermes service). New bots get the
+      # model settings (MODEL_*) in their own .env, since a profile expands
+      # config.yaml's ${VAR}s and reads keys only from it.
+      HERMES_DASHBOARD_URL: ${HERMES_DASHBOARD_TOKEN:+http://hermes:9119}
+      HERMES_DASHBOARD_TOKEN: ${HERMES_DASHBOARD_TOKEN:-}
+      MODEL_NAME: ${MODEL_NAME:-}
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+      # The machine's name in the app.
+      MACHINE_NAME: ${TS_HOSTNAME:-botbotbot}
     volumes:
       - ./data/hermes:/hermes:ro
       - companion-db:/var/lib/companion

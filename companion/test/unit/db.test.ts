@@ -9,7 +9,7 @@ import { loadMigrations, migrate, MigrationError, openDb, schemaVersion, type Mi
 const SPEC_SCHEMA: Record<string, string[]> = {
   devices: ['id', 'name', 'platform', 'scopes', 'token_hash', 'prev_token_hash', 'prev_valid_until', 'created_at', 'last_seen_at', 'rotated_at', 'revoked_at'],
   pairing_codes: ['code_hash', 'scopes', 'expires_at', 'used_at'],
-  bots: ['id', 'display_name', 'color', 'avatar', 'hidden'],
+  bots: ['id', 'display_name', 'color', 'avatar', 'hidden', 'role'],
   runs: ['run_id', 'hermes_run_id', 'bot_id', 'session_id', 'origin', 'status', 'created_by_device', 'idempotency_key', 'correlation_id', 'upstream_last_event_id', 'created_at', 'ended_at', 'last_seq'],
   events: ['seq', 'bot_id', 'run_id', 'kind', 'payload', 'created_at'],
   inbox_items: ['id', 'bot_id', 'run_id', 'kind', 'prompt_id', 'execution_generation', 'summary', 'payload', 'risk', 'answer_route', 'status', 'created_at', 'expires_at', 'resolved_at', 'resolved_by_device', 'resolution'],
@@ -18,6 +18,10 @@ const SPEC_SCHEMA: Record<string, string[]> = {
   push_log: ['msg_id', 'device_id', 'inbox_item_id', 'sent_at', 'acked_at'],
   audit_log: ['id', 'at', 'device_id', 'action', 'target', 'detail'],
   bot_messages: ['id', 'bot_id', 'body', 'created_at', 'attached_at'],
+  task_prefs: ['bot_id', 'job_id', 'report_to', 'notify', 'prompt', 'chat_session_id', 'created_at'],
+  task_runs: ['bot_id', 'job_id', 'session_id', 'status', 'started_at', 'ended_at', 'summary', 'error', 'notified_at'],
+  scheduler_pauses: ['bot_id', 'job_id', 'paused_at'],
+  config_revisions: ['id', 'profile', 'yaml', 'saved_at', 'device_id'],
 };
 
 const hash = (n: number) => Buffer.alloc(32, n);

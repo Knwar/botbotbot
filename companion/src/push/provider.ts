@@ -9,7 +9,7 @@ export interface PushRegistration {
   webpushKeys: WebPushKeys | null;
 }
 
-export type PushKindName = 'approval' | 'clarify' | 'failure' | 'message' | 'test';
+export type PushKindName = 'approval' | 'clarify' | 'failure' | 'message' | 'task' | 'test';
 
 export interface PushAction {
   label: string;
@@ -36,6 +36,8 @@ export interface PushPayload {
   actions?: PushAction[];
   /** On `message`: the message's ID, which the app fetches with GET /messages. */
   messageId?: number;
+  /** On `task`: the task (Hermes job) whose run has news; the app opens its thread. */
+  taskId?: string;
 }
 
 export const MAX_PAYLOAD_BYTES = 3072;
@@ -46,6 +48,7 @@ export const PREVIEWS: Readonly<Record<PushKindName, string>> = {
   clarify: 'Has a question for you',
   failure: 'A task did not finish',
   message: 'Sent you a message',
+  task: 'A task has news',
   test: 'Test notification',
 };
 

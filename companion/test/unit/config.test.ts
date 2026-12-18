@@ -22,6 +22,10 @@ describe('loadConfig', () => {
       modelBaseUrl: null,
       hermesDeliveryToken: null,
       deliveryPort: 8090,
+      hermesDashboardUrl: null,
+      hermesDashboardToken: null,
+      hermesEnv: {},
+      machineName: 'hermes',
     });
   });
 

@@ -34,6 +34,8 @@ export interface HandlerDeps {
   pushRoutes: Handlers;
   /** Messages bots sent on their own (messages/store.ts). */
   messages: MessageStore;
+  /** The management routes (control/handlers.ts). */
+  control: Handlers;
 }
 
 const iso = (ms: number | null): string | null => (ms === null ? null : new Date(ms).toISOString());
@@ -64,6 +66,7 @@ export function makeHandlers(deps: HandlerDeps): Handlers {
     ...deps.proxy,
     ...makeInboxHandlers({ inbox: deps.inbox, streams: deps.streams, gate: deps.gate, tested: deps.tested }),
     ...deps.pushRoutes,
+    ...deps.control,
     // Liveness only (contract: /healthz → {status: ok}): the process serves
     // HTTP and its database handle is open. Compose polls it; it never
     // depends on Hermes, so a Hermes outage does not restart the companion.
@@ -156,9 +159,10 @@ export function makeHandlers(deps: HandlerDeps): Handlers {
       return deps.messages.listAfter(Number.isSafeInteger(after) && after > 0 ? after : 0).map(messageJson);
     },
 
-    listBots: async (_req: FastifyRequest, reply: FastifyReply) => {
+    listBots: async (req: FastifyRequest, reply: FastifyReply) => {
       void reply.header('cache-control', 'no-store');
-      return listBots(deps.profiles.profiles, deps.db);
+      const includeHidden = (req.query as { includeHidden?: string }).includeHidden === 'true';
+      return listBots(deps.profiles.profiles, deps.db, { includeHidden });
     },
   };
 }
