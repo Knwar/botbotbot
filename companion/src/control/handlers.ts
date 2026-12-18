@@ -7,6 +7,7 @@ import { activity } from './collector.ts';
 import * as cfg from './configfile.ts';
 import type { ControlDeps } from './deps.ts';
 import * as machine from './machine.ts';
+import { getMedia } from './media.ts';
 import * as models from './models.ts';
 import * as rooms from './rooms.ts';
 import * as tasks from './tasks.ts';
@@ -27,6 +28,17 @@ const int = (v: string | undefined, fallback: number, max: number): number => {
 export function makeControlHandlers(d: ControlDeps): Handlers {
   return {
     // ── bots ──
+    getBotMedia: async (req: Req, reply: Rep) => {
+      const m = await getMedia(d, params(req).id ?? '', query(req).path ?? '');
+      const ascii = m.name.replace(/[^\x20-\x7e]|["\\]/g, '_');
+      return reply
+        .header('content-type', m.type)
+        .header('content-disposition', `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(m.name)}`)
+        .header('cache-control', 'private, max-age=3600')
+        .header('x-content-type-options', 'nosniff')
+        .header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+        .send(m.bytes);
+    },
     createBot: async (req: Req, reply: Rep) => reply.code(201).send(await bots.createBot(d, body<bots.BotCreate>(req))),
     updateBot: (req: Req) => Promise.resolve(bots.updateBot(d, params(req).id ?? '', body<bots.BotUpdate>(req))),
     deleteBot: async (req: Req, reply: Rep) => {

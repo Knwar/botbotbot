@@ -214,6 +214,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     hermesDataDir: config.hermesDataDir,
     hermesEnv: config.hermesEnv,
     machineName: config.machineName,
+    hermesContainerHome: config.hermesContainerHome,
     messages,
     onBotMessage,
     push,

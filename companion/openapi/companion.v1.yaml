@@ -1347,6 +1347,40 @@ paths:
                 $ref: '#/components/schemas/BotChatRef'
         default:
           $ref: '#/components/responses/Problem'
+  /bots/{id}/media:
+    get:
+      operationId: getBotMedia
+      summary: A file a bot named in a reply (`MEDIA:<path>`)
+      description: >
+        Hermes inlines small images for API clients and leaves other files as
+        `MEDIA:/opt/data/...` paths. This returns such a file when it lives in
+        Hermes's data directory, is not a secret (.env, keys, databases,
+        config.yaml, hidden directories) and is at most 25 MB. Anything else is
+        404 `media_not_found`: show the path only.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - name: path
+          in: query
+          required: true
+          description: The absolute path from the `MEDIA:` tag, as Hermes wrote it.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+      responses:
+        '200':
+          description: The file's bytes, with its content type and file name (Content-Disposition).
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '413':
+          description: '`media_too_large`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
   /tasks:
     get:
       operationId: listTasks

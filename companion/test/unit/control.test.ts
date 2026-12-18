@@ -146,6 +146,7 @@ function fakeDeps(opts: { jobs: () => unknown[]; runs: () => unknown; reply: str
     profiles,
     hermesUrl: 'http://hermes.test',
     hermesDataDir: '/nowhere',
+    hermesContainerHome: '/opt/data',
     hermesEnv: {},
     machineName: 'test',
     messages,

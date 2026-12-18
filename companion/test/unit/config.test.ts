@@ -26,6 +26,7 @@ describe('loadConfig', () => {
       hermesDashboardToken: null,
       hermesEnv: {},
       machineName: 'hermes',
+      hermesContainerHome: '/opt/data',
     });
   });
 
