@@ -9,6 +9,7 @@ import '../features/capabilities/presentation/capabilities_screen.dart';
 import '../features/chat/presentation/archived_chats_screen.dart';
 import '../features/chat/presentation/bot_chat_screen.dart';
 import '../features/chat/presentation/search_chats_screen.dart';
+import '../features/chat/presentation/other_chats_screen.dart';
 import '../features/chat/presentation/threads_screen.dart';
 import '../features/chats/presentation/chats_screen.dart';
 import '../features/config/presentation/config_screen.dart';
@@ -51,9 +52,18 @@ abstract final class Routes {
 
   /// A bot's Bot Chat, or one of its side chats.
   /// A bot's chat: its Bot Chat, or the side chat [sessionId], scrolled to
-  /// [messageId] (a search result) when given.
-  static String bot(String botId, {String? sessionId, String? messageId}) {
-    final query = {'session': ?sessionId, 'message': ?messageId};
+  /// [messageId] (a search result) when given, with [draft] in the composer.
+  static String bot(
+    String botId, {
+    String? sessionId,
+    String? messageId,
+    String? draft,
+  }) {
+    final query = {
+      'session': ?sessionId,
+      'message': ?messageId,
+      'draft': ?draft,
+    };
     return Uri(
       path: '/bots/${Uri.encodeComponent(botId)}',
       queryParameters: query.isEmpty ? null : query,
@@ -66,6 +76,21 @@ abstract final class Routes {
       '/bots/${Uri.encodeComponent(botId)}/threads/archived';
   static String searchChats(String botId) =>
       '/bots/${Uri.encodeComponent(botId)}/threads/search';
+
+  /// A bot's conversations from other places (Telegram, the CLI, ...).
+  static String otherChats(String botId) =>
+      '/bots/${Uri.encodeComponent(botId)}/threads/other';
+
+  /// One of them, read-only; [source] and [title] as the list had them.
+  static String otherChat(
+    String botId,
+    String sessionId, {
+    required String source,
+    String? title,
+  }) => Uri(
+    path: '${otherChats(botId)}/${Uri.encodeComponent(sessionId)}',
+    queryParameters: {'source': source, 'title': ?title},
+  ).toString();
   static String botProfile(String botId) =>
       '/bots/${Uri.encodeComponent(botId)}/profile';
 
@@ -174,6 +199,7 @@ GoRouter router(Ref ref) {
           botId: state.pathParameters['botId']!,
           sessionId: state.uri.queryParameters['session'],
           messageId: state.uri.queryParameters['message'],
+          draft: state.uri.queryParameters['draft'],
         ),
         routes: [
           GoRoute(
@@ -190,6 +216,22 @@ GoRouter router(Ref ref) {
                 path: 'search',
                 builder: (context, state) =>
                     SearchChatsScreen(botId: state.pathParameters['botId']!),
+              ),
+              GoRoute(
+                path: 'other',
+                builder: (context, state) =>
+                    OtherChatsScreen(botId: state.pathParameters['botId']!),
+                routes: [
+                  GoRoute(
+                    path: ':sessionId',
+                    builder: (context, state) => OtherChatScreen(
+                      botId: state.pathParameters['botId']!,
+                      sessionId: state.pathParameters['sessionId']!,
+                      source: state.uri.queryParameters['source'] ?? '',
+                      title: state.uri.queryParameters['title'],
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

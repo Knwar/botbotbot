@@ -2939,4 +2939,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatToolShowDetails => 'Show input and output';
+
+  @override
+  String get otherChatsTitle => 'Other conversations';
+
+  @override
+  String get otherChatsAction => 'Other conversations';
+
+  @override
+  String otherChatsAbout(String bot) {
+    return 'What $bot talked about outside the app: on messaging apps, the command line and in scheduled runs. Read them here; to follow one up, continue it in a side chat.';
+  }
+
+  @override
+  String get otherChatsEmptyTitle => 'No other conversations';
+
+  @override
+  String otherChatsEmptyMessage(String bot) {
+    return 'When $bot talks on Telegram, Slack, the command line or in scheduled runs, those conversations show up here.';
+  }
+
+  @override
+  String get otherChatsMore => 'Show more';
+
+  @override
+  String otherChatSource(String source) {
+    String _temp0 = intl.Intl.selectLogic(source, {
+      'acp': 'Editor',
+      'bluebubbles': 'iMessage',
+      'cli': 'Command line',
+      'codex': 'Codex',
+      'cron': 'Scheduled task',
+      'desktop': 'Hermes desktop',
+      'dingtalk': 'DingTalk',
+      'discord': 'Discord',
+      'email': 'Email',
+      'feishu': 'Feishu',
+      'google_chat': 'Google Chat',
+      'googlechat': 'Google Chat',
+      'homeassistant': 'Home Assistant',
+      'irc': 'IRC',
+      'kanban': 'Kanban',
+      'line': 'LINE',
+      'local': 'This machine',
+      'matrix': 'Matrix',
+      'mattermost': 'Mattermost',
+      'ntfy': 'ntfy',
+      'oneshot': 'One-off run',
+      'qqbot': 'QQ',
+      'signal': 'Signal',
+      'simplex': 'SimpleX Chat',
+      'slack': 'Slack',
+      'sms': 'SMS',
+      'teams': 'Microsoft Teams',
+      'telegram': 'Telegram',
+      'tui': 'Terminal',
+      'webhook': 'Webhook',
+      'wecom': 'WeCom',
+      'weixin': 'WeChat',
+      'whatsapp': 'WhatsApp',
+      'whatsapp_cloud': 'WhatsApp',
+      'other': 'Elsewhere',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String otherChatMessages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages',
+      one: '1 message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String otherChatReadOnly(String source) {
+    return 'This conversation happened on $source. A reply from the app would not reach it there, so it is read-only here.';
+  }
+
+  @override
+  String get otherChatContinue => 'Continue in a side chat';
+
+  @override
+  String otherChatContinueDraft(String source, String title) {
+    return 'About our $source conversation “$title”: ';
+  }
+
+  @override
+  String get otherChatEmpty => 'No messages to show';
+
+  @override
+  String otherChatLastRows(int count) {
+    return 'Showing the last $count messages.';
+  }
 }

@@ -4647,6 +4647,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show input and output'**
   String get chatToolShowDetails;
+
+  /// Title of the screen listing a bot's conversations from other places (Telegram, Slack, the command line, scheduled runs).
+  ///
+  /// In en, this message translates to:
+  /// **'Other conversations'**
+  String get otherChatsTitle;
+
+  /// Tooltip of the threads screen button that opens the bot's conversations from other places.
+  ///
+  /// In en, this message translates to:
+  /// **'Other conversations'**
+  String get otherChatsAction;
+
+  /// Note at the top of the list of a bot's conversations from other places.
+  ///
+  /// In en, this message translates to:
+  /// **'What {bot} talked about outside the app: on messaging apps, the command line and in scheduled runs. Read them here; to follow one up, continue it in a side chat.'**
+  String otherChatsAbout(String bot);
+
+  /// Empty state title: the bot has no conversations outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'No other conversations'**
+  String get otherChatsEmptyTitle;
+
+  /// Empty state message of the list of a bot's conversations from other places.
+  ///
+  /// In en, this message translates to:
+  /// **'When {bot} talks on Telegram, Slack, the command line or in scheduled runs, those conversations show up here.'**
+  String otherChatsEmptyMessage(String bot);
+
+  /// Button at the end of the list of other conversations: loads the next page.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get otherChatsMore;
+
+  /// Where a conversation happened, from Hermes's session source. Brand names stay as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, acp{Editor} bluebubbles{iMessage} cli{Command line} codex{Codex} cron{Scheduled task} desktop{Hermes desktop} dingtalk{DingTalk} discord{Discord} email{Email} feishu{Feishu} google_chat{Google Chat} googlechat{Google Chat} homeassistant{Home Assistant} irc{IRC} kanban{Kanban} line{LINE} local{This machine} matrix{Matrix} mattermost{Mattermost} ntfy{ntfy} oneshot{One-off run} qqbot{QQ} signal{Signal} simplex{SimpleX Chat} slack{Slack} sms{SMS} teams{Microsoft Teams} telegram{Telegram} tui{Terminal} webhook{Webhook} wecom{WeCom} weixin{WeChat} whatsapp{WhatsApp} whatsapp_cloud{WhatsApp} other{Elsewhere}}'**
+  String otherChatSource(String source);
+
+  /// How many messages a conversation from another place has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message} other{{count} messages}}'**
+  String otherChatMessages(int count);
+
+  /// Note at the bottom of a conversation from another place, above Continue in a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation happened on {source}. A reply from the app would not reach it there, so it is read-only here.'**
+  String otherChatReadOnly(String source);
+
+  /// Button under a conversation from another place: starts a new side chat about it.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in a side chat'**
+  String get otherChatContinue;
+
+  /// Text a side chat started from another conversation begins with, for the person to finish.
+  ///
+  /// In en, this message translates to:
+  /// **'About our {source} conversation “{title}”: '**
+  String otherChatContinueDraft(String source, String title);
+
+  /// A conversation from another place has no messages Hermes can show.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages to show'**
+  String get otherChatEmpty;
+
+  /// Note at the top of a long conversation from another place: older messages are not shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the last {count} messages.'**
+  String otherChatLastRows(int count);
 }
 
 class _AppLocalizationsDelegate

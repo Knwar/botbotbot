@@ -103,6 +103,12 @@ class _ThreadsScreenState extends ConsumerState<ThreadsScreen> {
             onPressed: () => context.push(Routes.searchChats(_botId)),
           ),
           IconButton(
+            key: const ValueKey('threads-other'),
+            icon: const Icon(Icons.forum_outlined),
+            tooltip: l10n.otherChatsAction,
+            onPressed: () => context.push(Routes.otherChats(_botId)),
+          ),
+          IconButton(
             key: const ValueKey('threads-archived'),
             icon: const Icon(Icons.archive_outlined),
             tooltip: l10n.chatsArchivedAction,

@@ -134,3 +134,32 @@ final runningCountProvider = Provider.family<int, String>(
           .length ??
       0,
 );
+
+/// How many of a bot's other conversations one page lists.
+const otherChatsPage = 50;
+
+/// The first page of a bot's conversations from other places (Telegram,
+/// Slack, the CLI, scheduled runs, ...), most recently active first. They
+/// are not side chats: the app reads them, it does not send into them.
+final otherChatsProvider = FutureProvider.family<api.OtherSessions, String>(
+  (ref, botId) => manage(
+    () => ref
+        .watch(apiClientProvider)
+        .listOtherSessions(id: botId, limit: otherChatsPage),
+  ),
+);
+
+/// The last [otherChatRows] messages of one of a bot's other conversations.
+final otherChatTranscriptProvider =
+    FutureProvider.family<List<TranscriptRow>, BotThread>(
+      (ref, thread) => ref
+          .watch(gatewayProvider)
+          .listSessionTranscript(
+            thread.botId,
+            thread.sessionId!,
+            limit: otherChatRows,
+          ),
+    );
+
+/// How many messages of another conversation are read.
+const otherChatRows = 500;
