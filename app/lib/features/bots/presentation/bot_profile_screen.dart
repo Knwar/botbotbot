@@ -525,7 +525,7 @@ class _EditSheetState extends State<_EditSheet> {
                   : () => Navigator.pop(
                       context,
                       api.BotUpdate(
-                        displayName: name,
+                        displayName: _name.text.trim(),
                         role: _role.text.trim(),
                         color: dsHex(_color),
                         avatar: _face.avatar,

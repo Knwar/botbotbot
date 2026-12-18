@@ -392,10 +392,7 @@ class SyncEngine {
   /// already has. Returns how many were added. Concurrent calls for one
   /// session coalesce.
   Future<int> backfillSession(String botId, String sessionId) =>
-      _backfills[sessionId] ??= _backfill(
-        botId,
-        sessionId,
-      ).whenComplete(() {
+      _backfills[sessionId] ??= _backfill(botId, sessionId).whenComplete(() {
         // Not `=> remove(...)`: whenComplete would wait for the removed
         // future, this one.
         _backfills.remove(sessionId);
