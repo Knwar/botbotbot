@@ -276,7 +276,7 @@ class MainBotChatScreen extends ConsumerWidget {
               error: error,
               title: l10n.chatErrorTitle,
               onRetry: () {
-                ref.invalidate(botsProvider);
+                ref.invalidate(allBotsProvider);
                 ref.invalidate(chatTargetProvider);
               },
             )

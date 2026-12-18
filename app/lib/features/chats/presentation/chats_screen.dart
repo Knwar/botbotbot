@@ -43,7 +43,7 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
       ..invalidate(activityProvider)
       ..invalidate(roomsProvider)
       ..invalidate(machineProvider);
-    await ref.refresh(botsProvider.future).then((_) {}, onError: (_) {});
+    await ref.refresh(allBotsProvider.future).then((_) {}, onError: (_) {});
   }
 
   @override
@@ -85,12 +85,48 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
     );
   }
 
+  /// The bots hidden from Chats; one opens its profile, to show it again.
+  Future<void> _showHidden(BuildContext context) async {
+    final id = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => Consumer(
+        builder: (context, ref, _) {
+          final l10n = AppLocalizations.of(context);
+          final hidden =
+              ref.watch(hiddenBotsProvider).value ?? const <api.Bot>[];
+          return ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              DsSectionLabel(l10n.chatsHiddenTitle),
+              for (final b in hidden)
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  leading: BotAvatar(bot: b, size: 36),
+                  title: Text(b.displayName),
+                  subtitle: b.role == null ? null : Text(b.role!),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.pop(context, b.id),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+    if (id != null && context.mounted) {
+      await context.push(Routes.botProfile(id));
+    }
+  }
+
   Widget _body(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final bots = ref.watch(botsProvider);
     final running = ref.watch(runningByBotProvider);
     final needsYou = ref.watch(needsYouBotsProvider);
     final allRooms = ref.watch(roomsProvider).value ?? const <api.Room>[];
+    final hidden = ref.watch(hiddenBotsProvider).value ?? const <api.Bot>[];
+    final everyBot = ref.watch(allBotsProvider).value ?? const <api.Bot>[];
     final query = _search.text.trim().toLowerCase();
     bool matches(String name) =>
         query.isEmpty || name.toLowerCase().contains(query);
@@ -102,8 +138,9 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           : DsStateView.loading(title: l10n.chatsLoading);
     } else {
       final allBots = bots.value!;
-      final colors = {for (final b in allBots) b.id: b.color};
-      final names = {for (final b in allBots) b.id: b.displayName};
+      // Rooms may hold hidden bots too.
+      final colors = {for (final b in everyBot) b.id: b.color};
+      final names = {for (final b in everyBot) b.id: b.displayName};
       final shownBots = [
         if (_filter != _Filter.rooms)
           for (final b in allBots)
@@ -127,6 +164,14 @@ class _ChatsScreenState extends ConsumerState<ChatsScreen> {
           ),
         for (final r in shownRooms)
           _RoomRow(room: r, colors: colors, names: names, now: widget.now),
+        if (_filter == _Filter.all && query.isEmpty && hidden.isNotEmpty)
+          Center(
+            child: TextButton(
+              key: const ValueKey('chats-hidden'),
+              onPressed: () => _showHidden(context),
+              child: Text(l10n.chatsHiddenCount(hidden.length)),
+            ),
+          ),
       ];
       list = RefreshIndicator(
         onRefresh: _refresh,

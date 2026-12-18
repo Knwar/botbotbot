@@ -388,10 +388,10 @@ abstract class AppLocalizations {
   /// **'{flavor, select, dev{Development} foss{Free software (F-Droid)} store{Store} other{Unknown}}'**
   String flavorName(String flavor);
 
-  /// How push notifications are delivered in this build, shown in settings.
+  /// Whether this phone gets push notifications now, shown in settings.
   ///
   /// In en, this message translates to:
-  /// **'{status, select, unifiedPushNotSetUp{UnifiedPush, not set up yet} storeNotAvailable{Not available yet in this build} other{Unknown}}'**
+  /// **'{status, select, on{On} connecting{Connecting…} failed{Didn\'t connect, open to retry} off{Off} storeNotAvailable{Not available yet in this build} other{Unknown}}'**
   String pushStatus(String status);
 
   /// Shown while a screen loads.
@@ -1467,12 +1467,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Model for this task'**
   String get tasksModelSheetTitle;
-
-  /// Model picker when no provider lists models.
-  ///
-  /// In en, this message translates to:
-  /// **'No provider has models yet. Set one up in Settings › Models.'**
-  String get tasksModelsNone;
 
   /// Toggle on the new-task screen: start a first run as soon as it is saved.
   ///
@@ -4041,6 +4035,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Model for the new bot'**
   String get chatsPickNewBotModel;
+
+  /// Profile button of a hidden bot: show it in Chats again
+  ///
+  /// In en, this message translates to:
+  /// **'Show in Chats'**
+  String get chatsUnhide;
+
+  /// Snackbar after a hidden bot is shown in Chats again
+  ///
+  /// In en, this message translates to:
+  /// **'Back in Chats'**
+  String get chatsUnhidden;
+
+  /// Button under the Chats list that lists the bots hidden from it
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hidden bot} other{{count} hidden bots}}'**
+  String chatsHiddenCount(int count);
+
+  /// Title of the sheet listing hidden bots
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from Chats'**
+  String get chatsHiddenTitle;
 }
 
 class _AppLocalizationsDelegate

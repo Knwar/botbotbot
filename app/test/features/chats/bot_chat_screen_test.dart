@@ -56,7 +56,7 @@ void main() {
         chatTransport: ChatTransport.chatStream,
       ),
     ),
-    botsProvider.overrideWith(
+    allBotsProvider.overrideWith(
       (ref) async => [
         bot('default', 'Hermes'),
         bot('scout', 'Scout', role: 'Research analyst'),

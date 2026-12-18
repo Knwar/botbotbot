@@ -225,9 +225,9 @@
       }
     }
   },
-  "pushStatus": "{status, select, unifiedPushNotSetUp{UnifiedPush, not set up yet} storeNotAvailable{Not available yet in this build} other{Unknown}}",
+  "pushStatus": "{status, select, on{On} connecting{Connecting…} failed{Didn't connect, open to retry} off{Off} storeNotAvailable{Not available yet in this build} other{Unknown}}",
   "@pushStatus": {
-    "description": "How push notifications are delivered in this build, shown in settings.",
+    "description": "Whether this phone gets push notifications now, shown in settings.",
     "placeholders": {
       "status": {
         "type": "String"
@@ -1088,10 +1088,6 @@
   "tasksModelSheetTitle": "Model for this task",
   "@tasksModelSheetTitle": {
     "description": "Heading of the model picker."
-  },
-  "tasksModelsNone": "No provider has models yet. Set one up in Settings › Models.",
-  "@tasksModelsNone": {
-    "description": "Model picker when no provider lists models."
   },
   "tasksRunOnceNow": "Run once now",
   "@tasksRunOnceNow": {
@@ -3365,5 +3361,26 @@
   "chatsPickNewBotModel": "Model for the new bot",
   "@chatsPickNewBotModel": {
     "description": "Title of the sheet that picks a new bot's model"
+  },
+  "chatsUnhide": "Show in Chats",
+  "@chatsUnhide": {
+    "description": "Profile button of a hidden bot: show it in Chats again"
+  },
+  "chatsUnhidden": "Back in Chats",
+  "@chatsUnhidden": {
+    "description": "Snackbar after a hidden bot is shown in Chats again"
+  },
+  "chatsHiddenCount": "{count, plural, =1{1 hidden bot} other{{count} hidden bots}}",
+  "@chatsHiddenCount": {
+    "description": "Button under the Chats list that lists the bots hidden from it",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsHiddenTitle": "Hidden from Chats",
+  "@chatsHiddenTitle": {
+    "description": "Title of the sheet listing hidden bots"
   }
 }

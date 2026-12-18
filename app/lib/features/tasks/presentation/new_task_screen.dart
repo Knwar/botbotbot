@@ -10,6 +10,9 @@ import '../../../data/remote/companion_gateway.dart'
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
+import '../../models/application/models_providers.dart';
+import '../../models/presentation/model_picker.dart';
+import '../../settings/presentation/control_widgets.dart';
 import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
 import '../application/tasks_providers.dart';
@@ -342,16 +345,28 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
   }
 
   Future<void> _pickModel(String botName) async {
-    final picked =
-        await showModalBottomSheet<({String? model, String? provider})>(
-          context: context,
-          isScrollControlled: true,
-          builder: (context) => _ModelSheet(botName: botName, current: _model),
-        );
+    final l10n = AppLocalizations.of(context);
+    final api.Models models;
+    try {
+      models = await ref.read(modelsProvider.future);
+    } on Object catch (e) {
+      if (mounted) showControlError(context, e);
+      return;
+    }
+    if (!mounted) return;
+    final model = _model;
+    final provider = _modelProvider;
+    final picked = await pickModel(
+      context,
+      title: l10n.tasksModelSheetTitle,
+      models: models,
+      followLabel: l10n.tasksModelFollow(botName),
+      current: model == null ? followDefault : (provider ?? '', model),
+    );
     if (picked == null) return;
     setState(() {
-      _model = picked.model;
-      _modelProvider = picked.provider;
+      _model = picked == followDefault ? null : picked.$2;
+      _modelProvider = picked == followDefault ? null : picked.$1;
     });
   }
 
@@ -844,114 +859,3 @@ class _BottomBar extends StatelessWidget {
 }
 
 /// Picks the task's model: follow the bot, or one model of a provider.
-class _ModelSheet extends ConsumerWidget {
-  const _ModelSheet({required this.botName, required this.current});
-
-  final String botName;
-  final String? current;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final p = DsPalette.of(context);
-    final models = ref.watch(taskModelsProvider);
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.75,
-        ),
-        child: models.when(
-          loading: () => SizedBox(
-            height: 200,
-            child: DsStateView.loading(title: l10n.tasksLoading),
-          ),
-          error: (e, _) => SizedBox(
-            height: 320,
-            child: ErrorStateView(
-              error: e,
-              onRetry: () => ref.invalidate(taskModelsProvider),
-            ),
-          ),
-          data: (m) => ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-            children: [
-              DsSectionLabel(l10n.tasksModelSheetTitle),
-              _ModelTile(
-                label: l10n.tasksModelFollow(botName),
-                selected: current == null,
-                onTap: () =>
-                    Navigator.pop(context, (model: null, provider: null)),
-              ),
-              for (final provider in m.providers)
-                if (provider.models.isNotEmpty) ...[
-                  DsSectionLabel(provider.name),
-                  for (final model in provider.models)
-                    _ModelTile(
-                      label: model,
-                      mono: true,
-                      selected: current == model,
-                      onTap: () => Navigator.pop(context, (
-                        model: model,
-                        provider: provider.id,
-                      )),
-                    ),
-                ],
-              if (m.providers.every((x) => x.models.isEmpty))
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    l10n.tasksModelsNone,
-                    style: TextStyle(color: p.textMuted),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ModelTile extends StatelessWidget {
-  const _ModelTile({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.mono = false,
-  });
-
-  final String label;
-  final bool selected;
-  final bool mono;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = DsPalette.of(context);
-    return Semantics(
-      selected: selected,
-      button: true,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          height: 46,
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  overflow: TextOverflow.ellipsis,
-                  style: mono
-                      ? DsTheme.mono(context, size: 14)
-                      : TextStyle(fontSize: 15, color: p.text),
-                ),
-              ),
-              if (selected) Icon(Icons.check_rounded, color: p.accent),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

@@ -1,11 +1,14 @@
 import 'package:botbotbot/app/app.dart';
 import 'package:botbotbot/core/auth/device_token_store.dart';
 import 'package:botbotbot/core/flavor/flavor.dart';
+import 'package:botbotbot/core/push/push_providers.dart';
 import 'package:botbotbot/features/pairing/presentation/qr_scanner.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../test_support/push_fakes.dart';
 
 Future<void> pumpApp(
   WidgetTester tester,
@@ -20,6 +23,7 @@ Future<void> pumpApp(
     ProviderScope(
       overrides: [
         flavorProvider.overrideWithValue(flavor),
+        pushServiceProvider.overrideWithValue(fakePushService()),
         qrScannerBuilderProvider.overrideWithValue(
           (context, onCode) => const SizedBox.expand(),
         ),
@@ -59,8 +63,8 @@ void main() {
   });
 
   for (final (flavor, build, push) in [
-    (Flavor.dev, 'Development', 'UnifiedPush, not set up yet'),
-    (Flavor.foss, 'Free software (F-Droid)', 'UnifiedPush, not set up yet'),
+    (Flavor.dev, 'Development', 'Off'),
+    (Flavor.foss, 'Free software (F-Droid)', 'Off'),
     (Flavor.store, 'Store', 'Not available yet in this build'),
   ]) {
     testWidgets('settings shows the ${flavor.name} build and its push', (

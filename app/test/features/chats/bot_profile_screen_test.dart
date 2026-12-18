@@ -185,6 +185,30 @@ void main() {
     expect(find.text('chats'), findsOneWidget);
   });
 
+  testWidgets('a hidden bot is still reachable and can be shown again', (
+    tester,
+  ) async {
+    final companion = await pump(
+      tester,
+      'scout',
+      extra: {
+        'GET /bots': (_) => [
+          botJson(id: 'default', name: 'Hermes'),
+          {...botJson(id: 'scout', name: 'Scout'), 'hidden': true},
+        ],
+        'PATCH /bots/scout': (_) => botJson(id: 'scout', name: 'Scout'),
+      },
+    );
+    expect(find.text('Scout'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('Show in Chats'), 200);
+    await tester.tap(find.text('Show in Chats'));
+    await settleScreen(tester);
+
+    final sent = FakeCompanion.body(companion.sent('PATCH /bots/scout').single);
+    expect(sent, {'hidden': false});
+    expect(find.text('Back in Chats'), findsOneWidget);
+  });
+
   testWidgets('the main bot cannot be hidden or deleted', (tester) async {
     await pump(tester, 'default');
 

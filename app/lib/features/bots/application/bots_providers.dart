@@ -7,15 +7,37 @@ import '../../../data/remote/management.dart';
 import '../../../data/remote/providers.dart';
 import '../../chat/application/chat_providers.dart';
 
-/// Every bot on the machine (`GET /bots`), the main bot first.
-final botsProvider = FutureProvider<List<api.Bot>>(
-  (ref) => manage(() => ref.watch(apiClientProvider).listBots()),
+/// Every bot on the machine, hidden ones too (`GET /bots?includeHidden=true`),
+/// the main bot first.
+final allBotsProvider = FutureProvider<List<api.Bot>>(
+  (ref) => manage(
+    () => ref
+        .watch(apiClientProvider)
+        .listBots(includeHidden: api.ListBotsIncludeHidden.true2),
+  ),
 );
 
-/// One bot from [botsProvider]; null data when the machine has no such bot.
+/// The bots shown in Chats and pickers: all but the hidden ones. Refresh
+/// with `ref.invalidate(allBotsProvider)`.
+final botsProvider = FutureProvider<List<api.Bot>>(
+  (ref) async => [
+    for (final b in await ref.watch(allBotsProvider.future))
+      if (!b.hidden) b,
+  ],
+);
+
+/// The bots hidden from Chats (`hidden: true`), to show again.
+final hiddenBotsProvider = FutureProvider<List<api.Bot>>(
+  (ref) async => [
+    for (final b in await ref.watch(allBotsProvider.future))
+      if (b.hidden) b,
+  ],
+);
+
+/// One bot, hidden or not; null data when the machine has no such bot.
 final botProvider = Provider.family<AsyncValue<api.Bot?>, String>(
   (ref, botId) => ref
-      .watch(botsProvider)
+      .watch(allBotsProvider)
       .whenData((bots) => bots.where((b) => b.id == botId).firstOrNull),
 );
 

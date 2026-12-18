@@ -101,7 +101,7 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
               ),
             ),
       );
-      ref.invalidate(botsProvider);
+      ref.invalidate(allBotsProvider);
       if (mounted) context.pushReplacement(Routes.bot(bot.id));
     } on RemoteError catch (e) {
       if (!mounted) return;

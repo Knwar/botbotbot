@@ -26,11 +26,6 @@ final taskRunsProvider = FutureProvider.family<List<api.TaskRun>, TaskKey>(
   ),
 );
 
-/// The providers and their models, for a task's model picker (`GET /models`).
-final taskModelsProvider = FutureProvider<api.Models>(
-  (ref) => manage(() => ref.watch(apiClientProvider).getModels()),
-);
-
 /// The phone's IANA time zone ("Europe/Paris"), from the platform
 /// (`flutter_timezone`); null while it is read or when the platform has none.
 final platformTimeZoneProvider = FutureProvider<String?>((ref) async {

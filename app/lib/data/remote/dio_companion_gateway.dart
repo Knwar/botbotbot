@@ -166,7 +166,12 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
   // `items` or `data`; each with `id` (or `session_id`) and `title`.
   @override
   Future<List<SessionDto>> listSessions(String botId) => _guard(() async {
-    final r = await _dio.get<Object?>(_hermes(botId, 'api/sessions'));
+    // Chat sessions only: Hermes lists every scheduled task run as a session
+    // too (`source: cron`), which would bury the side chats.
+    final r = await _dio.get<Object?>(
+      _hermes(botId, 'api/sessions'),
+      queryParameters: {'source': 'api_server', 'limit': '100'},
+    );
     return sessionsFromJson(r.data);
   });
 

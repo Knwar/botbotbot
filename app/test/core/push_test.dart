@@ -222,7 +222,7 @@ void main() {
       },
     );
 
-    test('a message shows only the app\'s words, on its own channel, and opens the chat', () {
+    test('a message shows only the app\'s words, on its own channel, and opens its bot\'s chat', () {
       final push = PushPayload.tryParse(
         _push(
           kind: 'message',
@@ -245,8 +245,9 @@ void main() {
       expect(n.android.actions, isNull);
       final target = NotificationPayload.tryDecode(n.payload)!;
       expect(target.messageId, 7);
-      expect(target.route, '/chat');
-      expect(target.withoutTokens().route, '/chat');
+      // Its bot's Bot Chat, not the main bot's.
+      expect(target.route, '/bots/b1');
+      expect(target.withoutTokens().route, '/bots/b1');
     });
 
     test('a task\'s news shows only the app\'s words and opens its thread', () {

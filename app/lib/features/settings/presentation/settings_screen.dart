@@ -28,7 +28,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final flavor = ref.watch(flavorProvider);
-    final push = ref.watch(pushProviderProvider);
+    final push = ref.watch(pushStatusProvider);
     final machine = ref.watch(machineProvider);
     final models = ref.watch(modelsProvider).value;
     final skills = ref.watch(skillsProvider).value;
@@ -125,7 +125,7 @@ class SettingsScreen extends ConsumerWidget {
                     DsSectionLabel(l10n.controlSettingsThisApp),
                     DsNavRow(
                       label: l10n.settingsPush,
-                      value: l10n.pushStatus(push.status.name),
+                      value: l10n.pushStatus(push.name),
                       onTap: () => context.push(Routes.pushSetup),
                     ),
                     DsNavRow(

@@ -1,4 +1,5 @@
 import 'package:botbotbot/core/flavor/flavor.dart';
+import 'package:botbotbot/core/push/push_providers.dart';
 import 'package:botbotbot/data/db/app_database.dart';
 import 'package:botbotbot/data/providers.dart';
 import 'package:botbotbot/data/repositories/settings_repository.dart';
@@ -15,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/support/fake_adapter.dart';
 import 'control_support.dart';
+import '../../../test_support/push_fakes.dart';
 
 /// The phone's lock, faked: [available], and what [authenticate] answers.
 class FakeAuthenticator implements DeviceAuthenticator {
@@ -101,6 +103,7 @@ Future<AppDatabase> pumpSettings(
     companion: c ?? companion(),
     overrides: [
       flavorProvider.overrideWithValue(Flavor.foss),
+      pushServiceProvider.overrideWithValue(fakePushService()),
       appDatabaseProvider.overrideWithValue(db),
       deviceAuthenticatorProvider.overrideWithValue(
         auth ?? FakeAuthenticator(),
@@ -123,7 +126,7 @@ void main() {
     expect(find.text('2 stored'), findsOneWidget);
     expect(find.text('6 jobs'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Free software (F-Droid)'), 200);
-    expect(find.text('UnifiedPush, not set up yet'), findsOneWidget);
+    expect(find.text('Off'), findsOneWidget);
     expect(find.text('Dark'), findsOneWidget);
     expect(find.text('https://m1.test'), findsOneWidget);
   });
@@ -217,7 +220,7 @@ void main() {
     expect(find.text('Offline'), findsOneWidget);
     expect(find.text('m1.test'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Free software (F-Droid)'), 200);
-    expect(find.text('UnifiedPush, not set up yet'), findsOneWidget);
+    expect(find.text('Off'), findsOneWidget);
   });
 
   group('app lock', () {

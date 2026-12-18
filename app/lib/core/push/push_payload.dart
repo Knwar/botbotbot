@@ -188,7 +188,9 @@ class NotificationPayload {
     if (botId != null && taskId != null) {
       return '/bots/${Uri.encodeComponent(botId!)}/tasks/${Uri.encodeComponent(taskId!)}';
     }
-    return messageId != null ? '/chat' : null;
+    if (messageId == null) return null;
+    // A message lands in its bot's Bot Chat.
+    return botId == null ? '/chat' : '/bots/${Uri.encodeComponent(botId!)}';
   }
 
   String encode() => jsonEncode({

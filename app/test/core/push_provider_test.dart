@@ -1,26 +1,39 @@
 import 'package:botbotbot/core/flavor/flavor.dart';
 import 'package:botbotbot/core/push/push_provider.dart';
+import 'package:botbotbot/core/push/push_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  PushProvider pushFor(Flavor flavor) {
+  test('the store build says push is not available', () {
     final container = ProviderContainer(
-      overrides: [flavorProvider.overrideWithValue(flavor)],
+      overrides: [flavorProvider.overrideWithValue(Flavor.store)],
     );
     addTearDown(container.dispose);
-    return container.read(pushProviderProvider);
-  }
-
-  test('dev and foss use UnifiedPush', () {
-    expect(pushFor(Flavor.dev), isA<UnifiedPushProvider>());
-    expect(pushFor(Flavor.foss), isA<UnifiedPushProvider>());
+    expect(container.read(pushStatusProvider), PushStatus.storeNotAvailable);
   });
 
-  test('store uses the stub that is not available yet', () {
-    final push = pushFor(Flavor.store);
-    expect(push, isA<StorePushProvider>());
-    expect(push.status, PushStatus.storeNotAvailable);
+  test('UnifiedPush status follows its setup, not a fixed label', () {
+    expect(pushStatusOf(const PushSetupState()), PushStatus.off);
+    expect(
+      pushStatusOf(const PushSetupState(distributor: 'ntfy')),
+      PushStatus.connecting,
+    );
+    expect(
+      pushStatusOf(
+        const PushSetupState(distributor: 'ntfy', registration: PushStep.done),
+      ),
+      PushStatus.on,
+    );
+    expect(
+      pushStatusOf(
+        const PushSetupState(
+          distributor: 'ntfy',
+          registration: PushStep.failed,
+        ),
+      ),
+      PushStatus.failed,
+    );
   });
 
   test('only dev logs network traffic', () {

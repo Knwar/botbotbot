@@ -36,7 +36,7 @@ void main() {
     Map<String, Message> last = const {},
   }) => [
     serverUrlProvider.overrideWith(PairedUrl.new),
-    botsProvider.overrideWith(
+    allBotsProvider.overrideWith(
       (ref) =>
           bots?.call() ??
           Future.value([
@@ -205,6 +205,30 @@ void main() {
     await tester.tap(find.text('Try again'));
     await settleScreen(tester);
     expect(calls, 2);
+  });
+
+  testWidgets('hidden bots stay off the list but can be opened', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      overrides(
+        bots: () async => [
+          bot('default', 'Hermes'),
+          api.Bot.fromJson({
+            ...bot('quill', 'Quill', role: 'Writer').toJson(),
+            'hidden': true,
+          }),
+        ],
+      ),
+    );
+    expect(find.text('Quill'), findsNothing);
+
+    await tester.tap(find.text('1 hidden bot'));
+    await settleScreen(tester);
+    await tester.tap(find.text('Quill'));
+    await settleScreen(tester);
+    expect(landedAt('/bots/quill/profile'), findsOneWidget);
   });
 
   testWidgets('no bots: an empty state that makes one', (tester) async {

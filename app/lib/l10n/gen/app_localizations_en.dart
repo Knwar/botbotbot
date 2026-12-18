@@ -194,7 +194,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String pushStatus(String status) {
     String _temp0 = intl.Intl.selectLogic(status, {
-      'unifiedPushNotSetUp': 'UnifiedPush, not set up yet',
+      'on': 'On',
+      'connecting': 'Connecting…',
+      'failed': 'Didn\'t connect, open to retry',
+      'off': 'Off',
       'storeNotAvailable': 'Not available yet in this build',
       'other': 'Unknown',
     });
@@ -897,10 +900,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tasksModelSheetTitle => 'Model for this task';
-
-  @override
-  String get tasksModelsNone =>
-      'No provider has models yet. Set one up in Settings › Models.';
 
   @override
   String get tasksRunOnceNow => 'Run once now';
@@ -2553,4 +2552,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatsPickNewBotModel => 'Model for the new bot';
+
+  @override
+  String get chatsUnhide => 'Show in Chats';
+
+  @override
+  String get chatsUnhidden => 'Back in Chats';
+
+  @override
+  String chatsHiddenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hidden bots',
+      one: '1 hidden bot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatsHiddenTitle => 'Hidden from Chats';
 }

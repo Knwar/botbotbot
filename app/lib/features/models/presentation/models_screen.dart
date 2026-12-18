@@ -62,7 +62,7 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
       );
       ref
         ..invalidate(modelsProvider)
-        ..invalidate(botsProvider);
+        ..invalidate(allBotsProvider);
     });
   }
 

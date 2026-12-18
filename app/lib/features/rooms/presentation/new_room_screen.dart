@@ -135,7 +135,7 @@ class _NewRoomScreenState extends ConsumerState<NewRoomScreen> {
         ),
         AsyncValue(:final error?) => ErrorStateView(
           error: error,
-          onRetry: () => ref.invalidate(botsProvider),
+          onRetry: () => ref.invalidate(allBotsProvider),
         ),
         _ => DsStateView.loading(title: l10n.chatsLoading),
       },

@@ -156,7 +156,7 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
         () => ref.read(apiClientProvider).updateBot(id: _botId, body: update),
       );
       ref
-        ..invalidate(botsProvider)
+        ..invalidate(allBotsProvider)
         ..invalidate(botSetupProvider(_botId));
     });
   }
@@ -173,7 +173,7 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
       made = await manage(
         () => ref.read(apiClientProvider).duplicateBot(id: _botId, body: copy),
       );
-      ref.invalidate(botsProvider);
+      ref.invalidate(allBotsProvider);
     });
     if (ok && mounted && made != null) {
       _say(l10n.chatsDuplicated(made!.displayName));
@@ -181,20 +181,23 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
     }
   }
 
-  Future<void> _hide() async {
+  /// Hides the bot from Chats, or shows a hidden one there again.
+  Future<void> _setHidden(bool hidden) async {
     final l10n = AppLocalizations.of(context);
     final ok = await _change(() async {
       await manage(
         () => ref
             .read(apiClientProvider)
-            .updateBot(id: _botId, body: const api.BotUpdate(hidden: true)),
+            .updateBot(
+              id: _botId,
+              body: api.BotUpdate(hidden: hidden),
+            ),
       );
-      ref.invalidate(botsProvider);
+      ref.invalidate(allBotsProvider);
     });
-    if (ok && mounted) {
-      _say(l10n.chatsHidden);
-      context.go(Routes.home);
-    }
+    if (!ok || !mounted) return;
+    _say(hidden ? l10n.chatsHidden : l10n.chatsUnhidden);
+    if (hidden) context.go(Routes.home);
   }
 
   Future<void> _delete(api.Bot bot) async {
@@ -222,7 +225,7 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
     if (sure != true || !mounted) return;
     final ok = await _change(() async {
       await manage(() => ref.read(apiClientProvider).deleteBot(id: _botId));
-      ref.invalidate(botsProvider);
+      ref.invalidate(allBotsProvider);
     });
     if (ok && mounted) {
       _say(l10n.chatsDeleted(bot.displayName));
@@ -467,8 +470,8 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
                   TextButton(
                     key: const ValueKey('bot-hide'),
                     style: TextButton.styleFrom(foregroundColor: p.text),
-                    onPressed: _busy ? null : _hide,
-                    child: Text(l10n.chatsHide),
+                    onPressed: _busy ? null : () => _setHidden(!bot.hidden),
+                    child: Text(bot.hidden ? l10n.chatsUnhide : l10n.chatsHide),
                   ),
                 if (!isMain)
                   TextButton(

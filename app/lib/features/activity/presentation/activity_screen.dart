@@ -20,7 +20,7 @@ class ActivityScreen extends ConsumerWidget {
   const ActivityScreen({super.key});
 
   Future<void> _refresh(WidgetRef ref) async {
-    ref.invalidate(botsProvider);
+    ref.invalidate(allBotsProvider);
     ref.invalidate(activityProvider);
     await ref.read(activityProvider.future);
   }
