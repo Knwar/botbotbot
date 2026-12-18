@@ -1,3 +1,6 @@
+import 'package:botbotbot/core/auth/device_token_store.dart';
+import 'package:botbotbot/core/flavor/flavor.dart';
+import 'package:botbotbot/features/machine/application/machine_providers.dart';
 import 'package:botbotbot/features/machine/presentation/logs_screen.dart';
 import 'package:botbotbot/features/machine/presentation/machine_screen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -6,6 +9,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/support/fake_adapter.dart';
 import 'control_support.dart';
+
+/// Lets work that waits on secure storage finish: pumpAndSettle alone
+/// stops while nothing is animating yet.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  await tester.pumpAndSettle();
+}
 
 void main() {
   setUp(() {
@@ -130,6 +142,110 @@ void main() {
       await tester.tap(find.text('Add a machine'));
       await tester.pumpAndSettle();
       expect(find.text('route:/pair'), findsOneWidget);
+    });
+  });
+
+  group('several machines', () {
+    const m1 = 'https://m1.test';
+    const m2 = 'https://m2.test';
+    const m3 = 'https://m3.test';
+    late FakeAdapter others;
+
+    setUp(() async {
+      final store = ServerStore();
+      await store.addMachine(
+        const PairedMachine(url: m1, deviceId: 'dev1'),
+        'bbb_one',
+      );
+      await store.addMachine(
+        const PairedMachine(url: m2, deviceId: 'dev2'),
+        'bbb_two',
+      );
+      await store.addMachine(const PairedMachine(url: m3), 'bbb_three');
+      await store.write(url: m1, deviceId: 'dev1');
+      await DeviceTokenStore().write('bbb_one');
+      others = FakeAdapter((o, _) {
+        if (o.uri.host == 'm3.test') throw connectionError(o);
+        if (o.method == 'DELETE') return noContent();
+        return jsonBody(200, machineJson(name: 'studio'));
+      });
+    });
+
+    Future<void> pump(WidgetTester tester) async {
+      await pumpControl(
+        tester,
+        const MachineScreen(),
+        companion: FakeCompanion({'GET /machine': (_) => machineJson()}),
+        url: m1,
+        overrides: [
+          flavorProvider.overrideWithValue(Flavor.store),
+          machineHttpAdapterProvider.overrideWithValue(others),
+        ],
+      );
+      await settle(tester);
+    }
+
+    testWidgets('lists every machine, each probed with its own token', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      expect(find.text('mac-mini'), findsOneWidget);
+      expect(find.text('Active'), findsOneWidget);
+      expect(find.text('studio'), findsOneWidget);
+      expect(find.text('Online · 2 bots'), findsNWidgets(2));
+      expect(find.text('m3.test'), findsOneWidget);
+      expect(find.text('Offline'), findsOneWidget);
+      final probe =
+          others.sentHeaders[others.requests.indexWhere(
+            (r) => r.uri.host == 'm2.test',
+          )];
+      expect(probe['Authorization'], 'Bearer bbb_two');
+      // The name it reported is kept for when it does not answer.
+      expect(
+        (await ServerStore().machines()).firstWhere((m) => m.url == m2).name,
+        'studio',
+      );
+    });
+
+    testWidgets('tapping another machine makes it the active one', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      await tester.tap(find.text('studio'));
+      await settle(tester);
+
+      expect(find.text('Now using studio'), findsOneWidget);
+      expect(await ServerStore().readUrl(), m2);
+      expect(await ServerStore().readDeviceId(), 'dev2');
+      expect(await DeviceTokenStore().read(), 'bbb_two');
+    });
+
+    testWidgets('forgetting a machine revokes it there and unlists it', (
+      tester,
+    ) async {
+      await pump(tester);
+
+      await tester.tap(find.byTooltip('Machine options').at(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Forget this machine'));
+      await tester.pumpAndSettle();
+      expect(find.text('Forget studio?'), findsOneWidget);
+      await tester.tap(
+        find.widgetWithText(FilledButton, 'Forget this machine'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        others.requests.where((r) => r.method == 'DELETE').single.uri,
+        Uri.parse('$m2/devices/dev2'),
+      );
+      expect(find.text('studio'), findsNothing);
+      expect([for (final m in await ServerStore().machines()) m.url], [m1, m3]);
+      expect(await DeviceTokenStore.forServer(m2).read(), isNull);
+      // Still on the active machine.
+      expect(await ServerStore().readUrl(), m1);
     });
   });
 

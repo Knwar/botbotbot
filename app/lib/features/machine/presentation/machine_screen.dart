@@ -99,16 +99,25 @@ class _MachineScreenState extends ConsumerState<MachineScreen> {
     }
   }
 
+  /// [m]'s name: the one it just reported, else the one kept, else its host.
+  String _name(PairedMachine m) {
+    final reported = m.url == ref.read(serverUrlProvider).value
+        ? ref.read(machineProvider).value?.name
+        : ref.read(machineProbeProvider(m.url)).value?.name;
+    return reported ?? machineLabel(m);
+  }
+
   /// Makes [m] the active machine; one whose token was refused is paired
   /// again instead.
   Future<void> _activate(PairedMachine m) async {
     final l10n = AppLocalizations.of(context);
+    final name = _name(m);
     setState(() => _switching = m.url);
     try {
       final ok = await ref.read(machineSwitcherProvider).activate(m.url);
       if (!mounted) return;
       if (ok) {
-        showControlDone(context, l10n.controlMachineSwitched(machineLabel(m)));
+        showControlDone(context, l10n.controlMachineSwitched(name));
       } else {
         await context.push(Routes.pair);
       }
@@ -123,7 +132,7 @@ class _MachineScreenState extends ConsumerState<MachineScreen> {
     final l10n = AppLocalizations.of(context);
     final ok = await confirmControlAction(
       context,
-      title: l10n.controlMachineForgetTitle(machineLabel(m)),
+      title: l10n.controlMachineForgetTitle(_name(m)),
       message: l10n.controlMachineForgetMessage,
       confirmLabel: l10n.controlMachineForget,
     );

@@ -81,7 +81,7 @@ Future<void> pumpControl(
   WidgetTester tester,
   Widget screen, {
   required FakeCompanion companion,
-  List overrides = const [],
+  List<Object> overrides = const [],
   String url = 'https://m1.test',
   List<RouteBase> routes = const [],
 }) async {

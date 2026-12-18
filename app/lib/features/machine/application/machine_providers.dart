@@ -51,10 +51,15 @@ class MachineProbe {
   final int? bots;
 }
 
+/// The transport [machineDioProvider]'s dios use; null is dio's own. Tests
+/// replace it.
+final machineHttpAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
+
 /// The dio a probe or a one-off call to a machine (not the active one) uses:
-/// its own token, short timeouts, no retries. Tests replace it.
-final machineDioProvider = Provider<Dio Function(String url)>(
-  (ref) => (url) {
+/// its own token, short timeouts, no retries.
+final machineDioProvider = Provider<Dio Function(String url)>((ref) {
+  final adapter = ref.watch(machineHttpAdapterProvider);
+  return (url) {
     final dio = Dio(
       BaseOptions(
         baseUrl: url,
@@ -62,10 +67,11 @@ final machineDioProvider = Provider<Dio Function(String url)>(
         receiveTimeout: const Duration(seconds: 6),
       ),
     );
+    if (adapter != null) dio.httpClientAdapter = adapter;
     dio.interceptors.add(AuthInterceptor(DeviceTokenStore.forServer(url)));
     return dio;
-  },
-);
+  };
+});
 
 /// Asks [url]'s machine how it is (`GET /machine` with its own token), and
 /// keeps the name it reports.
