@@ -3237,7 +3237,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ActivityRecent'
-    Platform:
+    GatewayPlatform:
       type: object
       required: [name, state]
       properties:
@@ -3258,7 +3258,7 @@ components:
         platforms:
           type: array
           items:
-            $ref: '#/components/schemas/Platform'
+            $ref: '#/components/schemas/GatewayPlatform'
     Scheduler:
       type: object
       required: [enabled, jobs, activeJobs, heartbeatAgeSec, tickSeconds]
@@ -3361,7 +3361,7 @@ components:
           type: [string, 'null']
         model:
           type: [string, 'null']
-    Provider:
+    ModelProvider:
       type: object
       required: [id, name, kind, status, keyName, models, isDefault]
       properties:
@@ -3405,7 +3405,7 @@ components:
         providers:
           type: array
           items:
-            $ref: '#/components/schemas/Provider'
+            $ref: '#/components/schemas/ModelProvider'
         botsOnOtherModel:
           type: array
           items:
