@@ -27,6 +27,7 @@ describe('loadConfig', () => {
       hermesEnv: {},
       machineName: 'hermes',
       hermesContainerHome: '/opt/data',
+      webhookPublicUrl: null,
     });
   });
 

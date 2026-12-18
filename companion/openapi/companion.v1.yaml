@@ -3375,6 +3375,222 @@ paths:
                 $ref: '#/components/schemas/RoomMessage'
         default:
           $ref: '#/components/responses/Problem'
+  /library:
+    get:
+      operationId: listLibrary
+      summary: Files and images the bots made or received (the Library)
+      description: >
+        Hermes keeps no index of them, so the companion builds one as Hermes's
+        desktop app does: the files each bot's latest 30 chats name (`MEDIA:`
+        files in replies, files that tools such as image generation report),
+        plus the files in the bot's media folders (pictures and documents
+        people sent, generated images, screenshots, voice). Only files inside
+        the bot's Hermes home that `GET /bots/{id}/media` would serve are
+        listed; open one through that route. Newest first.
+      x-scope: chat
+      parameters:
+        - name: bot
+          in: query
+          required: false
+          description: One bot; every bot when absent.
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/LibraryKind'
+        - name: since
+          in: query
+          required: false
+          description: Only files from this time on.
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+      responses:
+        '200':
+          description: The files.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LibraryItem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/library:
+    delete:
+      operationId: deleteLibraryFile
+      summary: Delete one of the bot's files (through Hermes)
+      description: >
+        Only a file the Library lists for this bot. Hermes deletes it (its
+        managed-files route, which refuses secrets); chats that named it keep
+        their text.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - name: path
+          in: query
+          required: true
+          description: The file's path as the Library gives it.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 4096
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /webhooks:
+    get:
+      operationId: getWebhooks
+      summary: Hermes's webhooks, whether they are on, and their latest runs
+      description: >
+        Webhooks let outside services start a run by POSTing to Hermes's
+        webhook listener, signed with the webhook's secret. The listener
+        serves the main bot's webhooks (Hermes 1.0.3 serves only the
+        gateway's own list), so each runs as the main bot. `url` is set when
+        WEBHOOK_PUBLIC_URL says where outside services reach the listener;
+        otherwise the app explains how to publish `listenerPort`.
+      x-scope: chat
+      responses:
+        '200':
+          description: The webhooks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Webhooks'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createWebhook
+      summary: Add a webhook; its secret is in this answer only
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookCreate'
+      responses:
+        '201':
+          description: The webhook, with its secret (shown once).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookCreated'
+        '409':
+          description: '`webhooks_off` (turn them on first) or `webhook_exists`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /webhooks/enable:
+    post:
+      operationId: enableWebhooks
+      summary: Turn Hermes's webhook listener on
+      description: Hermes restarts its gateway to start the listener; `restartRequired` when it could not.
+      x-scope: admin
+      responses:
+        '200':
+          description: On.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhooksEnabled'
+        default:
+          $ref: '#/components/responses/Problem'
+  /webhooks/{name}:
+    delete:
+      operationId: deleteWebhook
+      summary: Delete a webhook
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/WebhookName'
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /webhooks/{name}/enabled:
+    put:
+      operationId: setWebhookEnabled
+      summary: Turn one webhook on or off (no restart)
+      description: Hermes answers 403 to a webhook that is off.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/WebhookName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [name, enabled]
+                properties:
+                  name:
+                    type: string
+                  enabled:
+                    type: boolean
+        default:
+          $ref: '#/components/responses/Problem'
+  /usage:
+    get:
+      operationId: getUsage
+      summary: Tokens, cost and turns, per bot, per model and per day
+      description: >
+        From Hermes's own counts, which Hermes calls a local estimate: daily
+        numbers and totals count the bots' own turns (not auxiliary calls
+        such as compression or titles, nor provider retries), so a provider's
+        bill can be higher. Cost is Hermes's price estimate; a model it has no
+        price for (local models among them) counts 0 and has `priced: false`.
+        `days` is a rolling window (1 = the last 24 hours); days are the
+        machine's calendar days.
+      x-scope: chat
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 365
+        - name: bot
+          in: query
+          required: false
+          description: One bot; every bot when absent.
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+      responses:
+        '200':
+          description: The usage.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Usage'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   parameters:
     ProviderId:
@@ -3436,6 +3652,13 @@ components:
       schema:
         type: string
         pattern: '^[A-Za-z0-9_-]{8,128}$'
+    WebhookName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'
     BotQuery:
       name: bot
       in: query
@@ -4646,8 +4869,13 @@ components:
           type: string
     Activity:
       type: object
-      required: [running, upNext, recent]
+      required: [running, upNext, recent, webhookRuns]
       properties:
+        webhookRuns:
+          type: array
+          description: Runs outside services started through a webhook, newest first.
+          items:
+            $ref: '#/components/schemas/WebhookRun'
         running:
           type: array
           items:
@@ -6214,3 +6442,286 @@ components:
         at:
           type: string
           format: date-time
+    LibraryKind:
+      type: string
+      enum: [image, document, audio, video, archive, other]
+    LibraryItem:
+      type: object
+      required: [botId, path, name, kind, mimeType, size, modifiedAt, at, sessionId, sessionTitle, origin, tooLarge]
+      properties:
+        botId:
+          type: string
+        path:
+          type: string
+          description: The file's path in the hermes container (for `GET /bots/{id}/media`).
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/LibraryKind'
+        mimeType:
+          type: string
+        size:
+          type: integer
+        modifiedAt:
+          type: string
+          format: date-time
+        at:
+          type: string
+          format: date-time
+          description: When the chat named it, else when the file last changed.
+        sessionId:
+          type: [string, 'null']
+          description: The chat that named it, when known.
+        sessionTitle:
+          type: [string, 'null']
+        origin:
+          type: string
+          enum: [reply, folder]
+          description: '`reply`: a chat named it. `folder`: found in the bot''s media folders.'
+        tooLarge:
+          type: boolean
+          description: Over 25 MB, so it stays on the machine.
+    WebhookDeliver:
+      type: string
+      enum: [log, ntfy, telegram, discord, slack, email, github_comment]
+      description: >
+        Where the run's answer goes. `log`: nowhere but Hermes's session (the
+        app's Activity shows it). `ntfy`: the app, in the main bot's chat.
+        Others: that messaging platform's home channel or `deliverChatId`.
+    Webhook:
+      type: object
+      required: [name, description, prompt, deliver, deliverOnly, events, signature, createdAt, enabled, secretSet, path, url, botId, lastRunAt]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        prompt:
+          type: string
+          description: 'The prompt template: `{field.sub}` takes a payload field, `{__raw__}` the whole payload.'
+        deliver:
+          type: string
+        deliverOnly:
+          type: boolean
+          description: The payload goes to `deliver` as it is, with no bot run.
+        events:
+          type: array
+          items:
+            type: string
+        signature:
+          type: [string, 'null']
+        createdAt:
+          type: [string, 'null']
+          format: date-time
+        enabled:
+          type: boolean
+        secretSet:
+          type: boolean
+        path:
+          type: string
+          description: The path on Hermes's webhook listener.
+        url:
+          type: [string, 'null']
+          description: Where outside services POST, when WEBHOOK_PUBLIC_URL is set.
+        botId:
+          type: string
+          description: The bot it runs as.
+        lastRunAt:
+          type: [string, 'null']
+          format: date-time
+    WebhookRun:
+      type: object
+      required: [botId, route, sessionId, title, startedAt, endedAt, preview]
+      properties:
+        botId:
+          type: string
+        route:
+          type: string
+          description: The webhook's name.
+        sessionId:
+          type: string
+          description: The run's Hermes session.
+        title:
+          type: [string, 'null']
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: [string, 'null']
+          format: date-time
+        preview:
+          type: [string, 'null']
+    Webhooks:
+      type: object
+      required: [enabled, botId, publicBaseUrl, listenerPort, subscriptions, runs]
+      properties:
+        enabled:
+          type: boolean
+          description: Whether Hermes's webhook listener is on.
+        botId:
+          type: string
+          description: The bot the webhooks run as.
+        publicBaseUrl:
+          type: [string, 'null']
+          description: WEBHOOK_PUBLIC_URL, when set.
+        listenerPort:
+          type: integer
+          description: The listener's port in the hermes container.
+        subscriptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Webhook'
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookRun'
+    WebhookCreate:
+      type: object
+      additionalProperties: false
+      required: [name, prompt]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        prompt:
+          type: string
+          maxLength: 8000
+        description:
+          type: string
+          maxLength: 500
+        deliver:
+          $ref: '#/components/schemas/WebhookDeliver'
+        deliverChatId:
+          type: string
+          maxLength: 200
+        deliverOnly:
+          type: boolean
+        events:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 100
+        signature:
+          type: string
+          enum: [generic, github, gitlab, linear]
+    WebhookCreated:
+      type: object
+      required: [webhook, secret]
+      properties:
+        webhook:
+          $ref: '#/components/schemas/Webhook'
+        secret:
+          type: string
+          description: The signing secret. Hermes shows it once; it is not stored by the companion.
+    WebhooksEnabled:
+      type: object
+      required: [enabled, restartRequired]
+      properties:
+        enabled:
+          type: boolean
+        restartRequired:
+          type: boolean
+    UsageTotals:
+      type: object
+      required: [inputTokens, outputTokens, cacheReadTokens, reasoningTokens, costUsd, actualCostUsd, chats, modelCalls]
+      properties:
+        inputTokens:
+          type: integer
+        outputTokens:
+          type: integer
+        cacheReadTokens:
+          type: integer
+        reasoningTokens:
+          type: integer
+        costUsd:
+          type: number
+          description: Hermes's estimate, in US dollars.
+        actualCostUsd:
+          type: number
+          description: What providers reported, where they do (0 otherwise).
+        chats:
+          type: integer
+          description: Chats (Hermes sessions) started.
+        modelCalls:
+          type: integer
+          description: Calls to the model (turns and tool steps).
+    UsageDay:
+      type: object
+      required: [day, inputTokens, outputTokens, costUsd, chats, modelCalls]
+      properties:
+        day:
+          type: string
+          description: The machine's calendar day, YYYY-MM-DD.
+        inputTokens:
+          type: integer
+        outputTokens:
+          type: integer
+        costUsd:
+          type: number
+        chats:
+          type: integer
+        modelCalls:
+          type: integer
+    UsageBot:
+      type: object
+      required: [botId, available, totals]
+      properties:
+        botId:
+          type: string
+        available:
+          type: boolean
+          description: False when Hermes could not read this bot's counts.
+        totals:
+          $ref: '#/components/schemas/UsageTotals'
+    UsageModel:
+      type: object
+      required: [model, provider, botIds, inputTokens, outputTokens, costUsd, actualCostUsd, chats, modelCalls, priced]
+      properties:
+        model:
+          type: string
+        provider:
+          type: string
+        botIds:
+          type: array
+          items:
+            type: string
+        inputTokens:
+          type: integer
+        outputTokens:
+          type: integer
+        costUsd:
+          type: number
+        actualCostUsd:
+          type: number
+        chats:
+          type: integer
+        modelCalls:
+          type: integer
+        priced:
+          type: boolean
+          description: False when Hermes has no price for it (local models among them); its cost is unknown, not free.
+    Usage:
+      type: object
+      required: [days, totals, daily, bots, models, unpricedTokens]
+      properties:
+        days:
+          type: integer
+        totals:
+          $ref: '#/components/schemas/UsageTotals'
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageDay'
+        bots:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageBot'
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsageModel'
+        unpricedTokens:
+          type: integer
+          description: Tokens of models with no price, left out of the cost.

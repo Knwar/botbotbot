@@ -25,6 +25,8 @@ export interface ControlDeps {
   machineName: string;
   /** HERMES_DATA_DIR's path inside the hermes container (for `MEDIA:` paths). */
   hermesContainerHome: string;
+  /** WEBHOOK_PUBLIC_URL: where outside services reach Hermes's webhook listener; null or absent when unset. */
+  webhookPublicUrl?: string | null;
   messages: MessageStore;
   /** Bots' pictures and backgrounds, and their photos. */
   appearance: AppearanceStore;

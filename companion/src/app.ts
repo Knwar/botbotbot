@@ -221,6 +221,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     machineName: config.machineName,
     publicUrl: config.publicUrl,
     hermesContainerHome: config.hermesContainerHome,
+    webhookPublicUrl: config.webhookPublicUrl,
     messages,
     appearance: new AppearanceStore(db, join(config.dataDir, 'appearance'), now),
     onBotMessage,

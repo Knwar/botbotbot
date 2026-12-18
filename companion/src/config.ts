@@ -65,6 +65,12 @@ export interface Config {
   machineName: string;
   /** Where HERMES_DATA_DIR is mounted inside the hermes container (HERMES_HOME): `MEDIA:` paths start with it. */
   hermesContainerHome: string;
+  /**
+   * Where outside services reach Hermes's webhook listener (port 8644 in the hermes container),
+   * as a base URL: a webhook's URL is `<this>/webhooks/<name>`. null when unset: the stack's
+   * front does not forward that port, so the app says how to publish it.
+   */
+  webhookPublicUrl: string | null;
 }
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -198,5 +204,6 @@ export function loadConfig(env: Env = process.env): Config {
     ),
     machineName: str(env, 'MACHINE_NAME', 'hermes').slice(0, 64),
     hermesContainerHome: str(env, 'HERMES_CONTAINER_HOME', '/opt/data'),
+    webhookPublicUrl: optionalUrl(env, 'WEBHOOK_PUBLIC_URL'),
   };
 }

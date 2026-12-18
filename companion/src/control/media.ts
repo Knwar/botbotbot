@@ -36,6 +36,9 @@ const TYPES: Record<string, string> = {
   '.zip': 'application/zip',
 };
 
+/** A file's content type, by its extension. */
+export const mediaType = (path: string): string => TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream';
+
 /** Files that hold keys or private state: never served, wherever they are. */
 const SECRET_NAME = /^(\.env.*|auth.*\.json|.*\.(pem|key|p12|db|db-wal|db-shm|sqlite3?)|id_(rsa|ed25519|ecdsa).*|config\.ya?ml|.*\.token)$/i;
 
@@ -71,7 +74,7 @@ export async function getMedia(d: ControlDeps, botId: string, path: string): Pro
     if (!st.isFile()) throw notFound();
     if (st.size > MEDIA_MAX_BYTES) throw new HttpProblem(413, 'media_too_large', `Files over ${String(MEDIA_MAX_BYTES / 1024 / 1024)} MB stay on the machine`);
     const bytes = await handle.readFile();
-    return { bytes, type: TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', name: basename(file) };
+    return { bytes, type: mediaType(file), name: basename(file) };
   } finally {
     await handle.close();
   }

@@ -1,6 +1,7 @@
 import type { ControlDeps } from './deps.ts';
 import { arr, isoOf, msOf, obj, str, type Obj } from './json.ts';
 import { botOfJob, collectRuns, jobsOf, progressOf, runJson, type RunRow } from './tasks.ts';
+import { webhookRuns } from './webhooks.ts';
 
 /**
  * The run collector (docs/design/hermes-delivery.md): every task's results
@@ -111,7 +112,7 @@ export class RunCollector {
   }
 }
 
-/** The Activity screen: what runs now, what runs next, what ran. */
+/** The Activity screen: what runs now, what runs next, what ran (tasks, and runs webhooks started). */
 export async function activity(d: ControlDeps): Promise<Record<string, unknown>> {
   const known = new Set(d.profiles.profiles.map((p) => p.botId));
   const jobs = d.dashboard.configured ? (await jobsOf(d)).filter((j) => known.has(botOfJob(j))) : [];
@@ -155,5 +156,8 @@ export async function activity(d: ControlDeps): Promise<Record<string, unknown>>
     .filter((r) => known.has(r.bot_id))
     .map((r) => ({ ...runJson(r), name: names.get(`${r.bot_id}/${r.job_id}`) ?? 'Task' }));
 
-  return { running, upNext, recent };
+  // Runs outside services started through a webhook: Hermes keeps each as a session (source `webhook`).
+  const webhooks = await webhookRuns(d, 10);
+
+  return { running, upNext, recent, webhookRuns: webhooks };
 }

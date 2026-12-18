@@ -7,9 +7,12 @@ import * as caps from './capabilities.ts';
 import { activity } from './collector.ts';
 import * as cfg from './configfile.ts';
 import * as integ from './integrations.ts';
+import * as library from './library.ts';
 import * as memory from './memory.ts';
 import * as routing from './routing.ts';
 import * as toolsets from './toolsets.ts';
+import { getUsage } from './usage.ts';
+import * as webhooks from './webhooks.ts';
 import { RateLimiter } from '../http/ratelimit.ts';
 import { HttpProblem } from '../http/errors.ts';
 import type { ControlDeps } from './deps.ts';
@@ -38,6 +41,7 @@ const int = (v: string | undefined, fallback: number, max: number): number => {
 /** The management routes (bots, tasks, activity, machine, models, capabilities, config, rooms, messaging). */
 export function makeControlHandlers(d: ControlDeps, watcher: PairingWatcher): Handlers {
   const setups = new messaging.SetupOwners();
+  const libraryIndex = new library.LibraryIndex(d);
   const callbackLimiter = new RateLimiter(30, 60_000, d.now);
   const deviceId = (req: Req): string => deviceOf(req).id;
   return {
@@ -440,6 +444,41 @@ export function makeControlHandlers(d: ControlDeps, watcher: PairingWatcher): Ha
     },
     setModelFallbacks: async (req: Req) => routing.setFallbacks(d, body<routing.FallbackInput>(req)),
     setModelRouting: async (req: Req) => routing.setRouting(d, body<routing.RoutingInput>(req)),
+
+    // ── library: files the bots made or received ──
+    listLibrary: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const q = query(req);
+      return library.listLibrary(d, libraryIndex, { bot: q.bot, kind: q.kind, since: q.since, limit: int(q.limit, 200, 500) });
+    },
+    deleteLibraryFile: async (req: Req, reply: Rep) => {
+      await library.deleteLibraryFile(d, params(req).id ?? '', query(req).path ?? '');
+      return reply.code(204).send();
+    },
+
+    // ── webhooks ──
+    getWebhooks: async (_req: Req, reply: Rep) => {
+      noStore(reply);
+      return webhooks.getWebhooks(d);
+    },
+    enableWebhooks: async () => webhooks.enableWebhooks(d),
+    createWebhook: async (req: Req, reply: Rep) => {
+      // The secret is in this answer only.
+      noStore(reply);
+      return reply.code(201).send(await webhooks.createWebhook(d, body<webhooks.WebhookCreate>(req)));
+    },
+    setWebhookEnabled: async (req: Req) => webhooks.setWebhookEnabled(d, params(req).name ?? '', body<{ enabled: boolean }>(req).enabled),
+    deleteWebhook: async (req: Req, reply: Rep) => {
+      await webhooks.deleteWebhook(d, params(req).name ?? '');
+      return reply.code(204).send();
+    },
+
+    // ── usage and cost ──
+    getUsage: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const q = query(req);
+      return getUsage(d, { days: int(q.days, 30, 365), bot: q.bot });
+    },
 
     // ── config.yaml ──
     getConfigFile: async (req: Req, reply: Rep) => {
