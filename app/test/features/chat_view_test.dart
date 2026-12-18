@@ -250,7 +250,11 @@ void main() {
   ) async {
     await pump(tester);
 
+    // Empty, the composer offers the mic; typed, Send.
+    expect(find.byTooltip('Send'), findsNothing);
+    expect(find.byTooltip('Voice input'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'hello there');
+    await tester.pump();
     await tester.tap(find.byTooltip('Send'));
     await settleUi(tester);
 

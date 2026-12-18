@@ -3632,5 +3632,233 @@
   "tasksNothingToStop": "Nothing was running",
   "@tasksNothingToStop": {
     "description": "Snackbar when Stop found no run in progress."
+  },
+  "chatAttach": "Attach",
+  "@chatAttach": {
+    "description": "Tooltip of the composer button that adds photos or files to a message."
+  },
+  "chatAttachPhotos": "Photo library",
+  "@chatAttachPhotos": {
+    "description": "Attach sheet: pick photos from the phone library."
+  },
+  "chatAttachCamera": "Take a photo",
+  "@chatAttachCamera": {
+    "description": "Attach sheet: take a photo with the camera."
+  },
+  "chatAttachFile": "File",
+  "@chatAttachFile": {
+    "description": "Attach sheet: pick any file."
+  },
+  "chatAttachFileAbout": "Goes to the bot's machine, where the bot can open it",
+  "@chatAttachFileAbout": {
+    "description": "Attach sheet: what happens to a file that is attached."
+  },
+  "chatAttachRemove": "Remove {name}",
+  "@chatAttachRemove": {
+    "description": "Tooltip of the button that removes an attachment before sending.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatAttachTooMany": "A message can carry {count} attachments at most.",
+  "@chatAttachTooMany": {
+    "description": "Shown when the user picks more attachments than one message can carry.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatAttachTooLarge": "{name} is too big to send (the limit is {limit}).",
+  "@chatAttachTooLarge": {
+    "description": "Shown when a picked file is over the size limit, even after a photo was made smaller.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "chatAttachImagesTooLarge": "These photos are too big to send together. Send the rest in another message.",
+  "@chatAttachImagesTooLarge": {
+    "description": "Shown when the photos of one message together are over the request size Hermes takes."
+  },
+  "chatAttachUnreadable": "Couldn't read {name}.",
+  "@chatAttachUnreadable": {
+    "description": "Shown when a picked file cannot be read.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatAttachPickFailed": "Couldn't open the picker. Check botbotbot's permissions in system settings.",
+  "@chatAttachPickFailed": {
+    "description": "Shown when the photo, camera or file picker fails to open (often a denied permission)."
+  },
+  "chatAttachmentMissing": "This attachment is no longer on this phone.",
+  "@chatAttachmentMissing": {
+    "description": "Shown instead of an image of a sent message whose local copy is gone."
+  },
+  "chatFileSizeBytes": "{size} B",
+  "@chatFileSizeBytes": {
+    "description": "A file size in bytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFileSizeKb": "{size} KB",
+  "@chatFileSizeKb": {
+    "description": "A file size in kilobytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFileSizeMb": "{size} MB",
+  "@chatFileSizeMb": {
+    "description": "A file size in megabytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQueuedAttachments": "{count, plural, =1{1 attachment} other{{count} attachments}}",
+  "@chatQueuedAttachments": {
+    "description": "In the queue panel: how many attachments a queued message carries.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatBusyRedirectNoAttachments": "A message with attachments can only be queued",
+  "@chatBusyRedirectNoAttachments": {
+    "description": "Busy sheet: why Redirect is unavailable for a message with attachments."
+  },
+  "chatVoice": "Voice input",
+  "@chatVoice": {
+    "description": "Tooltip of the composer microphone button."
+  },
+  "chatVoiceRecording": "Recording {time}",
+  "@chatVoiceRecording": {
+    "description": "Composer while recording a voice message; time is elapsed m:ss.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chatVoiceDone": "Turn into text",
+  "@chatVoiceDone": {
+    "description": "Tooltip of the button that stops recording and turns it into text."
+  },
+  "chatVoiceCancel": "Cancel recording",
+  "@chatVoiceCancel": {
+    "description": "Tooltip of the button that throws a recording away."
+  },
+  "chatVoiceTranscribing": "Turning speech into text…",
+  "@chatVoiceTranscribing": {
+    "description": "Composer while the recording is transcribed."
+  },
+  "chatVoiceNoPermission": "Allow the microphone for botbotbot in system settings to talk to your bot.",
+  "@chatVoiceNoPermission": {
+    "description": "Shown when microphone permission was denied."
+  },
+  "chatVoiceStartFailed": "Couldn't start recording.",
+  "@chatVoiceStartFailed": {
+    "description": "Shown when the recorder fails to start."
+  },
+  "chatVoiceNothingHeard": "Didn't catch anything. Try again a little closer to the phone.",
+  "@chatVoiceNothingHeard": {
+    "description": "Shown when the transcript of a recording is empty."
+  },
+  "chatVoiceFailed": "Couldn't turn the recording into text.",
+  "@chatVoiceFailed": {
+    "description": "Shown when transcription fails without a reason from the server."
+  },
+  "chatVoiceLimit": "Recording stopped at {minutes} minutes.",
+  "@chatVoiceLimit": {
+    "description": "Shown when a recording reached its length limit and was stopped.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "chatVoiceOffTitle": "Speech to text is off",
+  "@chatVoiceOffTitle": {
+    "description": "Title of the sheet shown when the bot machine has speech to text turned off."
+  },
+  "chatVoiceOffMessage": "{bot}'s machine has speech to text turned off (stt.enabled in its config). Turn it on in Config to talk instead of typing.",
+  "@chatVoiceOffMessage": {
+    "description": "Body of the sheet when speech to text is turned off.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatVoiceNotSetUpTitle": "Speech to text is not set up",
+  "@chatVoiceNotSetUpTitle": {
+    "description": "Title of the sheet shown when no speech-to-text provider can run on the bot machine."
+  },
+  "chatVoiceNotSetUpMessage": "{bot}'s machine has no speech-to-text provider it can use. Add a key for one (such as OpenAI, Groq or Mistral) in API keys, or install local Whisper on the machine.",
+  "@chatVoiceNotSetUpMessage": {
+    "description": "Body of the sheet when no speech-to-text provider is set up.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatVoiceOpenKeys": "API keys",
+  "@chatVoiceOpenKeys": {
+    "description": "Button that opens Settings, Models, API keys."
+  },
+  "chatVoiceOpenConfig": "Config",
+  "@chatVoiceOpenConfig": {
+    "description": "Button that opens Settings, Config."
+  },
+  "chatVoiceNotNow": "Not now",
+  "@chatVoiceNotNow": {
+    "description": "Button that closes the voice setup sheet."
+  },
+  "chatReadAloud": "Read aloud",
+  "@chatReadAloud": {
+    "description": "Tooltip of the button that reads a bot reply aloud."
+  },
+  "chatReadAloudStop": "Stop reading",
+  "@chatReadAloudStop": {
+    "description": "Tooltip of the button that stops reading a reply aloud."
+  },
+  "chatReadAloudLoading": "Getting the audio…",
+  "@chatReadAloudLoading": {
+    "description": "Tooltip while the audio of a reply is on its way."
+  },
+  "chatReadAloudOffTitle": "Read aloud is not set up",
+  "@chatReadAloudOffTitle": {
+    "description": "Title of the sheet shown when text to speech cannot run on the bot machine."
+  },
+  "chatReadAloudOffMessage": "{bot}'s machine has no text-to-speech provider it can use. Add a key for one (such as OpenAI or ElevenLabs) in API keys, or set tts.provider in its config (Edge needs no key).",
+  "@chatReadAloudOffMessage": {
+    "description": "Body of the sheet when text to speech is not available.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReadAloudFailed": "Couldn't read this aloud.",
+  "@chatReadAloudFailed": {
+    "description": "Shown when Read aloud fails without a reason from the server."
   }
 }

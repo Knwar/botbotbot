@@ -4383,6 +4383,246 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing was running'**
   String get tasksNothingToStop;
+
+  /// Tooltip of the composer button that adds photos or files to a message.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach'**
+  String get chatAttach;
+
+  /// Attach sheet: pick photos from the phone library.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo library'**
+  String get chatAttachPhotos;
+
+  /// Attach sheet: take a photo with the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get chatAttachCamera;
+
+  /// Attach sheet: pick any file.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get chatAttachFile;
+
+  /// Attach sheet: what happens to a file that is attached.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to the bot\'s machine, where the bot can open it'**
+  String get chatAttachFileAbout;
+
+  /// Tooltip of the button that removes an attachment before sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String chatAttachRemove(String name);
+
+  /// Shown when the user picks more attachments than one message can carry.
+  ///
+  /// In en, this message translates to:
+  /// **'A message can carry {count} attachments at most.'**
+  String chatAttachTooMany(int count);
+
+  /// Shown when a picked file is over the size limit, even after a photo was made smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is too big to send (the limit is {limit}).'**
+  String chatAttachTooLarge(String name, String limit);
+
+  /// Shown when the photos of one message together are over the request size Hermes takes.
+  ///
+  /// In en, this message translates to:
+  /// **'These photos are too big to send together. Send the rest in another message.'**
+  String get chatAttachImagesTooLarge;
+
+  /// Shown when a picked file cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read {name}.'**
+  String chatAttachUnreadable(String name);
+
+  /// Shown when the photo, camera or file picker fails to open (often a denied permission).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the picker. Check botbotbot\'s permissions in system settings.'**
+  String get chatAttachPickFailed;
+
+  /// Shown instead of an image of a sent message whose local copy is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'This attachment is no longer on this phone.'**
+  String get chatAttachmentMissing;
+
+  /// A file size in bytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} B'**
+  String chatFileSizeBytes(String size);
+
+  /// A file size in kilobytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} KB'**
+  String chatFileSizeKb(String size);
+
+  /// A file size in megabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String chatFileSizeMb(String size);
+
+  /// In the queue panel: how many attachments a queued message carries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attachment} other{{count} attachments}}'**
+  String chatQueuedAttachments(int count);
+
+  /// Busy sheet: why Redirect is unavailable for a message with attachments.
+  ///
+  /// In en, this message translates to:
+  /// **'A message with attachments can only be queued'**
+  String get chatBusyRedirectNoAttachments;
+
+  /// Tooltip of the composer microphone button.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input'**
+  String get chatVoice;
+
+  /// Composer while recording a voice message; time is elapsed m:ss.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording {time}'**
+  String chatVoiceRecording(String time);
+
+  /// Tooltip of the button that stops recording and turns it into text.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn into text'**
+  String get chatVoiceDone;
+
+  /// Tooltip of the button that throws a recording away.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel recording'**
+  String get chatVoiceCancel;
+
+  /// Composer while the recording is transcribed.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning speech into text…'**
+  String get chatVoiceTranscribing;
+
+  /// Shown when microphone permission was denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the microphone for botbotbot in system settings to talk to your bot.'**
+  String get chatVoiceNoPermission;
+
+  /// Shown when the recorder fails to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start recording.'**
+  String get chatVoiceStartFailed;
+
+  /// Shown when the transcript of a recording is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t catch anything. Try again a little closer to the phone.'**
+  String get chatVoiceNothingHeard;
+
+  /// Shown when transcription fails without a reason from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t turn the recording into text.'**
+  String get chatVoiceFailed;
+
+  /// Shown when a recording reached its length limit and was stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording stopped at {minutes} minutes.'**
+  String chatVoiceLimit(int minutes);
+
+  /// Title of the sheet shown when the bot machine has speech to text turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech to text is off'**
+  String get chatVoiceOffTitle;
+
+  /// Body of the sheet when speech to text is turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot}\'s machine has speech to text turned off (stt.enabled in its config). Turn it on in Config to talk instead of typing.'**
+  String chatVoiceOffMessage(String bot);
+
+  /// Title of the sheet shown when no speech-to-text provider can run on the bot machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech to text is not set up'**
+  String get chatVoiceNotSetUpTitle;
+
+  /// Body of the sheet when no speech-to-text provider is set up.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot}\'s machine has no speech-to-text provider it can use. Add a key for one (such as OpenAI, Groq or Mistral) in API keys, or install local Whisper on the machine.'**
+  String chatVoiceNotSetUpMessage(String bot);
+
+  /// Button that opens Settings, Models, API keys.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys'**
+  String get chatVoiceOpenKeys;
+
+  /// Button that opens Settings, Config.
+  ///
+  /// In en, this message translates to:
+  /// **'Config'**
+  String get chatVoiceOpenConfig;
+
+  /// Button that closes the voice setup sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get chatVoiceNotNow;
+
+  /// Tooltip of the button that reads a bot reply aloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get chatReadAloud;
+
+  /// Tooltip of the button that stops reading a reply aloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get chatReadAloudStop;
+
+  /// Tooltip while the audio of a reply is on its way.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the audio…'**
+  String get chatReadAloudLoading;
+
+  /// Title of the sheet shown when text to speech cannot run on the bot machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud is not set up'**
+  String get chatReadAloudOffTitle;
+
+  /// Body of the sheet when text to speech is not available.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot}\'s machine has no text-to-speech provider it can use. Add a key for one (such as OpenAI or ElevenLabs) in API keys, or set tts.provider in its config (Edge needs no key).'**
+  String chatReadAloudOffMessage(String bot);
+
+  /// Shown when Read aloud fails without a reason from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this aloud.'**
+  String get chatReadAloudFailed;
 }
 
 class _AppLocalizationsDelegate

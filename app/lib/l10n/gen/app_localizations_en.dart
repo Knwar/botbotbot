@@ -2760,4 +2760,163 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tasksNothingToStop => 'Nothing was running';
+
+  @override
+  String get chatAttach => 'Attach';
+
+  @override
+  String get chatAttachPhotos => 'Photo library';
+
+  @override
+  String get chatAttachCamera => 'Take a photo';
+
+  @override
+  String get chatAttachFile => 'File';
+
+  @override
+  String get chatAttachFileAbout =>
+      'Goes to the bot\'s machine, where the bot can open it';
+
+  @override
+  String chatAttachRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String chatAttachTooMany(int count) {
+    return 'A message can carry $count attachments at most.';
+  }
+
+  @override
+  String chatAttachTooLarge(String name, String limit) {
+    return '$name is too big to send (the limit is $limit).';
+  }
+
+  @override
+  String get chatAttachImagesTooLarge =>
+      'These photos are too big to send together. Send the rest in another message.';
+
+  @override
+  String chatAttachUnreadable(String name) {
+    return 'Couldn\'t read $name.';
+  }
+
+  @override
+  String get chatAttachPickFailed =>
+      'Couldn\'t open the picker. Check botbotbot\'s permissions in system settings.';
+
+  @override
+  String get chatAttachmentMissing =>
+      'This attachment is no longer on this phone.';
+
+  @override
+  String chatFileSizeBytes(String size) {
+    return '$size B';
+  }
+
+  @override
+  String chatFileSizeKb(String size) {
+    return '$size KB';
+  }
+
+  @override
+  String chatFileSizeMb(String size) {
+    return '$size MB';
+  }
+
+  @override
+  String chatQueuedAttachments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attachments',
+      one: '1 attachment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatBusyRedirectNoAttachments =>
+      'A message with attachments can only be queued';
+
+  @override
+  String get chatVoice => 'Voice input';
+
+  @override
+  String chatVoiceRecording(String time) {
+    return 'Recording $time';
+  }
+
+  @override
+  String get chatVoiceDone => 'Turn into text';
+
+  @override
+  String get chatVoiceCancel => 'Cancel recording';
+
+  @override
+  String get chatVoiceTranscribing => 'Turning speech into text…';
+
+  @override
+  String get chatVoiceNoPermission =>
+      'Allow the microphone for botbotbot in system settings to talk to your bot.';
+
+  @override
+  String get chatVoiceStartFailed => 'Couldn\'t start recording.';
+
+  @override
+  String get chatVoiceNothingHeard =>
+      'Didn\'t catch anything. Try again a little closer to the phone.';
+
+  @override
+  String get chatVoiceFailed => 'Couldn\'t turn the recording into text.';
+
+  @override
+  String chatVoiceLimit(int minutes) {
+    return 'Recording stopped at $minutes minutes.';
+  }
+
+  @override
+  String get chatVoiceOffTitle => 'Speech to text is off';
+
+  @override
+  String chatVoiceOffMessage(String bot) {
+    return '$bot\'s machine has speech to text turned off (stt.enabled in its config). Turn it on in Config to talk instead of typing.';
+  }
+
+  @override
+  String get chatVoiceNotSetUpTitle => 'Speech to text is not set up';
+
+  @override
+  String chatVoiceNotSetUpMessage(String bot) {
+    return '$bot\'s machine has no speech-to-text provider it can use. Add a key for one (such as OpenAI, Groq or Mistral) in API keys, or install local Whisper on the machine.';
+  }
+
+  @override
+  String get chatVoiceOpenKeys => 'API keys';
+
+  @override
+  String get chatVoiceOpenConfig => 'Config';
+
+  @override
+  String get chatVoiceNotNow => 'Not now';
+
+  @override
+  String get chatReadAloud => 'Read aloud';
+
+  @override
+  String get chatReadAloudStop => 'Stop reading';
+
+  @override
+  String get chatReadAloudLoading => 'Getting the audio…';
+
+  @override
+  String get chatReadAloudOffTitle => 'Read aloud is not set up';
+
+  @override
+  String chatReadAloudOffMessage(String bot) {
+    return '$bot\'s machine has no text-to-speech provider it can use. Add a key for one (such as OpenAI or ElevenLabs) in API keys, or set tts.provider in its config (Edge needs no key).';
+  }
+
+  @override
+  String get chatReadAloudFailed => 'Couldn\'t read this aloud.';
 }

@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:companion_api/companion_api.dart' as api;
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/attachments/attachment.dart';
+import '../../../data/attachments/attachment_files.dart';
 import '../../../data/db/app_database.dart';
+import '../../../data/remote/management.dart' show apiClientProvider;
 import '../../../data/remote/companion_gateway.dart';
 import '../../../data/remote/providers.dart';
 import '../../../data/repositories/messages_repository.dart';
@@ -13,10 +17,13 @@ import '../../../data/providers.dart';
 import '../../../data/sync/sync_engine.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../application/chat_providers.dart';
+import '../application/media.dart';
 import '../domain/thread.dart';
+import '../../chats/presentation/chats_format.dart' show failureText;
 import '../../inbox/presentation/inbox_card.dart';
 import 'activity_row.dart';
 import 'chat_markdown.dart';
+import 'composer_media.dart';
 import 'side_chat_actions.dart' show TextEditDialog;
 
 /// The main thread of one bot: the user's messages as bubbles, the bot's as
@@ -65,9 +72,26 @@ class _ChatViewState extends ConsumerState<ChatView> {
   /// The engine this view registered its session with (for [dispose]).
   SyncEngine? _engine;
 
+  /// Read aloud, stopped when the chat closes (for [dispose]).
+  ReadAloud? _readAloud;
+
   /// Whether a message is on its way or a reply streams, and the run of
   /// that reply (what Stop and Redirect act on), as of the last build.
   ({bool busy, String? runId}) _turn = (busy: false, runId: null);
+
+  /// What the user picked for the next message (in app storage already).
+  var _pending = const <ChatAttachment>[];
+
+  /// A picker's files are being copied in.
+  var _picking = false;
+
+  /// Voice input: recording for [_voiceSeconds], then transcribing.
+  var _voice = _VoiceState.idle;
+  var _voiceSeconds = 0;
+  Timer? _voiceTimer;
+
+  /// A recording stops by itself after this long.
+  static const _voiceMaxMinutes = 5;
 
   final _scroll = ScrollController();
   final _focusKey = GlobalKey();
@@ -81,6 +105,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
     if (_engine != null) return;
     final engine = ref.read(syncEngineProvider);
     _engine = engine;
+    _readAloud = ref.read(readAloudProvider.notifier);
     final l10n = AppLocalizations.of(context);
     final greeting = l10n.chatGreeting(_t.botName);
     final intro = l10n.chatIntroPrompt;
@@ -113,18 +138,30 @@ class _ChatViewState extends ConsumerState<ChatView> {
   @override
   void dispose() {
     _engine?.closeSession(_t.sessionId);
+    // Picked but never sent: nothing else holds them.
+    for (final a in _pending) {
+      _engine?.files.discard(a);
+    }
+    _voiceTimer?.cancel();
+    if (_voice == _VoiceState.recording) _recorder?.cancel();
+    final readAloud = _readAloud;
+    if (readAloud != null) Future.microtask(readAloud.stop);
     _highlightTimer?.cancel();
     _scroll.dispose();
     _text.dispose();
     super.dispose();
   }
 
-  /// Sends [content], or while the bot is busy asks whether to queue it
-  /// (the default) or redirect the reply with it. Returns whether it went
-  /// anywhere (false: the user closed the question; the text stays).
-  Future<bool> _submit(String content) async {
+  /// Sends [content] with [attachments], or while the bot is busy asks
+  /// whether to queue it (the default) or redirect the reply with it (text
+  /// only). Returns whether it went anywhere (false: the user closed the
+  /// question; the text stays).
+  Future<bool> _submit(
+    String content, {
+    List<ChatAttachment> attachments = const [],
+  }) async {
     final text = content.trim();
-    if (text.isEmpty) return false;
+    if (text.isEmpty && attachments.isEmpty) return false;
     final engine = ref.read(syncEngineProvider);
     final turn = _turn;
     if (!turn.busy) {
@@ -133,27 +170,230 @@ class _ChatViewState extends ConsumerState<ChatView> {
         botId: _t.botId,
         sessionId: _t.sessionId,
         content: text,
+        attachments: attachments,
       );
       return true;
     }
-    final choice = await _askWhileBusy(canRedirect: turn.runId != null);
+    final choice = await _askWhileBusy(
+      canRedirect: turn.runId != null,
+      withAttachments: attachments.isNotEmpty,
+    );
     if (choice == null || !mounted) return false;
     if (choice == _BusyChoice.redirect) {
       await _redirect(text, turn.runId!);
     } else {
-      await _enqueue(text);
+      await _enqueue(text, attachments);
     }
     return true;
   }
 
-  Future<void> _enqueue(String text) => ref
+  Future<void> _enqueue(
+    String text, [
+    List<ChatAttachment> attachments = const [],
+  ]) => ref
       .read(syncEngineProvider)
       .enqueue(
         serverId: _t.serverId,
         botId: _t.botId,
         sessionId: _t.sessionId,
         content: text,
+        attachments: attachments,
       );
+
+  /// Asks where to attach from, and adds what the user picks.
+  Future<void> _attach() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final source = await showModalBottomSheet<_AttachSource>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: DsSpacing.s),
+          ListTile(
+            key: const ValueKey('attach-photos'),
+            leading: const Icon(Icons.photo_library_outlined),
+            title: Text(l10n.chatAttachPhotos),
+            onTap: () => Navigator.of(sheet).pop(_AttachSource.photos),
+          ),
+          ListTile(
+            key: const ValueKey('attach-camera'),
+            leading: const Icon(Icons.photo_camera_outlined),
+            title: Text(l10n.chatAttachCamera),
+            onTap: () => Navigator.of(sheet).pop(_AttachSource.camera),
+          ),
+          ListTile(
+            key: const ValueKey('attach-file'),
+            leading: const Icon(Icons.attach_file_rounded),
+            title: Text(l10n.chatAttachFile),
+            subtitle: Text(l10n.chatAttachFileAbout),
+            onTap: () => Navigator.of(sheet).pop(_AttachSource.file),
+          ),
+          const SizedBox(height: DsSpacing.s),
+        ],
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picker = ref.read(mediaPickerProvider);
+    final List<PickedFile> picked;
+    try {
+      picked = switch (source) {
+        _AttachSource.photos => await picker.photos(),
+        _AttachSource.camera => [?await picker.camera()],
+        _AttachSource.file => await picker.files(),
+      };
+    } on Object {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.chatAttachPickFailed)),
+      );
+      return;
+    }
+    if (picked.isEmpty || !mounted) return;
+    await _addPicked(picked);
+  }
+
+  /// Copies [picked] into app storage (photos made smaller) and adds them,
+  /// within what one message can carry.
+  Future<void> _addPicked(List<PickedFile> picked) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String text) =>
+        messenger.showSnackBar(SnackBar(content: Text(text)));
+    final files = ref.read(syncEngineProvider).files;
+    setState(() => _picking = true);
+    try {
+      for (final f in picked) {
+        if (_pending.length >= AttachmentLimits.maxPerMessage) {
+          say(l10n.chatAttachTooMany(AttachmentLimits.maxPerMessage));
+          break;
+        }
+        try {
+          final a = await files.import(f.path, name: f.name);
+          final images = [
+            ..._pending,
+            a,
+          ].where((x) => x.isImage).fold(0, (sum, x) => sum + (x.size ?? 0));
+          if (!mounted ||
+              (a.isImage && images > AttachmentLimits.imagesTotalBytes)) {
+            await files.discard(a);
+            if (mounted) say(l10n.chatAttachImagesTooLarge);
+            continue;
+          }
+          setState(() => _pending = [..._pending, a]);
+        } on AttachmentTooLarge catch (e) {
+          say(l10n.chatAttachTooLarge(e.name, fileSizeLabel(l10n, e.limit)));
+        } on AttachmentUnreadable catch (e) {
+          say(l10n.chatAttachUnreadable(e.name));
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  void _removePending(ChatAttachment a) {
+    setState(() => _pending = [..._pending]..remove(a));
+    ref.read(syncEngineProvider).files.discard(a);
+  }
+
+  VoiceRecorder? _recorder;
+
+  /// Starts recording, unless the bot's machine cannot turn speech into
+  /// text: then says why and where to set it up.
+  Future<void> _startVoice() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    api.BotVoice? voice;
+    try {
+      voice = await ref.read(botVoiceProvider(_t.botId).future);
+    } on RemoteError {
+      // Hermes cannot say: record anyway, and report what transcribing says.
+      ref.invalidate(botVoiceProvider(_t.botId));
+    }
+    if (!mounted) return;
+    final stt = voice?.speechToText;
+    if (stt != null && !stt.available) {
+      await showVoiceSetupSheet(
+        context,
+        botName: _t.botName,
+        reason: stt.reason,
+      );
+      return;
+    }
+    final recorder = ref.read(voiceRecorderProvider);
+    _recorder = recorder;
+    final bool started;
+    try {
+      started = await recorder.start();
+    } on Object {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.chatVoiceStartFailed)),
+      );
+      return;
+    }
+    if (!started) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.chatVoiceNoPermission)),
+      );
+      return;
+    }
+    if (!mounted) {
+      await recorder.cancel();
+      return;
+    }
+    setState(() {
+      _voice = _VoiceState.recording;
+      _voiceSeconds = 0;
+    });
+    _voiceTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => _voiceSeconds++);
+      if (_voiceSeconds >= _voiceMaxMinutes * 60) _finishVoice(limit: true);
+    });
+  }
+
+  /// Stops recording and puts what was said in the composer, to read over
+  /// before sending.
+  Future<void> _finishVoice({bool limit = false}) async {
+    if (_voice != _VoiceState.recording) return;
+    _voiceTimer?.cancel();
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    void say(String text) =>
+        messenger.showSnackBar(SnackBar(content: Text(text)));
+    setState(() => _voice = _VoiceState.transcribing);
+    final client = ref.read(apiClientProvider);
+    try {
+      final recording = await _recorder!.stop();
+      if (recording == null) {
+        say(l10n.chatVoiceNothingHeard);
+        return;
+      }
+      final text = await transcribe(client, _t.botId, recording);
+      if (!mounted) return;
+      if (text.isEmpty) {
+        say(l10n.chatVoiceNothingHeard);
+        return;
+      }
+      final before = _text.text.trimRight();
+      _text.text = before.isEmpty ? text : '$before $text';
+      _text.selection = TextSelection.collapsed(offset: _text.text.length);
+      if (limit) say(l10n.chatVoiceLimit(_voiceMaxMinutes));
+    } on RemoteError catch (e) {
+      if (mounted) say(failureText(context, e, l10n.chatVoiceFailed));
+    } on Object {
+      say(l10n.chatVoiceFailed);
+    } finally {
+      if (mounted) setState(() => _voice = _VoiceState.idle);
+    }
+  }
+
+  Future<void> _cancelVoice() async {
+    _voiceTimer?.cancel();
+    setState(() => _voice = _VoiceState.idle);
+    await _recorder?.cancel();
+  }
 
   /// Steers the running reply with [text]; when Hermes cannot take it now,
   /// the text is queued instead.
@@ -175,7 +415,10 @@ class _ChatViewState extends ConsumerState<ChatView> {
     }
   }
 
-  Future<_BusyChoice?> _askWhileBusy({required bool canRedirect}) {
+  Future<_BusyChoice?> _askWhileBusy({
+    required bool canRedirect,
+    bool withAttachments = false,
+  }) {
     final l10n = AppLocalizations.of(context);
     return showModalBottomSheet<_BusyChoice>(
       context: context,
@@ -201,11 +444,13 @@ class _ChatViewState extends ConsumerState<ChatView> {
           ),
           ListTile(
             key: const ValueKey('busy-redirect'),
-            enabled: canRedirect,
+            enabled: canRedirect && !withAttachments,
             leading: const Icon(Icons.alt_route_rounded),
             title: Text(l10n.chatBusyRedirect),
             subtitle: Text(
-              canRedirect
+              withAttachments
+                  ? l10n.chatBusyRedirectNoAttachments
+                  : canRedirect
                   ? l10n.chatBusyRedirectAbout
                   : l10n.chatBusyRedirectUnavailable,
             ),
@@ -356,6 +601,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                         _BotMessage(
                           message: message,
                           botId: _t.botId,
+                          botName: _t.botName,
                           requests: requests,
                           turn: message.runId == null
                               ? null
@@ -416,10 +662,27 @@ class _ChatViewState extends ConsumerState<ChatView> {
           hint: l10n.chatComposerHint(_t.botName),
           busy: _turn.busy,
           onStop: _turn.runId == null ? null : _stop,
+          pending: _pending,
+          onAttach: _picking ? null : _attach,
+          onRemoveAttachment: _removePending,
+          voice: _voice,
+          voiceSeconds: _voiceSeconds,
+          onVoice: _startVoice,
+          onVoiceDone: _finishVoice,
+          onVoiceCancel: _cancelVoice,
           onSend: () async {
             final t = _text.text;
-            if (!_turn.busy) _text.clear();
-            if (await _submit(t) && _text.text == t) _text.clear();
+            final atts = _pending;
+            if (!_turn.busy) {
+              _text.clear();
+              setState(() => _pending = const []);
+            }
+            if (await _submit(t, attachments: atts)) {
+              if (_text.text == t) _text.clear();
+              if (mounted && identical(_pending, atts)) {
+                setState(() => _pending = const []);
+              }
+            }
           },
           onTask: widget.onTask == null
               ? null
@@ -452,40 +715,49 @@ class _UserBubble extends StatelessWidget {
       MessageStatus.failed => l10n.chatMessageFailed,
       _ => null,
     };
+    final attachments = ChatAttachment.decodeList(message.attachments);
     return Padding(
       padding: const EdgeInsets.only(top: DsSpacing.m, bottom: DsSpacing.s),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          MessageMenu(
-            text: message.content,
-            child: ConstrainedBox(
+          if (attachments.isNotEmpty)
+            ConstrainedBox(
               constraints: BoxConstraints(
                 maxWidth: MediaQuery.sizeOf(context).width * 0.8,
               ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: p.userBubble,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(DsRadius.bubble),
-                    topRight: Radius.circular(DsRadius.bubble),
-                    bottomLeft: Radius.circular(DsRadius.bubble),
-                    bottomRight: Radius.circular(6),
-                  ),
+              child: SentAttachments(attachments: attachments),
+            ),
+          if (message.content.isNotEmpty)
+            MessageMenu(
+              text: message.content,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.8,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: DsSpacing.m,
-                    vertical: DsSpacing.s + 3,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: p.userBubble,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(DsRadius.bubble),
+                      topRight: Radius.circular(DsRadius.bubble),
+                      bottomLeft: Radius.circular(DsRadius.bubble),
+                      bottomRight: Radius.circular(6),
+                    ),
                   ),
-                  child: LinkifiedText(
-                    message.content,
-                    style: theme.textTheme.bodyLarge,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: DsSpacing.m,
+                      vertical: DsSpacing.s + 3,
+                    ),
+                    child: LinkifiedText(
+                      message.content,
+                      style: theme.textTheme.bodyLarge,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
           if (note != null)
             GestureDetector(
               onTap: failed ? onRetry : null,
@@ -510,6 +782,7 @@ class _BotMessage extends ConsumerWidget {
   const _BotMessage({
     required this.message,
     required this.botId,
+    required this.botName,
     this.requests = const [],
     this.turn,
   });
@@ -518,6 +791,9 @@ class _BotMessage extends ConsumerWidget {
 
   /// Whose files the reply's attachments are.
   final String botId;
+
+  /// Whose voice reads it aloud.
+  final String botName;
 
   /// Requests raised during this turn, shown between its activity and text.
   final List<InboxItem> requests;
@@ -616,12 +892,23 @@ class _BotMessage extends ConsumerWidget {
               padding: const EdgeInsets.only(top: DsSpacing.xs),
               child: Transform.translate(
                 offset: const Offset(-10, 0),
-                child: IconButton(
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.content_copy_rounded, size: 16),
-                  color: p.textFaint,
-                  tooltip: l10n.chatCopy,
-                  onPressed: () => copyWithNote(context, body),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.content_copy_rounded, size: 16),
+                      color: p.textFaint,
+                      tooltip: l10n.chatCopy,
+                      onPressed: () => copyWithNote(context, body),
+                    ),
+                    ReadAloudButton(
+                      botId: botId,
+                      botName: botName,
+                      messageId: message.id,
+                      text: markdownAsText(body),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -673,11 +960,33 @@ class _Composer extends StatefulWidget {
     this.busy = false,
     this.onStop,
     this.onTask,
+    this.pending = const [],
+    this.onAttach,
+    this.onRemoveAttachment,
+    this.voice = _VoiceState.idle,
+    this.voiceSeconds = 0,
+    this.onVoice,
+    this.onVoiceDone,
+    this.onVoiceCancel,
   });
 
   final TextEditingController controller;
   final String hint;
   final VoidCallback onSend;
+
+  /// Attachments of the next message, shown above the field.
+  final List<ChatAttachment> pending;
+
+  /// Adds attachments; null while a pick is being copied in.
+  final VoidCallback? onAttach;
+  final ValueChanged<ChatAttachment>? onRemoveAttachment;
+
+  /// Voice input: the mic shows when nothing is typed.
+  final _VoiceState voice;
+  final int voiceSeconds;
+  final VoidCallback? onVoice;
+  final VoidCallback? onVoiceDone;
+  final VoidCallback? onVoiceCancel;
 
   /// The bot is replying (or a message is on its way): with nothing typed,
   /// the send button is Stop.
@@ -716,6 +1025,34 @@ class _ComposerState extends State<_Composer> {
     final p = DsPalette.of(context);
     final hasText = widget.controller.text.trim().isNotEmpty;
     final task = _taskMode && widget.onTask != null;
+    final hasContent = hasText || (!task && widget.pending.isNotEmpty);
+    final voice = widget.voice;
+    final field = Expanded(
+      child: TextField(
+        controller: widget.controller,
+        minLines: 1,
+        maxLines: 6,
+        textCapitalization: TextCapitalization.sentences,
+        style: Theme.of(context).textTheme.bodyLarge,
+        decoration: InputDecoration(
+          hintText: task ? l10n.chatsComposerTaskHint : widget.hint,
+          filled: false,
+          isDense: true,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 12,
+            horizontal: 4,
+          ),
+        ),
+      ),
+    );
+    final round = IconButton.styleFrom(
+      backgroundColor: p.accent,
+      foregroundColor: p.onAccent,
+      fixedSize: const Size(44, 44),
+    );
     final pill = DecoratedBox(
       decoration: BoxDecoration(
         color: p.surface,
@@ -727,101 +1064,150 @@ class _ComposerState extends State<_Composer> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            const SizedBox(width: 12),
-            Expanded(
-              child: TextField(
-                controller: widget.controller,
-                minLines: 1,
-                maxLines: 6,
-                textCapitalization: TextCapitalization.sentences,
-                style: Theme.of(context).textTheme.bodyLarge,
-                decoration: InputDecoration(
-                  hintText: task ? l10n.chatsComposerTaskHint : widget.hint,
-                  filled: false,
-                  isDense: true,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: 12,
-                    horizontal: 4,
+            if (voice != _VoiceState.idle) ...[
+              Expanded(
+                child: SizedBox(
+                  height: 44,
+                  child: VoiceRecordingBar(
+                    elapsed: Duration(seconds: widget.voiceSeconds),
+                    transcribing: voice == _VoiceState.transcribing,
+                    onCancel: widget.onVoiceCancel ?? () {},
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: DsSpacing.xs),
-            if (widget.busy && !hasText && !task)
-              IconButton(
-                key: const ValueKey('composer-stop'),
-                style: IconButton.styleFrom(
-                  backgroundColor: p.text,
-                  foregroundColor: p.background,
-                  disabledBackgroundColor: p.surfaceRaised,
-                  fixedSize: const Size(44, 44),
+              if (voice == _VoiceState.recording)
+                IconButton(
+                  key: const ValueKey('voice-done'),
+                  style: round,
+                  icon: const Icon(Icons.check_rounded, size: 22),
+                  tooltip: l10n.chatVoiceDone,
+                  onPressed: widget.onVoiceDone,
                 ),
-                icon: const Icon(Icons.stop_rounded, size: 22),
-                tooltip: l10n.chatStop,
-                onPressed: widget.onStop,
-              )
-            else
-              IconButton(
-                key: const ValueKey('composer-send'),
-                style: IconButton.styleFrom(
-                  backgroundColor: hasText ? p.accent : p.surfaceRaised,
-                  foregroundColor: hasText ? p.onAccent : p.textFaint,
-                  fixedSize: const Size(44, 44),
+            ] else ...[
+              if (task || widget.onRemoveAttachment == null)
+                const SizedBox(width: 12)
+              else
+                IconButton(
+                  key: const ValueKey('composer-attach'),
+                  style: IconButton.styleFrom(fixedSize: const Size(44, 44)),
+                  color: p.textMuted,
+                  icon: const Icon(Icons.add_rounded, size: 24),
+                  tooltip: l10n.chatAttach,
+                  onPressed: widget.onAttach,
                 ),
-                icon: Icon(
-                  task
-                      ? Icons.schedule_send_rounded
-                      : Icons.arrow_upward_rounded,
-                  size: 22,
-                ),
-                tooltip: task ? l10n.chatsComposerMakeTask : l10n.chatSend,
-                onPressed: task
-                    ? () {
-                        widget.onTask!();
-                        setState(() => _taskMode = false);
-                      }
-                    : widget.onSend,
-              ),
+              field,
+              const SizedBox(width: DsSpacing.xs),
+              ..._trailing(context, hasText, hasContent, task),
+            ],
           ],
         ),
       ),
     );
+    final top = <Widget>[
+      if (widget.onTask != null) ...[
+        DsSegmented<bool>(
+          key: const ValueKey('composer-mode'),
+          height: 30,
+          expand: false,
+          segments: [
+            DsSegment(false, l10n.chatsComposerChat),
+            DsSegment(
+              true,
+              l10n.chatsComposerTask,
+              icon: Icons.schedule_rounded,
+            ),
+          ],
+          selected: _taskMode,
+          onChanged: (v) => setState(() => _taskMode = v),
+        ),
+        const SizedBox(height: DsSpacing.s),
+      ],
+      if (!task &&
+          widget.pending.isNotEmpty &&
+          widget.onRemoveAttachment != null)
+        PendingAttachments(
+          attachments: widget.pending,
+          onRemove: widget.onRemoveAttachment!,
+        ),
+    ];
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, DsSpacing.xs, 12, 10),
-        child: widget.onTask == null
+        child: top.isEmpty
             ? pill
             : Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  DsSegmented<bool>(
-                    key: const ValueKey('composer-mode'),
-                    height: 30,
-                    expand: false,
-                    segments: [
-                      DsSegment(false, l10n.chatsComposerChat),
-                      DsSegment(
-                        true,
-                        l10n.chatsComposerTask,
-                        icon: Icons.schedule_rounded,
-                      ),
-                    ],
-                    selected: _taskMode,
-                    onChanged: (v) => setState(() => _taskMode = v),
-                  ),
-                  const SizedBox(height: DsSpacing.s),
-                  pill,
-                ],
+                children: [...top, pill],
               ),
       ),
     );
   }
+
+  /// Stop while the bot replies and nothing is typed; the mic when nothing
+  /// is typed; else send (or make a task).
+  List<Widget> _trailing(
+    BuildContext context,
+    bool hasText,
+    bool hasContent,
+    bool task,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final p = DsPalette.of(context);
+    return [
+      if (widget.busy && !hasContent && !task)
+        IconButton(
+          key: const ValueKey('composer-stop'),
+          style: IconButton.styleFrom(
+            backgroundColor: p.text,
+            foregroundColor: p.background,
+            disabledBackgroundColor: p.surfaceRaised,
+            fixedSize: const Size(44, 44),
+          ),
+          icon: const Icon(Icons.stop_rounded, size: 22),
+          tooltip: l10n.chatStop,
+          onPressed: widget.onStop,
+        )
+      else if (!hasContent && !task && widget.onVoice != null)
+        IconButton(
+          key: const ValueKey('composer-mic'),
+          style: IconButton.styleFrom(
+            backgroundColor: p.surfaceRaised,
+            foregroundColor: p.text,
+            fixedSize: const Size(44, 44),
+          ),
+          icon: const Icon(Icons.mic_none_rounded, size: 22),
+          tooltip: l10n.chatVoice,
+          onPressed: widget.onVoice,
+        )
+      else
+        IconButton(
+          key: const ValueKey('composer-send'),
+          style: IconButton.styleFrom(
+            backgroundColor: hasContent ? p.accent : p.surfaceRaised,
+            foregroundColor: hasContent ? p.onAccent : p.textFaint,
+            fixedSize: const Size(44, 44),
+          ),
+          icon: Icon(
+            task ? Icons.schedule_send_rounded : Icons.arrow_upward_rounded,
+            size: 22,
+          ),
+          tooltip: task ? l10n.chatsComposerMakeTask : l10n.chatSend,
+          onPressed: task
+              ? () {
+                  widget.onTask!();
+                  setState(() => _taskMode = false);
+                }
+              : widget.onSend,
+        ),
+    ];
+  }
 }
+
+enum _VoiceState { idle, recording, transcribing }
+
+enum _AttachSource { photos, camera, file }
 
 enum _BusyChoice { queue, redirect }
 
@@ -893,72 +1279,105 @@ class _QueuePanel extends ConsumerWidget {
               padding: EdgeInsets.zero,
               children: [
                 for (final q in queued)
-                  Row(
-                    key: ValueKey('queued-${q.id}'),
-                    children: [
-                      Icon(
-                        Icons.schedule_rounded,
-                        size: 14,
-                        color: p.textFaint,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          q.content,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 14, color: p.text),
+                  for (final atts in [ChatAttachment.decodeList(q.attachments)])
+                    Row(
+                      key: ValueKey('queued-${q.id}'),
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 14,
+                          color: p.textFaint,
                         ),
-                      ),
-                      PopupMenuButton<_QueuedAction>(
-                        key: ValueKey('queued-menu-${q.id}'),
-                        tooltip: l10n.chatQueueActions,
-                        icon: const Icon(Icons.more_horiz_rounded, size: 20),
-                        onSelected: (a) async {
-                          switch (a) {
-                            case _QueuedAction.edit:
-                              final text = await showDialog<String>(
-                                context: context,
-                                builder: (context) => TextEditDialog(
-                                  title: l10n.chatQueueEditTitle,
-                                  initial: q.content,
-                                  fieldKey: const ValueKey('queued-edit-field'),
-                                  saveKey: const ValueKey('queued-edit-save'),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (q.content.isNotEmpty)
+                                Text(
+                                  q.content,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(fontSize: 14, color: p.text),
                                 ),
-                              );
-                              if (text == null) return;
-                              if (text.isEmpty) {
-                                await engine.queue.remove(q.id);
-                              } else {
-                                await engine.queue.edit(q.id, text);
-                              }
-                            case _QueuedAction.redirect:
-                              if (run != null) await onRedirect(q.id, run);
-                            case _QueuedAction.remove:
-                              await engine.queue.remove(q.id);
-                          }
-                        },
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            key: const ValueKey('queued-edit'),
-                            value: _QueuedAction.edit,
-                            child: Text(l10n.chatQueueEdit),
+                              if (atts.isNotEmpty)
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.attach_file_rounded,
+                                      size: 13,
+                                      color: p.textMuted,
+                                    ),
+                                    const SizedBox(width: 2),
+                                    Text(
+                                      l10n.chatQueuedAttachments(atts.length),
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: p.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                            ],
                           ),
-                          if (run != null)
+                        ),
+                        PopupMenuButton<_QueuedAction>(
+                          key: ValueKey('queued-menu-${q.id}'),
+                          tooltip: l10n.chatQueueActions,
+                          icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                          onSelected: (a) async {
+                            switch (a) {
+                              case _QueuedAction.edit:
+                                final text = await showDialog<String>(
+                                  context: context,
+                                  builder: (context) => TextEditDialog(
+                                    title: l10n.chatQueueEditTitle,
+                                    initial: q.content,
+                                    fieldKey: const ValueKey(
+                                      'queued-edit-field',
+                                    ),
+                                    saveKey: const ValueKey('queued-edit-save'),
+                                  ),
+                                );
+                                if (text == null) return;
+                                if (text.isEmpty && atts.isEmpty) {
+                                  await engine.queue.remove(q.id);
+                                } else {
+                                  await engine.queue.edit(q.id, text);
+                                }
+                              case _QueuedAction.redirect:
+                                if (run != null) await onRedirect(q.id, run);
+                              case _QueuedAction.remove:
+                                if (await engine.queue.remove(q.id)) {
+                                  for (final a in atts) {
+                                    await engine.files.discard(a);
+                                  }
+                                }
+                            }
+                          },
+                          itemBuilder: (context) => [
                             PopupMenuItem(
-                              key: const ValueKey('queued-redirect'),
-                              value: _QueuedAction.redirect,
-                              child: Text(l10n.chatQueueRedirect),
+                              key: const ValueKey('queued-edit'),
+                              value: _QueuedAction.edit,
+                              child: Text(l10n.chatQueueEdit),
                             ),
-                          PopupMenuItem(
-                            key: const ValueKey('queued-remove'),
-                            value: _QueuedAction.remove,
-                            child: Text(l10n.chatQueueRemove),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                            // A redirect is text only.
+                            if (run != null && atts.isEmpty)
+                              PopupMenuItem(
+                                key: const ValueKey('queued-redirect'),
+                                value: _QueuedAction.redirect,
+                                child: Text(l10n.chatQueueRedirect),
+                              ),
+                            PopupMenuItem(
+                              key: const ValueKey('queued-remove'),
+                              value: _QueuedAction.remove,
+                              child: Text(l10n.chatQueueRemove),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
               ],
             ),
           ),
