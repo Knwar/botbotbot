@@ -842,50 +842,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get routinesTitle => 'Routines';
 
   @override
-  String routinesSubtitle(String bot) {
-    return 'What $bot does on its own. Each result arrives as a message in your chat.';
-  }
-
-  @override
-  String get routinesEmptyTitle => 'No routines yet';
-
-  @override
-  String get routinesEmptyMessage =>
-      'Ask in chat, for example \"every Monday at 9, list my week\".';
-
-  @override
-  String get routinesNew => 'New routine';
-
-  @override
-  String get routinesHint =>
-      'Or ask in chat: \"every Monday at 9, list my week\"';
-
-  @override
-  String get routinesPaused => 'Paused';
-
-  @override
-  String routinesNext(String when) {
-    return 'Next: $when';
-  }
-
-  @override
-  String routinesPause(String name) {
-    return 'Pause $name';
-  }
-
-  @override
-  String routinesResume(String name) {
-    return 'Resume $name';
-  }
-
-  @override
-  String get routinesChangeFailed =>
-      'Couldn\'t change that routine. Try again.';
-
-  @override
-  String get routinesNewPrompt => 'Every ';
-
-  @override
   String get onboardingSteps => 'Connect · Notifications · Say hi';
 
   @override
@@ -976,12 +932,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get routineDone => 'Done';
-
-  @override
-  String get routineLastFailed => 'Last run failed';
-
-  @override
   String routineToday(String time) {
     return 'Today $time';
   }
@@ -1015,4 +965,465 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenComingSoon => 'Not built yet';
+
+  @override
+  String get tasksLoading => 'Loading…';
+
+  @override
+  String get tasksClose => 'Close';
+
+  @override
+  String get tasksNewTitle => 'New task';
+
+  @override
+  String get tasksEditTitle => 'Edit task';
+
+  @override
+  String get tasksFor => 'for';
+
+  @override
+  String tasksPromptLabel(String bot) {
+    return 'What should $bot do?';
+  }
+
+  @override
+  String get tasksPromptHelp =>
+      'Each run starts fresh, so write it to stand alone.';
+
+  @override
+  String get tasksNameLabel => 'Name';
+
+  @override
+  String get tasksNameHint => 'Optional: the start of the task is used';
+
+  @override
+  String get tasksWhen => 'When';
+
+  @override
+  String get tasksOnce => 'Once';
+
+  @override
+  String get tasksRepeating => 'Repeating';
+
+  @override
+  String get tasksPresetHours => 'Every few hours';
+
+  @override
+  String get tasksPresetDaily => 'Every day';
+
+  @override
+  String get tasksPresetWeekdays => 'Weekdays';
+
+  @override
+  String get tasksPresetWeekly => 'Weekly';
+
+  @override
+  String get tasksPresetCustom => 'Custom';
+
+  @override
+  String tasksEveryHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Every $count hours',
+      one: 'Every hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksLessOften => 'Less often';
+
+  @override
+  String get tasksMoreOften => 'More often';
+
+  @override
+  String get tasksPickTime => 'Change the time';
+
+  @override
+  String get tasksCustomHint => '0 8 * * 1';
+
+  @override
+  String get tasksCustomHelp =>
+      'A cron expression, or for example \"every 30m\"';
+
+  @override
+  String tasksInMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count minutes',
+      one: 'In 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tasksInHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'In $count hours',
+      one: 'In 1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksOnceAt => 'At a time…';
+
+  @override
+  String get tasksOncePick => 'Pick a day and time';
+
+  @override
+  String get tasksTimeZone => 'Time zone';
+
+  @override
+  String get tasksTimeZoneMachine => 'The machine\'s';
+
+  @override
+  String get tasksTimeZoneHelp =>
+      'A zone like Europe/Paris. Leave empty for the machine\'s.';
+
+  @override
+  String get tasksReportTo => 'Report to';
+
+  @override
+  String get tasksReportThread => 'Its own thread';
+
+  @override
+  String get tasksRecommended => 'Recommended';
+
+  @override
+  String tasksReportChat(String bot) {
+    return '$bot\'s Bot Chat';
+  }
+
+  @override
+  String get tasksNotify => 'Notify me';
+
+  @override
+  String get tasksNotifyChanges => 'Only on changes';
+
+  @override
+  String get tasksNotifyAlways => 'Every run';
+
+  @override
+  String get tasksNotifyNever => 'Never';
+
+  @override
+  String get tasksModel => 'Model';
+
+  @override
+  String tasksModelFollows(String bot) {
+    return 'Follows $bot';
+  }
+
+  @override
+  String tasksModelFollow(String bot) {
+    return 'Follow $bot\'s model';
+  }
+
+  @override
+  String get tasksModelSheetTitle => 'Model for this task';
+
+  @override
+  String get tasksModelsNone =>
+      'No provider has models yet. Set one up in Settings › Models.';
+
+  @override
+  String get tasksRunOnceNow => 'Run once now';
+
+  @override
+  String get tasksSave => 'Save task';
+
+  @override
+  String get tasksSaveFailed => 'Could not save the task. Try again.';
+
+  @override
+  String get tasksToday => 'Today';
+
+  @override
+  String get tasksYesterday => 'Yesterday';
+
+  @override
+  String get tasksTomorrow => 'Tomorrow';
+
+  @override
+  String tasksDayTime(String day, String time) {
+    return '$day $time';
+  }
+
+  @override
+  String get tasksNextRunToday => 'Next run today';
+
+  @override
+  String get tasksNextRunTomorrow => 'Next run tomorrow';
+
+  @override
+  String tasksNextRunOn(String day) {
+    return 'Next run $day';
+  }
+
+  @override
+  String tasksNextRunTodayAt(String time) {
+    return 'Next run today at $time';
+  }
+
+  @override
+  String tasksNextRunTomorrowAt(String time) {
+    return 'Next run tomorrow at $time';
+  }
+
+  @override
+  String tasksNextRunOnAt(String day, String time) {
+    return 'Next run $day at $time';
+  }
+
+  @override
+  String tasksDurationSeconds(int count) {
+    return '$count s';
+  }
+
+  @override
+  String tasksDurationMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String tasksDurationHours(int hours, int minutes) {
+    return '$hours h $minutes min';
+  }
+
+  @override
+  String tasksScheduleOnce(String when) {
+    return 'once, $when';
+  }
+
+  @override
+  String tasksScheduleHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'every $count hours',
+      one: 'every hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tasksScheduleDaily(String time) {
+    return 'every day at $time';
+  }
+
+  @override
+  String tasksScheduleWeekdays(String time) {
+    return 'weekdays at $time';
+  }
+
+  @override
+  String tasksScheduleWeekly(String day, String time) {
+    return 'every $day at $time';
+  }
+
+  @override
+  String tasksJoin(String first, String second) {
+    return '$first · $second';
+  }
+
+  @override
+  String tasksRunRunning(String time) {
+    return '$time · Running';
+  }
+
+  @override
+  String tasksRunStep(String time, int step, int steps) {
+    return '$time · Step $step of $steps';
+  }
+
+  @override
+  String tasksRunDone(String time, String duration) {
+    return '$time · Done in $duration';
+  }
+
+  @override
+  String tasksRunDoneShort(String time) {
+    return '$time · Done';
+  }
+
+  @override
+  String tasksRunFailed(String time) {
+    return '$time · Failed';
+  }
+
+  @override
+  String get tasksRunFailedNoError => 'The run did not finish.';
+
+  @override
+  String tasksRunSilent(String time) {
+    return '$time · Nothing new';
+  }
+
+  @override
+  String get tasksRunSilentBody => 'Nothing changed, so no ping.';
+
+  @override
+  String get tasksRetry => 'Retry';
+
+  @override
+  String get tasksRunNow => 'Run now';
+
+  @override
+  String get tasksRunQueued => 'Starting within a minute.';
+
+  @override
+  String get tasksPause => 'Pause';
+
+  @override
+  String get tasksResume => 'Resume';
+
+  @override
+  String get tasksEdit => 'Edit';
+
+  @override
+  String get tasksMore => 'More';
+
+  @override
+  String get tasksDelete => 'Delete task';
+
+  @override
+  String tasksDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get tasksDeleteMessage =>
+      'Its schedule stops for good. This can\'t be undone.';
+
+  @override
+  String get tasksDeleteConfirm => 'Delete';
+
+  @override
+  String get tasksActionFailed => 'That didn\'t work. Try again.';
+
+  @override
+  String get tasksRunningNow => 'Running now';
+
+  @override
+  String get tasksPaused => 'Paused';
+
+  @override
+  String tasksRunsSoFar(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count runs so far',
+      one: '1 run so far',
+      zero: 'No runs yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksNoRunsTitle => 'No runs yet';
+
+  @override
+  String get tasksNoRunsMessage => 'Run it now, or wait for its next run.';
+
+  @override
+  String get tasksFollowUp => 'Follow-up';
+
+  @override
+  String get tasksReplyHint => 'Reply about this task';
+
+  @override
+  String get tasksSend => 'Send';
+
+  @override
+  String get tasksFollowUpFailed =>
+      'Could not start the conversation. Try again.';
+
+  @override
+  String tasksFollowUpPreamble(String name, String text) {
+    return 'About my task \"$name\":\n\n$text';
+  }
+
+  @override
+  String tasksFollowUpPreambleResult(String name, String result, String text) {
+    return 'About my task \"$name\". Its latest result:\n$result\n\n$text';
+  }
+
+  @override
+  String get tasksActivityLoading => 'Loading activity…';
+
+  @override
+  String get tasksActivityErrorTitle => 'Could not load activity';
+
+  @override
+  String get tasksActivityEmptyTitle => 'Nothing scheduled';
+
+  @override
+  String get tasksActivityEmptyMessage =>
+      'Give a bot a task from its chat. Its runs show up here.';
+
+  @override
+  String tasksActivityNeedsYou(int count) {
+    return 'Needs you · $count';
+  }
+
+  @override
+  String tasksActivityRunning(int count) {
+    return 'Running · $count';
+  }
+
+  @override
+  String get tasksActivityUpNext => 'Up next';
+
+  @override
+  String get tasksActivityRecent => 'Recent';
+
+  @override
+  String tasksActivityStep(int step, int steps) {
+    return 'Step $step of $steps';
+  }
+
+  @override
+  String get tasksActivityJustStarted => 'Just started';
+
+  @override
+  String tasksActivityStartedMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Started $count min ago',
+      one: 'Started 1 min ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tasksActivityStartedHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Started $count h ago',
+      one: 'Started 1 h ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get tasksActivityDone => 'Done';
+
+  @override
+  String get tasksActivityFailed => 'Failed';
+
+  @override
+  String get tasksActivityNothingNew => 'Nothing new';
+
+  @override
+  String get tasksNotificationTitle => 'A task has news';
+
+  @override
+  String get tasksNotificationBody => 'Tap to see the result.';
 }
