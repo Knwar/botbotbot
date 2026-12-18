@@ -7,7 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../../data/db/app_database.dart';
 import '../../bots/application/bots_providers.dart';
+import '../../inbox/application/inbox_providers.dart';
+import '../../inbox/application/inbox_source.dart';
 import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
 import '../application/chats_providers.dart';
@@ -534,8 +537,29 @@ class _BotRow extends ConsumerWidget {
       name: bot.displayName,
       time: at == null ? null : chatTimeLabel(context, at, now: now()),
       preview: preview,
-      onTap: () => context.push(Routes.bot(bot.id)),
+      onTap: () => _open(context, ref),
     );
+  }
+
+  /// The Bot Chat; when the bot needs you somewhere else (a task, a side
+  /// chat), Activity, where that request is shown and answered.
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    var route = Routes.bot(bot.id);
+    if (needsYou) {
+      final open = ref.read(openInboxProvider).value ?? const <InboxItem>[];
+      final item = open.where((i) => i.botId == bot.id).firstOrNull;
+      if (item != null) {
+        try {
+          final source = await ref.read(inboxSourceOf(item).future);
+          if (source.place != InboxPlace.botChat) route = Routes.activity;
+        } on Object {
+          route = Routes.activity;
+        }
+      }
+    }
+    if (!context.mounted) return;
+    // Activity is a tab: switch to it rather than stack it.
+    route == Routes.activity ? context.go(route) : await context.push(route);
   }
 }
 

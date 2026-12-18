@@ -3382,5 +3382,31 @@
   "chatsHiddenTitle": "Hidden from Chats",
   "@chatsHiddenTitle": {
     "description": "Title of the sheet listing hidden bots"
+  },
+  "activityFromTask": "From {task}",
+  "@activityFromTask": {
+    "description": "Where a Needs you request came from: a scheduled task's run",
+    "placeholders": {
+      "task": {
+        "type": "String",
+        "example": "Release watch"
+      }
+    }
+  },
+  "activityInBotChat": "In Bot Chat",
+  "@activityInBotChat": {
+    "description": "Where a Needs you request came from: the bot's Bot Chat"
+  },
+  "activityInSideChat": "In a side chat",
+  "@activityInSideChat": {
+    "description": "Where a Needs you request came from: another conversation with the bot"
+  },
+  "activityOpenTask": "Open task",
+  "@activityOpenTask": {
+    "description": "Link from a Needs you card to the task that raised it"
+  },
+  "activityOpenChat": "Open chat",
+  "@activityOpenChat": {
+    "description": "Link from a Needs you card to the chat it was raised in"
   }
 }

@@ -175,7 +175,12 @@ void main() {
     final repo = InboxRepository(db, OutboxStore(db));
     await tester.runAsync(
       () => repo.mergePending([
-        item('i1', expiresAt: now.add(const Duration(minutes: 10))),
+        item(
+          'i1',
+          botId: 'scout',
+          sessionId: 's1',
+          expiresAt: now.add(const Duration(minutes: 10)),
+        ),
       ]),
     );
     await pump(
@@ -195,6 +200,11 @@ void main() {
 
     expect(find.text('NEEDS YOU · 1'), findsOneWidget);
     expect(find.textContaining('rm -rf build/'), findsWidgets);
+    // Which bot asked, where (the running task's session), and a link there.
+    expect(find.text('Scout · From Competitor repo scan'), findsOneWidget);
+    await tester.tap(find.text('Open task'));
+    await tester.pumpAndSettle();
+    expect(find.text('thread scout/scan'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 10));

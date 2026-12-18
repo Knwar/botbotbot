@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
+import '../../../data/db/app_database.dart';
 import '../../inbox/application/inbox_providers.dart';
+import '../../inbox/application/inbox_source.dart';
 import '../../inbox/presentation/inbox_card.dart';
 import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
@@ -86,9 +88,21 @@ class ActivityScreen extends ConsumerWidget {
                                 for (final item in needsYou)
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 10),
-                                    child: InboxCard(
-                                      key: ValueKey(item.id),
-                                      item: item,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        _NeedsYouSource(
+                                          item: item,
+                                          botName:
+                                              bots[item.botId]?.displayName ??
+                                              item.botId,
+                                        ),
+                                        InboxCard(
+                                          key: ValueKey(item.id),
+                                          item: item,
+                                        ),
+                                      ],
                                     ),
                                   ),
                               ],
@@ -130,6 +144,51 @@ class ActivityScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Above a Needs you card: which bot asked, and where (a task, its Bot
+/// Chat, a side chat), with a link there.
+class _NeedsYouSource extends ConsumerWidget {
+  const _NeedsYouSource({required this.item, required this.botName});
+
+  final InboxItem item;
+  final String botName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final p = DsPalette.of(context);
+    final source = ref.watch(inboxSourceOf(item)).value;
+    final where = switch (source?.place) {
+      InboxPlace.task => l10n.activityFromTask(source!.taskName ?? ''),
+      InboxPlace.botChat => l10n.activityInBotChat,
+      InboxPlace.sideChat => l10n.activityInSideChat,
+      InboxPlace.bot || null => null,
+    };
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            where == null ? botName : '$botName · $where',
+            key: ValueKey('needs-you-source-${item.id}'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 13, color: p.textMuted),
+          ),
+        ),
+        if (source != null)
+          TextButton(
+            key: ValueKey('needs-you-open-${item.id}'),
+            onPressed: () => context.push(source.route),
+            child: Text(
+              source.place == InboxPlace.task
+                  ? l10n.activityOpenTask
+                  : l10n.activityOpenChat,
+            ),
+          ),
+      ],
     );
   }
 }

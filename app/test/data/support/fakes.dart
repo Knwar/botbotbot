@@ -28,11 +28,13 @@ InboxItemDto item(
   bool answerable = true,
   String botId = 'default',
   String? runId,
+  String? sessionId,
   DateTime? expiresAt,
 }) => InboxItemDto(
   id: id,
   botId: botId,
   runId: runId,
+  sessionId: sessionId,
   kind: kind,
   summary: 'rm -rf build/',
   status: status,

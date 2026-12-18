@@ -2572,4 +2572,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatsHiddenTitle => 'Hidden from Chats';
+
+  @override
+  String activityFromTask(String task) {
+    return 'From $task';
+  }
+
+  @override
+  String get activityInBotChat => 'In Bot Chat';
+
+  @override
+  String get activityInSideChat => 'In a side chat';
+
+  @override
+  String get activityOpenTask => 'Open task';
+
+  @override
+  String get activityOpenChat => 'Open chat';
 }

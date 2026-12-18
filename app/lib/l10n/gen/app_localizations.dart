@@ -4059,6 +4059,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hidden from Chats'**
   String get chatsHiddenTitle;
+
+  /// Where a Needs you request came from: a scheduled task's run
+  ///
+  /// In en, this message translates to:
+  /// **'From {task}'**
+  String activityFromTask(String task);
+
+  /// Where a Needs you request came from: the bot's Bot Chat
+  ///
+  /// In en, this message translates to:
+  /// **'In Bot Chat'**
+  String get activityInBotChat;
+
+  /// Where a Needs you request came from: another conversation with the bot
+  ///
+  /// In en, this message translates to:
+  /// **'In a side chat'**
+  String get activityInSideChat;
+
+  /// Link from a Needs you card to the task that raised it
+  ///
+  /// In en, this message translates to:
+  /// **'Open task'**
+  String get activityOpenTask;
+
+  /// Link from a Needs you card to the chat it was raised in
+  ///
+  /// In en, this message translates to:
+  /// **'Open chat'**
+  String get activityOpenChat;
 }
 
 class _AppLocalizationsDelegate
