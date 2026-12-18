@@ -36,6 +36,8 @@ import 'models/bot_update.dart' show BotUpdate;
 import 'models/bot_voice.dart' show BotVoice;
 import 'models/capabilities.dart' show Capabilities;
 import 'models/capability_toggle.dart' show CapabilityToggle;
+import 'models/chat_settings.dart' show ChatSettings;
+import 'models/chat_settings_update.dart' show ChatSettingsUpdate;
 import 'models/config_file.dart' show ConfigFile;
 import 'models/config_file_save.dart' show ConfigFileSave;
 import 'models/config_file_saved.dart' show ConfigFileSaved;
@@ -65,6 +67,7 @@ import 'models/memory.dart' as models show Memory;
 import 'models/memory_edit.dart' show MemoryEdit;
 import 'models/model_choice.dart' show ModelChoice;
 import 'models/models.dart' show Models;
+import 'models/other_sessions.dart' show OtherSessions;
 import 'models/pair_request.dart' show PairRequest;
 import 'models/pair_response.dart' show PairResponse;
 import 'models/persona.dart' show Persona;
@@ -1919,6 +1922,217 @@ abstract class ApiClient {
 
     /// The bot (Hermes profile) ID, `default` for the root profile.
     @Path('id') required String id,
+  });
+  Future<OtherSessions> _listOtherSessionsWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    int? limit,
+    int? offset,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/sessions/other",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (limit != null) "limit": limit,
+        if (offset != null) "offset": offset,
+      },
+      cancelToken: cancelToken,
+    );
+    return OtherSessions.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// The bot's conversations from other places (Telegram, Slack, the CLI, scheduled runs, ...)
+  ///
+  /// Hermes's dashboard session list for the bot's profile without the API server's sessions (the app's own chats), empty ones and archived ones, most recently active first. Read their messages with `GET /bots/{id}/hermes/api/sessions/{sid}/messages`. The app does not send into them: Hermes's API server would run such a turn beside the platform's own conversation and its reply would not reach the platform. 503 `dashboard_not_configured` without Hermes management.
+  @GET('/bots/{id}/sessions/other')
+  Future<OtherSessions> listOtherSessions({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+    @Query('limit') int? limit,
+    @Query('offset') int? offset,
+  });
+  Future<ChatSettings> _getChatSettingsWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String sid,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/sessions/" + sid.toString() + "/settings",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return ChatSettings.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// The model and reasoning effort of one chat
+  ///
+  /// `model` and `reasoningEffort` are null when the chat uses the bot's. `efforts` are the levels Hermes offers for the model the chat uses (empty when it does not reason); `none` turns thinking off.
+  @GET('/bots/{id}/sessions/{sid}/settings')
+  Future<ChatSettings> getChatSettings({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+    @Path('sid') required String sid,
+  });
+  Future<ChatSettings> _putChatSettingsWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String sid,
+    required ChatSettingsUpdate body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/sessions/" + sid.toString() + "/settings",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return ChatSettings.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Pick the model or reasoning effort of one chat
+  ///
+  /// Only the fields given change; `''` puts one back on the bot's. A chosen model is locked on the Hermes session (Hermes's POST /api/sessions/{sid}/model): Hermes otherwise keeps a session on the model of its first turn. Hermes cannot lift a lock, so a locked chat put back on the bot's model is locked to the bot's model of now. The effort goes with each turn (`model_options.reasoning_effort`); under `chatTransport: runs` the model does too. Hermes refuses a model it cannot route (`hermes_conflict`).
+  @PUT('/bots/{id}/sessions/{sid}/settings')
+  @Headers({'Content-Type': 'application/json'})
+  Future<ChatSettings> putChatSettings({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+    @Path('sid') required String sid,
+    @Body() required ChatSettingsUpdate body,
   });
 
   /// A file a bot named in a reply (`MEDIA:<path>`)
@@ -5406,6 +5620,132 @@ class _ApiClientWithOptions extends _ApiClient {
             cancelToken: cancelToken,
             options: options,
             id: id,
+          );
+  }
+
+  @override
+  Future<OtherSessions> listOtherSessions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    int? limit,
+    int? offset,
+  }) {
+    return options == null
+        ? super.listOtherSessions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            limit: limit,
+            offset: offset,
+          )
+        : _listOtherSessionsWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            limit: limit,
+            offset: offset,
+          );
+  }
+
+  @override
+  Future<ChatSettings> getChatSettings({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String sid,
+  }) {
+    return options == null
+        ? super.getChatSettings(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            sid: sid,
+          )
+        : _getChatSettingsWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            sid: sid,
+          );
+  }
+
+  @override
+  Future<ChatSettings> putChatSettings({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String sid,
+    required ChatSettingsUpdate body,
+  }) {
+    return options == null
+        ? super.putChatSettings(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            sid: sid,
+            body: body,
+          )
+        : _putChatSettingsWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            sid: sid,
+            body: body,
           );
   }
 
