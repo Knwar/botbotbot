@@ -219,6 +219,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     hermesDataDir: config.hermesDataDir,
     hermesEnv: config.hermesEnv,
     machineName: config.machineName,
+    publicUrl: config.publicUrl,
     hermesContainerHome: config.hermesContainerHome,
     messages,
     appearance: new AppearanceStore(db, join(config.dataDir, 'appearance'), now),

@@ -19,6 +19,8 @@ export interface ControlDeps {
   hermesDataDir: string;
   /** The model settings the hermes container gets from Compose; new profiles need them in their own .env. */
   hermesEnv: Record<string, string>;
+  /** The companion's https URL as phones reach it (MCP sign-in callbacks); null or absent when unset. */
+  publicUrl?: string | null;
   /** The machine's name as the app shows it (the tailnet host name). */
   machineName: string;
   /** HERMES_DATA_DIR's path inside the hermes container (for `MEDIA:` paths). */

@@ -6,6 +6,12 @@ import * as bots from './bots.ts';
 import * as caps from './capabilities.ts';
 import { activity } from './collector.ts';
 import * as cfg from './configfile.ts';
+import * as integ from './integrations.ts';
+import * as memory from './memory.ts';
+import * as routing from './routing.ts';
+import * as toolsets from './toolsets.ts';
+import { RateLimiter } from '../http/ratelimit.ts';
+import { HttpProblem } from '../http/errors.ts';
 import type { ControlDeps } from './deps.ts';
 import * as machine from './machine.ts';
 import * as messaging from './messaging.ts';
@@ -32,6 +38,7 @@ const int = (v: string | undefined, fallback: number, max: number): number => {
 /** The management routes (bots, tasks, activity, machine, models, capabilities, config, rooms, messaging). */
 export function makeControlHandlers(d: ControlDeps, watcher: PairingWatcher): Handlers {
   const setups = new messaging.SetupOwners();
+  const callbackLimiter = new RateLimiter(30, 60_000, d.now);
   const deviceId = (req: Req): string => deviceOf(req).id;
   return {
     // ── bots ──
@@ -320,6 +327,119 @@ export function makeControlHandlers(d: ControlDeps, watcher: PairingWatcher): Ha
     },
     setMcpServer: async (req: Req) => caps.setMcpServer(d, params(req).name ?? '', body<{ enabled: boolean; bots?: string[] }>(req)),
     testMcpServer: async (req: Req) => caps.testMcpServer(d, params(req).name ?? '', query(req).bot),
+
+    // ── integrations: MCP servers ──
+    listMcpCatalog: (_req: Req, reply: Rep) => {
+      noStore(reply);
+      return Promise.resolve(integ.mcpCatalog());
+    },
+    addMcpServer: async (req: Req, reply: Rep) => reply.code(201).send(await integ.addMcpServer(d, body<integ.McpCreate>(req))),
+    removeMcpServer: async (req: Req) => integ.removeMcpServer(d, params(req).name ?? '', query(req).bot),
+    setMcpServerTools: async (req: Req) => integ.setMcpTools(d, params(req).name ?? '', body<{ include?: string[] | null; exclude?: string[] | null; bots?: string[] }>(req)),
+    startMcpSignIn: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return reply.code(201).send(await integ.startMcpSignIn(d, params(req).name ?? '', body<{ bot?: string }>(req).bot));
+    },
+    getMcpSignIn: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { name = '', flowId = '' } = params(req);
+      return integ.mcpSignInStatus(d, name, flowId, query(req).bot);
+    },
+    cancelMcpSignIn: async (req: Req, reply: Rep) => {
+      const { name = '', flowId = '' } = params(req);
+      await integ.cancelMcpSignIn(d, name, flowId, query(req).bot);
+      return reply.code(204).send();
+    },
+    mcpOAuthCallback: async (req: Req, reply: Rep) => {
+      const limited = callbackLimiter.hit(req.ip);
+      if (!limited.ok) throw new HttpProblem(429, 'rate_limited', 'too many sign-in callbacks', { retryAfter: limited.retryAfter });
+      const page = await integ.mcpOAuthCallback(d, params(req).name ?? '', query(req));
+      return reply
+        .code(page.status)
+        .header('content-type', 'text/html; charset=utf-8')
+        .header('cache-control', 'no-store')
+        .header('referrer-policy', 'no-referrer')
+        .header('x-content-type-options', 'nosniff')
+        .header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'")
+        .send(page.html);
+    },
+
+    // ── integrations: plugins ──
+    getPluginCatalog: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const q = query(req);
+      return integ.pluginCatalog(d, q.q ?? '', q.category, int(q.limit, 50, 100));
+    },
+    installPlugin: async (req: Req) => integ.installPlugin(d, body<{ catalogName?: string; identifier?: string }>(req)),
+    updatePlugin: async (req: Req) => integ.updatePlugin(d, params(req).name ?? ''),
+    updateAllPlugins: async () => integ.updateAllPlugins(d),
+    removePlugin: async (req: Req) => integ.removePlugin(d, params(req).name ?? ''),
+
+    // ── integrations: tools and their providers ──
+    listBotTools: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return toolsets.listTools(d, params(req).id ?? '');
+    },
+    getBotTool: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', toolset = '' } = params(req);
+      return toolsets.getTool(d, id, toolset);
+    },
+    setBotToolEnabled: async (req: Req) => {
+      const { id = '', toolset = '' } = params(req);
+      return toolsets.setToolEnabled(d, id, toolset, body<{ enabled: boolean }>(req).enabled);
+    },
+    setBotToolProvider: async (req: Req) => {
+      const { id = '', toolset = '' } = params(req);
+      return toolsets.setToolProvider(d, id, toolset, body<{ provider: string; capability?: 'search' | 'extract'; allBots?: boolean }>(req));
+    },
+    setBotToolKeys: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', toolset = '' } = params(req);
+      return toolsets.setToolKeys(d, id, toolset, body<{ values: Record<string, string>; allBots?: boolean }>(req));
+    },
+    setBotToolModel: async (req: Req, reply: Rep) => {
+      const { id = '', toolset = '' } = params(req);
+      await toolsets.setToolModel(d, id, toolset, body<{ model: string; allBots?: boolean }>(req));
+      return reply.code(204).send();
+    },
+    startBotToolSetup: async (req: Req, reply: Rep) => {
+      const { id = '', toolset = '' } = params(req);
+      return reply.code(202).send(await toolsets.startToolSetup(d, id, toolset, body<{ key: string }>(req).key));
+    },
+    getBotToolSetup: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', toolset = '' } = params(req);
+      return toolsets.toolSetupStatus(d, id, toolset);
+    },
+
+    // ── integrations: memory providers ──
+    listMemoryProviders: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return memory.listMemoryProviders(d, params(req).id ?? '');
+    },
+    getMemoryProvider: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', name = '' } = params(req);
+      return memory.getMemoryProvider(d, id, name);
+    },
+    saveMemoryProvider: async (req: Req) => {
+      const { id = '', name = '' } = params(req);
+      return memory.saveMemoryProvider(d, id, name, body<{ values: Record<string, string> }>(req).values);
+    },
+    setupMemoryProvider: async (req: Req) => {
+      const { id = '', name = '' } = params(req);
+      return memory.setupMemoryProvider(d, id, name, body<{ values?: Record<string, string> }>(req).values ?? {});
+    },
+    setMemoryProvider: async (req: Req) => memory.setActiveMemoryProvider(d, params(req).id ?? '', body<{ provider: string }>(req).provider),
+
+    // ── integrations: fallback models and OpenRouter routing ──
+    getModelRouting: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return routing.getRouting(d, query(req).bot);
+    },
+    setModelFallbacks: async (req: Req) => routing.setFallbacks(d, body<routing.FallbackInput>(req)),
+    setModelRouting: async (req: Req) => routing.setRouting(d, body<routing.RoutingInput>(req)),
 
     // ── config.yaml ──
     getConfigFile: async (req: Req, reply: Rep) => {

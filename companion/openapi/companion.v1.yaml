@@ -2412,6 +2412,21 @@ paths:
                 $ref: '#/components/schemas/RestartRequired'
         default:
           $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removePlugin
+      summary: Remove a plugin from the machine (takes a gateway restart)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestartRequired'
+        default:
+          $ref: '#/components/responses/Problem'
   /mcp-servers:
     get:
       operationId: listMcpServers
@@ -2426,6 +2441,28 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/McpServer'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: addMcpServer
+      summary: Add an MCP server to some bots or all (takes a gateway restart)
+      description: >
+        Refused (409 `mcp_server_exists`) when a bot already has one by that
+        name. A server that uses OAuth needs `POST .../sign-in` after.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/McpServerCreate'
+      responses:
+        '201':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpServerAdded'
         default:
           $ref: '#/components/responses/Problem'
   /mcp-servers/{name}:
@@ -2444,6 +2481,28 @@ paths:
       responses:
         '200':
           description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestartRequired'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removeMcpServer
+      summary: Remove an MCP server from one bot, or every bot (takes a gateway restart)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+        - name: bot
+          in: query
+          required: false
+          description: Only this bot; absent = every bot that has it.
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+      responses:
+        '200':
+          description: Removed.
           content:
             application/json:
               schema:
@@ -2470,6 +2529,671 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/McpTest'
+        default:
+          $ref: '#/components/responses/Problem'
+  # ── Integrations (MCP servers, plugins, tool providers, memory, model routing) ──
+  /mcp-catalog:
+    get:
+      operationId: listMcpCatalog
+      summary: Well-known MCP servers to start from
+      description: >
+        Hermes 1.0.3 has no MCP catalog of its own any more (its catalog route
+        answers an empty list), so these suggestions are the companion's.
+        Adding one is the same as `POST /mcp-servers` with its values.
+      x-scope: chat
+      responses:
+        '200':
+          description: The suggestions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/McpCatalogEntry'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mcp-servers/{name}/tools:
+    put:
+      operationId: setMcpServerTools
+      summary: Which of a server's tools the bots may use (takes a gateway restart)
+      description: >
+        `include`: only these; `exclude`: all but these; neither: all of them.
+        For some bots or all.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/McpToolFilter'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestartRequired'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mcp-servers/{name}/sign-in:
+    post:
+      operationId: startMcpSignIn
+      summary: Start signing in to a server that uses OAuth
+      description: >
+        Open `authorizationUrl` in the phone's browser, then poll
+        `GET .../sign-in/{flowId}` until `approved` or `error`. The browser
+        comes back to the companion (`oauth-callback`) when it has a public
+        URL. Sign-ins are kept per bot (each bot is its own Hermes profile).
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                bot:
+                  type: string
+                  pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+      responses:
+        '201':
+          description: Started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpSignIn'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mcp-servers/{name}/sign-in/{flowId}:
+    get:
+      operationId: getMcpSignIn
+      summary: How a server sign-in is doing
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+        - $ref: '#/components/parameters/FlowId'
+        - $ref: '#/components/parameters/BotQuery'
+      responses:
+        '200':
+          description: Its state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpSignIn'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: cancelMcpSignIn
+      summary: Give up a server sign-in
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+        - $ref: '#/components/parameters/FlowId'
+        - $ref: '#/components/parameters/BotQuery'
+      responses:
+        '204':
+          description: Cancelled.
+        default:
+          $ref: '#/components/responses/Problem'
+  /mcp-servers/{name}/oauth-callback:
+    get:
+      operationId: mcpOAuthCallback
+      summary: Where the browser comes back after an MCP sign-in
+      description: >
+        Opened by the phone's browser, not the app: no device token. The
+        `state` is the credential; Hermes checks it against the sign-in it
+        started and takes the code. Answers a short HTML page. Limited to
+        30/min per client address.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 4096
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 4096
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 4096
+        - name: iss
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 4096
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          description: The sign-in did not finish.
+          content:
+            text/html:
+              schema:
+                type: string
+        '404':
+          description: No sign-in is waiting for this answer.
+          content:
+            text/html:
+              schema:
+                type: string
+        default:
+          $ref: '#/components/responses/Problem'
+  /plugins/catalog:
+    get:
+      operationId: getPluginCatalog
+      summary: Search Hermes's plugin catalog
+      description: >
+        Installed entries first, then official, verified and community ones.
+        `category` is Hermes's (`memory`, `tools`, `voice`, `web`, `models`,
+        `platform`, `automation`, `desktop`, `general`).
+      x-scope: chat
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[a-z]{1,32}$'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: A page of entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginCatalog'
+        default:
+          $ref: '#/components/responses/Problem'
+  /plugins/install:
+    post:
+      operationId: installPlugin
+      summary: Install a plugin from the catalog or a git source
+      description: >
+        Hermes installs it in this one call (a clone and its Python packages):
+        it can take minutes. A fresh install is switched on for the main bot;
+        the Capabilities switch turns it on for others. A refusal is
+        `ok:false` with Hermes's reason.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                catalogName:
+                  type: string
+                  pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'
+                identifier:
+                  type: string
+                  minLength: 1
+                  maxLength: 300
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginInstalled'
+        default:
+          $ref: '#/components/responses/Problem'
+  /plugins/update-all:
+    post:
+      operationId: updateAllPlugins
+      summary: Update every plugin that has an update
+      x-scope: admin
+      responses:
+        '200':
+          description: What happened to each.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginsUpdated'
+        default:
+          $ref: '#/components/responses/Problem'
+  /plugins/{name}/update:
+    post:
+      operationId: updatePlugin
+      summary: Update one plugin
+      description: >
+        `needs_review`: the update asks for more than the plugin had, or
+        Hermes's scan flagged it; nothing changed (review it on the machine).
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PluginUpdated'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tools:
+    get:
+      operationId: listBotTools
+      summary: The bot's tools, on or off, and which have providers to choose from
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: The tools.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ToolsetSummary'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tools/{toolset}:
+    get:
+      operationId: getBotTool
+      summary: A tool's providers, what each needs, and its models
+      description: Keys come back as set or not, never their values.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/Toolset'
+      responses:
+        '200':
+          description: The tool.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolsetDetail'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: setBotToolEnabled
+      summary: Turn a tool on or off for the bot
+      description: >
+        Off is `agent.disabled_toolsets`; on takes it out of that list (and
+        adds it to `platform_toolsets.api_server` when that list is spelled
+        out). Hermes's own dashboard toggle writes the CLI's list, which the
+        bots' API ignores. Speech to text switches its own `stt.enabled`.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/Toolset'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolsetSwitched'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tools/{toolset}/provider:
+    put:
+      operationId: setBotToolProvider
+      summary: Choose who provides a tool
+      description: >
+        `capability` (web only) picks the search or the extract provider
+        apart. `needsSubscription`: the choice is a Nous subscription row and
+        the machine is not signed in to one that includes it.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/Toolset'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [provider]
+              properties:
+                provider:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                capability:
+                  type: string
+                  enum: [search, extract]
+                allBots:
+                  type: boolean
+                  description: Also for every other bot that has this tool.
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolsetProviderSet'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tools/{toolset}/keys:
+    put:
+      operationId: setBotToolKeys
+      summary: Save a tool provider's keys
+      description: Only keys the tool's providers declare. An empty value leaves a key as it is.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/Toolset'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [values]
+              properties:
+                values:
+                  type: object
+                  maxProperties: 20
+                  additionalProperties:
+                    type: string
+                    maxLength: 4096
+                allBots:
+                  type: boolean
+      responses:
+        '200':
+          description: Which of the tool's keys are set now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolsetKeys'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tools/{toolset}/model:
+    put:
+      operationId: setBotToolModel
+      summary: Choose the model a tool uses (image and video generation)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/Toolset'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [model]
+              properties:
+                model:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                allBots:
+                  type: boolean
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tools/{toolset}/setup:
+    get:
+      operationId: getBotToolSetup
+      summary: Whether a provider's install still runs, and its last lines
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/Toolset'
+      responses:
+        '200':
+          description: Its state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolsetSetup'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: startBotToolSetup
+      summary: Install what a provider needs (a local browser, a voice model)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/Toolset'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [key]
+              properties:
+                key:
+                  type: string
+                  pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'
+      responses:
+        '202':
+          description: Started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolsetSetup'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/memory-providers:
+    get:
+      operationId: listMemoryProviders
+      summary: The bot's memory provider and the ones it could use
+      description: '`active` is `""` for Hermes''s built-in memory.'
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: The providers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryProviders'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/memory-provider:
+    put:
+      operationId: setMemoryProvider
+      summary: Choose the bot's memory provider (`""` for the built-in one)
+      description: Hermes refuses one that is not ready. Takes a gateway restart.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [provider]
+              properties:
+                provider:
+                  type: string
+                  maxLength: 64
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryProviderActive'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/memory-providers/{name}:
+    get:
+      operationId: getMemoryProvider
+      summary: A memory provider's settings
+      description: A secret setting comes back as set or not, never its value.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/MemoryProviderName'
+      responses:
+        '200':
+          description: Its settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryProviderConfig'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: saveMemoryProvider
+      summary: Save a memory provider's settings and use it for the bot
+      description: An empty secret keeps the saved one. Takes a gateway restart.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/MemoryProviderName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryProviderValues'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryProviderActive'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/memory-providers/{name}/setup:
+    post:
+      operationId: setupMemoryProvider
+      summary: Install what a memory provider needs (can take minutes)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/MemoryProviderName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                values:
+                  type: object
+                  maxProperties: 50
+                  additionalProperties:
+                    type: string
+                    maxLength: 8000
+      responses:
+        '200':
+          description: Each step and how it went.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryProviderSetup'
+        default:
+          $ref: '#/components/responses/Problem'
+  /models/routing:
+    get:
+      operationId: getModelRouting
+      summary: A bot's fallback models and OpenRouter provider routing
+      description: The default bot when `bot` is absent.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotQuery'
+      responses:
+        '200':
+          description: Its settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelRouting'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: setModelRouting
+      summary: OpenRouter provider routing, for some bots or all (takes a gateway restart)
+      description: A field left out stays as it is; an empty list or a null sort takes it out.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderRoutingUpdate'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestartRequired'
+        default:
+          $ref: '#/components/responses/Problem'
+  /models/fallbacks:
+    put:
+      operationId: setModelFallbacks
+      summary: The models to fall back to, in order, for some bots or all
+      description: >
+        Replaces the list. An entry that was there before keeps its endpoint
+        settings. Hermes applies it to new turns without a restart.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FallbacksUpdate'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestartRequired'
         default:
           $ref: '#/components/responses/Problem'
   /config-file:
@@ -2702,6 +3426,36 @@ components:
       in: path
       required: true
       description: The bot (Hermes profile) ID, `default` for the root profile.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+    FlowId:
+      name: flowId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{8,128}$'
+    BotQuery:
+      name: bot
+      in: query
+      required: false
+      description: The bot (Hermes profile); the default bot when absent.
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+    Toolset:
+      name: toolset
+      in: path
+      required: true
+      description: A Hermes toolset (`web`, `browser`, `tts`, `stt`, `image_gen`, ...).
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'
+    MemoryProviderName:
+      name: name
+      in: path
+      required: true
       schema:
         type: string
         pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
@@ -4242,6 +4996,11 @@ components:
             type: string
         needsAuth:
           type: boolean
+        canRemove:
+          type: boolean
+        canUpdate:
+          type: boolean
+          description: Installed from git, so Update can pull a newer one.
     RestartRequired:
       type: object
       required: [restartRequired]
@@ -4268,6 +5027,31 @@ components:
             type: string
         tools:
           type: [integer, 'null']
+        url:
+          type: [string, 'null']
+          description: A remote server's address, without its query.
+        command:
+          type: [string, 'null']
+          description: A local server's command.
+        auth:
+          type: string
+          enum: [none, header, oauth]
+        source:
+          type: string
+          enum: [config, plugin]
+          description: '`plugin`: a plugin brought it; remove the plugin to remove it.'
+        plugin:
+          type: [string, 'null']
+        toolsInclude:
+          type: [array, 'null']
+          description: Only these tools are offered to the bots.
+          items:
+            type: string
+        toolsExclude:
+          type: [array, 'null']
+          description: These tools are kept from the bots.
+          items:
+            type: string
     McpTest:
       type: object
       required: [ok, error, tools]
@@ -4280,6 +5064,598 @@ components:
           type: array
           items:
             type: string
+    McpCatalogEntry:
+      type: object
+      required: [id, name, description, transport, url, auth, docsUrl]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        transport:
+          type: string
+          enum: [http, stdio]
+        url:
+          type: [string, 'null']
+        auth:
+          type: string
+          enum: [none, header, oauth]
+          description: '`header`: a token sent as `Authorization: Bearer`; `oauth`: sign in after adding.'
+        docsUrl:
+          type: [string, 'null']
+    McpServerCreate:
+      type: object
+      additionalProperties: false
+      required: [name]
+      description: >
+        A remote server (`url`, with `auth`) or a local one (`command`,
+        `args`, `env`), not both. `bearerToken` is for `auth: header` and goes
+        to the bot's .env; like `env` values, it never comes back.
+      properties:
+        name:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+        url:
+          type: string
+          maxLength: 2000
+        auth:
+          type: string
+          enum: [none, header, oauth]
+        bearerToken:
+          type: string
+          maxLength: 4096
+        command:
+          type: string
+          maxLength: 1000
+        args:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 1000
+        env:
+          type: object
+          maxProperties: 30
+          additionalProperties:
+            type: string
+            maxLength: 4096
+        bots:
+          type: array
+          maxItems: 64
+          description: Absent or empty = every bot.
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+    McpServerAdded:
+      type: object
+      required: [added, restartRequired]
+      properties:
+        added:
+          type: array
+          items:
+            type: string
+        restartRequired:
+          type: boolean
+    McpToolFilter:
+      type: object
+      additionalProperties: false
+      properties:
+        include:
+          type: [array, 'null']
+          maxItems: 500
+          items:
+            type: string
+            maxLength: 200
+        exclude:
+          type: [array, 'null']
+          maxItems: 500
+          items:
+            type: string
+            maxLength: 200
+        bots:
+          type: array
+          maxItems: 64
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+    McpSignIn:
+      type: object
+      required: [flowId, bot, status, authorizationUrl, error]
+      properties:
+        flowId:
+          type: string
+        bot:
+          type: string
+        status:
+          type: string
+          enum: [starting, authorization_required, approved, error]
+        authorizationUrl:
+          type: [string, 'null']
+        error:
+          type: [string, 'null']
+    PluginCatalogEntry:
+      type: object
+      required: [name, title, description, tier, category, version, docsUrl, requiresEnv, installed, updateAvailable]
+      properties:
+        name:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        tier:
+          type: string
+          description: official, verified or community.
+        category:
+          type: string
+        version:
+          type: [string, 'null']
+        docsUrl:
+          type: [string, 'null']
+        requiresEnv:
+          type: array
+          description: Keys the plugin needs (set them under API keys).
+          items:
+            type: string
+        installed:
+          type: boolean
+        updateAvailable:
+          type: boolean
+    PluginCatalog:
+      type: object
+      required: [total, entries]
+      properties:
+        total:
+          type: integer
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PluginCatalogEntry'
+    PluginInstalled:
+      type: object
+      required: [ok, name, enabled, restartRequired, missingEnv, warnings, error]
+      properties:
+        ok:
+          type: boolean
+        name:
+          type: [string, 'null']
+        enabled:
+          type: boolean
+        restartRequired:
+          type: boolean
+        missingEnv:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+        error:
+          type: [string, 'null']
+    PluginUpdated:
+      type: object
+      required: [status, restartRequired, error]
+      properties:
+        status:
+          type: string
+          enum: [updated, current, needs_review, failed]
+        restartRequired:
+          type: boolean
+        error:
+          type: [string, 'null']
+    PluginsUpdated:
+      type: object
+      required: [results, restartRequired]
+      properties:
+        results:
+          type: array
+          items:
+            type: object
+            required: [name, status, detail]
+            properties:
+              name:
+                type: string
+              status:
+                type: string
+                enum: [updated, current, needs_review, failed]
+              detail:
+                type: [string, 'null']
+        restartRequired:
+          type: boolean
+    ToolsetSummary:
+      type: object
+      required: [name, label, description, enabled, configured, hasProviders]
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        enabled:
+          type: boolean
+        configured:
+          type: boolean
+          description: Hermes has what the tool needs (keys, sign-in).
+        hasProviders:
+          type: boolean
+    ToolProviderKey:
+      type: object
+      required: [key, label, url, set]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        url:
+          type: [string, 'null']
+        set:
+          type: boolean
+    ToolProvider:
+      type: object
+      required: [name, badge, tag, active, status, needsSubscription, keys, postSetup, webCapabilities]
+      properties:
+        name:
+          type: string
+        badge:
+          type: string
+        tag:
+          type: string
+        active:
+          type: boolean
+        status:
+          type: string
+          enum: [ready, needs_keys, needs_auth, needs_setup, unknown]
+        needsSubscription:
+          type: boolean
+          description: A Nous subscription row (sign in to Nous Portal under Models).
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolProviderKey'
+        postSetup:
+          type: [string, 'null']
+          description: The install step it needs (`POST .../setup` with this key), if any.
+        webCapabilities:
+          type: array
+          description: 'Web only: search, extract.'
+          items:
+            type: string
+    ToolModelOption:
+      type: object
+      required: [id, name, speed, price]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        speed:
+          type: string
+        price:
+          type: string
+    ToolModels:
+      type: object
+      required: [current, default, options]
+      properties:
+        current:
+          type: [string, 'null']
+        default:
+          type: [string, 'null']
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolModelOption'
+    ToolsetDetail:
+      type: object
+      required: [name, label, description, activeProvider, providers, searchBackend, extractBackend]
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        activeProvider:
+          type: [string, 'null']
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolProvider'
+        searchBackend:
+          type: [string, 'null']
+        extractBackend:
+          type: [string, 'null']
+        models:
+          $ref: '#/components/schemas/ToolModels'
+          description: Absent when the tool has no models to choose from.
+    ToolsetSwitched:
+      type: object
+      required: [enabled, postSetupStarted]
+      properties:
+        enabled:
+          type: boolean
+        postSetupStarted:
+          type: [string, 'null']
+    ToolsetProviderSet:
+      type: object
+      required: [provider, needsSubscription]
+      properties:
+        provider:
+          type: string
+        needsSubscription:
+          type: boolean
+    ToolsetKeys:
+      type: object
+      required: [set]
+      properties:
+        set:
+          type: object
+          additionalProperties:
+            type: boolean
+    ToolsetSetup:
+      type: object
+      required: [running, exitCode, lines]
+      properties:
+        running:
+          type: boolean
+        exitCode:
+          type: [integer, 'null']
+        lines:
+          type: array
+          items:
+            type: string
+    MemoryProvider:
+      type: object
+      required: [name, description, status, configured, dependenciesInstalled, hasSetupSteps, requiredEnv]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+          enum: [ready, needs_config, unavailable, missing]
+        configured:
+          type: boolean
+        dependenciesInstalled:
+          type: boolean
+        hasSetupSteps:
+          type: boolean
+        requiredEnv:
+          type: array
+          items:
+            type: string
+    MemoryProviders:
+      type: object
+      required: [active, providers]
+      properties:
+        active:
+          type: string
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryProvider'
+    MemoryFieldOption:
+      type: object
+      required: [value, label]
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+    MemoryFieldCondition:
+      type: object
+      required: [key, value]
+      properties:
+        key:
+          type: string
+        value:
+          type: string
+    MemoryField:
+      type: object
+      required: [key, label, kind, description, placeholder, required, set, value, url, options, showWhen, minimum, maximum]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+          enum: [text, secret, boolean, integer, number, select]
+        description:
+          type: string
+        placeholder:
+          type: string
+        required:
+          type: boolean
+        set:
+          type: boolean
+        value:
+          type: [string, 'null']
+          description: Null for a secret.
+        url:
+          type: [string, 'null']
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryFieldOption'
+        showWhen:
+          type: array
+          description: Shown only while each of these settings has this value.
+          items:
+            $ref: '#/components/schemas/MemoryFieldCondition'
+        minimum:
+          type: [number, 'null']
+        maximum:
+          type: [number, 'null']
+    MemoryProviderConfig:
+      type: object
+      required: [name, label, fields]
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryField'
+    MemoryProviderValues:
+      type: object
+      additionalProperties: false
+      required: [values]
+      properties:
+        values:
+          type: object
+          maxProperties: 50
+          additionalProperties:
+            type: string
+            maxLength: 8000
+    MemoryProviderActive:
+      type: object
+      required: [active, restartRequired]
+      properties:
+        active:
+          type: string
+        restartRequired:
+          type: boolean
+    MemoryProviderSetup:
+      type: object
+      required: [ok, status, steps]
+      properties:
+        ok:
+          type: boolean
+        status:
+          type: [string, 'null']
+        steps:
+          type: array
+          items:
+            type: object
+            required: [name, kind, status, detail]
+            properties:
+              name:
+                type: string
+              kind:
+                type: string
+              status:
+                type: string
+              detail:
+                type: [string, 'null']
+    FallbackModel:
+      type: object
+      additionalProperties: false
+      required: [provider, model]
+      properties:
+        provider:
+          type: string
+          minLength: 1
+          maxLength: 128
+        model:
+          type: string
+          minLength: 1
+          maxLength: 200
+    FallbackEntry:
+      type: object
+      required: [provider, model, custom]
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+        custom:
+          type: boolean
+          description: It has its own endpoint (kept as it is when the list is saved).
+    ProviderRouting:
+      type: object
+      required: [sort, only, ignore, order, requireParameters, denyDataCollection]
+      properties:
+        sort:
+          type: string
+          description: price, throughput or latency; empty for OpenRouter's own balance.
+        only:
+          type: array
+          items:
+            type: string
+        ignore:
+          type: array
+          items:
+            type: string
+        order:
+          type: array
+          items:
+            type: string
+        requireParameters:
+          type: boolean
+        denyDataCollection:
+          type: boolean
+    ModelRouting:
+      type: object
+      required: [bot, fallbacks, routing]
+      properties:
+        bot:
+          type: string
+        fallbacks:
+          type: array
+          items:
+            $ref: '#/components/schemas/FallbackEntry'
+        routing:
+          $ref: '#/components/schemas/ProviderRouting'
+    FallbacksUpdate:
+      type: object
+      additionalProperties: false
+      required: [fallbacks]
+      properties:
+        fallbacks:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/FallbackModel'
+        bots:
+          type: array
+          maxItems: 64
+          description: Absent or empty = every bot.
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+    ProviderRoutingUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        sort:
+          type: string
+          pattern: '^(price|throughput|latency)?$'
+          description: Empty takes the sort out.
+        only:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 128
+        ignore:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 128
+        order:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 128
+        requireParameters:
+          type: boolean
+        denyDataCollection:
+          type: boolean
+        bots:
+          type: array
+          maxItems: 64
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
     ConfigIssue:
       type: object
       required: [severity, message, hint]

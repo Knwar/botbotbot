@@ -10,14 +10,14 @@ import { arr, bool, num, obj, str } from './json.ts';
  */
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._:@/-]{0,199}$/;
 
-function botsFor(d: ControlDeps, bots: string[] | undefined): string[] {
+export function botsFor(d: ControlDeps, bots: string[] | undefined): string[] {
   const all = d.profiles.profiles.map((p) => p.botId);
   if (bots === undefined || bots.length === 0) return all;
   for (const b of bots) requireBot(d, b);
   return bots;
 }
 
-function checkName(name: string): void {
+export function checkName(name: string): void {
   if (!NAME.test(name)) throw new HttpProblem(400, 'validation_failed', 'not a valid name');
 }
 
@@ -97,7 +97,16 @@ export async function listPlugins(d: ControlDeps): Promise<Record<string, unknow
           return on || (!off && defaultOn);
         })
         .map(([b]) => b);
-      return { name, description: str(p.description) ?? '', version: str(p.version), source: str(p.source), enabledFor, needsAuth: bool(p.auth_required) };
+      return {
+        name,
+        description: str(p.description) ?? '',
+        version: str(p.version),
+        source: str(p.source),
+        enabledFor,
+        needsAuth: bool(p.auth_required),
+        canRemove: bool(p.can_remove),
+        canUpdate: bool(p.can_update_git),
+      };
     });
 }
 
@@ -120,10 +129,23 @@ export async function setPlugin(d: ControlDeps, name: string, input: { enabled: 
   return { restartRequired: true };
 }
 
+/** A server's URL as the app may see it: no credentials, no query (tokens hide there). */
+export function safeUrl(raw: string | null): string | null {
+  if (raw === null || raw === '') return null;
+  try {
+    const u = new URL(raw);
+    return `${u.protocol}//${u.host}${u.pathname}`;
+  } catch {
+    return null;
+  }
+}
+
+const names = (x: unknown): string[] | null => (Array.isArray(x) ? x.filter((t): t is string => typeof t === 'string') : null);
+
 export async function listMcpServers(d: ControlDeps): Promise<Record<string, unknown>[]> {
   const bots = d.profiles.profiles.map((p) => p.botId);
   const lists = await Promise.all(bots.map(async (b) => [b, arr(obj(await d.dashboard.get('/api/mcp/servers', { profile: b })).servers).map(obj)] as const));
-  const merged = new Map<string, { name: string; transport: string | null; description: string | null; enabledFor: string[]; installedFor: string[]; tools: number | null }>();
+  const merged = new Map<string, Record<string, unknown> & { enabledFor: string[]; installedFor: string[] }>();
   for (const [bot, servers] of lists) {
     for (const s of servers) {
       const name = str(s.name);
@@ -131,14 +153,30 @@ export async function listMcpServers(d: ControlDeps): Promise<Record<string, unk
       let m = merged.get(name);
       if (m === undefined) {
         const tools = s.tools;
-        m = { name, transport: str(s.transport), description: str(s.description), enabledFor: [], installedFor: [], tools: Array.isArray(tools) ? tools.length : num(tools) };
+        const filter = obj(tools);
+        const auth = str(s.auth);
+        m = {
+          name,
+          transport: str(s.transport),
+          description: str(s.description),
+          enabledFor: [],
+          installedFor: [],
+          tools: Array.isArray(tools) ? tools.length : num(tools),
+          url: safeUrl(str(s.url)),
+          command: str(s.command),
+          auth: auth === 'oauth' || auth === 'header' ? auth : 'none',
+          source: str(s.source) === 'plugin' ? 'plugin' : 'config',
+          plugin: str(s.plugin),
+          toolsInclude: names(filter.include),
+          toolsExclude: names(filter.exclude),
+        };
         merged.set(name, m);
       }
       m.installedFor.push(bot);
       if (s.enabled !== false) m.enabledFor.push(bot);
     }
   }
-  return [...merged.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...merged.values()].sort((a, b) => String(a.name).localeCompare(String(b.name)));
 }
 
 export async function setMcpServer(d: ControlDeps, name: string, input: { enabled: boolean; bots?: string[] }): Promise<{ restartRequired: true }> {
