@@ -1020,70 +1020,6 @@
   "@routinesTitle": {
     "description": "Title of the routines screen."
   },
-  "routinesSubtitle": "What {bot} does on its own. Each result arrives as a message in your chat.",
-  "@routinesSubtitle": {
-    "description": "Under the routines title.",
-    "placeholders": {
-      "bot": {
-        "type": "String"
-      }
-    }
-  },
-  "routinesEmptyTitle": "No routines yet",
-  "@routinesEmptyTitle": {
-    "description": "Routines screen, empty."
-  },
-  "routinesEmptyMessage": "Ask in chat, for example \"every Monday at 9, list my week\".",
-  "@routinesEmptyMessage": {
-    "description": "Routines screen, empty: how to make one."
-  },
-  "routinesNew": "New routine",
-  "@routinesNew": {
-    "description": "Button on the routines screen; opens the chat to ask for one."
-  },
-  "routinesHint": "Or ask in chat: \"every Monday at 9, list my week\"",
-  "@routinesHint": {
-    "description": "Under the New routine button."
-  },
-  "routinesPaused": "Paused",
-  "@routinesPaused": {
-    "description": "A paused routine."
-  },
-  "routinesNext": "Next: {when}",
-  "@routinesNext": {
-    "description": "When a routine runs next.",
-    "placeholders": {
-      "when": {
-        "type": "String"
-      }
-    }
-  },
-  "routinesPause": "Pause {name}",
-  "@routinesPause": {
-    "description": "Accessibility label of a routine switch that is on.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "routinesResume": "Resume {name}",
-  "@routinesResume": {
-    "description": "Accessibility label of a routine switch that is off.",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "routinesChangeFailed": "Couldn't change that routine. Try again.",
-  "@routinesChangeFailed": {
-    "description": "Snackbar when pausing or resuming fails."
-  },
-  "routinesNewPrompt": "Every ",
-  "@routinesNewPrompt": {
-    "description": "Text put in the chat composer by the New routine button, for the user to finish."
-  },
   "onboardingSteps": "Connect · Notifications · Say hi",
   "@onboardingSteps": {
     "description": "Under the onboarding progress bar."
@@ -1208,14 +1144,6 @@
       }
     }
   },
-  "routineDone": "Done",
-  "@routineDone": {
-    "description": "A one-off routine that has run."
-  },
-  "routineLastFailed": "Last run failed",
-  "@routineLastFailed": {
-    "description": "A routine whose last run failed."
-  },
   "routineToday": "Today {time}",
   "@routineToday": {
     "description": "A next run time later today.",
@@ -1265,6 +1193,674 @@
   "screenComingSoon": "Not built yet",
   "@screenComingSoon": {
     "description": "Placeholder body of a screen under construction (development only)."
+  },
+  "tasksLoading": "Loading…",
+  "@tasksLoading": {
+    "description": "Loading state of the task screens."
+  },
+  "tasksClose": "Close",
+  "@tasksClose": {
+    "description": "Tooltip: closes the new-task screen without saving."
+  },
+  "tasksNewTitle": "New task",
+  "@tasksNewTitle": {
+    "description": "Title of the screen that makes a task."
+  },
+  "tasksEditTitle": "Edit task",
+  "@tasksEditTitle": {
+    "description": "Title of the screen that changes a task."
+  },
+  "tasksFor": "for",
+  "@tasksFor": {
+    "description": "Header of the new-task screen, before the bot's face and name: 'for [face] Scout'."
+  },
+  "tasksPromptLabel": "What should {bot} do?",
+  "@tasksPromptLabel": {
+    "description": "Label of the task's instructions field.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksPromptHelp": "Each run starts fresh, so write it to stand alone.",
+  "@tasksPromptHelp": {
+    "description": "Help under the task's instructions field."
+  },
+  "tasksNameLabel": "Name",
+  "@tasksNameLabel": {
+    "description": "Label of the task's name field."
+  },
+  "tasksNameHint": "Optional: the start of the task is used",
+  "@tasksNameHint": {
+    "description": "Hint in the empty name field."
+  },
+  "tasksWhen": "When",
+  "@tasksWhen": {
+    "description": "Label of the schedule section."
+  },
+  "tasksOnce": "Once",
+  "@tasksOnce": {
+    "description": "Schedule choice: the task runs one time."
+  },
+  "tasksRepeating": "Repeating",
+  "@tasksRepeating": {
+    "description": "Schedule choice: the task runs again and again."
+  },
+  "tasksPresetHours": "Every few hours",
+  "@tasksPresetHours": {
+    "description": "Repeat preset: every N hours."
+  },
+  "tasksPresetDaily": "Every day",
+  "@tasksPresetDaily": {
+    "description": "Repeat preset: daily at a time."
+  },
+  "tasksPresetWeekdays": "Weekdays",
+  "@tasksPresetWeekdays": {
+    "description": "Repeat preset: Monday to Friday at a time."
+  },
+  "tasksPresetWeekly": "Weekly",
+  "@tasksPresetWeekly": {
+    "description": "Repeat preset: one day a week at a time."
+  },
+  "tasksPresetCustom": "Custom",
+  "@tasksPresetCustom": {
+    "description": "Repeat preset: type a cron expression or schedule."
+  },
+  "tasksEveryHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
+  "@tasksEveryHours": {
+    "description": "The chosen interval of the 'every few hours' preset.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksLessOften": "Less often",
+  "@tasksLessOften": {
+    "description": "Tooltip: lengthens the interval by an hour."
+  },
+  "tasksMoreOften": "More often",
+  "@tasksMoreOften": {
+    "description": "Tooltip: shortens the interval by an hour."
+  },
+  "tasksPickTime": "Change the time",
+  "@tasksPickTime": {
+    "description": "Screen-reader label of the time card; tapping it picks a time."
+  },
+  "tasksCustomHint": "0 8 * * 1",
+  "@tasksCustomHint": {
+    "description": "Example in the empty custom schedule field (a cron expression; keep as is)."
+  },
+  "tasksCustomHelp": "A cron expression, or for example \"every 30m\"",
+  "@tasksCustomHelp": {
+    "description": "Help under the custom schedule field. \"every 30m\" is literal Hermes syntax."
+  },
+  "tasksInMinutes": "{count, plural, =1{In 1 minute} other{In {count} minutes}}",
+  "@tasksInMinutes": {
+    "description": "One-time schedule choice: run after this many minutes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksInHours": "{count, plural, =1{In 1 hour} other{In {count} hours}}",
+  "@tasksInHours": {
+    "description": "One-time schedule choice: run after this many hours.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksOnceAt": "At a time…",
+  "@tasksOnceAt": {
+    "description": "One-time schedule choice: pick a day and time."
+  },
+  "tasksOncePick": "Pick a day and time",
+  "@tasksOncePick": {
+    "description": "Shown before a one-time moment is picked."
+  },
+  "tasksTimeZone": "Time zone",
+  "@tasksTimeZone": {
+    "description": "Row and dialog title: the zone the schedule's times are in."
+  },
+  "tasksTimeZoneMachine": "The machine's",
+  "@tasksTimeZoneMachine": {
+    "description": "Time zone row value when the task uses the machine's own zone."
+  },
+  "tasksTimeZoneHelp": "A zone like Europe/Paris. Leave empty for the machine's.",
+  "@tasksTimeZoneHelp": {
+    "description": "Help in the time zone dialog. Europe/Paris is a literal example."
+  },
+  "tasksReportTo": "Report to",
+  "@tasksReportTo": {
+    "description": "Label: where the task's results go."
+  },
+  "tasksReportThread": "Its own thread",
+  "@tasksReportThread": {
+    "description": "Report choice: results in the task's own thread."
+  },
+  "tasksRecommended": "Recommended",
+  "@tasksRecommended": {
+    "description": "Note next to the recommended choice."
+  },
+  "tasksReportChat": "{bot}'s Bot Chat",
+  "@tasksReportChat": {
+    "description": "Report choice: results in the bot's main chat.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksNotify": "Notify me",
+  "@tasksNotify": {
+    "description": "Label: when a push is sent for a run."
+  },
+  "tasksNotifyChanges": "Only on changes",
+  "@tasksNotifyChanges": {
+    "description": "Notify choice: only when the run found something new."
+  },
+  "tasksNotifyAlways": "Every run",
+  "@tasksNotifyAlways": {
+    "description": "Notify choice: after every run."
+  },
+  "tasksNotifyNever": "Never",
+  "@tasksNotifyNever": {
+    "description": "Notify choice: no pushes."
+  },
+  "tasksModel": "Model",
+  "@tasksModel": {
+    "description": "Row: the model the task runs on."
+  },
+  "tasksModelFollows": "Follows {bot}",
+  "@tasksModelFollows": {
+    "description": "Model row value when the task uses the bot's model.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksModelFollow": "Follow {bot}'s model",
+  "@tasksModelFollow": {
+    "description": "Model picker choice: use the bot's model.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksModelSheetTitle": "Model for this task",
+  "@tasksModelSheetTitle": {
+    "description": "Heading of the model picker."
+  },
+  "tasksModelsNone": "No provider has models yet. Set one up in Settings › Models.",
+  "@tasksModelsNone": {
+    "description": "Model picker when no provider lists models."
+  },
+  "tasksRunOnceNow": "Run once now",
+  "@tasksRunOnceNow": {
+    "description": "Toggle on the new-task screen: start a first run as soon as it is saved."
+  },
+  "tasksSave": "Save task",
+  "@tasksSave": {
+    "description": "Button: saves the task."
+  },
+  "tasksSaveFailed": "Could not save the task. Try again.",
+  "@tasksSaveFailed": {
+    "description": "Shown when saving fails without a reason from the server."
+  },
+  "tasksToday": "Today",
+  "@tasksToday": {
+    "description": "A day label."
+  },
+  "tasksYesterday": "Yesterday",
+  "@tasksYesterday": {
+    "description": "A day label."
+  },
+  "tasksTomorrow": "Tomorrow",
+  "@tasksTomorrow": {
+    "description": "A day label."
+  },
+  "tasksDayTime": "{day} {time}",
+  "@tasksDayTime": {
+    "description": "A day and a time, e.g. 'Today 18:00' or 'Sat 8:00'.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksNextRunToday": "Next run today",
+  "@tasksNextRunToday": {
+    "description": "Under the chosen time."
+  },
+  "tasksNextRunTomorrow": "Next run tomorrow",
+  "@tasksNextRunTomorrow": {
+    "description": "Under the chosen time."
+  },
+  "tasksNextRunOn": "Next run {day}",
+  "@tasksNextRunOn": {
+    "description": "Under the chosen time; day is a weekday or a date.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksNextRunTodayAt": "Next run today at {time}",
+  "@tasksNextRunTodayAt": {
+    "description": "On a task's thread.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksNextRunTomorrowAt": "Next run tomorrow at {time}",
+  "@tasksNextRunTomorrowAt": {
+    "description": "On a task's thread.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksNextRunOnAt": "Next run {day} at {time}",
+  "@tasksNextRunOnAt": {
+    "description": "On a task's thread; day is a weekday or a date.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksDurationSeconds": "{count} s",
+  "@tasksDurationSeconds": {
+    "description": "A run's length in seconds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksDurationMinutes": "{count} min",
+  "@tasksDurationMinutes": {
+    "description": "A run's length in minutes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksDurationHours": "{hours} h {minutes} min",
+  "@tasksDurationHours": {
+    "description": "A run's length in hours and minutes.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksScheduleOnce": "once, {when}",
+  "@tasksScheduleOnce": {
+    "description": "How often a task runs: one time, at when.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksScheduleHours": "{count, plural, =1{every hour} other{every {count} hours}}",
+  "@tasksScheduleHours": {
+    "description": "How often a task runs.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksScheduleDaily": "every day at {time}",
+  "@tasksScheduleDaily": {
+    "description": "How often a task runs.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksScheduleWeekdays": "weekdays at {time}",
+  "@tasksScheduleWeekdays": {
+    "description": "How often a task runs.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksScheduleWeekly": "every {day} at {time}",
+  "@tasksScheduleWeekly": {
+    "description": "How often a task runs; day is a weekday name.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksJoin": "{first} · {second}",
+  "@tasksJoin": {
+    "description": "Two facts on one line, e.g. 'Scout · every day at 8:00'.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksRunRunning": "{time} · Running",
+  "@tasksRunRunning": {
+    "description": "A run that is going on; time is when it started.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksRunStep": "{time} · Step {step} of {steps}",
+  "@tasksRunStep": {
+    "description": "A run that is going on, with its progress.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "step": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksRunDone": "{time} · Done in {duration}",
+  "@tasksRunDone": {
+    "description": "A finished run and how long it took.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksRunDoneShort": "{time} · Done",
+  "@tasksRunDoneShort": {
+    "description": "A finished run of unknown length.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksRunFailed": "{time} · Failed",
+  "@tasksRunFailed": {
+    "description": "A run that did not finish.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksRunFailedNoError": "The run did not finish.",
+  "@tasksRunFailedNoError": {
+    "description": "A failed run with no error from Hermes."
+  },
+  "tasksRunSilent": "{time} · Nothing new",
+  "@tasksRunSilent": {
+    "description": "A run that found nothing new, so nobody was told.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksRunSilentBody": "Nothing changed, so no ping.",
+  "@tasksRunSilentBody": {
+    "description": "Under a silent run with no answer."
+  },
+  "tasksRetry": "Retry",
+  "@tasksRetry": {
+    "description": "Button on a failed run: runs the task again now."
+  },
+  "tasksRunNow": "Run now",
+  "@tasksRunNow": {
+    "description": "Button: runs the task now."
+  },
+  "tasksRunQueued": "Starting within a minute.",
+  "@tasksRunQueued": {
+    "description": "After Run now: the scheduler picks the run up on its next tick."
+  },
+  "tasksPause": "Pause",
+  "@tasksPause": {
+    "description": "Button: stops the task's schedule."
+  },
+  "tasksResume": "Resume",
+  "@tasksResume": {
+    "description": "Button: starts a paused task's schedule again."
+  },
+  "tasksEdit": "Edit",
+  "@tasksEdit": {
+    "description": "Button: opens the task's settings."
+  },
+  "tasksMore": "More",
+  "@tasksMore": {
+    "description": "Tooltip of the task's menu."
+  },
+  "tasksDelete": "Delete task",
+  "@tasksDelete": {
+    "description": "Menu item: deletes the task."
+  },
+  "tasksDeleteTitle": "Delete {name}?",
+  "@tasksDeleteTitle": {
+    "description": "Title of the delete confirmation.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksDeleteMessage": "Its schedule stops for good. This can't be undone.",
+  "@tasksDeleteMessage": {
+    "description": "Body of the delete confirmation."
+  },
+  "tasksDeleteConfirm": "Delete",
+  "@tasksDeleteConfirm": {
+    "description": "Confirms deleting the task."
+  },
+  "tasksActionFailed": "That didn't work. Try again.",
+  "@tasksActionFailed": {
+    "description": "A task action failed without a reason from the server."
+  },
+  "tasksRunningNow": "Running now",
+  "@tasksRunningNow": {
+    "description": "A task that is running at the moment."
+  },
+  "tasksPaused": "Paused",
+  "@tasksPaused": {
+    "description": "A task whose schedule is stopped."
+  },
+  "tasksRunsSoFar": "{count, plural, =0{No runs yet} =1{1 run so far} other{{count} runs so far}}",
+  "@tasksRunsSoFar": {
+    "description": "How many times the task has run.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksNoRunsTitle": "No runs yet",
+  "@tasksNoRunsTitle": {
+    "description": "Empty task thread."
+  },
+  "tasksNoRunsMessage": "Run it now, or wait for its next run.",
+  "@tasksNoRunsMessage": {
+    "description": "Empty task thread."
+  },
+  "tasksFollowUp": "Follow-up",
+  "@tasksFollowUp": {
+    "description": "Label above the conversation about the task."
+  },
+  "tasksReplyHint": "Reply about this task",
+  "@tasksReplyHint": {
+    "description": "Hint of the reply field on a task's thread."
+  },
+  "tasksSend": "Send",
+  "@tasksSend": {
+    "description": "Tooltip of the send button."
+  },
+  "tasksFollowUpFailed": "Could not start the conversation. Try again.",
+  "@tasksFollowUpFailed": {
+    "description": "Starting the follow-up chat failed."
+  },
+  "tasksFollowUpPreamble": "About my task \"{name}\":\n\n{text}",
+  "@tasksFollowUpPreamble": {
+    "description": "Sent to the bot with the first reply about a task (no result yet). text is the user's reply.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksFollowUpPreambleResult": "About my task \"{name}\". Its latest result:\n{result}\n\n{text}",
+  "@tasksFollowUpPreambleResult": {
+    "description": "Sent to the bot with the first reply about a task. result is the latest run's answer; text is the user's reply.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "result": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksActivityLoading": "Loading activity…",
+  "@tasksActivityLoading": {
+    "description": "Loading state of the Activity tab."
+  },
+  "tasksActivityErrorTitle": "Could not load activity",
+  "@tasksActivityErrorTitle": {
+    "description": "Error state of the Activity tab."
+  },
+  "tasksActivityEmptyTitle": "Nothing scheduled",
+  "@tasksActivityEmptyTitle": {
+    "description": "Empty Activity tab."
+  },
+  "tasksActivityEmptyMessage": "Give a bot a task from its chat. Its runs show up here.",
+  "@tasksActivityEmptyMessage": {
+    "description": "Empty Activity tab."
+  },
+  "tasksActivityNeedsYou": "Needs you · {count}",
+  "@tasksActivityNeedsYou": {
+    "description": "Activity section: approvals and questions waiting.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksActivityRunning": "Running · {count}",
+  "@tasksActivityRunning": {
+    "description": "Activity section: tasks running now.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksActivityUpNext": "Up next",
+  "@tasksActivityUpNext": {
+    "description": "Activity section: the next scheduled runs."
+  },
+  "tasksActivityRecent": "Recent",
+  "@tasksActivityRecent": {
+    "description": "Activity section: runs that finished lately."
+  },
+  "tasksActivityStep": "Step {step} of {steps}",
+  "@tasksActivityStep": {
+    "description": "Progress of a running task.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksActivityJustStarted": "Just started",
+  "@tasksActivityJustStarted": {
+    "description": "A task that started less than a minute ago."
+  },
+  "tasksActivityStartedMinutes": "{count, plural, =1{Started 1 min ago} other{Started {count} min ago}}",
+  "@tasksActivityStartedMinutes": {
+    "description": "When a running task started.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksActivityStartedHours": "{count, plural, =1{Started 1 h ago} other{Started {count} h ago}}",
+  "@tasksActivityStartedHours": {
+    "description": "When a running task started.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tasksActivityDone": "Done",
+  "@tasksActivityDone": {
+    "description": "Status of a finished run."
+  },
+  "tasksActivityFailed": "Failed",
+  "@tasksActivityFailed": {
+    "description": "Status of a run that did not finish."
+  },
+  "tasksActivityNothingNew": "Nothing new",
+  "@tasksActivityNothingNew": {
+    "description": "Status of a run that found nothing new."
+  },
+  "tasksNotificationTitle": "A task has news",
+  "@tasksNotificationTitle": {
+    "description": "Push notification title for a task's result. Generic: shown on the lock screen."
+  },
+  "tasksNotificationBody": "Tap to see the result.",
+  "@tasksNotificationBody": {
+    "description": "Push notification body for a task's result."
   },
   "chatsTitle": "Chats",
   "@chatsTitle": {

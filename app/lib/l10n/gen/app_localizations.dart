@@ -1402,72 +1402,6 @@ abstract class AppLocalizations {
   /// **'Routines'**
   String get routinesTitle;
 
-  /// Under the routines title.
-  ///
-  /// In en, this message translates to:
-  /// **'What {bot} does on its own. Each result arrives as a message in your chat.'**
-  String routinesSubtitle(String bot);
-
-  /// Routines screen, empty.
-  ///
-  /// In en, this message translates to:
-  /// **'No routines yet'**
-  String get routinesEmptyTitle;
-
-  /// Routines screen, empty: how to make one.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask in chat, for example \"every Monday at 9, list my week\".'**
-  String get routinesEmptyMessage;
-
-  /// Button on the routines screen; opens the chat to ask for one.
-  ///
-  /// In en, this message translates to:
-  /// **'New routine'**
-  String get routinesNew;
-
-  /// Under the New routine button.
-  ///
-  /// In en, this message translates to:
-  /// **'Or ask in chat: \"every Monday at 9, list my week\"'**
-  String get routinesHint;
-
-  /// A paused routine.
-  ///
-  /// In en, this message translates to:
-  /// **'Paused'**
-  String get routinesPaused;
-
-  /// When a routine runs next.
-  ///
-  /// In en, this message translates to:
-  /// **'Next: {when}'**
-  String routinesNext(String when);
-
-  /// Accessibility label of a routine switch that is on.
-  ///
-  /// In en, this message translates to:
-  /// **'Pause {name}'**
-  String routinesPause(String name);
-
-  /// Accessibility label of a routine switch that is off.
-  ///
-  /// In en, this message translates to:
-  /// **'Resume {name}'**
-  String routinesResume(String name);
-
-  /// Snackbar when pausing or resuming fails.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t change that routine. Try again.'**
-  String get routinesChangeFailed;
-
-  /// Text put in the chat composer by the New routine button, for the user to finish.
-  ///
-  /// In en, this message translates to:
-  /// **'Every '**
-  String get routinesNewPrompt;
-
   /// Under the onboarding progress bar.
   ///
   /// In en, this message translates to:
@@ -1570,18 +1504,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Every day} other{Every {count} days}}'**
   String routineEveryDays(int count);
 
-  /// A one-off routine that has run.
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get routineDone;
-
-  /// A routine whose last run failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Last run failed'**
-  String get routineLastFailed;
-
   /// A next run time later today.
   ///
   /// In en, this message translates to:
@@ -1641,6 +1563,684 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not built yet'**
   String get screenComingSoon;
+
+  /// Loading state of the task screens.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get tasksLoading;
+
+  /// Tooltip: closes the new-task screen without saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get tasksClose;
+
+  /// Title of the screen that makes a task.
+  ///
+  /// In en, this message translates to:
+  /// **'New task'**
+  String get tasksNewTitle;
+
+  /// Title of the screen that changes a task.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit task'**
+  String get tasksEditTitle;
+
+  /// Header of the new-task screen, before the bot's face and name: 'for [face] Scout'.
+  ///
+  /// In en, this message translates to:
+  /// **'for'**
+  String get tasksFor;
+
+  /// Label of the task's instructions field.
+  ///
+  /// In en, this message translates to:
+  /// **'What should {bot} do?'**
+  String tasksPromptLabel(String bot);
+
+  /// Help under the task's instructions field.
+  ///
+  /// In en, this message translates to:
+  /// **'Each run starts fresh, so write it to stand alone.'**
+  String get tasksPromptHelp;
+
+  /// Label of the task's name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get tasksNameLabel;
+
+  /// Hint in the empty name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: the start of the task is used'**
+  String get tasksNameHint;
+
+  /// Label of the schedule section.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get tasksWhen;
+
+  /// Schedule choice: the task runs one time.
+  ///
+  /// In en, this message translates to:
+  /// **'Once'**
+  String get tasksOnce;
+
+  /// Schedule choice: the task runs again and again.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeating'**
+  String get tasksRepeating;
+
+  /// Repeat preset: every N hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Every few hours'**
+  String get tasksPresetHours;
+
+  /// Repeat preset: daily at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day'**
+  String get tasksPresetDaily;
+
+  /// Repeat preset: Monday to Friday at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays'**
+  String get tasksPresetWeekdays;
+
+  /// Repeat preset: one day a week at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get tasksPresetWeekly;
+
+  /// Repeat preset: type a cron expression or schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get tasksPresetCustom;
+
+  /// The chosen interval of the 'every few hours' preset.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
+  String tasksEveryHours(int count);
+
+  /// Tooltip: lengthens the interval by an hour.
+  ///
+  /// In en, this message translates to:
+  /// **'Less often'**
+  String get tasksLessOften;
+
+  /// Tooltip: shortens the interval by an hour.
+  ///
+  /// In en, this message translates to:
+  /// **'More often'**
+  String get tasksMoreOften;
+
+  /// Screen-reader label of the time card; tapping it picks a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the time'**
+  String get tasksPickTime;
+
+  /// Example in the empty custom schedule field (a cron expression; keep as is).
+  ///
+  /// In en, this message translates to:
+  /// **'0 8 * * 1'**
+  String get tasksCustomHint;
+
+  /// Help under the custom schedule field. "every 30m" is literal Hermes syntax.
+  ///
+  /// In en, this message translates to:
+  /// **'A cron expression, or for example \"every 30m\"'**
+  String get tasksCustomHelp;
+
+  /// One-time schedule choice: run after this many minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{In 1 minute} other{In {count} minutes}}'**
+  String tasksInMinutes(int count);
+
+  /// One-time schedule choice: run after this many hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{In 1 hour} other{In {count} hours}}'**
+  String tasksInHours(int count);
+
+  /// One-time schedule choice: pick a day and time.
+  ///
+  /// In en, this message translates to:
+  /// **'At a time…'**
+  String get tasksOnceAt;
+
+  /// Shown before a one-time moment is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a day and time'**
+  String get tasksOncePick;
+
+  /// Row and dialog title: the zone the schedule's times are in.
+  ///
+  /// In en, this message translates to:
+  /// **'Time zone'**
+  String get tasksTimeZone;
+
+  /// Time zone row value when the task uses the machine's own zone.
+  ///
+  /// In en, this message translates to:
+  /// **'The machine\'s'**
+  String get tasksTimeZoneMachine;
+
+  /// Help in the time zone dialog. Europe/Paris is a literal example.
+  ///
+  /// In en, this message translates to:
+  /// **'A zone like Europe/Paris. Leave empty for the machine\'s.'**
+  String get tasksTimeZoneHelp;
+
+  /// Label: where the task's results go.
+  ///
+  /// In en, this message translates to:
+  /// **'Report to'**
+  String get tasksReportTo;
+
+  /// Report choice: results in the task's own thread.
+  ///
+  /// In en, this message translates to:
+  /// **'Its own thread'**
+  String get tasksReportThread;
+
+  /// Note next to the recommended choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get tasksRecommended;
+
+  /// Report choice: results in the bot's main chat.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot}\'s Bot Chat'**
+  String tasksReportChat(String bot);
+
+  /// Label: when a push is sent for a run.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me'**
+  String get tasksNotify;
+
+  /// Notify choice: only when the run found something new.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on changes'**
+  String get tasksNotifyChanges;
+
+  /// Notify choice: after every run.
+  ///
+  /// In en, this message translates to:
+  /// **'Every run'**
+  String get tasksNotifyAlways;
+
+  /// Notify choice: no pushes.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get tasksNotifyNever;
+
+  /// Row: the model the task runs on.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get tasksModel;
+
+  /// Model row value when the task uses the bot's model.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows {bot}'**
+  String tasksModelFollows(String bot);
+
+  /// Model picker choice: use the bot's model.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow {bot}\'s model'**
+  String tasksModelFollow(String bot);
+
+  /// Heading of the model picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Model for this task'**
+  String get tasksModelSheetTitle;
+
+  /// Model picker when no provider lists models.
+  ///
+  /// In en, this message translates to:
+  /// **'No provider has models yet. Set one up in Settings › Models.'**
+  String get tasksModelsNone;
+
+  /// Toggle on the new-task screen: start a first run as soon as it is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Run once now'**
+  String get tasksRunOnceNow;
+
+  /// Button: saves the task.
+  ///
+  /// In en, this message translates to:
+  /// **'Save task'**
+  String get tasksSave;
+
+  /// Shown when saving fails without a reason from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the task. Try again.'**
+  String get tasksSaveFailed;
+
+  /// A day label.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get tasksToday;
+
+  /// A day label.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get tasksYesterday;
+
+  /// A day label.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get tasksTomorrow;
+
+  /// A day and a time, e.g. 'Today 18:00' or 'Sat 8:00'.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} {time}'**
+  String tasksDayTime(String day, String time);
+
+  /// Under the chosen time.
+  ///
+  /// In en, this message translates to:
+  /// **'Next run today'**
+  String get tasksNextRunToday;
+
+  /// Under the chosen time.
+  ///
+  /// In en, this message translates to:
+  /// **'Next run tomorrow'**
+  String get tasksNextRunTomorrow;
+
+  /// Under the chosen time; day is a weekday or a date.
+  ///
+  /// In en, this message translates to:
+  /// **'Next run {day}'**
+  String tasksNextRunOn(String day);
+
+  /// On a task's thread.
+  ///
+  /// In en, this message translates to:
+  /// **'Next run today at {time}'**
+  String tasksNextRunTodayAt(String time);
+
+  /// On a task's thread.
+  ///
+  /// In en, this message translates to:
+  /// **'Next run tomorrow at {time}'**
+  String tasksNextRunTomorrowAt(String time);
+
+  /// On a task's thread; day is a weekday or a date.
+  ///
+  /// In en, this message translates to:
+  /// **'Next run {day} at {time}'**
+  String tasksNextRunOnAt(String day, String time);
+
+  /// A run's length in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} s'**
+  String tasksDurationSeconds(int count);
+
+  /// A run's length in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String tasksDurationMinutes(int count);
+
+  /// A run's length in hours and minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h {minutes} min'**
+  String tasksDurationHours(int hours, int minutes);
+
+  /// How often a task runs: one time, at when.
+  ///
+  /// In en, this message translates to:
+  /// **'once, {when}'**
+  String tasksScheduleOnce(String when);
+
+  /// How often a task runs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{every hour} other{every {count} hours}}'**
+  String tasksScheduleHours(int count);
+
+  /// How often a task runs.
+  ///
+  /// In en, this message translates to:
+  /// **'every day at {time}'**
+  String tasksScheduleDaily(String time);
+
+  /// How often a task runs.
+  ///
+  /// In en, this message translates to:
+  /// **'weekdays at {time}'**
+  String tasksScheduleWeekdays(String time);
+
+  /// How often a task runs; day is a weekday name.
+  ///
+  /// In en, this message translates to:
+  /// **'every {day} at {time}'**
+  String tasksScheduleWeekly(String day, String time);
+
+  /// Two facts on one line, e.g. 'Scout · every day at 8:00'.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} · {second}'**
+  String tasksJoin(String first, String second);
+
+  /// A run that is going on; time is when it started.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · Running'**
+  String tasksRunRunning(String time);
+
+  /// A run that is going on, with its progress.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · Step {step} of {steps}'**
+  String tasksRunStep(String time, int step, int steps);
+
+  /// A finished run and how long it took.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · Done in {duration}'**
+  String tasksRunDone(String time, String duration);
+
+  /// A finished run of unknown length.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · Done'**
+  String tasksRunDoneShort(String time);
+
+  /// A run that did not finish.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · Failed'**
+  String tasksRunFailed(String time);
+
+  /// A failed run with no error from Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'The run did not finish.'**
+  String get tasksRunFailedNoError;
+
+  /// A run that found nothing new, so nobody was told.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · Nothing new'**
+  String tasksRunSilent(String time);
+
+  /// Under a silent run with no answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing changed, so no ping.'**
+  String get tasksRunSilentBody;
+
+  /// Button on a failed run: runs the task again now.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get tasksRetry;
+
+  /// Button: runs the task now.
+  ///
+  /// In en, this message translates to:
+  /// **'Run now'**
+  String get tasksRunNow;
+
+  /// After Run now: the scheduler picks the run up on its next tick.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting within a minute.'**
+  String get tasksRunQueued;
+
+  /// Button: stops the task's schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get tasksPause;
+
+  /// Button: starts a paused task's schedule again.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get tasksResume;
+
+  /// Button: opens the task's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get tasksEdit;
+
+  /// Tooltip of the task's menu.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get tasksMore;
+
+  /// Menu item: deletes the task.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete task'**
+  String get tasksDelete;
+
+  /// Title of the delete confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String tasksDeleteTitle(String name);
+
+  /// Body of the delete confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Its schedule stops for good. This can\'t be undone.'**
+  String get tasksDeleteMessage;
+
+  /// Confirms deleting the task.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get tasksDeleteConfirm;
+
+  /// A task action failed without a reason from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Try again.'**
+  String get tasksActionFailed;
+
+  /// A task that is running at the moment.
+  ///
+  /// In en, this message translates to:
+  /// **'Running now'**
+  String get tasksRunningNow;
+
+  /// A task whose schedule is stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get tasksPaused;
+
+  /// How many times the task has run.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No runs yet} =1{1 run so far} other{{count} runs so far}}'**
+  String tasksRunsSoFar(int count);
+
+  /// Empty task thread.
+  ///
+  /// In en, this message translates to:
+  /// **'No runs yet'**
+  String get tasksNoRunsTitle;
+
+  /// Empty task thread.
+  ///
+  /// In en, this message translates to:
+  /// **'Run it now, or wait for its next run.'**
+  String get tasksNoRunsMessage;
+
+  /// Label above the conversation about the task.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up'**
+  String get tasksFollowUp;
+
+  /// Hint of the reply field on a task's thread.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply about this task'**
+  String get tasksReplyHint;
+
+  /// Tooltip of the send button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get tasksSend;
+
+  /// Starting the follow-up chat failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start the conversation. Try again.'**
+  String get tasksFollowUpFailed;
+
+  /// Sent to the bot with the first reply about a task (no result yet). text is the user's reply.
+  ///
+  /// In en, this message translates to:
+  /// **'About my task \"{name}\":\n\n{text}'**
+  String tasksFollowUpPreamble(String name, String text);
+
+  /// Sent to the bot with the first reply about a task. result is the latest run's answer; text is the user's reply.
+  ///
+  /// In en, this message translates to:
+  /// **'About my task \"{name}\". Its latest result:\n{result}\n\n{text}'**
+  String tasksFollowUpPreambleResult(String name, String result, String text);
+
+  /// Loading state of the Activity tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading activity…'**
+  String get tasksActivityLoading;
+
+  /// Error state of the Activity tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load activity'**
+  String get tasksActivityErrorTitle;
+
+  /// Empty Activity tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing scheduled'**
+  String get tasksActivityEmptyTitle;
+
+  /// Empty Activity tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a bot a task from its chat. Its runs show up here.'**
+  String get tasksActivityEmptyMessage;
+
+  /// Activity section: approvals and questions waiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs you · {count}'**
+  String tasksActivityNeedsYou(int count);
+
+  /// Activity section: tasks running now.
+  ///
+  /// In en, this message translates to:
+  /// **'Running · {count}'**
+  String tasksActivityRunning(int count);
+
+  /// Activity section: the next scheduled runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get tasksActivityUpNext;
+
+  /// Activity section: runs that finished lately.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get tasksActivityRecent;
+
+  /// Progress of a running task.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {steps}'**
+  String tasksActivityStep(int step, int steps);
+
+  /// A task that started less than a minute ago.
+  ///
+  /// In en, this message translates to:
+  /// **'Just started'**
+  String get tasksActivityJustStarted;
+
+  /// When a running task started.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Started 1 min ago} other{Started {count} min ago}}'**
+  String tasksActivityStartedMinutes(int count);
+
+  /// When a running task started.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Started 1 h ago} other{Started {count} h ago}}'**
+  String tasksActivityStartedHours(int count);
+
+  /// Status of a finished run.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tasksActivityDone;
+
+  /// Status of a run that did not finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get tasksActivityFailed;
+
+  /// Status of a run that found nothing new.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new'**
+  String get tasksActivityNothingNew;
+
+  /// Push notification title for a task's result. Generic: shown on the lock screen.
+  ///
+  /// In en, this message translates to:
+  /// **'A task has news'**
+  String get tasksNotificationTitle;
+
+  /// Push notification body for a task's result.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to see the result.'**
+  String get tasksNotificationBody;
 
   /// Title of the Chats tab.
   ///
