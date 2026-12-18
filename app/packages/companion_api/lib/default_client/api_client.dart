@@ -1849,6 +1849,56 @@ abstract class ApiClient {
     @Path('id') required String id,
   });
 
+  /// A file a bot named in a reply (`MEDIA:<path>`)
+  ///
+  /// Hermes inlines small images for API clients and leaves other files as `MEDIA:/opt/data/...` paths. This returns such a file when it lives in Hermes's data directory, is not a secret (.env, keys, databases, config.yaml, hidden directories) and is at most 25 MB. Anything else is 404 `media_not_found`: show the path only.
+  Future<List<int>> getBotMedia({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    required String id,
+
+    /// The absolute path from the `MEDIA:` tag, as Hermes wrote it.
+    required String path,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.stream,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/octet-stream"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + Uri.encodeComponent(id) + "/media",
+      options: _options,
+      queryParameters: <String, Object?>{"path": path},
+      cancelToken: cancelToken,
+    );
+    return await (response.data as ResponseBody).stream
+        .expand((chunk) => chunk)
+        .toList();
+  }
+
   /// Every task on the machine, or one bot's
   Future<List<Task>> listTasks({
     Map<String, Object?> extra = const {
