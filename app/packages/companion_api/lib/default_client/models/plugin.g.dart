@@ -22,6 +22,8 @@ Plugin _$PluginFromJson(Map<String, dynamic> json) {
       'description',
       'enabledFor',
       'needsAuth',
+      'canRemove',
+      'canUpdate',
     ],
   );
   return Plugin(
@@ -33,6 +35,8 @@ Plugin _$PluginFromJson(Map<String, dynamic> json) {
         .map((e) => e as String)
         .toList(),
     needsAuth: json['needsAuth'] as bool,
+    canRemove: json['canRemove'] as bool?,
+    canUpdate: json['canUpdate'] as bool?,
     additionalProperties: Plugin._extras(json, 'additionalProperties') == null
         ? const {}
         : Plugin._readExtras(Plugin._extras(json, 'additionalProperties')),
@@ -46,4 +50,6 @@ Map<String, dynamic> _$PluginToJson(Plugin instance) => <String, dynamic>{
   'source': instance.source,
   'enabledFor': instance.enabledFor,
   'needsAuth': instance.needsAuth,
+  'canRemove': ?instance.canRemove,
+  'canUpdate': ?instance.canUpdate,
 };

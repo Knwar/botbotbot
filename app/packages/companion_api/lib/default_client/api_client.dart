@@ -46,6 +46,7 @@ import 'models/config_file_saved.dart' show ConfigFileSaved;
 import 'models/config_revision.dart' show ConfigRevision;
 import 'models/config_revision_info.dart' as models show ConfigRevisionInfo;
 import 'models/device.dart' as models show Device;
+import 'models/fallbacks_update.dart' show FallbacksUpdate;
 import 'models/get_logs_file.dart' as models show GetLogsFile;
 import 'models/health.dart' show Health;
 import 'models/health_check.dart' show HealthCheck;
@@ -53,6 +54,7 @@ import 'models/hub_install.dart' show HubInstall;
 import 'models/hub_install_started.dart' show HubInstallStarted;
 import 'models/hub_skill.dart' as models show HubSkill;
 import 'models/inbox_item.dart' show InboxItem;
+import 'models/install_plugin_request.dart' show InstallPluginRequest;
 import 'models/key_set.dart' show KeySet;
 import 'models/key_status.dart' as models show KeyStatus;
 import 'models/key_value.dart' show KeyValue;
@@ -62,10 +64,20 @@ import 'models/list_bots_include_hidden.dart'
 import 'models/list_inbox_status.dart' as models show ListInboxStatus;
 import 'models/logs.dart' as models show Logs;
 import 'models/machine.dart' show Machine;
+import 'models/mcp_catalog_entry.dart' as models show McpCatalogEntry;
 import 'models/mcp_server.dart' as models show McpServer;
+import 'models/mcp_server_added.dart' show McpServerAdded;
+import 'models/mcp_server_create.dart' show McpServerCreate;
+import 'models/mcp_sign_in.dart' show McpSignIn;
 import 'models/mcp_test.dart' show McpTest;
+import 'models/mcp_tool_filter.dart' show McpToolFilter;
 import 'models/memory.dart' as models show Memory;
 import 'models/memory_edit.dart' show MemoryEdit;
+import 'models/memory_provider_active.dart' show MemoryProviderActive;
+import 'models/memory_provider_config.dart' show MemoryProviderConfig;
+import 'models/memory_provider_setup.dart' show MemoryProviderSetup;
+import 'models/memory_provider_values.dart' show MemoryProviderValues;
+import 'models/memory_providers.dart' show MemoryProviders;
 import 'models/messaging.dart' show Messaging;
 import 'models/messaging_applied.dart' show MessagingApplied;
 import 'models/messaging_install.dart' show MessagingInstall;
@@ -73,6 +85,7 @@ import 'models/messaging_platform_update.dart' show MessagingPlatformUpdate;
 import 'models/messaging_saved.dart' show MessagingSaved;
 import 'models/messaging_test.dart' show MessagingTest;
 import 'models/model_choice.dart' show ModelChoice;
+import 'models/model_routing.dart' show ModelRouting;
 import 'models/models.dart' show Models;
 import 'models/pair_request.dart' show PairRequest;
 import 'models/pair_response.dart' show PairResponse;
@@ -81,6 +94,11 @@ import 'models/pairing_request.dart' as models show PairingRequest;
 import 'models/pairing_revoke.dart' show PairingRevoke;
 import 'models/persona.dart' show Persona;
 import 'models/plugin.dart' as models show Plugin;
+import 'models/plugin_catalog.dart' show PluginCatalog;
+import 'models/plugin_installed.dart' show PluginInstalled;
+import 'models/plugin_updated.dart' show PluginUpdated;
+import 'models/plugins_updated.dart' show PluginsUpdated;
+import 'models/provider_routing_update.dart' show ProviderRoutingUpdate;
 import 'models/push_registration_request.dart' show PushRegistrationRequest;
 import 'models/redeem_action_token_request.dart'
     as models
@@ -99,9 +117,19 @@ import 'models/scheduler.dart' show Scheduler;
 import 'models/scheduler_update.dart' show SchedulerUpdate;
 import 'models/send_test_push_response202.dart' show SendTestPushResponse202;
 import 'models/service_status.dart' show ServiceStatus;
+import 'models/set_bot_tool_enabled_request.dart' show SetBotToolEnabledRequest;
+import 'models/set_bot_tool_keys_request.dart' show SetBotToolKeysRequest;
+import 'models/set_bot_tool_model_request.dart' show SetBotToolModelRequest;
+import 'models/set_bot_tool_provider_request.dart'
+    show SetBotToolProviderRequest;
+import 'models/set_memory_provider_request.dart' show SetMemoryProviderRequest;
+import 'models/setup_memory_provider_request.dart'
+    show SetupMemoryProviderRequest;
 import 'models/sign_in.dart' as models show SignIn;
 import 'models/sign_in_status.dart' as models show SignInStatus;
 import 'models/skill.dart' as models show Skill;
+import 'models/start_bot_tool_setup_request.dart' show StartBotToolSetupRequest;
+import 'models/start_mcp_sign_in_request.dart' show StartMcpSignInRequest;
 import 'models/start_provider_sign_in_provider.dart'
     as models
     show StartProviderSignInProvider;
@@ -113,6 +141,12 @@ import 'models/telegram_setup.dart' show TelegramSetup;
 import 'models/telegram_setup_apply.dart' show TelegramSetupApply;
 import 'models/telegram_setup_start.dart' show TelegramSetupStart;
 import 'models/telegram_setup_status.dart' show TelegramSetupStatus;
+import 'models/toolset_detail.dart' show ToolsetDetail;
+import 'models/toolset_keys.dart' show ToolsetKeys;
+import 'models/toolset_provider_set.dart' show ToolsetProviderSet;
+import 'models/toolset_setup.dart' show ToolsetSetup;
+import 'models/toolset_summary.dart' as models show ToolsetSummary;
+import 'models/toolset_switched.dart' show ToolsetSwitched;
 import 'models/whats_app_setup.dart' show WhatsAppSetup;
 import 'models/whats_app_setup_apply.dart' show WhatsAppSetupApply;
 import 'models/whats_app_setup_start.dart' show WhatsAppSetupStart;
@@ -5081,6 +5115,65 @@ abstract class ApiClient {
     @Path('name') required String name,
     @Body() required CapabilityToggle body,
   });
+  Future<RestartRequired> _removePluginWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/plugins/" + name.toString(),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return RestartRequired.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Remove a plugin from the machine (takes a gateway restart)
+  @DELETE('/plugins/{name}')
+  Future<RestartRequired> removePlugin({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('name') required String name,
+  });
 
   /// MCP servers on the machine, with the bots each is on for
   Future<List<models.McpServer>> listMcpServers({
@@ -5120,6 +5213,75 @@ abstract class ApiClient {
         .toList();
   }
 
+  Future<McpServerAdded> _addMcpServerWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required McpServerCreate body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/mcp-servers",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return McpServerAdded.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Add an MCP server to some bots or all (takes a gateway restart)
+  ///
+  /// Refused (409 `mcp_server_exists`) when a bot already has one by that name. A server that uses OAuth needs `POST .../sign-in` after.
+  @POST('/mcp-servers')
+  @Headers({'Content-Type': 'application/json'})
+  Future<McpServerAdded> addMcpServer({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required McpServerCreate body,
+  });
   Future<RestartRequired> _setMcpServerWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -5189,6 +5351,70 @@ abstract class ApiClient {
     @Path('name') required String name,
     @Body() required CapabilityToggle body,
   });
+  Future<RestartRequired> _removeMcpServerWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    String? bot,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/mcp-servers/" + name.toString(),
+      options: _options,
+      queryParameters: <String, Object?>{if (bot != null) "bot": bot},
+      cancelToken: cancelToken,
+    );
+    return RestartRequired.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Remove an MCP server from one bot, or every bot (takes a gateway restart)
+  @DELETE('/mcp-servers/{name}')
+  Future<RestartRequired> removeMcpServer({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('name') required String name,
+
+    /// Only this bot; absent = every bot that has it.
+    @Query('bot') String? bot,
+  });
   Future<McpTest> _testMcpServerWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -5250,6 +5476,1741 @@ abstract class ApiClient {
     Options? options,
     @Path('name') required String name,
     @Query('bot') String? bot,
+  });
+
+  /// Well-known MCP servers to start from
+  ///
+  /// Hermes 1.0.3 has no MCP catalog of its own any more (its catalog route answers an empty list), so these suggestions are the companion's. Adding one is the same as `POST /mcp-servers` with its values.
+  Future<List<models.McpCatalogEntry>> listMcpCatalog({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/mcp-catalog",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map(
+          (item) =>
+              models.McpCatalogEntry.fromJson(item as Map<String, Object?>),
+        )
+        .toList();
+  }
+
+  Future<RestartRequired> _setMcpServerToolsWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    required McpToolFilter body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/mcp-servers/" + name.toString() + "/tools",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return RestartRequired.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Which of a server's tools the bots may use (takes a gateway restart)
+  ///
+  /// `include`: only these; `exclude`: all but these; neither: all of them. For some bots or all.
+  @PUT('/mcp-servers/{name}/tools')
+  @Headers({'Content-Type': 'application/json'})
+  Future<RestartRequired> setMcpServerTools({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('name') required String name,
+    @Body() required McpToolFilter body,
+  });
+  Future<McpSignIn> _startMcpSignInWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    required StartMcpSignInRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/mcp-servers/" + name.toString() + "/sign-in",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return McpSignIn.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Start signing in to a server that uses OAuth
+  ///
+  /// Open `authorizationUrl` in the phone's browser, then poll `GET .../sign-in/{flowId}` until `approved` or `error`. The browser comes back to the companion (`oauth-callback`) when it has a public URL. Sign-ins are kept per bot (each bot is its own Hermes profile).
+  @POST('/mcp-servers/{name}/sign-in')
+  @Headers({'Content-Type': 'application/json'})
+  Future<McpSignIn> startMcpSignIn({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('name') required String name,
+    @Body() required StartMcpSignInRequest body,
+  });
+  Future<McpSignIn> _getMcpSignInWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    required String flowId,
+    String? bot,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/mcp-servers/" + name.toString() + "/sign-in/" + flowId.toString(),
+      options: _options,
+      queryParameters: <String, Object?>{if (bot != null) "bot": bot},
+      cancelToken: cancelToken,
+    );
+    return McpSignIn.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// How a server sign-in is doing
+  @GET('/mcp-servers/{name}/sign-in/{flowId}')
+  Future<McpSignIn> getMcpSignIn({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('name') required String name,
+    @Path('flowId') required String flowId,
+
+    /// The bot (Hermes profile); the default bot when absent.
+    @Query('bot') String? bot,
+  });
+  Future<void> _cancelMcpSignInWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    required String flowId,
+    String? bot,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    await _transport.request<dynamic>(
+      "/mcp-servers/" + name.toString() + "/sign-in/" + flowId.toString(),
+      options: _options,
+      queryParameters: <String, Object?>{if (bot != null) "bot": bot},
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Give up a server sign-in
+  @DELETE('/mcp-servers/{name}/sign-in/{flowId}')
+  Future<void> cancelMcpSignIn({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('name') required String name,
+    @Path('flowId') required String flowId,
+
+    /// The bot (Hermes profile); the default bot when absent.
+    @Query('bot') String? bot,
+  });
+
+  /// Where the browser comes back after an MCP sign-in
+  ///
+  /// Opened by the phone's browser, not the app: no device token. The `state` is the credential; Hermes checks it against the sign-in it started and takes the code. Answers a short HTML page. Limited to 30/min per client address.
+  Future<String> mcpOAuthCallback({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [],
+      "openapi.securitySchemes": {},
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    String? code,
+    String? state,
+    String? error,
+    String? iss,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(name))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.stream,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "text/html"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/mcp-servers/" + Uri.encodeComponent(name) + "/oauth-callback",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (code != null) "code": code,
+        if (state != null) "state": state,
+        if (error != null) "error": error,
+        if (iss != null) "iss": iss,
+      },
+      cancelToken: cancelToken,
+    );
+    return await convert.utf8.decoder
+        .bind((response.data as ResponseBody).stream)
+        .join();
+  }
+
+  Future<PluginCatalog> _getPluginCatalogWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? q,
+    String? category,
+    int? limit,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/plugins/catalog",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (q != null) "q": q,
+        if (category != null) "category": category,
+        if (limit != null) "limit": limit,
+      },
+      cancelToken: cancelToken,
+    );
+    return PluginCatalog.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Search Hermes's plugin catalog
+  ///
+  /// Installed entries first, then official, verified and community ones. `category` is Hermes's (`memory`, `tools`, `voice`, `web`, `models`, `platform`, `automation`, `desktop`, `general`).
+  @GET('/plugins/catalog')
+  Future<PluginCatalog> getPluginCatalog({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Query('q') String? q,
+    @Query('category') String? category,
+    @Query('limit') int? limit,
+  });
+  Future<PluginInstalled> _installPluginWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required InstallPluginRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/plugins/install",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return PluginInstalled.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Install a plugin from the catalog or a git source
+  ///
+  /// Hermes installs it in this one call (a clone and its Python packages): it can take minutes. A fresh install is switched on for the main bot; the Capabilities switch turns it on for others. A refusal is `ok:false` with Hermes's reason.
+  @POST('/plugins/install')
+  @Headers({'Content-Type': 'application/json'})
+  Future<PluginInstalled> installPlugin({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required InstallPluginRequest body,
+  });
+  Future<PluginsUpdated> _updateAllPluginsWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/plugins/update-all",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return PluginsUpdated.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Update every plugin that has an update
+  @POST('/plugins/update-all')
+  Future<PluginsUpdated> updateAllPlugins({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+  });
+  Future<PluginUpdated> _updatePluginWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/plugins/" + name.toString() + "/update",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return PluginUpdated.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Update one plugin
+  ///
+  /// `needs_review`: the update asks for more than the plugin had, or Hermes's scan flagged it; nothing changed (review it on the machine).
+  @POST('/plugins/{name}/update')
+  Future<PluginUpdated> updatePlugin({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('name') required String name,
+  });
+
+  /// The bot's tools, on or off, and which have providers to choose from
+  Future<List<models.ToolsetSummary>> listBotTools({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    required String id,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + Uri.encodeComponent(id) + "/tools",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map(
+          (item) =>
+              models.ToolsetSummary.fromJson(item as Map<String, Object?>),
+        )
+        .toList();
+  }
+
+  Future<ToolsetDetail> _getBotToolWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/tools/" + toolset.toString(),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return ToolsetDetail.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// A tool's providers, what each needs, and its models
+  ///
+  /// Keys come back as set or not, never their values.
+  @GET('/bots/{id}/tools/{toolset}')
+  Future<ToolsetDetail> getBotTool({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+
+    /// A Hermes toolset (`web`, `browser`, `tts`, `stt`, `image_gen`, ...).
+    @Path('toolset') required String toolset,
+  });
+  Future<ToolsetSwitched> _setBotToolEnabledWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+    required SetBotToolEnabledRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/tools/" + toolset.toString(),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return ToolsetSwitched.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Turn a tool on or off for the bot
+  ///
+  /// Off is `agent.disabled_toolsets`; on takes it out of that list (and adds it to `platform_toolsets.api_server` when that list is spelled out). Hermes's own dashboard toggle writes the CLI's list, which the bots' API ignores. Speech to text switches its own `stt.enabled`.
+  @PUT('/bots/{id}/tools/{toolset}')
+  @Headers({'Content-Type': 'application/json'})
+  Future<ToolsetSwitched> setBotToolEnabled({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+
+    /// A Hermes toolset (`web`, `browser`, `tts`, `stt`, `image_gen`, ...).
+    @Path('toolset') required String toolset,
+    @Body() required SetBotToolEnabledRequest body,
+  });
+  Future<ToolsetProviderSet> _setBotToolProviderWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+    required SetBotToolProviderRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/tools/" + toolset.toString() + "/provider",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return ToolsetProviderSet.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Choose who provides a tool
+  ///
+  /// `capability` (web only) picks the search or the extract provider apart. `needsSubscription`: the choice is a Nous subscription row and the machine is not signed in to one that includes it.
+  @PUT('/bots/{id}/tools/{toolset}/provider')
+  @Headers({'Content-Type': 'application/json'})
+  Future<ToolsetProviderSet> setBotToolProvider({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+
+    /// A Hermes toolset (`web`, `browser`, `tts`, `stt`, `image_gen`, ...).
+    @Path('toolset') required String toolset,
+    @Body() required SetBotToolProviderRequest body,
+  });
+  Future<ToolsetKeys> _setBotToolKeysWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+    required SetBotToolKeysRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/tools/" + toolset.toString() + "/keys",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return ToolsetKeys.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Save a tool provider's keys
+  ///
+  /// Only keys the tool's providers declare. An empty value leaves a key as it is.
+  @PUT('/bots/{id}/tools/{toolset}/keys')
+  @Headers({'Content-Type': 'application/json'})
+  Future<ToolsetKeys> setBotToolKeys({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+
+    /// A Hermes toolset (`web`, `browser`, `tts`, `stt`, `image_gen`, ...).
+    @Path('toolset') required String toolset,
+    @Body() required SetBotToolKeysRequest body,
+  });
+  Future<void> _setBotToolModelWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+    required SetBotToolModelRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/tools/" + toolset.toString() + "/model",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Choose the model a tool uses (image and video generation)
+  @PUT('/bots/{id}/tools/{toolset}/model')
+  @Headers({'Content-Type': 'application/json'})
+  Future<void> setBotToolModel({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+
+    /// A Hermes toolset (`web`, `browser`, `tts`, `stt`, `image_gen`, ...).
+    @Path('toolset') required String toolset,
+    @Body() required SetBotToolModelRequest body,
+  });
+  Future<ToolsetSetup> _getBotToolSetupWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/tools/" + toolset.toString() + "/setup",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return ToolsetSetup.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Whether a provider's install still runs, and its last lines
+  @GET('/bots/{id}/tools/{toolset}/setup')
+  Future<ToolsetSetup> getBotToolSetup({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+
+    /// A Hermes toolset (`web`, `browser`, `tts`, `stt`, `image_gen`, ...).
+    @Path('toolset') required String toolset,
+  });
+  Future<ToolsetSetup> _startBotToolSetupWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+    required StartBotToolSetupRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/tools/" + toolset.toString() + "/setup",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return ToolsetSetup.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Install what a provider needs (a local browser, a voice model)
+  @POST('/bots/{id}/tools/{toolset}/setup')
+  @Headers({'Content-Type': 'application/json'})
+  Future<ToolsetSetup> startBotToolSetup({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+
+    /// A Hermes toolset (`web`, `browser`, `tts`, `stt`, `image_gen`, ...).
+    @Path('toolset') required String toolset,
+    @Body() required StartBotToolSetupRequest body,
+  });
+  Future<MemoryProviders> _listMemoryProvidersWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/memory-providers",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return MemoryProviders.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// The bot's memory provider and the ones it could use
+  ///
+  /// `active` is `""` for Hermes's built-in memory.
+  @GET('/bots/{id}/memory-providers')
+  Future<MemoryProviders> listMemoryProviders({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+  });
+  Future<MemoryProviderActive> _setMemoryProviderWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required SetMemoryProviderRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/memory-provider",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return MemoryProviderActive.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Choose the bot's memory provider (`""` for the built-in one)
+  ///
+  /// Hermes refuses one that is not ready. Takes a gateway restart.
+  @PUT('/bots/{id}/memory-provider')
+  @Headers({'Content-Type': 'application/json'})
+  Future<MemoryProviderActive> setMemoryProvider({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+    @Body() required SetMemoryProviderRequest body,
+  });
+  Future<MemoryProviderConfig> _getMemoryProviderWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String name,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/memory-providers/" + name.toString(),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return MemoryProviderConfig.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// A memory provider's settings
+  ///
+  /// A secret setting comes back as set or not, never its value.
+  @GET('/bots/{id}/memory-providers/{name}')
+  Future<MemoryProviderConfig> getMemoryProvider({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+    @Path('name') required String name,
+  });
+  Future<MemoryProviderActive> _saveMemoryProviderWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String name,
+    required MemoryProviderValues body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/memory-providers/" + name.toString(),
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return MemoryProviderActive.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Save a memory provider's settings and use it for the bot
+  ///
+  /// An empty secret keeps the saved one. Takes a gateway restart.
+  @PUT('/bots/{id}/memory-providers/{name}')
+  @Headers({'Content-Type': 'application/json'})
+  Future<MemoryProviderActive> saveMemoryProvider({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+    @Path('name') required String name,
+    @Body() required MemoryProviderValues body,
+  });
+  Future<MemoryProviderSetup> _setupMemoryProviderWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String name,
+    required SetupMemoryProviderRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" +
+          id.toString() +
+          "/memory-providers/" +
+          name.toString() +
+          "/setup",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return MemoryProviderSetup.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Install what a memory provider needs (can take minutes)
+  @POST('/bots/{id}/memory-providers/{name}/setup')
+  @Headers({'Content-Type': 'application/json'})
+  Future<MemoryProviderSetup> setupMemoryProvider({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+    @Path('name') required String name,
+    @Body() required SetupMemoryProviderRequest body,
+  });
+  Future<ModelRouting> _getModelRoutingWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? bot,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/models/routing",
+      options: _options,
+      queryParameters: <String, Object?>{if (bot != null) "bot": bot},
+      cancelToken: cancelToken,
+    );
+    return ModelRouting.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// A bot's fallback models and OpenRouter provider routing
+  ///
+  /// The default bot when `bot` is absent.
+  @GET('/models/routing')
+  Future<ModelRouting> getModelRouting({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile); the default bot when absent.
+    @Query('bot') String? bot,
+  });
+  Future<RestartRequired> _setModelRoutingWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required ProviderRoutingUpdate body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/models/routing",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return RestartRequired.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// OpenRouter provider routing, for some bots or all (takes a gateway restart)
+  ///
+  /// A field left out stays as it is; an empty list or a null sort takes it out.
+  @PUT('/models/routing')
+  @Headers({'Content-Type': 'application/json'})
+  Future<RestartRequired> setModelRouting({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required ProviderRoutingUpdate body,
+  });
+  Future<RestartRequired> _setModelFallbacksWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required FallbacksUpdate body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/models/fallbacks",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return RestartRequired.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// The models to fall back to, in order, for some bots or all
+  ///
+  /// Replaces the list. An entry that was there before keeps its endpoint settings. Hermes applies it to new turns without a restart.
+  @PUT('/models/fallbacks')
+  @Headers({'Content-Type': 'application/json'})
+  Future<RestartRequired> setModelFallbacks({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required FallbacksUpdate body,
   });
   Future<ConfigFile> _getConfigFileWithOptions({
     Map<String, Object?> extra = const {
@@ -8100,6 +10061,80 @@ class _ApiClientWithOptions extends _ApiClient {
   }
 
   @override
+  Future<RestartRequired> removePlugin({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+  }) {
+    return options == null
+        ? super.removePlugin(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+          )
+        : _removePluginWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+          );
+  }
+
+  @override
+  Future<McpServerAdded> addMcpServer({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required McpServerCreate body,
+  }) {
+    return options == null
+        ? super.addMcpServer(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _addMcpServerWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
   Future<RestartRequired> setMcpServer({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -8140,6 +10175,46 @@ class _ApiClientWithOptions extends _ApiClient {
   }
 
   @override
+  Future<RestartRequired> removeMcpServer({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    String? bot,
+  }) {
+    return options == null
+        ? super.removeMcpServer(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            bot: bot,
+          )
+        : _removeMcpServerWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            bot: bot,
+          );
+  }
+
+  @override
   Future<McpTest> testMcpServer({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -8176,6 +10251,932 @@ class _ApiClientWithOptions extends _ApiClient {
             options: options,
             name: name,
             bot: bot,
+          );
+  }
+
+  @override
+  Future<RestartRequired> setMcpServerTools({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    required McpToolFilter body,
+  }) {
+    return options == null
+        ? super.setMcpServerTools(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            body: body,
+          )
+        : _setMcpServerToolsWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            body: body,
+          );
+  }
+
+  @override
+  Future<McpSignIn> startMcpSignIn({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    required StartMcpSignInRequest body,
+  }) {
+    return options == null
+        ? super.startMcpSignIn(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            body: body,
+          )
+        : _startMcpSignInWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            body: body,
+          );
+  }
+
+  @override
+  Future<McpSignIn> getMcpSignIn({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    required String flowId,
+    String? bot,
+  }) {
+    return options == null
+        ? super.getMcpSignIn(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            flowId: flowId,
+            bot: bot,
+          )
+        : _getMcpSignInWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            flowId: flowId,
+            bot: bot,
+          );
+  }
+
+  @override
+  Future<void> cancelMcpSignIn({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    required String flowId,
+    String? bot,
+  }) {
+    return options == null
+        ? super.cancelMcpSignIn(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            flowId: flowId,
+            bot: bot,
+          )
+        : _cancelMcpSignInWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            flowId: flowId,
+            bot: bot,
+          );
+  }
+
+  @override
+  Future<PluginCatalog> getPluginCatalog({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? q,
+    String? category,
+    int? limit,
+  }) {
+    return options == null
+        ? super.getPluginCatalog(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            q: q,
+            category: category,
+            limit: limit,
+          )
+        : _getPluginCatalogWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            q: q,
+            category: category,
+            limit: limit,
+          );
+  }
+
+  @override
+  Future<PluginInstalled> installPlugin({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required InstallPluginRequest body,
+  }) {
+    return options == null
+        ? super.installPlugin(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _installPluginWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<PluginsUpdated> updateAllPlugins({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) {
+    return options == null
+        ? super.updateAllPlugins(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          )
+        : _updateAllPluginsWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          );
+  }
+
+  @override
+  Future<PluginUpdated> updatePlugin({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+  }) {
+    return options == null
+        ? super.updatePlugin(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+          )
+        : _updatePluginWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+          );
+  }
+
+  @override
+  Future<ToolsetDetail> getBotTool({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+  }) {
+    return options == null
+        ? super.getBotTool(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+          )
+        : _getBotToolWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+          );
+  }
+
+  @override
+  Future<ToolsetSwitched> setBotToolEnabled({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+    required SetBotToolEnabledRequest body,
+  }) {
+    return options == null
+        ? super.setBotToolEnabled(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+            body: body,
+          )
+        : _setBotToolEnabledWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+            body: body,
+          );
+  }
+
+  @override
+  Future<ToolsetProviderSet> setBotToolProvider({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+    required SetBotToolProviderRequest body,
+  }) {
+    return options == null
+        ? super.setBotToolProvider(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+            body: body,
+          )
+        : _setBotToolProviderWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+            body: body,
+          );
+  }
+
+  @override
+  Future<ToolsetKeys> setBotToolKeys({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+    required SetBotToolKeysRequest body,
+  }) {
+    return options == null
+        ? super.setBotToolKeys(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+            body: body,
+          )
+        : _setBotToolKeysWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+            body: body,
+          );
+  }
+
+  @override
+  Future<void> setBotToolModel({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+    required SetBotToolModelRequest body,
+  }) {
+    return options == null
+        ? super.setBotToolModel(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+            body: body,
+          )
+        : _setBotToolModelWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+            body: body,
+          );
+  }
+
+  @override
+  Future<ToolsetSetup> getBotToolSetup({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+  }) {
+    return options == null
+        ? super.getBotToolSetup(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+          )
+        : _getBotToolSetupWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+          );
+  }
+
+  @override
+  Future<ToolsetSetup> startBotToolSetup({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String toolset,
+    required StartBotToolSetupRequest body,
+  }) {
+    return options == null
+        ? super.startBotToolSetup(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+            body: body,
+          )
+        : _startBotToolSetupWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            toolset: toolset,
+            body: body,
+          );
+  }
+
+  @override
+  Future<MemoryProviders> listMemoryProviders({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) {
+    return options == null
+        ? super.listMemoryProviders(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+          )
+        : _listMemoryProvidersWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+          );
+  }
+
+  @override
+  Future<MemoryProviderActive> setMemoryProvider({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required SetMemoryProviderRequest body,
+  }) {
+    return options == null
+        ? super.setMemoryProvider(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            body: body,
+          )
+        : _setMemoryProviderWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            body: body,
+          );
+  }
+
+  @override
+  Future<MemoryProviderConfig> getMemoryProvider({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String name,
+  }) {
+    return options == null
+        ? super.getMemoryProvider(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            name: name,
+          )
+        : _getMemoryProviderWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            name: name,
+          );
+  }
+
+  @override
+  Future<MemoryProviderActive> saveMemoryProvider({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String name,
+    required MemoryProviderValues body,
+  }) {
+    return options == null
+        ? super.saveMemoryProvider(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            name: name,
+            body: body,
+          )
+        : _saveMemoryProviderWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            name: name,
+            body: body,
+          );
+  }
+
+  @override
+  Future<MemoryProviderSetup> setupMemoryProvider({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String name,
+    required SetupMemoryProviderRequest body,
+  }) {
+    return options == null
+        ? super.setupMemoryProvider(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            name: name,
+            body: body,
+          )
+        : _setupMemoryProviderWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            name: name,
+            body: body,
+          );
+  }
+
+  @override
+  Future<ModelRouting> getModelRouting({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    String? bot,
+  }) {
+    return options == null
+        ? super.getModelRouting(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            bot: bot,
+          )
+        : _getModelRoutingWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            bot: bot,
+          );
+  }
+
+  @override
+  Future<RestartRequired> setModelRouting({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required ProviderRoutingUpdate body,
+  }) {
+    return options == null
+        ? super.setModelRouting(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _setModelRoutingWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<RestartRequired> setModelFallbacks({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required FallbacksUpdate body,
+  }) {
+    return options == null
+        ? super.setModelFallbacks(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _setModelFallbacksWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
           );
   }
 

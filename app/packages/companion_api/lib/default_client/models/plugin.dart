@@ -27,6 +27,11 @@ class const Plugin({
   @JsonKey(required: true, disallowNullValue: true)
   required final bool needsAuth,
 
+  @JsonKey(disallowNullValue: true, includeIfNull: false) final bool? canRemove,
+
+  /// Installed from git, so Update can pull a newer one.
+  @JsonKey(disallowNullValue: true, includeIfNull: false) final bool? canUpdate,
+
   @JsonKey(
     readValue: Plugin._extras,
     fromJson: Plugin._readExtras,
@@ -41,6 +46,8 @@ class const Plugin({
     "source",
     "enabledFor",
     "needsAuth",
+    "canRemove",
+    "canUpdate",
   };
 
   factory Plugin.fromJson(Map<String, Object?> json) => _$PluginFromJson(json);

@@ -27,20 +27,20 @@ $PluginCopyWith<Plugin> get copyWith => _$PluginCopyWithImpl<Plugin>(this as Plu
 @override
 bool operator ==(Object other) {
   final _this = this as Plugin;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Plugin&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.source, _this.source) || other.source == _this.source)&&const DeepCollectionEquality().equals(other.enabledFor, _this.enabledFor)&&(identical(other.needsAuth, _this.needsAuth) || other.needsAuth == _this.needsAuth)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Plugin&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.source, _this.source) || other.source == _this.source)&&const DeepCollectionEquality().equals(other.enabledFor, _this.enabledFor)&&(identical(other.needsAuth, _this.needsAuth) || other.needsAuth == _this.needsAuth)&&(identical(other.canRemove, _this.canRemove) || other.canRemove == _this.canRemove)&&(identical(other.canUpdate, _this.canUpdate) || other.canUpdate == _this.canUpdate)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Plugin;
-  return Object.hash(runtimeType,_this.name,_this.description,_this.version,_this.source,const DeepCollectionEquality().hash(_this.enabledFor),_this.needsAuth,const DeepCollectionEquality().hash(_this.additionalProperties));
+  return Object.hash(runtimeType,_this.name,_this.description,_this.version,_this.source,const DeepCollectionEquality().hash(_this.enabledFor),_this.needsAuth,_this.canRemove,_this.canUpdate,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as Plugin;
-  return 'Plugin(name: ${_this.name}, description: ${_this.description}, version: ${_this.version}, source: ${_this.source}, enabledFor: ${_this.enabledFor}, needsAuth: ${_this.needsAuth}, additionalProperties: ${_this.additionalProperties})';
+  return 'Plugin(name: ${_this.name}, description: ${_this.description}, version: ${_this.version}, source: ${_this.source}, enabledFor: ${_this.enabledFor}, needsAuth: ${_this.needsAuth}, canRemove: ${_this.canRemove}, canUpdate: ${_this.canUpdate}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $PluginCopyWith<$Res>  {
   factory $PluginCopyWith(Plugin value, $Res Function(Plugin) _then) = _$PluginCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true, disallowNullValue: true) String description,@JsonKey(required: true) String? version,@JsonKey(required: true) String? source,@JsonKey(required: true, disallowNullValue: true) List<String> enabledFor,@JsonKey(required: true, disallowNullValue: true) bool needsAuth,@JsonKey(readValue: Plugin._extras, fromJson: Plugin._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true, disallowNullValue: true) String description,@JsonKey(required: true) String? version,@JsonKey(required: true) String? source,@JsonKey(required: true, disallowNullValue: true) List<String> enabledFor,@JsonKey(required: true, disallowNullValue: true) bool needsAuth,@JsonKey(disallowNullValue: true, includeIfNull: false) bool? canRemove,@JsonKey(disallowNullValue: true, includeIfNull: false) bool? canUpdate,@JsonKey(readValue: Plugin._extras, fromJson: Plugin._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,7 +68,7 @@ class _$PluginCopyWithImpl<$Res>
 
 /// Create a copy of Plugin
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? description = null,Object? version = freezed,Object? source = freezed,Object? enabledFor = null,Object? needsAuth = null,Object? additionalProperties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? description = null,Object? version = freezed,Object? source = freezed,Object? enabledFor = null,Object? needsAuth = null,Object? canRemove = freezed,Object? canUpdate = freezed,Object? additionalProperties = null,}) {
   return _then(Plugin(
 name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
@@ -76,7 +76,9 @@ as String,version: freezed == version ? _self.version : version // ignore: cast_
 as String?,source: freezed == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as String?,enabledFor: null == enabledFor ? _self.enabledFor : enabledFor // ignore: cast_nullable_to_non_nullable
 as List<String>,needsAuth: null == needsAuth ? _self.needsAuth : needsAuth // ignore: cast_nullable_to_non_nullable
-as bool,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as bool,canRemove: freezed == canRemove ? _self.canRemove : canRemove // ignore: cast_nullable_to_non_nullable
+as bool?,canUpdate: freezed == canUpdate ? _self.canUpdate : canUpdate // ignore: cast_nullable_to_non_nullable
+as bool?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
 }

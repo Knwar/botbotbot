@@ -1,0 +1,225 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'toolset_detail.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+/// @nodoc
+mixin _$ToolsetDetail {
+
+
+/// Create a copy of ToolsetDetail
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ToolsetDetailCopyWith<ToolsetDetail> get copyWith => _$ToolsetDetailCopyWithImpl<ToolsetDetail>(this as ToolsetDetail, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ToolsetDetail;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ToolsetDetail&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.activeProvider, _this.activeProvider) || other.activeProvider == _this.activeProvider)&&const DeepCollectionEquality().equals(other.providers, _this.providers)&&(identical(other.searchBackend, _this.searchBackend) || other.searchBackend == _this.searchBackend)&&(identical(other.extractBackend, _this.extractBackend) || other.extractBackend == _this.extractBackend)&&(identical(other.models, _this.models) || other.models == _this.models)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as ToolsetDetail;
+  return Object.hash(runtimeType,_this.name,_this.label,_this.description,_this.activeProvider,const DeepCollectionEquality().hash(_this.providers),_this.searchBackend,_this.extractBackend,_this.models,const DeepCollectionEquality().hash(_this.additionalProperties));
+}
+
+@override
+String toString() {
+  final _this = this as ToolsetDetail;
+  return 'ToolsetDetail(name: ${_this.name}, label: ${_this.label}, description: ${_this.description}, activeProvider: ${_this.activeProvider}, providers: ${_this.providers}, searchBackend: ${_this.searchBackend}, extractBackend: ${_this.extractBackend}, models: ${_this.models}, additionalProperties: ${_this.additionalProperties})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ToolsetDetailCopyWith<$Res>  {
+  factory $ToolsetDetailCopyWith(ToolsetDetail value, $Res Function(ToolsetDetail) _then) = _$ToolsetDetailCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(required: true, disallowNullValue: true) String name,@JsonKey(required: true, disallowNullValue: true) String label,@JsonKey(required: true, disallowNullValue: true) String description,@JsonKey(required: true) String? activeProvider,@JsonKey(required: true, disallowNullValue: true) List<ToolProvider> providers,@JsonKey(required: true) String? searchBackend,@JsonKey(required: true) String? extractBackend,@JsonKey(disallowNullValue: true, includeIfNull: false) ToolModels? models,@JsonKey(readValue: ToolsetDetail._extras, fromJson: ToolsetDetail._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+});
+
+
+$ToolModelsCopyWith<$Res>? get models;
+
+}
+/// @nodoc
+class _$ToolsetDetailCopyWithImpl<$Res>
+    implements $ToolsetDetailCopyWith<$Res> {
+  _$ToolsetDetailCopyWithImpl(this._self, this._then);
+
+  final ToolsetDetail _self;
+  final $Res Function(ToolsetDetail) _then;
+
+/// Create a copy of ToolsetDetail
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? name = null,Object? label = null,Object? description = null,Object? activeProvider = freezed,Object? providers = null,Object? searchBackend = freezed,Object? extractBackend = freezed,Object? models = freezed,Object? additionalProperties = null,}) {
+  return _then(ToolsetDetail(
+name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
+as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String,activeProvider: freezed == activeProvider ? _self.activeProvider : activeProvider // ignore: cast_nullable_to_non_nullable
+as String?,providers: null == providers ? _self.providers : providers // ignore: cast_nullable_to_non_nullable
+as List<ToolProvider>,searchBackend: freezed == searchBackend ? _self.searchBackend : searchBackend // ignore: cast_nullable_to_non_nullable
+as String?,extractBackend: freezed == extractBackend ? _self.extractBackend : extractBackend // ignore: cast_nullable_to_non_nullable
+as String?,models: freezed == models ? _self.models : models // ignore: cast_nullable_to_non_nullable
+as ToolModels?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
+  ));
+}
+/// Create a copy of ToolsetDetail
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ToolModelsCopyWith<$Res>? get models {
+    if (_self.models == null) {
+    return null;
+  }
+
+  return $ToolModelsCopyWith<$Res>(_self.models!, (value) {
+    return _then(_self.copyWith(models: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [ToolsetDetail].
+extension ToolsetDetailPatterns on ToolsetDetail {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+// dart format on

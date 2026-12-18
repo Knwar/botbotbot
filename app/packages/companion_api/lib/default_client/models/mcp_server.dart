@@ -2,6 +2,9 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'mcp_server_auth.dart';
+import 'mcp_server_source.dart';
+
 part 'mcp_server.freezed.dart';
 part 'mcp_server.g.dart';
 
@@ -31,6 +34,37 @@ class const McpServer({
   )
   required final int? tools,
 
+  /// A remote server's address, without its query.
+  @JsonKey(includeIfNull: false) final String? url,
+
+  /// A local server's command.
+  @JsonKey(includeIfNull: false) final String? command,
+
+  @JsonKey(
+    disallowNullValue: true,
+    includeIfNull: false,
+    fromJson: McpServer._read_auth,
+    toJson: McpServer._write_auth,
+  )
+  final McpServerAuth? auth,
+
+  /// `plugin`: a plugin brought it; remove the plugin to remove it.
+  @JsonKey(
+    disallowNullValue: true,
+    includeIfNull: false,
+    fromJson: McpServer._read_source,
+    toJson: McpServer._write_source,
+  )
+  final McpServerSource? source,
+
+  @JsonKey(includeIfNull: false) final String? plugin,
+
+  /// Only these tools are offered to the bots.
+  @JsonKey(includeIfNull: false) final List<String>? toolsInclude,
+
+  /// These tools are kept from the bots.
+  @JsonKey(includeIfNull: false) final List<String>? toolsExclude,
+
   @JsonKey(
     readValue: McpServer._extras,
     fromJson: McpServer._readExtras,
@@ -45,6 +79,13 @@ class const McpServer({
     "enabledFor",
     "installedFor",
     "tools",
+    "url",
+    "command",
+    "auth",
+    "source",
+    "plugin",
+    "toolsInclude",
+    "toolsExclude",
   };
 
   factory McpServer.fromJson(Map<String, Object?> json) =>
@@ -52,6 +93,12 @@ class const McpServer({
 
   static int? _read_tools(Object? value) => value as int?;
   static Object? _write_tools(int? value) => value;
+  static McpServerAuth? _read_auth(Object? value) =>
+      value == null ? null : McpServerAuth.fromJson(value);
+  static Object? _write_auth(McpServerAuth? value) => value?.toJson();
+  static McpServerSource? _read_source(Object? value) =>
+      value == null ? null : McpServerSource.fromJson(value);
+  static Object? _write_source(McpServerSource? value) => value?.toJson();
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
