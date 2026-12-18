@@ -12,5 +12,7 @@ const _$PushPayloadPreviewEnumMap = {
   PushPayloadPreview.aTaskDidNotFinish: 'A task did not finish',
   PushPayloadPreview.sentYouAMessage: 'Sent you a message',
   PushPayloadPreview.aTaskHasNews: 'A task has news',
+  PushPayloadPreview.someoneAskedToTalkToYourBot:
+      'Someone asked to talk to your bot',
   PushPayloadPreview.testNotification: 'Test notification',
 };

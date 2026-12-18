@@ -6,6 +6,7 @@ import 'companion_appearance_event_kind.dart';
 import 'companion_device_event_kind.dart';
 import 'companion_inbox_event_kind.dart';
 import 'companion_message_event_kind.dart';
+import 'companion_pairing_event_kind.dart';
 import 'companion_room_event_kind.dart';
 import 'companion_run_event_kind.dart';
 import 'companion_task_event_kind.dart';
@@ -93,6 +94,14 @@ sealed class CompanionEvent with _$CompanionEvent {
     required String? sessionId,
   }) = CompanionAppearanceEvent;
 
+  @FreezedUnionValue("pairing.changed")
+  const factory CompanionEvent.asCompanionPairingEvent({
+    required int seq,
+    required String? botId,
+    required String? runId,
+    required DateTime at,
+  }) = CompanionPairingEvent;
+
   factory CompanionEvent.fromJson(Map<String, Object?> json) {
     switch (json["kind"]) {
       case "CompanionRunEvent":
@@ -109,6 +118,8 @@ sealed class CompanionEvent with _$CompanionEvent {
         return CompanionRoomEvent.fromJson(json);
       case "CompanionAppearanceEvent":
         return CompanionAppearanceEvent.fromJson(json);
+      case "CompanionPairingEvent":
+        return CompanionPairingEvent.fromJson(json);
       case "run.started":
         return CompanionRunEvent.fromJson(json);
       case "run.completed":
@@ -755,5 +766,75 @@ class const CompanionAppearanceEvent({
       ..._$CompanionAppearanceEventToJson(this),
     },
     "kind": "appearance.changed",
+  };
+}
+
+@Freezed(fromJson: false, toJson: false)
+@JsonSerializable(
+  explicitToJson: true,
+  includeIfNull: true,
+  disallowUnrecognizedKeys: false,
+)
+class const CompanionPairingEvent({
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionPairingEvent._read_seq,
+    toJson: CompanionPairingEvent._write_seq,
+  )
+  required final int seq,
+
+  @JsonKey(required: true) required final String? botId,
+
+  @JsonKey(required: true) required final String? runId,
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionPairingEvent._read_at,
+    toJson: CompanionPairingEvent._write_at,
+  )
+  required final DateTime at,
+
+  @JsonKey(
+    readValue: CompanionPairingEvent._extras,
+    fromJson: CompanionPairingEvent._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
+}) with _$CompanionPairingEvent implements CompanionEvent {
+  static const _knownKeys = <String>{"seq", "kind", "botId", "runId", "at"};
+
+  factory CompanionPairingEvent.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("kind") || json["kind"] != "pairing.changed") {
+      throw ArgumentError("Invalid discriminator: kind");
+    }
+    return _$CompanionPairingEventFromJson({
+      for (final entry in json.entries)
+        if (!const <String>{"kind"}.contains(entry.key)) entry.key: entry.value,
+    });
+  }
+
+  static int _read_seq(Object? value) => value as int;
+  static Object? _write_seq(int value) => value;
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  CompanionPairingEventKind get kind =>
+      CompanionPairingEventKind.pairingChanged;
+  static DateTime _read_at(Object? value) =>
+      DateTime.parse(value as String).toUtc();
+  static Object? _write_at(DateTime value) => value.toUtc().toIso8601String();
+  static Object? _extras(Map map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    ...{
+      for (final entry in additionalProperties.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      ..._$CompanionPairingEventToJson(this),
+    },
+    "kind": "pairing.changed",
   };
 }

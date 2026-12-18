@@ -11,6 +11,7 @@ enum PushPayloadPreview {
   aTaskDidNotFinish("A task did not finish"),
   sentYouAMessage("Sent you a message"),
   aTaskHasNews("A task has news"),
+  someoneAskedToTalkToYourBot("Someone asked to talk to your bot"),
   testNotification("Test notification");
 
   const PushPayloadPreview(this.value);

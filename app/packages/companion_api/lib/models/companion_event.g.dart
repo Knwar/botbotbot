@@ -233,3 +233,34 @@ Map<String, dynamic> _$CompanionAppearanceEventToJson(
   'at': ?CompanionAppearanceEvent._write_at(instance.at),
   'sessionId': instance.sessionId,
 };
+
+CompanionPairingEvent _$CompanionPairingEventFromJson(
+  Map<String, dynamic> json,
+) {
+  $checkKeys(
+    json,
+    requiredKeys: const ['seq', 'botId', 'runId', 'at'],
+    disallowNullValues: const ['seq', 'at'],
+  );
+  return CompanionPairingEvent(
+    seq: CompanionPairingEvent._read_seq(json['seq']),
+    botId: json['botId'] as String?,
+    runId: json['runId'] as String?,
+    at: CompanionPairingEvent._read_at(json['at']),
+    additionalProperties:
+        CompanionPairingEvent._extras(json, 'additionalProperties') == null
+        ? const {}
+        : CompanionPairingEvent._readExtras(
+            CompanionPairingEvent._extras(json, 'additionalProperties'),
+          ),
+  );
+}
+
+Map<String, dynamic> _$CompanionPairingEventToJson(
+  CompanionPairingEvent instance,
+) => <String, dynamic>{
+  'seq': ?CompanionPairingEvent._write_seq(instance.seq),
+  'botId': instance.botId,
+  'runId': instance.runId,
+  'at': ?CompanionPairingEvent._write_at(instance.at),
+};

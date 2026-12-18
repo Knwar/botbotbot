@@ -11,6 +11,7 @@ enum PushPayloadKind {
   failure("failure"),
   message("message"),
   task("task"),
+  pairing("pairing"),
   test("test");
 
   const PushPayloadKind(this.value);
