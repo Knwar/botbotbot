@@ -126,11 +126,23 @@ export function readProfiles(dir: string, now: number = Date.now()): ProfileSnap
   return { profiles, approvalsTimeoutSec: readApprovalsTimeout(join(dir, 'config.yaml'), errors), errors, loadedAt: now };
 }
 
+/**
+ * Where profiles come from when there is no data folder to read (an existing
+ * Hermes, remote mode): the source reads them over Hermes's API in the
+ * background and hands each snapshot to `ProfileStore.replace`.
+ */
+export interface RemoteProfileSource {
+  /** Re-read soon. `staleBot`: Hermes refused that bot's key, read it again. */
+  refresh(reason: string, staleBot?: string): void;
+}
+
 export interface ProfileStoreOptions {
   log?: Pick<Logger, 'info' | 'warn'> | undefined;
   /** A 401 triggers at most one reload per this interval (default 5 s). */
   minReloadIntervalMs?: number | undefined;
   now?: () => number;
+  /** Remote mode: no files are read; this source fills the store. */
+  remote?: RemoteProfileSource | undefined;
 }
 
 export class ProfileStore {
@@ -139,13 +151,24 @@ export class ProfileStore {
   private readonly log: Pick<Logger, 'info' | 'warn'> | undefined;
   private readonly minReloadIntervalMs: number;
   private readonly now: () => number;
+  private readonly remote: RemoteProfileSource | undefined;
+  private lastUnauthorized = 0;
 
   constructor(dir: string, opts: ProfileStoreOptions = {}) {
     this.dir = dir;
     this.log = opts.log;
     this.minReloadIntervalMs = opts.minReloadIntervalMs ?? 5000;
     this.now = opts.now ?? Date.now;
-    this.snap = this.read('boot');
+    this.remote = opts.remote;
+    this.snap =
+      this.remote === undefined
+        ? this.read('boot')
+        : { profiles: [], approvalsTimeoutSec: DEFAULT_APPROVALS_TIMEOUT_SEC, errors: ['not read from Hermes yet'], loadedAt: this.now() };
+  }
+
+  /** Remote mode: a snapshot read over the API replaces the old one whole. */
+  replace(snap: ProfileSnapshot): void {
+    this.snap = snap;
   }
 
   private read(reason: string): ProfileSnapshot {
@@ -158,8 +181,12 @@ export class ProfileStore {
     return snap;
   }
 
-  /** Re-reads every file (SIGHUP). The new snapshot replaces the old one whole. */
+  /** Re-reads every file (SIGHUP). The new snapshot replaces the old one whole. Remote: asks the source to re-read soon. */
   reload(reason = 'reload'): ProfileSnapshot {
+    if (this.remote !== undefined) {
+      this.remote.refresh(reason);
+      return this.snap;
+    }
     this.snap = this.read(reason);
     return this.snap;
   }
@@ -170,6 +197,14 @@ export class ProfileStore {
    * whether the bot's key changed, so the caller can retry once.
    */
   onUnauthorized(botId: string): boolean {
+    if (this.remote !== undefined) {
+      // The key is read again in the background; the caller's next try uses it.
+      if (this.now() - this.lastUnauthorized >= this.minReloadIntervalMs) {
+        this.lastUnauthorized = this.now();
+        this.remote.refresh(`401 from hermes for ${botId}`, botId);
+      }
+      return false;
+    }
     if (this.now() - this.snap.loadedAt < this.minReloadIntervalMs) return false;
     const before = this.keyFor(botId);
     this.reload(`401 from hermes for ${botId}`);

@@ -27,6 +27,51 @@ describe('loadConfig', () => {
       hermesEnv: {},
       machineName: 'hermes',
       hermesContainerHome: '/opt/data',
+      hermesMode: 'bundled',
+      hermesRemote: null,
+    });
+  });
+
+  describe('HERMES_MODE=remote (an existing Hermes)', () => {
+    const remote = { HERMES_MODE: 'remote', HERMES_URL: 'http://host.docker.internal:8642', HERMES_WEB_URL: 'http://host.docker.internal:9120/' };
+
+    it('reads the web URL, the sign-in kind and the keys, and ignores the bundled model settings', () => {
+      expect(loadConfig({ ...remote, MODEL_NAME: 'm', MODEL_API_KEY: 'k' })).toMatchObject({
+        hermesMode: 'remote',
+        hermesUrl: 'http://host.docker.internal:8642',
+        hermesDashboardUrl: 'http://host.docker.internal:9120',
+        hermesDashboardToken: null,
+        hermesEnv: {},
+        hermesRemote: { webUrl: 'http://host.docker.internal:9120', webPublicUrl: 'http://host.docker.internal:9120', auth: 'password', token: null, apiKey: null },
+      });
+      const token = 't'.repeat(40);
+      expect(loadConfig({ ...remote, HERMES_WEB_TOKEN: token, HERMES_API_KEY: 'k'.repeat(32), HERMES_WEB_PUBLIC_URL: 'https://hermes.tail.ts.net' }).hermesRemote).toEqual({
+        webUrl: 'http://host.docker.internal:9120',
+        webPublicUrl: 'https://hermes.tail.ts.net',
+        auth: 'token',
+        token,
+        apiKey: 'k'.repeat(32),
+      });
+      expect(loadConfig({ ...remote, HERMES_AUTH: 'browser' }).hermesRemote?.auth).toBe('browser');
+    });
+
+    it.each([
+      [{ HERMES_URL: '' }, /needs HERMES_URL/],
+      [{ HERMES_WEB_URL: '' }, /needs HERMES_WEB_URL/],
+      [{ HERMES_WEB_URL: 'ftp://x' }, /HERMES_WEB_URL must be http/],
+      [{ HERMES_AUTH: 'magic' }, /HERMES_AUTH must be one of token, password, browser/],
+      [{ HERMES_AUTH: 'password', HERMES_WEB_TOKEN: 't'.repeat(40) }, /set HERMES_AUTH=token/],
+      [{ HERMES_WEB_TOKEN: 'short' }, /HERMES_WEB_TOKEN must be at least 16/],
+      [{ HERMES_DATA_DIR: '/hermes' }, /HERMES_DATA_DIR is only for HERMES_MODE=bundled/],
+      [{ HERMES_DASHBOARD_TOKEN: 'x'.repeat(40) }, /use HERMES_WEB_TOKEN/],
+      [{ HERMES_DELIVERY_TOKEN: 'x'.repeat(40) }, /collects routine results itself/],
+    ])('refuses %o', (extra, message) => {
+      expect(() => loadConfig({ ...remote, ...extra })).toThrow(message);
+    });
+
+    it('refuses remote settings in bundled mode, and an unknown mode', () => {
+      expect(() => loadConfig({ HERMES_WEB_URL: 'http://x:9120' })).toThrow(/only for HERMES_MODE=remote/);
+      expect(() => loadConfig({ HERMES_MODE: 'cloud' })).toThrow(/HERMES_MODE must be bundled or remote/);
     });
   });
 

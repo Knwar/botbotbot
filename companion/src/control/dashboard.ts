@@ -1,4 +1,5 @@
 import { HttpProblem } from '../http/errors.ts';
+import { staticToken, type TokenSource } from '../hermes/signin.ts';
 
 /**
  * A client for Hermes's dashboard API (the management side of Hermes: profiles,
@@ -12,7 +13,8 @@ import { HttpProblem } from '../http/errors.ts';
  */
 export interface DashboardOptions {
   url: string | null;
-  token: string | null;
+  /** A fixed token (bundled), or the signed-in credential of an existing Hermes (remote). */
+  token: string | null | TokenSource;
   /** Per-request timeout (default 20 s). */
   timeoutMs?: number;
   fetch?: typeof fetch;
@@ -28,35 +30,47 @@ export interface CallOptions {
 
 export class DashboardClient {
   private readonly url: string | null;
-  private readonly token: string | null;
+  private readonly tokens: TokenSource;
+  /** The token is a sign-in (remote mode): its absence means "sign in", not "not set up". */
+  private readonly signIn: boolean;
   private readonly timeoutMs: number;
   private readonly fetchImpl: typeof fetch;
 
   constructor(opts: DashboardOptions) {
     this.url = opts.url;
-    this.token = opts.token;
+    this.signIn = opts.token !== null && typeof opts.token === 'object';
+    this.tokens = opts.token === null || typeof opts.token === 'string' ? staticToken(opts.token) : opts.token;
     this.timeoutMs = opts.timeoutMs ?? 20_000;
     this.fetchImpl = opts.fetch ?? fetch;
   }
 
   get configured(): boolean {
-    return this.url !== null && this.token !== null;
+    return this.url !== null && this.tokens.current() !== null;
+  }
+
+  /** The base URL, also when no one is signed in (the connection check). */
+  get baseUrl(): string | null {
+    return this.url;
   }
 
   /** The dashboard's base URL as a WebSocket origin, with the token (rooms). */
   wsUrl(path: string): string {
-    const { url, token } = this.require();
+    const url = this.requireUrl();
+    const token = this.tokens.current();
+    if (token === null) throw this.noToken();
     const u = new URL(path, `${url}/`);
     u.protocol = u.protocol === 'https:' ? 'wss:' : 'ws:';
     u.searchParams.set('token', token);
     return u.toString();
   }
 
-  private require(): { url: string; token: string } {
-    if (this.url === null || this.token === null) {
-      throw new HttpProblem(503, 'dashboard_not_configured', 'Hermes management is not set up on this machine (HERMES_DASHBOARD_URL and HERMES_DASHBOARD_TOKEN)');
-    }
-    return { url: this.url, token: this.token };
+  private noToken(): HttpProblem {
+    return this.signIn ? signedOut() : notConfigured();
+  }
+
+  private requireUrl(): string {
+    if (this.url === null) throw notConfigured();
+    return this.url;
   }
 
   get<T = unknown>(path: string, opts: CallOptions = {}): Promise<T> {
@@ -76,32 +90,7 @@ export class DashboardClient {
   }
 
   async call<T>(method: string, path: string, opts: CallOptions = {}): Promise<T> {
-    const { url, token } = this.require();
-    const target = new URL(path, `${url}/`);
-    if (opts.profile !== undefined) target.searchParams.set('profile', opts.profile);
-    for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined) target.searchParams.set(k, String(v));
-    const init: RequestInit = {
-      method,
-      headers: {
-        authorization: `Bearer ${token}`,
-        accept: 'application/json',
-        ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }),
-      },
-      ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
-    };
-    // The dashboard slot can be restarted by its supervisor: one retry when it refuses the connection.
-    let res: Response;
-    try {
-      res = await this.once(target, init, opts.timeoutMs);
-    } catch (err) {
-      if (!refused(err)) throw unavailable(err);
-      await new Promise((r) => setTimeout(r, 500));
-      try {
-        res = await this.once(target, init, opts.timeoutMs);
-      } catch (err2) {
-        throw unavailable(err2);
-      }
-    }
+    const res = await this.raw(method, path, opts);
     const text = await res.text();
     let body: unknown = null;
     if (text !== '') {
@@ -115,9 +104,63 @@ export class DashboardClient {
     throw rejected(res.status, body);
   }
 
+  /**
+   * The response as it is, whatever its status, for bodies that are not JSON
+   * (files); the caller reads the status. A refused bearer is renewed once.
+   */
+  fetchRaw(method: string, path: string, opts: CallOptions = {}): Promise<Response> {
+    return this.raw(method, path, opts);
+  }
+
+  private async raw(method: string, path: string, opts: CallOptions): Promise<Response> {
+    const url = this.requireUrl();
+    const target = new URL(path, `${url}/`);
+    if (opts.profile !== undefined) target.searchParams.set('profile', opts.profile);
+    for (const [k, v] of Object.entries(opts.query ?? {})) if (v !== undefined) target.searchParams.set(k, String(v));
+    const request = async (): Promise<Response> => {
+      const token = await this.tokens.fresh();
+      if (token === null) throw this.noToken();
+      const init: RequestInit = {
+        method,
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: 'application/json',
+          ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }),
+        },
+        ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
+      };
+      // The dashboard slot can be restarted by its supervisor: one retry when it refuses the connection.
+      try {
+        return await this.once(target, init, opts.timeoutMs);
+      } catch (err) {
+        if (!refused(err)) throw unavailable(err);
+        await new Promise((r) => setTimeout(r, 500));
+        try {
+          return await this.once(target, init, opts.timeoutMs);
+        } catch (err2) {
+          throw unavailable(err2);
+        }
+      }
+    };
+    let res = await request();
+    if (res.status === 401 && (await this.tokens.renew())) {
+      await res.body?.cancel();
+      res = await request();
+    }
+    return res;
+  }
+
   private async once(target: URL, init: RequestInit, timeoutMs?: number): Promise<Response> {
     return this.fetchImpl(target, { ...init, signal: AbortSignal.timeout(timeoutMs ?? this.timeoutMs) });
   }
+}
+
+function notConfigured(): HttpProblem {
+  return new HttpProblem(503, 'dashboard_not_configured', 'Hermes management is not set up on this machine (HERMES_DASHBOARD_URL and HERMES_DASHBOARD_TOKEN)');
+}
+
+function signedOut(): HttpProblem {
+  return new HttpProblem(503, 'hermes_signed_out', 'The companion is not signed in to Hermes; sign in from Settings → Your Hermes');
 }
 
 function refused(err: unknown): boolean {
@@ -147,7 +190,7 @@ export function hermesDetail(body: unknown): string | undefined {
 
 function rejected(status: number, body: unknown): HttpProblem {
   const detail = hermesDetail(body);
-  if (status === 401 || status === 403) return new HttpProblem(502, 'hermes_auth_failed', 'Hermes refused the companion\'s management token (HERMES_DASHBOARD_TOKEN)');
+  if (status === 401 || status === 403) return new HttpProblem(502, 'hermes_auth_failed', 'Hermes refused the companion\'s sign-in (HERMES_DASHBOARD_TOKEN, or Settings → Your Hermes)');
   if (status === 404) return new HttpProblem(404, 'hermes_not_found', detail ?? 'Hermes has no such item');
   if (status === 409) return new HttpProblem(409, 'hermes_conflict', detail ?? 'Hermes refused: the item is busy');
   if (status === 503) return new HttpProblem(503, 'hermes_busy', detail ?? 'Hermes is busy; try again', { retryAfter: 5 });

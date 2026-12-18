@@ -2044,6 +2044,253 @@ paths:
                 $ref: '#/components/schemas/McpTest'
         default:
           $ref: '#/components/responses/Problem'
+  /hermes/connection:
+    get:
+      operationId: getHermesConnection
+      summary: Your Hermes — what the companion needs of it, checked now
+      description: >-
+        Each requirement (reachable, Web Access, signed in, API server, version,
+        approvals, other bots) as ok / missing / warn / unknown with a short detail;
+        the features this Hermes has (probed); the sign-in; the bots and whether
+        each is ready; and the changes to an existing Hermes the user allowed.
+        In bundled mode the same checks, with no sign-in.
+      x-scope: admin
+      responses:
+        '200':
+          description: The connection.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesConnection'
+        default:
+          $ref: '#/components/responses/Problem'
+  /hermes/connection/token:
+    put:
+      operationId: setHermesToken
+      summary: Sign in to an existing Hermes with its session token (HERMES_AUTH=token)
+      description: Checked against Hermes first, then kept sealed on the companion.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token:
+                  type: string
+                  minLength: 16
+                  maxLength: 4096
+      responses:
+        '200':
+          description: Signed in; the connection as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesConnection'
+        default:
+          $ref: '#/components/responses/Problem'
+  /hermes/connection/sign-in:
+    post:
+      operationId: signInToHermes
+      summary: Sign in to an existing Hermes with a username and password (HERMES_AUTH=password)
+      description: >-
+        The companion runs Hermes's native-app sign-in itself; the password is used
+        once and never kept, only the tokens Hermes returns (sealed).
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              additionalProperties: false
+              properties:
+                username:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 1024
+                provider:
+                  type: string
+                  pattern: '^[A-Za-z0-9_.-]{1,128}$'
+      responses:
+        '200':
+          description: Signed in; the connection as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesConnection'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: signOutOfHermes
+      summary: Forget the companion's sign-in to Hermes (HERMES_WEB_TOKEN stays)
+      x-scope: admin
+      responses:
+        '204':
+          description: Signed out.
+        default:
+          $ref: '#/components/responses/Problem'
+  /hermes/connection/sign-in/browser:
+    post:
+      operationId: startHermesBrowserSignIn
+      summary: Start a browser sign-in to Hermes (OIDC, Nous; HERMES_AUTH=browser)
+      description: >-
+        The app listens on `redirectUri` (http://127.0.0.1:<port>/…), opens
+        `authorizeUrl`, and sends the `code` and `state` it receives back to
+        /hermes/connection/sign-in/browser/complete. The PKCE verifier stays here.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [redirectUri]
+              additionalProperties: false
+              properties:
+                redirectUri:
+                  type: string
+                  maxLength: 200
+                provider:
+                  type: string
+                  pattern: '^[A-Za-z0-9_.-]{1,128}$'
+      responses:
+        '200':
+          description: Where to sign in.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorizeUrl, state]
+                properties:
+                  authorizeUrl:
+                    type: string
+                  state:
+                    type: string
+        default:
+          $ref: '#/components/responses/Problem'
+  /hermes/connection/sign-in/browser/complete:
+    post:
+      operationId: completeHermesBrowserSignIn
+      summary: Finish a browser sign-in with the code Hermes sent to the app
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, state]
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 512
+                state:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+      responses:
+        '200':
+          description: Signed in; the connection as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesConnection'
+        default:
+          $ref: '#/components/responses/Problem'
+  /hermes/connection/consents/{name}:
+    put:
+      operationId: setHermesConsent
+      summary: Allow or stop a change the companion makes to an existing Hermes
+      description: >-
+        `share_endpoints`: write local model servers (and their keys) to every bot,
+        and give new bots the servers of the bot they come from.
+      x-scope: admin
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [share_endpoints]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [granted]
+              additionalProperties: false
+              properties:
+                granted:
+                  type: boolean
+      responses:
+        '200':
+          description: The permissions now.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [consents]
+                properties:
+                  consents:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/HermesConsent'
+        default:
+          $ref: '#/components/responses/Problem'
+  /hermes/connection/fixes/{fix}:
+    post:
+      operationId: fixHermes
+      summary: Change one setting of an existing Hermes, after the user agreed
+      description: >-
+        `approvals`: approvals.mode manual. `multiplex`: gateway.multiplex_profiles
+        on, then a gateway restart. `api_server`: a new API_SERVER_KEY and
+        API_SERVER_HOST=0.0.0.0 in Hermes's .env, then a gateway restart. Refused
+        (400 confirm_required) without `confirm: true`; 409 not_remote in bundled mode.
+      x-scope: admin
+      parameters:
+        - name: fix
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [approvals, multiplex, api_server]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              additionalProperties: false
+              properties:
+                confirm:
+                  type: boolean
+      responses:
+        '200':
+          description: Changed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [restarting]
+                properties:
+                  restarting:
+                    type: boolean
+                    description: Hermes restarts to apply it; chats pause for a moment.
+        default:
+          $ref: '#/components/responses/Problem'
   /config-file:
     get:
       operationId: getConfigFile
@@ -2357,6 +2604,113 @@ components:
           type: boolean
         hermesVersionChecked:
           type: boolean
+    HermesFeature:
+      type: object
+      required: [id, available, reason]
+      properties:
+        id:
+          type: string
+          enum: [chat, approvals, management, tasks, local_models, files]
+        available:
+          type: boolean
+        reason:
+          type: [string, 'null']
+    HermesCheck:
+      type: object
+      required: [id, status, detail]
+      properties:
+        id:
+          type: string
+          enum: [reachable, web_access, signed_in, api_server, version, approvals, other_bots]
+        status:
+          type: string
+          enum: [ok, missing, warn, unknown]
+        detail:
+          type: [string, 'null']
+    HermesConsent:
+      type: object
+      required: [name, granted]
+      properties:
+        name:
+          type: string
+          enum: [share_endpoints]
+        granted:
+          type: boolean
+    HermesSignIn:
+      type: [object, 'null']
+      description: Remote mode only (null when the companion runs its own Hermes).
+      required: [kind, signedIn, fromEnv, user, provider, expiresAt, providers, webPublicUrl]
+      properties:
+        kind:
+          type: string
+          enum: [token, password, browser]
+        signedIn:
+          type: boolean
+        fromEnv:
+          type: boolean
+        user:
+          type: [string, 'null']
+        provider:
+          type: [string, 'null']
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+        providers:
+          type: array
+          items:
+            type: object
+            required: [name, displayName, password]
+            properties:
+              name:
+                type: string
+              displayName:
+                type: string
+              password:
+                type: boolean
+        webPublicUrl:
+          type: [string, 'null']
+    HermesConnection:
+      type: object
+      required: [mode, webUrl, apiUrl, version, versionStanding, signIn, checks, features, bots, consents]
+      properties:
+        mode:
+          type: string
+          enum: [bundled, remote]
+        webUrl:
+          type: [string, 'null']
+        apiUrl:
+          type: string
+        version:
+          type: [string, 'null']
+        versionStanding:
+          type: [string, 'null']
+          enum: [tested, newer, untested_older, older, unknown, null]
+        signIn:
+          $ref: '#/components/schemas/HermesSignIn'
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/HermesCheck'
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/HermesFeature'
+        bots:
+          type: array
+          items:
+            type: object
+            required: [id, ready, problem]
+            properties:
+              id:
+                type: string
+              ready:
+                type: boolean
+              problem:
+                type: [string, 'null']
+        consents:
+          type: array
+          items:
+            $ref: '#/components/schemas/HermesConsent'
     Capabilities:
       type: object
       required: [apiVersion, companionVersion, minAppVersion, hermes, features]
@@ -2389,6 +2743,10 @@ components:
                   description: True while tested.json holds documented defaults that phase 0 has not measured yet.
             inRange:
               type: boolean
+            standing:
+              type: string
+              enum: [tested, newer, untested_older, older, unknown]
+              description: Where the version stands against tested.json (newer versions run with their features probed).
         features:
           type: object
           required: [runs, approvals, clarify, chatTransport, push, ntfyUrl]
@@ -2415,6 +2773,13 @@ components:
             ntfyUrl:
               type: [string, 'null']
               description: The ntfy server as phones reach it, for push setup; null when not configured.
+            hermes:
+              type: array
+              description: >-
+                What this Hermes has, probed (not assumed from its version). Empty before
+                the first probe: the app then treats every feature as available.
+              items:
+                $ref: '#/components/schemas/HermesFeature'
     Bot:
       type: object
       required: [id, displayName, color, avatar, profile, role, hidden]

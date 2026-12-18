@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import type { IncomingMessage } from 'node:http';
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import { pino, type Logger, type LoggerOptions } from 'pino';
@@ -17,6 +18,11 @@ import { registerContractValidation } from './http/validation.ts';
 import { HermesGate } from './hermes/gate.ts';
 import { DEFAULT_BOT_ID, ProfileStore } from './hermes/profiles.ts';
 import { loadTested, type TestedHermes } from './hermes/tested.ts';
+import { Consents } from './hermes/consents.ts';
+import { HermesConnection, makeConnectionHandlers } from './hermes/connection.ts';
+import { RemoteProfiles } from './hermes/remote-profiles.ts';
+import { SECRET_KEY_FILE, SecretBox } from './hermes/secretbox.ts';
+import { HermesSignIn } from './hermes/signin.ts';
 import { makeProxyHandlers } from './proxy/handlers.ts';
 import { HermesClient } from './proxy/upstream.ts';
 import { InboxService } from './inbox/service.ts';
@@ -119,21 +125,57 @@ export interface HermesDeps {
   tested: TestedHermes;
   profiles: ProfileStore;
   gate: HermesGate;
+  /** Remote mode (an existing Hermes): its sign-in, its dashboard client and the profiles read over its API. */
+  remote?: RemoteHermes;
+}
+
+export interface RemoteHermes {
+  signIn: HermesSignIn;
+  dashboard: DashboardClient;
+  profiles: RemoteProfiles;
+}
+
+export interface HermesDepsOptions {
+  log?: Logger;
+  /** Remote mode keeps its sign-in in the database. */
+  db?: Db;
+  /** Tests only: fetch for Hermes's web listener. */
+  fetch?: typeof fetch;
+  /** Tests only: how often remote profiles are re-read (default 60 s). */
+  remoteIntervalMs?: number;
 }
 
 /** The tested range, profile store and version gate (not started) for a config. */
-export function makeHermesDeps(config: Config, opts: { log?: Logger; onOutOfRange?: (version: string) => void } = {}): HermesDeps {
+export function makeHermesDeps(config: Config, opts: HermesDepsOptions = {}): HermesDeps {
   const tested = loadTested();
-  const profiles = new ProfileStore(config.hermesDataDir, { log: opts.log });
+  let remote: RemoteHermes | undefined;
+  let profiles: ProfileStore;
+  if (config.hermesRemote !== null) {
+    if (opts.db === undefined) throw new Error('remote mode needs the database for its sign-in');
+    let source: RemoteProfiles | null = null;
+    const signIn = new HermesSignIn({
+      remote: config.hermesRemote,
+      db: opts.db,
+      box: SecretBox.fromFile(join(config.dataDir, SECRET_KEY_FILE)),
+      ...(opts.fetch === undefined ? {} : { fetch: opts.fetch }),
+      log: opts.log,
+      onChange: () => { source?.refresh('sign-in changed'); },
+    });
+    const dashboard = new DashboardClient({ url: config.hermesRemote.webUrl, token: signIn, ...(opts.fetch === undefined ? {} : { fetch: opts.fetch }) });
+    source = new RemoteProfiles({ dashboard, apiKey: config.hermesRemote.apiKey, log: opts.log, ...(opts.remoteIntervalMs === undefined ? {} : { intervalMs: opts.remoteIntervalMs }) });
+    remote = { signIn, dashboard, profiles: source };
+    profiles = source.store;
+  } else {
+    profiles = new ProfileStore(config.hermesDataDir, { log: opts.log });
+  }
   const gate = new HermesGate({
     hermesUrl: config.hermesUrl,
     tested,
     allowUntested: config.allowUntestedHermes,
     defaultKey: () => profiles.keyFor(DEFAULT_BOT_ID),
-    onOutOfRange: opts.onOutOfRange ?? (() => undefined),
     log: opts.log,
   });
-  return { tested, profiles, gate };
+  return { tested, profiles, gate, ...(remote === undefined ? {} : { remote }) };
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
@@ -203,7 +245,20 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   pruneMessages();
   const pruneTimer = setInterval(pruneMessages, 6 * 60 * 60 * 1000);
   pruneTimer.unref();
-  const dashboard = new DashboardClient({ url: config.hermesDashboardUrl, token: config.hermesDashboardToken, ...(deps.controlFetch === undefined ? {} : { fetch: deps.controlFetch }) });
+  const dashboard =
+    hermes.remote?.dashboard ??
+    new DashboardClient({ url: config.hermesDashboardUrl, token: config.hermesDashboardToken, ...(deps.controlFetch === undefined ? {} : { fetch: deps.controlFetch }) });
+  const consents = new Consents(db, config.hermesMode, now);
+  const connection = new HermesConnection({
+    config,
+    gate: hermes.gate,
+    profiles: hermes.profiles,
+    dashboard,
+    consents,
+    signIn: hermes.remote?.signIn,
+    remote: hermes.remote?.profiles,
+    now,
+  });
   const socket = new DashboardSocket(dashboard, { log, ...(deps.WebSocketImpl === undefined ? {} : { WebSocketImpl: deps.WebSocketImpl }) });
   const controlDeps: ControlDeps = {
     db,
@@ -215,6 +270,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     hermesEnv: config.hermesEnv,
     machineName: config.machineName,
     hermesContainerHome: config.hermesContainerHome,
+    mode: config.hermesMode,
+    remote: hermes.remote?.profiles,
+    consents,
     messages,
     onBotMessage,
     push,
@@ -239,7 +297,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     pushRoutes,
     controlDeps,
     collector,
-    control: makeControlHandlers(controlDeps),
+    control: { ...makeControlHandlers(controlDeps), ...makeConnectionHandlers(connection, { signIn: hermes.remote?.signIn, consents, remote: hermes.remote?.profiles }) },
+    hermesFeatures: () => connection.featuresNow(),
     db,
     devices,
     streams,

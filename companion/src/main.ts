@@ -6,13 +6,10 @@ import { InboxService } from './inbox/service.ts';
 import { buildIngress } from './messages/ingress.ts';
 import { RunHub } from './runs/hub.ts';
 
-/** Exit code when Hermes's version is outside tested.json (§5). */
-const EXIT_UNTESTED_HERMES = 3;
-
 /**
  * Boot: config → logger → database (migrated) → Hermes profiles and tested
  * range → HTTP server → version gate. The server starts even when Hermes is
- * down; the gate retries every 10 s (§5).
+ * down or too old; the gate retries (§5, docs/design/existing-hermes.md).
  */
 async function main(): Promise<void> {
   let config: Config;
@@ -36,10 +33,12 @@ async function main(): Promise<void> {
     process.exit(code);
   };
 
-  const hermes = makeHermesDeps(config, {
-    log,
-    onOutOfRange: () => { shutdown('hermes-version', EXIT_UNTESTED_HERMES); },
-  });
+  const hermes = makeHermesDeps(config, { log, db });
+  if (hermes.remote !== undefined) {
+    log.info({ web: config.hermesRemote?.webUrl, api: config.hermesUrl, auth: config.hermesRemote?.auth }, 'using an existing Hermes (HERMES_MODE=remote)');
+    // The bots, before the first request; Hermes being down only leaves the main bot listed.
+    await Promise.race([hermes.remote.profiles.load('boot'), new Promise((r) => setTimeout(r, 10_000))]);
+  }
   if (hermes.tested.provisional) {
     log.warn({ min: hermes.tested.min, max: hermes.tested.max }, 'tested.json holds provisional defaults until phase 0 measures them');
   }
@@ -67,6 +66,7 @@ async function main(): Promise<void> {
     if (closing) return;
     closing = true;
     hermes.gate.stop();
+    hermes.remote?.profiles.stop();
     runs.close();
     inbox.stop();
     log.info({ signal, code }, 'shutting down');
@@ -86,6 +86,7 @@ async function main(): Promise<void> {
   process.on('SIGINT', () => { shutdown('SIGINT'); });
   // ADR-6: re-read the per-profile keys and approvals.timeout.
   process.on('SIGHUP', () => { hermes.profiles.reload('SIGHUP'); });
+  hermes.remote?.profiles.start();
 
   await server.listen({ host: config.host, port: config.port });
   if (ingress === null) log.info('no HERMES_DELIVERY_TOKEN: the delivery port is off');

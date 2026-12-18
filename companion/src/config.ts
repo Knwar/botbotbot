@@ -65,6 +65,30 @@ export interface Config {
   machineName: string;
   /** Where HERMES_DATA_DIR is mounted inside the hermes container (HERMES_HOME): `MEDIA:` paths start with it. */
   hermesContainerHome: string;
+  /**
+   * `bundled`: the Hermes deploy/compose.yaml starts (data folder mounted, dashboard
+   * token, delivery port). `remote`: any existing Hermes, through its Web Access
+   * listener and API server only (docs/design/existing-hermes.md).
+   */
+  hermesMode: HermesMode;
+  /** Remote: what the companion signs in to Hermes with; null in bundled mode. */
+  hermesRemote: HermesRemote | null;
+}
+
+export type HermesMode = 'bundled' | 'remote';
+export const HERMES_AUTH_KINDS = ['token', 'password', 'browser'] as const;
+export type HermesAuthKind = (typeof HERMES_AUTH_KINDS)[number];
+
+export interface HermesRemote {
+  /** Hermes's Web Access (or dashboard) URL as the companion reaches it. */
+  webUrl: string;
+  /** The same as the phone reaches it, for browser sign-in; defaults to webUrl. */
+  webPublicUrl: string;
+  auth: HermesAuthKind;
+  /** HERMES_WEB_TOKEN: a deployment session token; null when it is entered in the app instead. */
+  token: string | null;
+  /** HERMES_API_KEY: the main profile's API_SERVER_KEY; null = read it through the web credential. */
+  apiKey: string | null;
 }
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -165,11 +189,49 @@ function proxyList(env: Env, key: string): string[] {
   });
 }
 
+/** Settings that only make sense next to the bundled Hermes, with what replaces each in remote mode. */
+const BUNDLED_ONLY: [string, string][] = [
+  ['HERMES_DATA_DIR', 'remote mode reads nothing from Hermes\'s folder; remove it'],
+  ['HERMES_DASHBOARD_URL', 'use HERMES_WEB_URL'],
+  ['HERMES_DASHBOARD_TOKEN', 'use HERMES_WEB_TOKEN (or sign in from the app)'],
+  ['HERMES_DELIVERY_TOKEN', 'remote mode collects routine results itself; remove it'],
+];
+
+function remoteSettings(env: Env): HermesRemote {
+  for (const [key, instead] of BUNDLED_ONLY) {
+    if (str(env, key, '') !== '') throw new ConfigError(`${key} is only for HERMES_MODE=bundled: ${instead}`);
+  }
+  if (str(env, 'HERMES_URL', '') === '') {
+    throw new ConfigError('HERMES_MODE=remote needs HERMES_URL: Hermes\'s API server as the companion reaches it, e.g. http://host.docker.internal:8642');
+  }
+  if (str(env, 'HERMES_WEB_URL', '') === '') {
+    throw new ConfigError('HERMES_MODE=remote needs HERMES_WEB_URL: Hermes\'s Web Access address as the companion reaches it, e.g. http://host.docker.internal:9120');
+  }
+  const webUrl = httpUrl(env, 'HERMES_WEB_URL', '');
+  const webPublicUrl = optionalUrl(env, 'HERMES_WEB_PUBLIC_URL') ?? webUrl;
+  const token = secret(env, 'HERMES_WEB_TOKEN', 16);
+  const rawAuth = str(env, 'HERMES_AUTH', token === null ? 'password' : 'token');
+  if (!(HERMES_AUTH_KINDS as readonly string[]).includes(rawAuth)) {
+    throw new ConfigError(`HERMES_AUTH must be one of ${HERMES_AUTH_KINDS.join(', ')}, got "${rawAuth}"`);
+  }
+  const auth = rawAuth as HermesAuthKind;
+  if (token !== null && auth !== 'token') throw new ConfigError(`HERMES_WEB_TOKEN is a session token: set HERMES_AUTH=token, or remove it to sign in with ${auth}`);
+  return { webUrl, webPublicUrl, auth, token, apiKey: secret(env, 'HERMES_API_KEY', 16) };
+}
+
 export function loadConfig(env: Env = process.env): Config {
   const dataDir = str(env, 'DATA_DIR', '/var/lib/companion');
   const logLevel = str(env, 'LOG_LEVEL', 'info');
   if (!(LOG_LEVELS as readonly string[]).includes(logLevel)) {
     throw new ConfigError(`LOG_LEVEL must be one of ${LOG_LEVELS.join(', ')}, got "${logLevel}"`);
+  }
+  const mode = str(env, 'HERMES_MODE', 'bundled');
+  if (mode !== 'bundled' && mode !== 'remote') throw new ConfigError(`HERMES_MODE must be bundled or remote, got "${mode}"`);
+  const remote = mode === 'remote' ? remoteSettings(env) : null;
+  if (remote === null) {
+    for (const key of ['HERMES_WEB_URL', 'HERMES_WEB_TOKEN', 'HERMES_API_KEY', 'HERMES_AUTH', 'HERMES_WEB_PUBLIC_URL']) {
+      if (str(env, key, '') !== '') throw new ConfigError(`${key} is only for HERMES_MODE=remote`);
+    }
   }
   return {
     host: str(env, 'HOST', '0.0.0.0'),
@@ -191,12 +253,17 @@ export function loadConfig(env: Env = process.env): Config {
     modelBaseUrl: optionalUrl(env, 'MODEL_BASE_URL'),
     hermesDeliveryToken: secret(env, 'HERMES_DELIVERY_TOKEN', 32),
     deliveryPort: int(env, 'DELIVERY_PORT', 8090, 0, 65535),
-    hermesDashboardUrl: optionalUrl(env, 'HERMES_DASHBOARD_URL'),
-    hermesDashboardToken: secret(env, 'HERMES_DASHBOARD_TOKEN', 32),
-    hermesEnv: Object.fromEntries(
-      ['MODEL_BASE_URL', 'MODEL_NAME', 'MODEL_API_KEY'].map((k) => [k, str(env, k, '')] as const).filter(([, v]) => v !== ''),
-    ),
+    // Remote: management goes to the Web Access URL with the signed-in credential.
+    hermesDashboardUrl: remote?.webUrl ?? optionalUrl(env, 'HERMES_DASHBOARD_URL'),
+    hermesDashboardToken: remote === null ? secret(env, 'HERMES_DASHBOARD_TOKEN', 32) : remote.token,
+    // Remote: an existing Hermes has its own model settings; new bots get its keys from Hermes itself.
+    hermesEnv:
+      remote !== null
+        ? {}
+        : Object.fromEntries(['MODEL_BASE_URL', 'MODEL_NAME', 'MODEL_API_KEY'].map((k) => [k, str(env, k, '')] as const).filter(([, v]) => v !== '')),
     machineName: str(env, 'MACHINE_NAME', 'hermes').slice(0, 64),
     hermesContainerHome: str(env, 'HERMES_CONTAINER_HOME', '/opt/data'),
+    hermesMode: mode,
+    hermesRemote: remote,
   };
 }

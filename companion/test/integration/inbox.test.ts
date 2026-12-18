@@ -87,7 +87,7 @@ describe('inbox, resolve and /events over HTTP', () => {
     const config = loadConfig({ HERMES_URL: stubUrl, HERMES_DATA_DIR: dir, MIN_APP_VERSION: '0.1.0' });
     const profiles = new ProfileStore(dir, { minReloadIntervalMs: 0 });
     const tested = loadTested();
-    gate = new HermesGate({ hermesUrl: stubUrl, tested, allowUntested: false, defaultKey: () => profiles.keyFor('default'), onOutOfRange: () => undefined });
+    gate = new HermesGate({ hermesUrl: stubUrl, tested, allowUntested: false, defaultKey: () => profiles.keyFor('default') });
     db = openDb(':memory:');
     inbox = new InboxService({ db, hermesUrl: stubUrl, profiles, tested });
     const runs = new RunHub({ db, hermesUrl: stubUrl, profiles, onEvent: inbox.onEvent });

@@ -62,8 +62,44 @@ export async function resolveMedia(d: Pick<ControlDeps, 'hermesDataDir' | 'herme
   return real;
 }
 
+/** Folders under a home that hold keys, whatever Hermes's own guard says. */
+const PRIVATE_DIR = /^\.(ssh|gnupg|aws|azure|kube|docker|git|config\/gcloud|password-store)$/i;
+
+/**
+ * Remote mode: the file comes from Hermes's own file API (`/api/files/download`,
+ * which applies Hermes's sensitive-path guard); the companion keeps its own
+ * name, folder, type and size rules on top. An existing install's home is often
+ * itself hidden (`~/.hermes`), so only the folders that hold keys are refused.
+ */
+async function remoteMedia(d: ControlDeps, botId: string, path: string): Promise<{ bytes: Buffer; type: string; name: string }> {
+  if (!isAbsolute(path) || path.includes('\0') || path.split('/').some((p) => p === '..' || PRIVATE_DIR.test(p)) || SECRET_NAME.test(basename(path))) throw notFound();
+  const res = await d.dashboard.fetchRaw('GET', '/api/files/download', { profile: botId, query: { path } });
+  if (res.status === 401) {
+    await res.body?.cancel();
+    throw new HttpProblem(502, 'hermes_auth_failed', 'Hermes refused the companion\'s sign-in (Settings → Your Hermes)');
+  }
+  if (res.status === 413) {
+    await res.body?.cancel();
+    throw new HttpProblem(413, 'media_too_large', `Files over ${String(MEDIA_MAX_BYTES / 1024 / 1024)} MB stay on the machine`);
+  }
+  if (!res.ok) {
+    // 403 (a file Hermes keeps private), 404, 400 (a folder): the app shows the path only.
+    await res.body?.cancel();
+    throw notFound();
+  }
+  const length = Number(res.headers.get('content-length') ?? '0');
+  if (length > MEDIA_MAX_BYTES) {
+    await res.body?.cancel();
+    throw new HttpProblem(413, 'media_too_large', `Files over ${String(MEDIA_MAX_BYTES / 1024 / 1024)} MB stay on the machine`);
+  }
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length > MEDIA_MAX_BYTES) throw new HttpProblem(413, 'media_too_large', `Files over ${String(MEDIA_MAX_BYTES / 1024 / 1024)} MB stay on the machine`);
+  return { bytes, type: TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream', name: basename(path) };
+}
+
 export async function getMedia(d: ControlDeps, botId: string, path: string): Promise<{ bytes: Buffer; type: string; name: string }> {
   requireBot(d, botId);
+  if (d.mode === 'remote') return remoteMedia(d, botId, path);
   const file = await resolveMedia(d, path);
   const handle = await open(file, 'r').catch(() => { throw notFound(); });
   try {

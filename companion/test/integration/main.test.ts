@@ -117,8 +117,8 @@ describe('node src/main.ts', () => {
 });
 
 describe('Hermes outside tested.json', () => {
-  it('stops the companion (exit 3) unless COMPANION_ALLOW_UNTESTED_HERMES=1', async () => {
-    const stub = await createStubHermes({ version: '99.0.0' });
+  it('keeps running with an older Hermes (503 hermes_unsupported), and lets it through with COMPANION_ALLOW_UNTESTED_HERMES=1', async () => {
+    const stub = await createStubHermes({ version: '0.9.0' });
     await stub.listen();
     const dir = mkdtempSync(join(tmpdir(), 'companion-untested-'));
     const boot = (extra: Record<string, string>): ChildProcess =>
@@ -130,9 +130,9 @@ describe('Hermes outside tested.json', () => {
       const strict = boot({});
       let log = '';
       strict.stdout?.on('data', (d: Buffer) => { log += d.toString(); });
-      const code = await new Promise<number | null>((resolve) => strict.once('exit', resolve));
-      expect(code).toBe(3);
-      expect(log).toContain('outside the tested range');
+      await vi.waitFor(() => { expect(log).toContain('not supported by this companion'); }, { timeout: 5000 });
+      expect(strict.exitCode).toBeNull();
+      strict.kill('SIGKILL');
 
       const lax = boot({ COMPANION_ALLOW_UNTESTED_HERMES: '1' });
       let laxLog = '';

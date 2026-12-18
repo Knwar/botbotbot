@@ -138,22 +138,29 @@ export async function listEndpoints(d: ControlDeps): Promise<Obj[]> {
   return order.map((id) => json(first.get(id) as HermesEndpoint, bots.get(id) ?? [], provider));
 }
 
-function envOf(d: ControlDeps, botId: string): Record<string, string> {
+/**
+ * One value from a bot's .env: read from the mounted folder (bundled), or
+ * asked of Hermes (`/api/env/reveal`, remote; rate limited, so null when the
+ * budget is spent). Never logged.
+ */
+async function envValue(d: ControlDeps, botId: string, name: string): Promise<string | null> {
+  if (d.mode === 'remote') return (await d.remote?.revealEnv(botId, name)) ?? null;
   const file = botId === DEFAULT_BOT_ID ? join(d.hermesDataDir, '.env') : join(d.hermesDataDir, 'profiles', botId, '.env');
   try {
-    return parseDotenv(readFileSync(file, 'utf8'));
+    const v = parseDotenv(readFileSync(file, 'utf8'))[name];
+    return v === undefined || v === '' ? null : v;
   } catch {
-    return {};
+    return null;
   }
 }
 
 /** The saved key of an endpoint, read from the .env of a bot that has it; null when there is none to copy. */
-function savedKey(d: ControlDeps, all: Map<string, HermesEndpoint[]>, id: string): string | null {
+async function savedKey(d: ControlDeps, all: Map<string, HermesEndpoint[]>, id: string): Promise<string | null> {
   for (const [botId, list] of all) {
     const e = list.find((x) => x.id === id);
     if (e?.keyEnv == null) continue;
-    const v = envOf(d, botId)[e.keyEnv];
-    if (v !== undefined && v !== '') return v;
+    const v = await envValue(d, botId, e.keyEnv);
+    if (v !== null) return v;
   }
   return null;
 }
@@ -208,13 +215,14 @@ export async function saveEndpoint(d: ControlDeps, input: EndpointSave): Promise
     throw new HttpProblem(409, 'endpoint_not_editable', 'this endpoint comes from MODEL_BASE_URL in deploy/.env; change it there');
   }
   const id = existing?.id ?? (await newId(d, name, all));
-  const copied = key === null ? savedKey(d, all, id) : null;
-
+  const share = d.consents.granted('share_endpoints');
   const models = [...new Set([model, ...(input.models ?? []).map((m) => m.trim()).filter((m) => m !== '')])];
   // The default bot first: when it refuses, nothing else changed.
   const bots = [DEFAULT_BOT_ID, ...d.profiles.profiles.map((p) => p.botId).filter((b) => b !== DEFAULT_BOT_ID)];
-  for (const botId of bots) {
-    if (!all.has(botId)) continue;
+  // Without the user's leave (an existing Hermes), the server goes to the main bot and the bots that have it already.
+  const targets = bots.filter((b) => all.has(b) && (share || b === DEFAULT_BOT_ID || (all.get(b) ?? []).some((e) => e.id === id)));
+  const copied = key === null && targets.some((b) => !(all.get(b) ?? []).some((e) => e.id === id)) ? await savedKey(d, all, id) : null;
+  for (const botId of targets) {
     const has = (all.get(botId) ?? []).some((e) => e.id === id);
     const body: Obj = { id, name, base_url: baseUrl, model, models, discover_models: true, make_default: false };
     if (input.apiMode !== undefined) body.api_mode = input.apiMode;
@@ -278,7 +286,7 @@ export async function testEndpoint(d: ControlDeps, input: EndpointTest): Promise
   checkUrl(baseUrl);
   if (input.apiMode !== undefined && !API_MODES.has(input.apiMode)) throw new HttpProblem(400, 'validation_failed', 'unknown apiMode');
   let key = input.apiKey == null || input.apiKey === SECRET_PLACEHOLDER ? null : input.apiKey.trim();
-  if (key === null && input.id !== undefined) key = savedKey(d, await perBot(d), input.id);
+  if (key === null && input.id !== undefined) key = await savedKey(d, await perBot(d), input.id);
   const body: Obj = { name: 'test', base_url: baseUrl, model: input.model?.trim() ?? '' };
   if (key !== null && key !== '') body.api_key = key;
   if (input.apiMode !== undefined) body.api_mode = input.apiMode;
@@ -302,12 +310,11 @@ export async function testEndpoint(d: ControlDeps, input: EndpointTest): Promise
 export async function copyEndpointsTo(d: ControlDeps, botId: string, from: string = DEFAULT_BOT_ID): Promise<void> {
   const [source, target] = await Promise.all([d.dashboard.get(PATH, { profile: from }), d.dashboard.get(PATH, { profile: botId })]);
   const have = new Set(arr(obj(target).endpoints).map(rowOf).map((e) => e?.id));
-  const env = envOf(d, from);
   for (const e of arr(obj(source).endpoints).map(rowOf)) {
     if (e === null || have.has(e.id) || e.source === 'direct-config') continue;
     const body: Obj = { id: e.id, name: e.name, base_url: e.baseUrl, model: e.model, models: e.models, api_mode: e.apiMode, discover_models: true, make_default: false };
-    const key = e.keyEnv === null ? undefined : env[e.keyEnv];
-    if (key !== undefined && key !== '') body.api_key = key;
+    const key = e.keyEnv === null ? null : await envValue(d, from, e.keyEnv);
+    if (key !== null) body.api_key = key;
     await d.dashboard.post(PATH, { profile: botId, body, timeoutMs: 30_000 });
   }
 }

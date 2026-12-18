@@ -22,6 +22,8 @@ const SPEC_SCHEMA: Record<string, string[]> = {
   task_runs: ['bot_id', 'job_id', 'session_id', 'status', 'started_at', 'ended_at', 'summary', 'error', 'notified_at'],
   scheduler_pauses: ['bot_id', 'job_id', 'paused_at'],
   config_revisions: ['id', 'profile', 'yaml', 'saved_at', 'device_id'],
+  hermes_auth: ['id', 'kind', 'sealed', 'user_name', 'provider', 'expires_at', 'updated_at'],
+  hermes_consents: ['name', 'granted_at', 'device_id'],
 };
 
 const hash = (n: number) => Buffer.alloc(32, n);

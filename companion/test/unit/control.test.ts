@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { Consents } from '../../src/hermes/consents.ts';
 import { openDb, type Db } from '../../src/db/db.ts';
 import { RunCollector } from '../../src/control/collector.ts';
 import type { DashboardClient } from '../../src/control/dashboard.ts';
@@ -149,6 +150,8 @@ function fakeDeps(opts: { jobs: () => unknown[]; runs: () => unknown; reply: str
     hermesContainerHome: '/opt/data',
     hermesEnv: {},
     machineName: 'test',
+    mode: 'bundled',
+    consents: new Consents(db, 'bundled'),
     messages,
     onBotMessage: (m) => { bot.push(m); },
     push: { notifyTask },

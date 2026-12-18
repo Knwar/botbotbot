@@ -7,6 +7,9 @@ import type { BotMessage, MessageStore } from '../messages/store.ts';
 import type { PushService } from '../push/service.ts';
 import { hermesDetail, type DashboardClient } from './dashboard.ts';
 import type { DashboardSocket } from './socket.ts';
+import type { HermesMode } from '../config.ts';
+import type { Consents } from '../hermes/consents.ts';
+import type { RemoteProfiles } from '../hermes/remote-profiles.ts';
 
 /** What the management routes share. */
 export interface ControlDeps {
@@ -22,6 +25,12 @@ export interface ControlDeps {
   machineName: string;
   /** HERMES_DATA_DIR's path inside the hermes container (for `MEDIA:` paths). */
   hermesContainerHome: string;
+  /** bundled: Hermes's folder is mounted; remote: an existing Hermes, through its API only. */
+  mode: HermesMode;
+  /** Remote mode: the profiles read over Hermes's API (keys, reveals). */
+  remote?: RemoteProfiles | undefined;
+  /** What the user allowed the companion to change on an existing Hermes. */
+  consents: Consents;
   messages: MessageStore;
   onBotMessage: (m: BotMessage) => void;
   push: Pick<PushService, 'notifyTask'>;

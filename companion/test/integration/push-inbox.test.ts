@@ -81,7 +81,7 @@ describe('push, actions and Hermes-shaped answers over the real inbox', () => {
     provider = new Recording();
     const config = loadConfig({ HERMES_URL: stubUrl, HERMES_DATA_DIR: dir, MIN_APP_VERSION: '0.1.0', NTFY_PUBLIC_URL: 'https://box.tail1234.ts.net:8443' });
     const profiles = new ProfileStore(dir, { minReloadIntervalMs: 0 });
-    gate = new HermesGate({ hermesUrl: stubUrl, tested, allowUntested: false, defaultKey: () => profiles.keyFor('default'), onOutOfRange: () => undefined });
+    gate = new HermesGate({ hermesUrl: stubUrl, tested, allowUntested: false, defaultKey: () => profiles.keyFor('default') });
     db = openDb(':memory:');
     inbox = new InboxService({ db, hermesUrl: stubUrl, profiles, tested });
     const runs = new RunHub({ db, hermesUrl: stubUrl, profiles, onEvent: inbox.onEvent });
