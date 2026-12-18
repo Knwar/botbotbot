@@ -97,7 +97,11 @@ void main() {
   late _FakeDevices devices;
   late ProviderContainer container;
 
-  Future<void> pump(WidgetTester tester, {required bool paired}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    required bool paired,
+    Map<String, String> stored = const {},
+  }) async {
     // A phone screen (Pixel-sized), not the default 800x600.
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
@@ -105,6 +109,7 @@ void main() {
     // ignore: invalid_use_of_visible_for_testing_member
     FlutterSecureStorage.setMockInitialValues({
       if (paired) DeviceTokenStore.key: 'bbb_old',
+      ...stored,
     });
     devices = _FakeDevices()
       ..devices = [_device('d1', 'Pixel'), _device('d2', 'Old tablet')];
@@ -202,6 +207,42 @@ void main() {
       await tester.tap(find.text('Do this later'));
       await tester.pumpAndSettle();
       expect(location(), Routes.home);
+    });
+
+    testWidgets('lists the machines paired before: Use, or Pair again', (
+      tester,
+    ) async {
+      // The active machine's token was refused; another is still paired.
+      await pump(
+        tester,
+        paired: false,
+        stored: {
+          ServerStore.urlKey: 'https://a.example.com',
+          ServerStore.machinesKey:
+              '[{"url":"https://a.example.com","name":"mac-mini"},'
+              '{"url":"https://b.example.com","name":"studio"}]',
+          DeviceTokenStore.keyFor('https://b.example.com'): 'bbb_b',
+        },
+      );
+
+      expect(find.text('YOUR MACHINES'), findsOneWidget);
+      expect(find.text('mac-mini'), findsOneWidget);
+      expect(find.text('Signed out · pair again'), findsOneWidget);
+      expect(find.text('studio'), findsOneWidget);
+      expect(find.text('ADD A MACHINE'), findsOneWidget);
+
+      // Pair again fills in its address for a new code.
+      await tester.tap(find.widgetWithText(FilledButton, 'Pair again'));
+      await tester.pumpAndSettle();
+      expect(find.text('https://a.example.com'), findsWidgets);
+
+      // Use switches to the other machine, without pairing.
+      await tester.tap(find.widgetWithText(FilledButton, 'Use'));
+      await tester.pumpAndSettle();
+      expect(location(), Routes.home);
+      expect(pairing.links, isEmpty);
+      expect(await DeviceTokenStore().read(), 'bbb_b');
+      expect(await ServerStore().readUrl(), 'https://b.example.com');
     });
 
     testWidgets('a scanned QR pairs', (tester) async {
