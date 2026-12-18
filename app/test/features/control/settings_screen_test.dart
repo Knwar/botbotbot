@@ -182,6 +182,51 @@ void main() {
     expect(await settings.read(AppearanceNotifier.lockAfterKey), '5');
   });
 
+  testWidgets('the appearance sheet saves the accent and pure black', (
+    tester,
+  ) async {
+    final db = await pumpSettings(tester);
+
+    await tester.scrollUntilVisible(find.text('Appearance and app lock'), 200);
+    await tester.tap(find.text('Appearance and app lock'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Teal'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('accent-teal')));
+    await tester.pumpAndSettle();
+    await tester.tap(dsSwitch('Pure black'));
+    await tester.pumpAndSettle();
+
+    expect(switchOn(tester, 'Pure black'), isTrue);
+    final settings = SettingsRepository(db);
+    expect(await settings.read(AppearanceNotifier.accentKey), 'teal');
+    expect(await settings.read(AppearanceNotifier.blackKey), 'on');
+  });
+
+  test(
+    'the accent and pure black are read back, unknown ones ignored',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final settings = SettingsRepository(db);
+      await settings.write(AppearanceNotifier.accentKey, 'coral');
+      await settings.write(AppearanceNotifier.blackKey, 'on');
+      final container = ProviderContainer(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+      );
+      addTearDown(container.dispose);
+      final look = await container.read(appearanceProvider.future);
+      expect(look.accent, DsAccent.coral);
+      expect(look.black, isTrue);
+
+      await settings.write(AppearanceNotifier.accentKey, 'neon');
+      container.invalidate(appearanceProvider);
+      expect(
+        (await container.read(appearanceProvider.future)).accent,
+        DsAccent.gold,
+      );
+    },
+  );
+
   testWidgets('the lock stays off when the phone has none', (tester) async {
     final auth = FakeAuthenticator(isAvailable: false);
     final db = await pumpSettings(tester, auth: auth);

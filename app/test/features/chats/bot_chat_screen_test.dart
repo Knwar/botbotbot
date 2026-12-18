@@ -8,6 +8,7 @@ import 'package:botbotbot/features/chat/application/chat_providers.dart';
 import 'package:botbotbot/features/chat/presentation/bot_chat_screen.dart';
 import 'package:botbotbot/features/chat/presentation/threads_screen.dart';
 import 'package:companion_api/companion_api.dart' as api;
+import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -45,7 +46,7 @@ void main() {
     }
   }
 
-  List<Override> overrides({List<api.Task>? tasks}) => [
+  List<Override> overrides({List<api.Task>? tasks, List<api.Bot>? bots}) => [
     serverUrlProvider.overrideWith(PairedUrl.new),
     syncEngineProvider.overrideWithValue(engine),
     gatewayProvider.overrideWithValue(gateway),
@@ -57,10 +58,12 @@ void main() {
       ),
     ),
     allBotsProvider.overrideWith(
-      (ref) async => [
-        bot('default', 'Hermes'),
-        bot('scout', 'Scout', role: 'Research analyst'),
-      ],
+      (ref) async =>
+          bots ??
+          [
+            bot('default', 'Hermes'),
+            bot('scout', 'Scout', role: 'Research analyst'),
+          ],
     ),
     tasksProvider.overrideWith(
       (ref, botId) async =>
@@ -171,6 +174,113 @@ void main() {
       expect(find.text('Side chat'), findsOneWidget);
       expect(gateway.calls, contains('transcript:side-1'));
       expect(find.textContaining("Hi, I'm Scout"), findsNothing);
+    });
+  });
+
+  group('Backgrounds', () {
+    api.Bot looking() => api.Bot.fromJson({
+      ...botJson(id: 'scout', name: 'Scout'),
+      'appearance': {
+        'avatar': {'kind': 'generated', 'seed': 'a1'},
+        'background': {'kind': 'preset', 'preset': 'dusk'},
+        'chats': [
+          {
+            'sessionId': 'side-1',
+            'background': {'kind': 'preset', 'preset': 'grid'},
+          },
+        ],
+      },
+    });
+
+    List<Override> withLook(FakeCompanion companion) => [
+      ...overrides(bots: [bot('default', 'Hermes'), looking()]),
+      companion.override,
+    ];
+
+    DsBackdrop? shown(WidgetTester tester) {
+      final f = find.byType(DsBackdropView);
+      return f.evaluate().isEmpty
+          ? null
+          : tester.widget<DsBackdropView>(f).backdrop;
+    }
+
+    testWidgets('the Bot Chat shows the bot\'s, a side chat its own', (
+      tester,
+    ) async {
+      final companion = FakeCompanion({});
+      await pump(tester, '/bots/scout', o: withLook(companion));
+      expect(shown(tester), DsBackdrop.dusk);
+      router.go('/bots/scout?session=side-1');
+      await settle(tester);
+      expect(shown(tester), DsBackdrop.grid);
+      router.go('/bots/scout?session=side-2');
+      await settle(tester);
+      expect(shown(tester), DsBackdrop.dusk);
+    });
+
+    testWidgets('a side chat\'s menu sets its own background, or goes back '
+        'to the bot\'s', (tester) async {
+      final companion = FakeCompanion({
+        'PUT /bots/scout/appearance/chats/side-1': (_) => looking().appearance,
+        'DELETE /bots/scout/appearance/chats/side-1': (_) =>
+            looking().appearance,
+      });
+      await pump(tester, '/bots/scout?session=side-1', o: withLook(companion));
+
+      Future<void> openSheet() async {
+        await tester.tap(find.byKey(const ValueKey('bot-chat-menu')));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('bot-chat-background')));
+        await settle(tester);
+      }
+
+      await openSheet();
+      expect(find.text("This chat's background"), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('background-ocean')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('background-save')));
+      await settle(tester);
+      expect(
+        FakeCompanion.body(
+          companion.sent('PUT /bots/scout/appearance/chats/side-1').single,
+        ),
+        {'kind': 'preset', 'preset': 'ocean'},
+      );
+
+      await openSheet();
+      await tester.tap(find.byKey(const ValueKey('background-inherit')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('background-save')));
+      await settle(tester);
+      expect(
+        companion.sent('DELETE /bots/scout/appearance/chats/side-1'),
+        hasLength(1),
+      );
+    });
+
+    testWidgets('the Bot Chat\'s menu sets the bot\'s background', (
+      tester,
+    ) async {
+      final companion = FakeCompanion({
+        'PUT /bots/scout/appearance': (_) => looking().appearance,
+      });
+      await pump(tester, '/bots/scout', o: withLook(companion));
+      await tester.tap(find.byKey(const ValueKey('bot-chat-menu')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('bot-chat-background')));
+      await settle(tester);
+      expect(find.text("Scout's background"), findsOneWidget);
+      expect(find.byKey(const ValueKey('background-inherit')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('background-none')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('background-save')));
+      await settle(tester);
+      expect(
+        FakeCompanion.body(companion.sent('PUT /bots/scout/appearance').single),
+        {
+          'background': {'kind': 'none'},
+        },
+      );
     });
   });
 

@@ -1,5 +1,6 @@
 import 'package:botbotbot/features/bots/application/bot_profile_providers.dart';
 import 'package:botbotbot/features/bots/presentation/new_bot_screen.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -83,7 +84,34 @@ void main() {
     expect(sent['role'], 'Research analyst');
     expect(sent['toolsets'], ['web', 'browser', 'memory']);
     expect(sent.containsKey('model'), isFalse);
+    expect(sent['avatarSeed'], matches(RegExp(r'^[0-9a-f]{12}$')));
+    expect(sent.containsKey('avatar'), isFalse);
     expect(landedAt('/bots/market-scout'), findsOneWidget);
+  });
+
+  testWidgets('Shuffle draws another picture, and that one is sent', (
+    tester,
+  ) async {
+    final companion = await pump(
+      tester,
+      create: () => botJson(id: 'scout', name: 'Scout'),
+    );
+    String seed() =>
+        tester.widget<GeneratedAvatar>(find.byType(GeneratedAvatar)).seed;
+    final first = seed();
+    await tester.tap(find.byKey(const ValueKey('look-shuffle')));
+    await settleScreen(tester);
+    final second = seed();
+    expect(second, isNot(first));
+
+    await tester.enterText(field('new-bot-name'), 'Scout');
+    await settleScreen(tester);
+    await tester.tap(field('new-bot-create'));
+    await settleScreen(tester);
+    expect(
+      FakeCompanion.body(companion.sent('POST /bots').single)['avatarSeed'],
+      second,
+    );
   });
 
   testWidgets('a picked model is sent with the new bot', (tester) async {

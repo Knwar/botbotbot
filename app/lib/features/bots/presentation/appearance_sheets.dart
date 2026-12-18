@@ -497,50 +497,60 @@ class _Preview extends StatelessWidget {
           child: ChatBackdrop(
             botId: bot.id,
             background: background,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: p.userBubble,
-                        borderRadius: BorderRadius.circular(DsRadius.bubble),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 9,
-                        ),
-                        child: Text(
-                          l10n.appearancePreviewUser,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            // The newest messages sit at the bottom, as in the chat; with
+            // large text the oldest are cut off at the top.
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.bottomCenter,
+                maxHeight: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      BotAvatar(bot: bot, size: 24),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: BackdropBubble(
-                          child: Text(
-                            l10n.appearancePreviewBot,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: p.text,
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: p.userBubble,
+                            borderRadius: BorderRadius.circular(
+                              DsRadius.bubble,
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 9,
+                            ),
+                            child: Text(
+                              l10n.appearancePreviewUser,
+                              style: theme.textTheme.bodyMedium,
                             ),
                           ),
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          BotAvatar(bot: bot, size: 24),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: BackdropBubble(
+                              child: Text(
+                                l10n.appearancePreviewBot,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: p.text,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
-                ],
+                ),
               ),
             ),
           ),

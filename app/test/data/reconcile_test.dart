@@ -217,6 +217,22 @@ void main() {
       },
     );
 
+    test('appearance.changed tells the bot list to refresh', () async {
+      final changed = <String>[];
+      final sub = engine.appearanceChanges.listen(changed.add);
+      addTearDown(sub.cancel);
+      gateway.eventsCtl!.add(
+        const CompanionEventMessage(
+          seq: 12,
+          kind: 'appearance.changed',
+          payload: {'botId': 'scout', 'sessionId': null},
+        ),
+      );
+      await settle();
+      expect(changed, ['scout']);
+      expect(await engine.settings.lastSeq('s1'), 12);
+    });
+
     test('device.revoked signs out', () async {
       gateway.eventsCtl!.add(
         const CompanionEventMessage(seq: 11, kind: 'device.revoked'),
