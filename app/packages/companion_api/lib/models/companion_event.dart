@@ -5,7 +5,10 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'companion_device_event_kind.dart';
 import 'companion_inbox_event_kind.dart';
 import 'companion_message_event_kind.dart';
+import 'companion_room_event_kind.dart';
 import 'companion_run_event_kind.dart';
+import 'companion_task_event_kind.dart';
+import 'companion_task_event_status.dart';
 
 part 'companion_event.freezed.dart';
 part 'companion_event.g.dart';
@@ -56,6 +59,28 @@ sealed class CompanionEvent with _$CompanionEvent {
     required String deviceId,
   }) = CompanionDeviceEvent;
 
+  @FreezedUnionValue("task.run")
+  const factory CompanionEvent.asCompanionTaskEvent({
+    required int seq,
+    required String? botId,
+    required String? runId,
+    required DateTime at,
+    required String taskId,
+    required CompanionTaskEventStatus status,
+    String? sessionId,
+  }) = CompanionTaskEvent;
+
+  @FreezedUnionValue("room.changed")
+  const factory CompanionEvent.asCompanionRoomEvent({
+    required int seq,
+    required String? botId,
+    required String? runId,
+    required DateTime at,
+
+    /// null = every room may have changed.
+    required String? roomId,
+  }) = CompanionRoomEvent;
+
   factory CompanionEvent.fromJson(Map<String, Object?> json) {
     switch (json["kind"]) {
       case "CompanionRunEvent":
@@ -66,6 +91,10 @@ sealed class CompanionEvent with _$CompanionEvent {
         return CompanionMessageEvent.fromJson(json);
       case "CompanionDeviceEvent":
         return CompanionDeviceEvent.fromJson(json);
+      case "CompanionTaskEvent":
+        return CompanionTaskEvent.fromJson(json);
+      case "CompanionRoomEvent":
+        return CompanionRoomEvent.fromJson(json);
       case "run.started":
         return CompanionRunEvent.fromJson(json);
       case "run.completed":
@@ -457,5 +486,180 @@ class const CompanionDeviceEvent({
       ..._$CompanionDeviceEventToJson(this),
     },
     "kind": "device.revoked",
+  };
+}
+
+@Freezed(fromJson: false, toJson: false)
+@JsonSerializable(
+  explicitToJson: true,
+  includeIfNull: true,
+  disallowUnrecognizedKeys: false,
+)
+class const CompanionTaskEvent({
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionTaskEvent._read_seq,
+    toJson: CompanionTaskEvent._write_seq,
+  )
+  required final int seq,
+
+  @JsonKey(required: true) required final String? botId,
+
+  @JsonKey(required: true) required final String? runId,
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionTaskEvent._read_at,
+    toJson: CompanionTaskEvent._write_at,
+  )
+  required final DateTime at,
+
+  @JsonKey(required: true, disallowNullValue: true)
+  required final String taskId,
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionTaskEvent._read_status,
+    toJson: CompanionTaskEvent._write_status,
+  )
+  required final CompanionTaskEventStatus status,
+
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final String? sessionId,
+
+  @JsonKey(
+    readValue: CompanionTaskEvent._extras,
+    fromJson: CompanionTaskEvent._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
+}) with _$CompanionTaskEvent implements CompanionEvent {
+  static const _knownKeys = <String>{
+    "seq",
+    "kind",
+    "botId",
+    "runId",
+    "at",
+    "taskId",
+    "status",
+    "sessionId",
+  };
+
+  factory CompanionTaskEvent.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("kind") || json["kind"] != "task.run") {
+      throw ArgumentError("Invalid discriminator: kind");
+    }
+    return _$CompanionTaskEventFromJson({
+      for (final entry in json.entries)
+        if (!const <String>{"kind"}.contains(entry.key)) entry.key: entry.value,
+    });
+  }
+
+  static int _read_seq(Object? value) => value as int;
+  static Object? _write_seq(int value) => value;
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  CompanionTaskEventKind get kind => CompanionTaskEventKind.taskRun;
+  static DateTime _read_at(Object? value) =>
+      DateTime.parse(value as String).toUtc();
+  static Object? _write_at(DateTime value) => value.toUtc().toIso8601String();
+  static CompanionTaskEventStatus _read_status(Object? value) =>
+      CompanionTaskEventStatus.fromJson(value);
+  static Object? _write_status(CompanionTaskEventStatus value) =>
+      value.toJson();
+  static Object? _extras(Map map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    ...{
+      for (final entry in additionalProperties.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      ..._$CompanionTaskEventToJson(this),
+    },
+    "kind": "task.run",
+  };
+}
+
+@Freezed(fromJson: false, toJson: false)
+@JsonSerializable(
+  explicitToJson: true,
+  includeIfNull: true,
+  disallowUnrecognizedKeys: false,
+)
+class const CompanionRoomEvent({
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionRoomEvent._read_seq,
+    toJson: CompanionRoomEvent._write_seq,
+  )
+  required final int seq,
+
+  @JsonKey(required: true) required final String? botId,
+
+  @JsonKey(required: true) required final String? runId,
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionRoomEvent._read_at,
+    toJson: CompanionRoomEvent._write_at,
+  )
+  required final DateTime at,
+
+  /// null = every room may have changed.
+  @JsonKey(required: true) required final String? roomId,
+
+  @JsonKey(
+    readValue: CompanionRoomEvent._extras,
+    fromJson: CompanionRoomEvent._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
+}) with _$CompanionRoomEvent implements CompanionEvent {
+  static const _knownKeys = <String>{
+    "seq",
+    "kind",
+    "botId",
+    "runId",
+    "at",
+    "roomId",
+  };
+
+  factory CompanionRoomEvent.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("kind") || json["kind"] != "room.changed") {
+      throw ArgumentError("Invalid discriminator: kind");
+    }
+    return _$CompanionRoomEventFromJson({
+      for (final entry in json.entries)
+        if (!const <String>{"kind"}.contains(entry.key)) entry.key: entry.value,
+    });
+  }
+
+  static int _read_seq(Object? value) => value as int;
+  static Object? _write_seq(int value) => value;
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  CompanionRoomEventKind get kind => CompanionRoomEventKind.roomChanged;
+  static DateTime _read_at(Object? value) =>
+      DateTime.parse(value as String).toUtc();
+  static Object? _write_at(DateTime value) => value.toUtc().toIso8601String();
+  static Object? _extras(Map map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    ...{
+      for (final entry in additionalProperties.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      ..._$CompanionRoomEventToJson(this),
+    },
+    "kind": "room.changed",
   };
 }

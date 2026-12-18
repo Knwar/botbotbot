@@ -11,7 +11,7 @@ final class CompanionApi {
   static const String title = "botbotbot companion";
 
   /// API version from info.version.
-  static const String apiVersion = "1.0.0";
+  static const String apiVersion = "1.1.0";
 
   /// Exact Swagger or OpenAPI version.
   static const String specVersion = "3.1.0";

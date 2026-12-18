@@ -12,6 +12,11 @@ part 'bot.g.dart';
   disallowUnrecognizedKeys: false,
 )
 class const Bot({
+  /// The short line under the name ("Research analyst").
+  @JsonKey(required: true) required final String? role,
+
+  @JsonKey(required: true, disallowNullValue: true) required final bool hidden,
+
   @JsonKey(required: true, disallowNullValue: true) required final String id,
 
   @JsonKey(required: true, disallowNullValue: true)
@@ -33,6 +38,8 @@ class const Bot({
   final Map<String, Object?> additionalProperties = const {},
 }) with _$Bot {
   static const _knownKeys = <String>{
+    "role",
+    "hidden",
     "id",
     "displayName",
     "color",

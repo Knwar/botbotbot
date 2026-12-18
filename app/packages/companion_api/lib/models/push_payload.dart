@@ -47,6 +47,9 @@ class const PushPayload({
   )
   final int? messageId,
 
+  /// On `task` and task `failure`, the task whose thread to open.
+  @JsonKey(disallowNullValue: true, includeIfNull: false) final String? taskId,
+
   @JsonKey(required: true) required final String? inboxItemId,
 
   @JsonKey(required: true) required final String? runId,

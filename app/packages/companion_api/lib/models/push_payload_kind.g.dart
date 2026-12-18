@@ -11,5 +11,6 @@ const _$PushPayloadKindEnumMap = {
   PushPayloadKind.clarify: 'clarify',
   PushPayloadKind.failure: 'failure',
   PushPayloadKind.message: 'message',
+  PushPayloadKind.task: 'task',
   PushPayloadKind.test: 'test',
 };

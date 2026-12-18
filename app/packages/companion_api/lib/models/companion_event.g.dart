@@ -136,3 +136,67 @@ Map<String, dynamic> _$CompanionDeviceEventToJson(
   'at': ?CompanionDeviceEvent._write_at(instance.at),
   'deviceId': instance.deviceId,
 };
+
+CompanionTaskEvent _$CompanionTaskEventFromJson(Map<String, dynamic> json) {
+  $checkKeys(
+    json,
+    requiredKeys: const ['seq', 'botId', 'runId', 'at', 'taskId', 'status'],
+    disallowNullValues: const ['seq', 'at', 'taskId', 'status', 'sessionId'],
+  );
+  return CompanionTaskEvent(
+    seq: CompanionTaskEvent._read_seq(json['seq']),
+    botId: json['botId'] as String?,
+    runId: json['runId'] as String?,
+    at: CompanionTaskEvent._read_at(json['at']),
+    taskId: json['taskId'] as String,
+    status: CompanionTaskEvent._read_status(json['status']),
+    sessionId: json['sessionId'] as String?,
+    additionalProperties:
+        CompanionTaskEvent._extras(json, 'additionalProperties') == null
+        ? const {}
+        : CompanionTaskEvent._readExtras(
+            CompanionTaskEvent._extras(json, 'additionalProperties'),
+          ),
+  );
+}
+
+Map<String, dynamic> _$CompanionTaskEventToJson(CompanionTaskEvent instance) =>
+    <String, dynamic>{
+      'seq': ?CompanionTaskEvent._write_seq(instance.seq),
+      'botId': instance.botId,
+      'runId': instance.runId,
+      'at': ?CompanionTaskEvent._write_at(instance.at),
+      'taskId': instance.taskId,
+      'status': ?CompanionTaskEvent._write_status(instance.status),
+      'sessionId': ?instance.sessionId,
+    };
+
+CompanionRoomEvent _$CompanionRoomEventFromJson(Map<String, dynamic> json) {
+  $checkKeys(
+    json,
+    requiredKeys: const ['seq', 'botId', 'runId', 'at', 'roomId'],
+    disallowNullValues: const ['seq', 'at'],
+  );
+  return CompanionRoomEvent(
+    seq: CompanionRoomEvent._read_seq(json['seq']),
+    botId: json['botId'] as String?,
+    runId: json['runId'] as String?,
+    at: CompanionRoomEvent._read_at(json['at']),
+    roomId: json['roomId'] as String?,
+    additionalProperties:
+        CompanionRoomEvent._extras(json, 'additionalProperties') == null
+        ? const {}
+        : CompanionRoomEvent._readExtras(
+            CompanionRoomEvent._extras(json, 'additionalProperties'),
+          ),
+  );
+}
+
+Map<String, dynamic> _$CompanionRoomEventToJson(CompanionRoomEvent instance) =>
+    <String, dynamic>{
+      'seq': ?CompanionRoomEvent._write_seq(instance.seq),
+      'botId': instance.botId,
+      'runId': instance.runId,
+      'at': ?CompanionRoomEvent._write_at(instance.at),
+      'roomId': instance.roomId,
+    };

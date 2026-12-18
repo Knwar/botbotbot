@@ -9,10 +9,26 @@ part of 'bot.dart';
 Bot _$BotFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    requiredKeys: const ['id', 'displayName', 'color', 'avatar', 'profile'],
-    disallowNullValues: const ['id', 'displayName', 'color', 'profile'],
+    requiredKeys: const [
+      'role',
+      'hidden',
+      'id',
+      'displayName',
+      'color',
+      'avatar',
+      'profile',
+    ],
+    disallowNullValues: const [
+      'hidden',
+      'id',
+      'displayName',
+      'color',
+      'profile',
+    ],
   );
   return Bot(
+    role: json['role'] as String?,
+    hidden: json['hidden'] as bool,
     id: json['id'] as String,
     displayName: json['displayName'] as String,
     color: json['color'] as String,
@@ -25,6 +41,8 @@ Bot _$BotFromJson(Map<String, dynamic> json) {
 }
 
 Map<String, dynamic> _$BotToJson(Bot instance) => <String, dynamic>{
+  'role': instance.role,
+  'hidden': instance.hidden,
   'id': instance.id,
   'displayName': instance.displayName,
   'color': instance.color,
