@@ -448,6 +448,12 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
                   onTap: () => context.push(Routes.capabilities(botId: _botId)),
                 ),
                 DsNavRow(
+                  key: const ValueKey('bot-integrations'),
+                  label: l10n.integTitle,
+                  value: l10n.integBotValue,
+                  onTap: () => context.push(Routes.integrations(botId: _botId)),
+                ),
+                DsNavRow(
                   key: const ValueKey('bot-memory'),
                   label: l10n.chatsSetupMemory,
                   value: l10n.chatsMemoryViewEdit,

@@ -1,14 +1,17 @@
 import 'package:companion_api/companion_api.dart' as api;
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
-import '../../machine/presentation/restart_gateway.dart';
+import '../../integrations/application/integrations_providers.dart';
+import '../../integrations/presentation/capability_sheets.dart';
+import '../../integrations/presentation/integrations_widgets.dart';
 import '../../settings/presentation/control_widgets.dart';
-import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
 import '../application/capabilities_providers.dart';
 import 'hub_sheet.dart';
@@ -17,12 +20,15 @@ enum _Tab { skills, plugins, mcp }
 
 /// Skills, plugins and MCP servers (design: Capabilities), for every bot or
 /// one ([botId] preselects it): turn each on or off, search the skills and
-/// install more from the hub, and test an MCP server. Plugins and MCP
-/// servers take a gateway restart, offered once one changed.
+/// install more from the hub, browse and update plugins, add MCP servers,
+/// sign in to them and choose their tools. Plugins and MCP servers take a
+/// gateway restart, offered once one changed. [tab] opens 'plugins' or
+/// 'mcp' instead of the skills.
 class CapabilitiesScreen extends ConsumerStatefulWidget {
-  const CapabilitiesScreen({super.key, this.botId});
+  const CapabilitiesScreen({super.key, this.botId, this.tab});
 
   final String? botId;
+  final String? tab;
 
   @override
   ConsumerState<CapabilitiesScreen> createState() => _CapabilitiesScreenState();
@@ -30,9 +36,13 @@ class CapabilitiesScreen extends ConsumerStatefulWidget {
 
 class _CapabilitiesScreenState extends ConsumerState<CapabilitiesScreen> {
   late String? _bot = widget.botId;
-  _Tab _tab = _Tab.skills;
+  late _Tab _tab = switch (widget.tab) {
+    'plugins' => _Tab.plugins,
+    'mcp' => _Tab.mcp,
+    _ => _Tab.skills,
+  };
   String _search = '';
-  bool _restartNeeded = false;
+  bool _updatingAll = false;
   final _busy = <String>{};
 
   api.ApiClient get _client => ref.read(apiClientProvider);
@@ -64,7 +74,9 @@ class _CapabilitiesScreenState extends ConsumerState<CapabilitiesScreen> {
         final r = await manage(
           () => _client.setPlugin(name: pl.name, body: _body(on)),
         );
-        if (r.restartRequired && mounted) setState(() => _restartNeeded = true);
+        if (r.restartRequired) {
+          ref.read(integrationsRestartProvider.notifier).mark();
+        }
         ref.invalidate(pluginsProvider);
         await ref.read(pluginsProvider.future);
       });
@@ -74,7 +86,9 @@ class _CapabilitiesScreenState extends ConsumerState<CapabilitiesScreen> {
         final r = await manage(
           () => _client.setMcpServer(name: s.name, body: _body(on)),
         );
-        if (r.restartRequired && mounted) setState(() => _restartNeeded = true);
+        if (r.restartRequired) {
+          ref.read(integrationsRestartProvider.notifier).mark();
+        }
         ref.invalidate(mcpServersProvider);
         await ref.read(mcpServersProvider.future);
       });
@@ -118,9 +132,36 @@ class _CapabilitiesScreenState extends ConsumerState<CapabilitiesScreen> {
     }
   }
 
-  Future<void> _restart() async {
-    if (await confirmAndRestartGateway(context, ref) && mounted) {
-      setState(() => _restartNeeded = false);
+  Future<void> _updateAll() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _updatingAll = true);
+    try {
+      final r = await manage(_client.updateAllPlugins);
+      if (r.restartRequired) {
+        ref.read(integrationsRestartProvider.notifier).mark();
+      }
+      ref.invalidate(pluginsProvider);
+      if (!mounted) return;
+      final updated = r.results
+          .where((x) => x.status == api.PluginsUpdatedResultsItemStatus.updated)
+          .length;
+      final review = [
+        for (final x in r.results)
+          if (x.status != api.PluginsUpdatedResultsItemStatus.updated &&
+              x.status != api.PluginsUpdatedResultsItemStatus.current)
+            x.name,
+      ];
+      showControlDone(
+        context,
+        [
+          l10n.integPluginsUpdated(updated),
+          if (review.isNotEmpty) l10n.integPluginsNotUpdated(review.join(', ')),
+        ].join(' '),
+      );
+    } on Object catch (e) {
+      if (mounted) showControlError(context, e);
+    } finally {
+      if (mounted) setState(() => _updatingAll = false);
     }
   }
 
@@ -145,28 +186,12 @@ class _CapabilitiesScreenState extends ConsumerState<CapabilitiesScreen> {
               onChanged: (t) => setState(() => _tab = t),
             ),
           ),
-          _BotSelector(
+          BotSelector(
             bots: bots,
             selected: _bot,
             onChanged: (b) => setState(() => _bot = b),
           ),
-          if (_restartNeeded)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: DsCard(
-                tone: DsTone.warn,
-                child: Row(
-                  children: [
-                    Expanded(child: Text(l10n.controlCapRestartNeeded)),
-                    const SizedBox(width: DsSpacing.s),
-                    FilledButton(
-                      onPressed: _restart,
-                      child: Text(l10n.controlRestart),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          const IntegrationsRestartCard(),
           Expanded(
             child: switch (_tab) {
               _Tab.skills => _skills(context, bots),
@@ -176,20 +201,54 @@ class _CapabilitiesScreenState extends ConsumerState<CapabilitiesScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: _tab != _Tab.skills
-          ? null
-          : SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: OutlinedButton(
-                  onPressed: () async {
-                    await showHubSheet(context, botId: _bot);
-                    ref.invalidate(skillsProvider);
-                  },
-                  child: Text(l10n.controlHubBrowse),
-                ),
-              ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: switch (_tab) {
+            _Tab.skills => OutlinedButton(
+              onPressed: () async {
+                await showHubSheet(context, botId: _bot);
+                ref.invalidate(skillsProvider);
+              },
+              child: Text(l10n.controlHubBrowse),
             ),
+            _Tab.plugins => Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    key: const ValueKey('plugins-browse'),
+                    onPressed: () async {
+                      await context.push(Routes.pluginCatalog());
+                      ref.invalidate(pluginsProvider);
+                    },
+                    child: Text(l10n.integPluginBrowse),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    key: const ValueKey('plugins-update-all'),
+                    onPressed: _updatingAll ? null : _updateAll,
+                    child: Text(
+                      _updatingAll
+                          ? l10n.integPluginsUpdating
+                          : l10n.integPluginsUpdateAll,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            _Tab.mcp => OutlinedButton(
+              key: const ValueKey('mcp-add-server'),
+              onPressed: () async {
+                await context.push(Routes.addMcpServer(botId: _bot));
+                ref.invalidate(mcpServersProvider);
+              },
+              child: Text(l10n.integMcpAdd),
+            ),
+          },
+        ),
+      ),
     );
   }
 
@@ -317,6 +376,7 @@ class _CapabilitiesScreenState extends ConsumerState<CapabilitiesScreen> {
           if (pl.needsAuth) l10n.controlCapNeedsAuth,
         ].where((s) => s.isNotEmpty).join(' · '),
         divider: !last,
+        onTap: () => showPluginSheet(context, plugin: pl),
         trailing: DsSwitch(
           value: capabilityOn(pl.enabledFor, _bot, ids),
           label: pl.name,
@@ -339,6 +399,7 @@ class _CapabilitiesScreenState extends ConsumerState<CapabilitiesScreen> {
         final detail = [
           ?s.transport,
           if (s.tools != null) l10n.controlCapTools(s.tools!),
+          if (s.auth == api.McpServerAuth.oauth) l10n.integMcpAuthOauthShort,
         ].join(' · ');
         final line = _line(l10n, s.description, s.enabledFor, bots);
         return ControlRow(
@@ -347,6 +408,7 @@ class _CapabilitiesScreenState extends ConsumerState<CapabilitiesScreen> {
           monoTitle: true,
           subtitle: [line, detail].where((x) => x.isNotEmpty).join('\n'),
           divider: !last,
+          onTap: () => showMcpServerSheet(context, server: s, botId: _bot),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -367,68 +429,6 @@ class _CapabilitiesScreenState extends ConsumerState<CapabilitiesScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-/// "All bots", then each bot's face: which bot the switches act on.
-class _BotSelector extends StatelessWidget {
-  const _BotSelector({
-    required this.bots,
-    required this.selected,
-    required this.onChanged,
-  });
-
-  final List<api.Bot> bots;
-  final String? selected;
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final p = DsPalette.of(context);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-      child: Row(
-        children: [
-          DsFilterPill(
-            label: l10n.controlCapAllBots,
-            selected: selected == null,
-            onTap: () => onChanged(null),
-            height: 36,
-          ),
-          const SizedBox(width: 6),
-          for (final b in bots)
-            Semantics(
-              button: true,
-              selected: selected == b.id,
-              label: l10n.controlCapBotOnly(b.displayName),
-              excludeSemantics: true,
-              child: Tooltip(
-                message: l10n.controlCapBotOnly(b.displayName),
-                child: InkResponse(
-                  key: ValueKey('bot-${b.id}'),
-                  onTap: () => onChanged(b.id),
-                  radius: 24,
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: selected == b.id ? p.accent : p.background,
-                        width: 2,
-                      ),
-                    ),
-                    child: BotAvatar(bot: b, size: 32),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
     );
   }
 }

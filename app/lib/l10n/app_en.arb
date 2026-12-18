@@ -1625,10 +1625,6 @@
       }
     }
   },
-  "controlSettingsConnections": "Connections",
-  "@controlSettingsConnections": {
-    "description": "Settings row: the messaging platforms and MCP servers the bots are connected to."
-  },
   "controlSettingsNone": "None",
   "@controlSettingsNone": {
     "description": "Value of a settings row when there is nothing to list."
@@ -4076,5 +4072,842 @@
   "messagingNotificationPairingBody": "Tap to approve or deny.",
   "@messagingNotificationPairingBody": {
     "description": "Notification body: a pairing request."
+  },
+  "integTitle": "Integrations",
+  "@integTitle": {
+    "description": "Settings row and screen title: what the bots connect to (MCP servers, plugins, tool and memory providers, model routing)."
+  },
+  "integIntro": "Connect your bots to services and choose who provides their tools, memory and backup models.",
+  "@integIntro": {
+    "description": "Intro line at the top of Integrations."
+  },
+  "integBotValue": "Tools, memory, MCP",
+  "@integBotValue": {
+    "description": "Value of the Integrations row on a bot's profile."
+  },
+  "integSectionConnect": "Connect",
+  "@integSectionConnect": {
+    "description": "Integrations section: MCP servers, plugins and skills."
+  },
+  "integSectionProviders": "Providers",
+  "@integSectionProviders": {
+    "description": "Integrations section: tool providers, memory provider, model fallbacks."
+  },
+  "integMcpServers": "MCP servers",
+  "@integMcpServers": {
+    "description": "Integrations row: MCP servers."
+  },
+  "integPlugins": "Plugins",
+  "@integPlugins": {
+    "description": "Integrations row: plugins."
+  },
+  "integSkills": "Skills",
+  "@integSkills": {
+    "description": "Integrations row: skills."
+  },
+  "integOnCount": "{count} on",
+  "@integOnCount": {
+    "description": "How many of something are on.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "integTools": "Tools",
+  "@integTools": {
+    "description": "Integrations row and screen title: a bot's tools and their providers."
+  },
+  "integToolsValue": "Voice, web, images…",
+  "@integToolsValue": {
+    "description": "Value of the Tools row: examples of tools with providers."
+  },
+  "integMemoryProviders": "Memory providers",
+  "@integMemoryProviders": {
+    "description": "Integrations row and screen title: where a bot keeps long-term memory."
+  },
+  "integMemoryProvidersValue": "Built-in or a plugin",
+  "@integMemoryProvidersValue": {
+    "description": "Value of the Memory providers row."
+  },
+  "integRouting": "Fallbacks and routing",
+  "@integRouting": {
+    "description": "Integrations row and screen title: fallback models and OpenRouter provider routing."
+  },
+  "integRoutingValue": "Backup models, OpenRouter",
+  "@integRoutingValue": {
+    "description": "Value of the Fallbacks and routing row."
+  },
+  "integToolsIntro": "Switch tools on or off for chats from the app. Open one to choose who provides it.",
+  "@integToolsIntro": {
+    "description": "Intro on the Tools screen."
+  },
+  "integToolsEmpty": "No tools for this bot",
+  "@integToolsEmpty": {
+    "description": "Empty state of the Tools screen."
+  },
+  "integToolNeedsSetup": "Needs setup",
+  "@integToolNeedsSetup": {
+    "description": "Under a tool that is not set up yet."
+  },
+  "integToolSetupStarted": "Setting up {name} on the machine…",
+  "@integToolSetupStarted": {
+    "description": "Snackbar: switching a tool on started its install step.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integToolNeedsSubscription": "Needs a Nous Portal subscription",
+  "@integToolNeedsSubscription": {
+    "description": "A tool provider that needs a Nous Portal sign-in or subscription."
+  },
+  "integApplyAllBots": "Apply to every bot",
+  "@integApplyAllBots": {
+    "description": "Switch on a tool's screen: changes go to every bot, not just this one."
+  },
+  "integApplyAllBotsHint": "Provider, keys and model",
+  "@integApplyAllBotsHint": {
+    "description": "Under the Apply to every bot switch: what it covers."
+  },
+  "integWebUse": "Use the provider for",
+  "@integWebUse": {
+    "description": "Label above a choice of what a web provider is used for."
+  },
+  "integWebBoth": "Search and pages",
+  "@integWebBoth": {
+    "description": "Web provider used for search and for reading pages."
+  },
+  "integWebSearch": "Search",
+  "@integWebSearch": {
+    "description": "Web provider used for search only."
+  },
+  "integWebExtract": "Reading pages",
+  "@integWebExtract": {
+    "description": "Web provider used for reading pages only."
+  },
+  "integWebBackends": "Search: {search} · Reading pages: {extract}",
+  "@integWebBackends": {
+    "description": "Which provider does web search and which reads pages.",
+    "placeholders": {
+      "search": {
+        "type": "String"
+      },
+      "extract": {
+        "type": "String"
+      }
+    }
+  },
+  "integAuto": "automatic",
+  "@integAuto": {
+    "description": "A web backend chosen automatically."
+  },
+  "integProvider": "Provider",
+  "@integProvider": {
+    "description": "Section label: the provider of a tool."
+  },
+  "integProviderReady": "Ready",
+  "@integProviderReady": {
+    "description": "A tool provider that is ready."
+  },
+  "integProviderNeedsKeys": "Needs a key",
+  "@integProviderNeedsKeys": {
+    "description": "A tool provider whose API key is missing."
+  },
+  "integProviderNeedsAuth": "Needs sign-in",
+  "@integProviderNeedsAuth": {
+    "description": "A tool provider that needs a sign-in."
+  },
+  "integProviderNeedsSetup": "Needs installing",
+  "@integProviderNeedsSetup": {
+    "description": "A tool provider that needs its install step run."
+  },
+  "integKeys": "{name} keys",
+  "@integKeys": {
+    "description": "Section label: the API keys of a provider.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integGetKey": "Get a key",
+  "@integGetKey": {
+    "description": "Link to the page where a key is made."
+  },
+  "integKeysSaved": "Keys saved",
+  "@integKeysSaved": {
+    "description": "Snackbar after saving a provider's keys."
+  },
+  "integOpenModels": "Open Models",
+  "@integOpenModels": {
+    "description": "Button: go to Models to sign in to a provider."
+  },
+  "integInstall": "Install",
+  "@integInstall": {
+    "description": "Button: install something on the machine."
+  },
+  "integInstalling": "Installing…",
+  "@integInstalling": {
+    "description": "Button while an install runs."
+  },
+  "integInstallNeeded": "{name} needs installing on the machine before it works.",
+  "@integInstallNeeded": {
+    "description": "Before a provider's install step.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integInstallAgain": "Run {name}'s install again if it stopped working.",
+  "@integInstallAgain": {
+    "description": "A provider's install step, already run.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integInstallDone": "Installed.",
+  "@integInstallDone": {
+    "description": "An install step finished."
+  },
+  "integInstallFailed": "The install did not finish.",
+  "@integInstallFailed": {
+    "description": "An install failed."
+  },
+  "integModel": "Model",
+  "@integModel": {
+    "description": "Section label: the model a tool uses."
+  },
+  "integMemoryIntro": "Hermes always keeps its built-in memory. A provider adds long-term memory on top, one at a time. Changing it restarts the gateway.",
+  "@integMemoryIntro": {
+    "description": "Intro on the Memory providers screen."
+  },
+  "integMemoryBuiltIn": "Built-in only",
+  "@integMemoryBuiltIn": {
+    "description": "The built-in memory, with no provider."
+  },
+  "integMemoryBuiltInHint": "Memory files on the machine",
+  "@integMemoryBuiltInHint": {
+    "description": "Under Built-in only."
+  },
+  "integMemoryReady": "Ready",
+  "@integMemoryReady": {
+    "description": "A memory provider that is ready."
+  },
+  "integMemoryNeedsConfig": "Needs settings",
+  "@integMemoryNeedsConfig": {
+    "description": "A memory provider missing settings or keys."
+  },
+  "integMemoryUnavailable": "Not available",
+  "@integMemoryUnavailable": {
+    "description": "A memory provider that cannot run."
+  },
+  "integMemoryNeedsInstall": "Needs installing",
+  "@integMemoryNeedsInstall": {
+    "description": "A memory provider whose dependencies are missing."
+  },
+  "integMemoryMissing": "Not installed",
+  "@integMemoryMissing": {
+    "description": "A memory provider whose plugin is gone."
+  },
+  "integInUse": "In use",
+  "@integInUse": {
+    "description": "Tag on the provider a bot uses."
+  },
+  "integMemoryMore": "Get more memory providers",
+  "@integMemoryMore": {
+    "description": "Button: open the plugin catalog at memory plugins."
+  },
+  "integMemoryDependencies": "What it needs",
+  "@integMemoryDependencies": {
+    "description": "Section label: a memory provider's dependencies."
+  },
+  "integMemoryDependenciesOk": "Everything it needs is installed.",
+  "@integMemoryDependenciesOk": {
+    "description": "A memory provider's dependencies are installed."
+  },
+  "integMemoryDependenciesMissing": "Some of what it needs is not installed yet.",
+  "@integMemoryDependenciesMissing": {
+    "description": "A memory provider's dependencies are missing."
+  },
+  "integMemoryInstall": "Install what it needs",
+  "@integMemoryInstall": {
+    "description": "Button: install a memory provider's dependencies."
+  },
+  "integMemoryReinstall": "Install again",
+  "@integMemoryReinstall": {
+    "description": "Button: re-run a memory provider's install."
+  },
+  "integMemorySettings": "Settings",
+  "@integMemorySettings": {
+    "description": "Section label: a memory provider's settings."
+  },
+  "integMemorySaveUse": "Save and use",
+  "@integMemorySaveUse": {
+    "description": "Button: save a memory provider's settings and make it the one in use."
+  },
+  "integMemorySaveHint": "Saving makes this the bot's memory provider. Secrets left blank stay as they are.",
+  "@integMemorySaveHint": {
+    "description": "Under Save and use."
+  },
+  "integMemorySaved": "{name} saved and in use",
+  "@integMemorySaved": {
+    "description": "Snackbar after saving a memory provider.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integRange": "From {min} to {max}.",
+  "@integRange": {
+    "description": "The allowed range of a number setting.",
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "integPluginCatalog": "Plugin catalog",
+  "@integPluginCatalog": {
+    "description": "Title of the plugin catalog screen."
+  },
+  "integPluginBrowse": "Browse plugins",
+  "@integPluginBrowse": {
+    "description": "Button: open the plugin catalog."
+  },
+  "integPluginSearch": "Search plugins",
+  "@integPluginSearch": {
+    "description": "Hint in the plugin catalog's search field."
+  },
+  "integPluginNone": "No plugins found",
+  "@integPluginNone": {
+    "description": "Empty state of the plugin catalog."
+  },
+  "integPluginShowing": "Showing {shown} of {total}. Search to narrow it down.",
+  "@integPluginShowing": {
+    "description": "Above a cut-short plugin list.",
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "integCatAll": "All",
+  "@integCatAll": {
+    "description": "Plugin category filter: every category."
+  },
+  "integCatMemory": "Memory",
+  "@integCatMemory": {
+    "description": "Plugin category."
+  },
+  "integCatTools": "Tools",
+  "@integCatTools": {
+    "description": "Plugin category."
+  },
+  "integCatVoice": "Voice",
+  "@integCatVoice": {
+    "description": "Plugin category."
+  },
+  "integCatWeb": "Web",
+  "@integCatWeb": {
+    "description": "Plugin category."
+  },
+  "integCatModels": "Models",
+  "@integCatModels": {
+    "description": "Plugin category."
+  },
+  "integCatPlatform": "Platforms",
+  "@integCatPlatform": {
+    "description": "Plugin category."
+  },
+  "integCatAutomation": "Automation",
+  "@integCatAutomation": {
+    "description": "Plugin category."
+  },
+  "integCatDesktop": "Desktop",
+  "@integCatDesktop": {
+    "description": "Plugin category."
+  },
+  "integCatGeneral": "General",
+  "@integCatGeneral": {
+    "description": "Plugin category."
+  },
+  "integTierOfficial": "Official",
+  "@integTierOfficial": {
+    "description": "A plugin made by the Hermes team."
+  },
+  "integTierVerified": "Verified",
+  "@integTierVerified": {
+    "description": "A reviewed plugin."
+  },
+  "integTierCommunity": "Community",
+  "@integTierCommunity": {
+    "description": "A plugin from the community."
+  },
+  "integPluginNeedsKey": "needs a key",
+  "@integPluginNeedsKey": {
+    "description": "A catalog plugin that needs an API key."
+  },
+  "integInstalled": "Installed",
+  "@integInstalled": {
+    "description": "Tag on an installed plugin."
+  },
+  "integUpdateAvailable": "Update",
+  "@integUpdateAvailable": {
+    "description": "Tag on an installed plugin with an update."
+  },
+  "integPluginInstalling": "Installing {name} on the machine…",
+  "@integPluginInstalling": {
+    "description": "While a plugin installs.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integPluginInstalled": "{name} installed",
+  "@integPluginInstalled": {
+    "description": "Dialog title after installing a plugin.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integPluginInstalledRestart": "It is on for every bot once the gateway restarts.",
+  "@integPluginInstalledRestart": {
+    "description": "After an install that needs a restart."
+  },
+  "integPluginInstalledReady": "It is on for every bot.",
+  "@integPluginInstalledReady": {
+    "description": "After an install that is live already."
+  },
+  "integPluginNeedsKeys": "It needs these keys:",
+  "@integPluginNeedsKeys": {
+    "description": "Before the list of keys a new plugin needs."
+  },
+  "integOpenKeys": "Add keys",
+  "@integOpenKeys": {
+    "description": "Button: open API keys."
+  },
+  "integPluginUpdate": "Update",
+  "@integPluginUpdate": {
+    "description": "Button: update a plugin."
+  },
+  "integPluginUpdated": "{name} updated",
+  "@integPluginUpdated": {
+    "description": "Snackbar after updating a plugin.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integPluginCurrent": "{name} is up to date",
+  "@integPluginCurrent": {
+    "description": "Snackbar: a plugin had no update.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integPluginNeedsReview": "This update asks for more access. Review it in the Hermes dashboard.",
+  "@integPluginNeedsReview": {
+    "description": "Snackbar: a plugin update needs a review the app does not do."
+  },
+  "integPluginRemoveTitle": "Remove {name}?",
+  "@integPluginRemoveTitle": {
+    "description": "Confirm title: remove a plugin.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integPluginRemoveMessage": "It is deleted from the machine for every bot.",
+  "@integPluginRemoveMessage": {
+    "description": "Confirm message: remove a plugin."
+  },
+  "integPluginBuiltIn": "Comes with Hermes: switch it off instead.",
+  "@integPluginBuiltIn": {
+    "description": "A plugin that cannot be updated or removed."
+  },
+  "integPluginsUpdateAll": "Update all",
+  "@integPluginsUpdateAll": {
+    "description": "Button: update every plugin."
+  },
+  "integPluginsUpdating": "Updating…",
+  "@integPluginsUpdating": {
+    "description": "Button while plugins update."
+  },
+  "integPluginsUpdated": "{count, plural, =0{No plugins updated.} =1{1 plugin updated.} other{{count} plugins updated.}}",
+  "@integPluginsUpdated": {
+    "description": "Snackbar after Update all.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "integPluginsNotUpdated": "Not updated: {names}.",
+  "@integPluginsNotUpdated": {
+    "description": "After Update all: plugins left as they were.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "integMcpAdd": "Add MCP server",
+  "@integMcpAdd": {
+    "description": "Button and screen title: add an MCP server."
+  },
+  "integMcpSuggestions": "Suggestions",
+  "@integMcpSuggestions": {
+    "description": "Section label: well-known MCP servers."
+  },
+  "integMcpServer": "Server",
+  "@integMcpServer": {
+    "description": "Section label: the server's details."
+  },
+  "integMcpName": "Name",
+  "@integMcpName": {
+    "description": "Label of an MCP server's name field."
+  },
+  "integMcpNameHint": "letters, digits, - and _",
+  "@integMcpNameHint": {
+    "description": "Hint in the name field."
+  },
+  "integMcpRemote": "Remote (URL)",
+  "@integMcpRemote": {
+    "description": "An MCP server reached at an address."
+  },
+  "integMcpLocal": "Local command",
+  "@integMcpLocal": {
+    "description": "An MCP server run on the machine by a command."
+  },
+  "integMcpUrl": "Address",
+  "@integMcpUrl": {
+    "description": "Label of an MCP server's URL field."
+  },
+  "integMcpAuth": "Sign-in",
+  "@integMcpAuth": {
+    "description": "Label above how an MCP server checks who calls it."
+  },
+  "integMcpAuthNoneShort": "None",
+  "@integMcpAuthNoneShort": {
+    "description": "No sign-in."
+  },
+  "integMcpAuthTokenShort": "Token",
+  "@integMcpAuthTokenShort": {
+    "description": "A token sent with each request."
+  },
+  "integMcpAuthOauthShort": "OAuth",
+  "@integMcpAuthOauthShort": {
+    "description": "Sign in with OAuth."
+  },
+  "integMcpAuthNone": "No sign-in",
+  "@integMcpAuthNone": {
+    "description": "An MCP server with no sign-in."
+  },
+  "integMcpAuthToken": "Uses a token",
+  "@integMcpAuthToken": {
+    "description": "An MCP server that takes a token."
+  },
+  "integMcpAuthOauth": "Sign in with your account",
+  "@integMcpAuthOauth": {
+    "description": "An MCP server that uses OAuth."
+  },
+  "integMcpToken": "Token",
+  "@integMcpToken": {
+    "description": "Label of the token field."
+  },
+  "integMcpTokenHint": "Kept on the machine; the app never shows it again.",
+  "@integMcpTokenHint": {
+    "description": "Under the token field."
+  },
+  "integMcpOauthHint": "After adding, you sign in on this phone. The machine needs its public address set (PUBLIC_URL) for the sign-in to come back.",
+  "@integMcpOauthHint": {
+    "description": "Under the OAuth choice."
+  },
+  "integMcpCommand": "Command",
+  "@integMcpCommand": {
+    "description": "Label of the command field."
+  },
+  "integMcpArgs": "Arguments",
+  "@integMcpArgs": {
+    "description": "Label of the arguments field."
+  },
+  "integMcpArgsHint": "One per line",
+  "@integMcpArgsHint": {
+    "description": "Hint in the arguments field."
+  },
+  "integMcpEnv": "Environment variables",
+  "@integMcpEnv": {
+    "description": "Label above an MCP server's environment variables."
+  },
+  "integMcpEnvKey": "NAME",
+  "@integMcpEnvKey": {
+    "description": "Hint in a variable's name field."
+  },
+  "integMcpEnvValue": "value",
+  "@integMcpEnvValue": {
+    "description": "Hint in a variable's value field."
+  },
+  "integMcpEnvAdd": "Add variable",
+  "@integMcpEnvAdd": {
+    "description": "Button: add an environment variable."
+  },
+  "integMcpFor": "Add to",
+  "@integMcpFor": {
+    "description": "Label above which bots get the server."
+  },
+  "integMcpAddButton": "Add server",
+  "@integMcpAddButton": {
+    "description": "Button: add the MCP server."
+  },
+  "integMcpRestartHint": "The bots get the server once the gateway restarts.",
+  "@integMcpRestartHint": {
+    "description": "Under Add server."
+  },
+  "integMcpAdded": "{name} added",
+  "@integMcpAdded": {
+    "description": "Snackbar after adding an MCP server.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integMcpFromPlugin": "From the {plugin} plugin",
+  "@integMcpFromPlugin": {
+    "description": "An MCP server a plugin brings.",
+    "placeholders": {
+      "plugin": {
+        "type": "String"
+      }
+    }
+  },
+  "integMcpToolsAll": "Every tool",
+  "@integMcpToolsAll": {
+    "description": "An MCP server with no tool filter."
+  },
+  "integMcpToolsOnly": "Only: {tools}",
+  "@integMcpToolsOnly": {
+    "description": "An MCP server limited to some tools.",
+    "placeholders": {
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "integMcpToolsExcept": "Every tool but: {tools}",
+  "@integMcpToolsExcept": {
+    "description": "An MCP server with some tools left out.",
+    "placeholders": {
+      "tools": {
+        "type": "String"
+      }
+    }
+  },
+  "integMcpChooseTools": "Choose tools",
+  "@integMcpChooseTools": {
+    "description": "Button: choose which of a server's tools the bots get."
+  },
+  "integMcpToolsTitle": "Tools of {name}",
+  "@integMcpToolsTitle": {
+    "description": "Dialog title: choose a server's tools.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integMcpPluginSignInHint": "A plugin's server signs in through the Hermes dashboard on the machine.",
+  "@integMcpPluginSignInHint": {
+    "description": "Under Sign in for a plugin's MCP server."
+  },
+  "integMcpRemoveTitle": "Remove {name}?",
+  "@integMcpRemoveTitle": {
+    "description": "Confirm title: remove an MCP server.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integMcpRemoveAll": "It is removed from every bot.",
+  "@integMcpRemoveAll": {
+    "description": "Confirm message: remove an MCP server from every bot."
+  },
+  "integMcpRemoveOne": "It is removed from this bot.",
+  "@integMcpRemoveOne": {
+    "description": "Confirm message: remove an MCP server from one bot."
+  },
+  "integRemove": "Remove",
+  "@integRemove": {
+    "description": "Button: remove."
+  },
+  "integSignIn": "Sign in",
+  "@integSignIn": {
+    "description": "Button: sign in to an MCP server."
+  },
+  "integSignInTitle": "Sign in to {name}",
+  "@integSignInTitle": {
+    "description": "Sign-in dialog title.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integSignInStarting": "Starting…",
+  "@integSignInStarting": {
+    "description": "Sign-in starting on the machine."
+  },
+  "integSignInWaiting": "Finish signing in in your browser, then come back.",
+  "@integSignInWaiting": {
+    "description": "Sign-in waiting for the browser."
+  },
+  "integSignInOpen": "Open again",
+  "@integSignInOpen": {
+    "description": "Button: open the sign-in page again."
+  },
+  "integSignInDone": "Signed in to {name}",
+  "@integSignInDone": {
+    "description": "Sign-in finished.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "integSignInFailed": "Sign-in did not finish.",
+  "@integSignInFailed": {
+    "description": "Sign-in failed."
+  },
+  "integFallbacks": "Fallback models",
+  "@integFallbacks": {
+    "description": "Section label: models tried when the main one fails."
+  },
+  "integFallbacksIntro": "Tried in order when the main model fails or is rate-limited. Applies from the next message.",
+  "@integFallbacksIntro": {
+    "description": "Intro of the fallback models."
+  },
+  "integFallbacksNone": "No fallback models",
+  "@integFallbacksNone": {
+    "description": "No fallback models set."
+  },
+  "integFallbackAdd": "Add fallback",
+  "@integFallbackAdd": {
+    "description": "Button: add a fallback model."
+  },
+  "integFallbackCustom": "custom endpoint",
+  "@integFallbackCustom": {
+    "description": "A fallback model on a custom endpoint."
+  },
+  "integMoveUp": "Move up",
+  "@integMoveUp": {
+    "description": "Tooltip: move a fallback earlier."
+  },
+  "integMoveDown": "Move down",
+  "@integMoveDown": {
+    "description": "Tooltip: move a fallback later."
+  },
+  "integOpenRouter": "OpenRouter routing",
+  "@integOpenRouter": {
+    "description": "Section label: how OpenRouter picks a provider."
+  },
+  "integOpenRouterIntro": "How OpenRouter picks the provider that serves a model.",
+  "@integOpenRouterIntro": {
+    "description": "Intro of OpenRouter routing."
+  },
+  "integSortBy": "Prefer",
+  "@integSortBy": {
+    "description": "Label above OpenRouter's sort choice."
+  },
+  "integSortDefault": "Default",
+  "@integSortDefault": {
+    "description": "OpenRouter's own balance."
+  },
+  "integSortPrice": "Price",
+  "@integSortPrice": {
+    "description": "Cheapest first."
+  },
+  "integSortThroughput": "Speed",
+  "@integSortThroughput": {
+    "description": "Fastest output first."
+  },
+  "integSortLatency": "Latency",
+  "@integSortLatency": {
+    "description": "Quickest first reply first."
+  },
+  "integRoutingOnly": "Only these providers",
+  "@integRoutingOnly": {
+    "description": "Label of the allow list of OpenRouter providers."
+  },
+  "integRoutingIgnore": "Never these providers",
+  "@integRoutingIgnore": {
+    "description": "Label of the block list of OpenRouter providers."
+  },
+  "integRoutingOrder": "Try in this order",
+  "@integRoutingOrder": {
+    "description": "Label of the ordered OpenRouter providers."
+  },
+  "integRoutingAny": "Any provider",
+  "@integRoutingAny": {
+    "description": "An empty allow list."
+  },
+  "integRoutingNone": "None",
+  "@integRoutingNone": {
+    "description": "An empty list."
+  },
+  "integProviderHint": "Add a provider, e.g. anthropic",
+  "@integProviderHint": {
+    "description": "Hint in a provider list field."
+  },
+  "integRequireParameters": "Full parameter support",
+  "@integRequireParameters": {
+    "description": "Switch: only providers that support every request parameter."
+  },
+  "integRequireParametersHint": "Skip providers that ignore some settings",
+  "@integRequireParametersHint": {
+    "description": "Under Full parameter support."
+  },
+  "integDenyDataCollection": "No data retention",
+  "@integDenyDataCollection": {
+    "description": "Switch: skip providers that keep or train on data."
+  },
+  "integDenyDataCollectionHint": "Skip providers that may store prompts",
+  "@integDenyDataCollectionHint": {
+    "description": "Under No data retention."
+  },
+  "integRoutingRestartHint": "Routing applies once the gateway restarts.",
+  "@integRoutingRestartHint": {
+    "description": "Under OpenRouter routing's Save."
+  },
+  "integSaved": "Saved",
+  "@integSaved": {
+    "description": "Snackbar after saving."
+  },
+  "integMcpUrlHint": "https://",
+  "@integMcpUrlHint": {
+    "description": "Hint in an MCP server's address field."
+  },
+  "integMcpCommandHint": "npx",
+  "@integMcpCommandHint": {
+    "description": "Hint in an MCP server's command field: an example command."
   }
 }

@@ -6,6 +6,14 @@ import '../features/activity/presentation/activity_screen.dart';
 import '../features/bots/presentation/bot_profile_screen.dart';
 import '../features/bots/presentation/new_bot_screen.dart';
 import '../features/capabilities/presentation/capabilities_screen.dart';
+import '../features/integrations/presentation/add_mcp_server_screen.dart';
+import '../features/integrations/presentation/integrations_screen.dart';
+import '../features/integrations/presentation/memory_provider_screen.dart';
+import '../features/integrations/presentation/memory_providers_screen.dart';
+import '../features/integrations/presentation/model_routing_screen.dart';
+import '../features/integrations/presentation/plugin_catalog_screen.dart';
+import '../features/integrations/presentation/tools_screen.dart';
+import '../features/integrations/presentation/toolset_screen.dart';
 import '../features/chat/presentation/bot_chat_screen.dart';
 import '../features/chat/presentation/threads_screen.dart';
 import '../features/chats/presentation/chats_screen.dart';
@@ -78,8 +86,39 @@ abstract final class Routes {
 
   /// Models, scrolled to the API keys.
   static const modelsKeys = '/settings/models?section=keys';
-  static String capabilities({String? botId}) => Uri(
+  static String capabilities({String? botId, String? tab}) => Uri(
     path: '/settings/capabilities',
+    queryParameters: {'bot': ?botId, 'tab': ?tab}.isEmpty
+        ? null
+        : {'bot': ?botId, 'tab': ?tab},
+  ).toString();
+
+  /// Integrations: MCP servers, plugins, tool and memory providers, model
+  /// fallbacks and routing, for every bot or one.
+  static String integrations({String? botId}) =>
+      _withBot('/settings/integrations', botId);
+  static String tools({String? botId}) =>
+      _withBot('/settings/integrations/tools', botId);
+  static String tool(String botId, String toolset) => _withBot(
+    '/settings/integrations/tools/${Uri.encodeComponent(toolset)}',
+    botId,
+  );
+  static String memoryProviders({String? botId}) =>
+      _withBot('/settings/integrations/memory', botId);
+  static String memoryProvider(String botId, String name) => _withBot(
+    '/settings/integrations/memory/${Uri.encodeComponent(name)}',
+    botId,
+  );
+  static String modelRouting({String? botId}) =>
+      _withBot('/settings/integrations/routing', botId);
+  static String addMcpServer({String? botId}) =>
+      _withBot('/settings/integrations/mcp/new', botId);
+  static String pluginCatalog({String? category}) => Uri(
+    path: '/settings/integrations/plugins',
+    queryParameters: category == null ? null : {'category': category},
+  ).toString();
+  static String _withBot(String path, String? botId) => Uri(
+    path: path,
     queryParameters: botId == null ? null : {'bot': botId},
   ).toString();
   static const config = '/settings/config';
@@ -228,8 +267,61 @@ GoRouter router(Ref ref) {
       ),
       GoRoute(
         path: '/settings/capabilities',
+        builder: (context, state) => CapabilitiesScreen(
+          botId: state.uri.queryParameters['bot'],
+          tab: state.uri.queryParameters['tab'],
+        ),
+      ),
+      GoRoute(
+        path: '/settings/integrations',
         builder: (context, state) =>
-            CapabilitiesScreen(botId: state.uri.queryParameters['bot']),
+            IntegrationsScreen(botId: state.uri.queryParameters['bot']),
+        routes: [
+          GoRoute(
+            path: 'tools',
+            builder: (context, state) =>
+                ToolsScreen(botId: state.uri.queryParameters['bot']),
+            routes: [
+              GoRoute(
+                path: ':toolset',
+                builder: (context, state) => ToolsetScreen(
+                  botId: state.uri.queryParameters['bot'] ?? 'default',
+                  toolset: state.pathParameters['toolset']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'memory',
+            builder: (context, state) =>
+                MemoryProvidersScreen(botId: state.uri.queryParameters['bot']),
+            routes: [
+              GoRoute(
+                path: ':name',
+                builder: (context, state) => MemoryProviderScreen(
+                  botId: state.uri.queryParameters['bot'] ?? 'default',
+                  name: state.pathParameters['name']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'routing',
+            builder: (context, state) =>
+                ModelRoutingScreen(botId: state.uri.queryParameters['bot']),
+          ),
+          GoRoute(
+            path: 'mcp/new',
+            builder: (context, state) =>
+                AddMcpServerScreen(botId: state.uri.queryParameters['bot']),
+          ),
+          GoRoute(
+            path: 'plugins',
+            builder: (context, state) => PluginCatalogScreen(
+              category: state.uri.queryParameters['category'],
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: Routes.config,

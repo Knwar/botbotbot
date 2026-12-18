@@ -10,10 +10,16 @@ class AllowlistField extends StatefulWidget {
     super.key,
     required this.entries,
     required this.onChanged,
+    this.hintText,
+    this.emptyText,
   });
 
   final List<String> entries;
   final ValueChanged<List<String>> onChanged;
+
+  /// Replace the field's hint and the empty line (lists other than IDs).
+  final String? hintText;
+  final String? emptyText;
 
   @override
   State<AllowlistField> createState() => _AllowlistFieldState();
@@ -47,7 +53,7 @@ class _AllowlistFieldState extends State<AllowlistField> {
       children: [
         if (widget.entries.isEmpty)
           Text(
-            l10n.messagingAllowlistEmpty,
+            widget.emptyText ?? l10n.messagingAllowlistEmpty,
             style: TextStyle(fontSize: 14, color: p.textMuted),
           )
         else
@@ -77,7 +83,7 @@ class _AllowlistFieldState extends State<AllowlistField> {
                 autocorrect: false,
                 style: DsTheme.mono(context, size: 15),
                 decoration: InputDecoration(
-                  hintText: l10n.messagingAllowlistAddHint,
+                  hintText: widget.hintText ?? l10n.messagingAllowlistAddHint,
                 ),
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _commit(),

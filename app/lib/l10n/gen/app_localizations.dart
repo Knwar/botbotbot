@@ -1978,12 +1978,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{None on} =1{1 skill on} other{{count} skills on}}'**
   String controlSettingsSkillsOn(int count);
 
-  /// Settings row: the messaging platforms and MCP servers the bots are connected to.
-  ///
-  /// In en, this message translates to:
-  /// **'Connections'**
-  String get controlSettingsConnections;
-
   /// Value of a settings row when there is nothing to list.
   ///
   /// In en, this message translates to:
@@ -4905,6 +4899,1068 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to approve or deny.'**
   String get messagingNotificationPairingBody;
+
+  /// Settings row and screen title: what the bots connect to (MCP servers, plugins, tool and memory providers, model routing).
+  ///
+  /// In en, this message translates to:
+  /// **'Integrations'**
+  String get integTitle;
+
+  /// Intro line at the top of Integrations.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your bots to services and choose who provides their tools, memory and backup models.'**
+  String get integIntro;
+
+  /// Value of the Integrations row on a bot's profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools, memory, MCP'**
+  String get integBotValue;
+
+  /// Integrations section: MCP servers, plugins and skills.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get integSectionConnect;
+
+  /// Integrations section: tool providers, memory provider, model fallbacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Providers'**
+  String get integSectionProviders;
+
+  /// Integrations row: MCP servers.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP servers'**
+  String get integMcpServers;
+
+  /// Integrations row: plugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins'**
+  String get integPlugins;
+
+  /// Integrations row: skills.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get integSkills;
+
+  /// How many of something are on.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} on'**
+  String integOnCount(int count);
+
+  /// Integrations row and screen title: a bot's tools and their providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get integTools;
+
+  /// Value of the Tools row: examples of tools with providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice, web, images…'**
+  String get integToolsValue;
+
+  /// Integrations row and screen title: where a bot keeps long-term memory.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory providers'**
+  String get integMemoryProviders;
+
+  /// Value of the Memory providers row.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in or a plugin'**
+  String get integMemoryProvidersValue;
+
+  /// Integrations row and screen title: fallback models and OpenRouter provider routing.
+  ///
+  /// In en, this message translates to:
+  /// **'Fallbacks and routing'**
+  String get integRouting;
+
+  /// Value of the Fallbacks and routing row.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup models, OpenRouter'**
+  String get integRoutingValue;
+
+  /// Intro on the Tools screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch tools on or off for chats from the app. Open one to choose who provides it.'**
+  String get integToolsIntro;
+
+  /// Empty state of the Tools screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No tools for this bot'**
+  String get integToolsEmpty;
+
+  /// Under a tool that is not set up yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs setup'**
+  String get integToolNeedsSetup;
+
+  /// Snackbar: switching a tool on started its install step.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up {name} on the machine…'**
+  String integToolSetupStarted(String name);
+
+  /// A tool provider that needs a Nous Portal sign-in or subscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a Nous Portal subscription'**
+  String get integToolNeedsSubscription;
+
+  /// Switch on a tool's screen: changes go to every bot, not just this one.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply to every bot'**
+  String get integApplyAllBots;
+
+  /// Under the Apply to every bot switch: what it covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider, keys and model'**
+  String get integApplyAllBotsHint;
+
+  /// Label above a choice of what a web provider is used for.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the provider for'**
+  String get integWebUse;
+
+  /// Web provider used for search and for reading pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Search and pages'**
+  String get integWebBoth;
+
+  /// Web provider used for search only.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get integWebSearch;
+
+  /// Web provider used for reading pages only.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading pages'**
+  String get integWebExtract;
+
+  /// Which provider does web search and which reads pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Search: {search} · Reading pages: {extract}'**
+  String integWebBackends(String search, String extract);
+
+  /// A web backend chosen automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'automatic'**
+  String get integAuto;
+
+  /// Section label: the provider of a tool.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider'**
+  String get integProvider;
+
+  /// A tool provider that is ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get integProviderReady;
+
+  /// A tool provider whose API key is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a key'**
+  String get integProviderNeedsKeys;
+
+  /// A tool provider that needs a sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs sign-in'**
+  String get integProviderNeedsAuth;
+
+  /// A tool provider that needs its install step run.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs installing'**
+  String get integProviderNeedsSetup;
+
+  /// Section label: the API keys of a provider.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} keys'**
+  String integKeys(String name);
+
+  /// Link to the page where a key is made.
+  ///
+  /// In en, this message translates to:
+  /// **'Get a key'**
+  String get integGetKey;
+
+  /// Snackbar after saving a provider's keys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys saved'**
+  String get integKeysSaved;
+
+  /// Button: go to Models to sign in to a provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Models'**
+  String get integOpenModels;
+
+  /// Button: install something on the machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get integInstall;
+
+  /// Button while an install runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing…'**
+  String get integInstalling;
+
+  /// Before a provider's install step.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} needs installing on the machine before it works.'**
+  String integInstallNeeded(String name);
+
+  /// A provider's install step, already run.
+  ///
+  /// In en, this message translates to:
+  /// **'Run {name}\'s install again if it stopped working.'**
+  String integInstallAgain(String name);
+
+  /// An install step finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed.'**
+  String get integInstallDone;
+
+  /// An install failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The install did not finish.'**
+  String get integInstallFailed;
+
+  /// Section label: the model a tool uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get integModel;
+
+  /// Intro on the Memory providers screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes always keeps its built-in memory. A provider adds long-term memory on top, one at a time. Changing it restarts the gateway.'**
+  String get integMemoryIntro;
+
+  /// The built-in memory, with no provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in only'**
+  String get integMemoryBuiltIn;
+
+  /// Under Built-in only.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory files on the machine'**
+  String get integMemoryBuiltInHint;
+
+  /// A memory provider that is ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get integMemoryReady;
+
+  /// A memory provider missing settings or keys.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs settings'**
+  String get integMemoryNeedsConfig;
+
+  /// A memory provider that cannot run.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get integMemoryUnavailable;
+
+  /// A memory provider whose dependencies are missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs installing'**
+  String get integMemoryNeedsInstall;
+
+  /// A memory provider whose plugin is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get integMemoryMissing;
+
+  /// Tag on the provider a bot uses.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get integInUse;
+
+  /// Button: open the plugin catalog at memory plugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Get more memory providers'**
+  String get integMemoryMore;
+
+  /// Section label: a memory provider's dependencies.
+  ///
+  /// In en, this message translates to:
+  /// **'What it needs'**
+  String get integMemoryDependencies;
+
+  /// A memory provider's dependencies are installed.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything it needs is installed.'**
+  String get integMemoryDependenciesOk;
+
+  /// A memory provider's dependencies are missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of what it needs is not installed yet.'**
+  String get integMemoryDependenciesMissing;
+
+  /// Button: install a memory provider's dependencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Install what it needs'**
+  String get integMemoryInstall;
+
+  /// Button: re-run a memory provider's install.
+  ///
+  /// In en, this message translates to:
+  /// **'Install again'**
+  String get integMemoryReinstall;
+
+  /// Section label: a memory provider's settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get integMemorySettings;
+
+  /// Button: save a memory provider's settings and make it the one in use.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and use'**
+  String get integMemorySaveUse;
+
+  /// Under Save and use.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving makes this the bot\'s memory provider. Secrets left blank stay as they are.'**
+  String get integMemorySaveHint;
+
+  /// Snackbar after saving a memory provider.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} saved and in use'**
+  String integMemorySaved(String name);
+
+  /// The allowed range of a number setting.
+  ///
+  /// In en, this message translates to:
+  /// **'From {min} to {max}.'**
+  String integRange(String min, String max);
+
+  /// Title of the plugin catalog screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugin catalog'**
+  String get integPluginCatalog;
+
+  /// Button: open the plugin catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse plugins'**
+  String get integPluginBrowse;
+
+  /// Hint in the plugin catalog's search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search plugins'**
+  String get integPluginSearch;
+
+  /// Empty state of the plugin catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'No plugins found'**
+  String get integPluginNone;
+
+  /// Above a cut-short plugin list.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {shown} of {total}. Search to narrow it down.'**
+  String integPluginShowing(int shown, int total);
+
+  /// Plugin category filter: every category.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get integCatAll;
+
+  /// Plugin category.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get integCatMemory;
+
+  /// Plugin category.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get integCatTools;
+
+  /// Plugin category.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get integCatVoice;
+
+  /// Plugin category.
+  ///
+  /// In en, this message translates to:
+  /// **'Web'**
+  String get integCatWeb;
+
+  /// Plugin category.
+  ///
+  /// In en, this message translates to:
+  /// **'Models'**
+  String get integCatModels;
+
+  /// Plugin category.
+  ///
+  /// In en, this message translates to:
+  /// **'Platforms'**
+  String get integCatPlatform;
+
+  /// Plugin category.
+  ///
+  /// In en, this message translates to:
+  /// **'Automation'**
+  String get integCatAutomation;
+
+  /// Plugin category.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop'**
+  String get integCatDesktop;
+
+  /// Plugin category.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get integCatGeneral;
+
+  /// A plugin made by the Hermes team.
+  ///
+  /// In en, this message translates to:
+  /// **'Official'**
+  String get integTierOfficial;
+
+  /// A reviewed plugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get integTierVerified;
+
+  /// A plugin from the community.
+  ///
+  /// In en, this message translates to:
+  /// **'Community'**
+  String get integTierCommunity;
+
+  /// A catalog plugin that needs an API key.
+  ///
+  /// In en, this message translates to:
+  /// **'needs a key'**
+  String get integPluginNeedsKey;
+
+  /// Tag on an installed plugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get integInstalled;
+
+  /// Tag on an installed plugin with an update.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get integUpdateAvailable;
+
+  /// While a plugin installs.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing {name} on the machine…'**
+  String integPluginInstalling(String name);
+
+  /// Dialog title after installing a plugin.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} installed'**
+  String integPluginInstalled(String name);
+
+  /// After an install that needs a restart.
+  ///
+  /// In en, this message translates to:
+  /// **'It is on for every bot once the gateway restarts.'**
+  String get integPluginInstalledRestart;
+
+  /// After an install that is live already.
+  ///
+  /// In en, this message translates to:
+  /// **'It is on for every bot.'**
+  String get integPluginInstalledReady;
+
+  /// Before the list of keys a new plugin needs.
+  ///
+  /// In en, this message translates to:
+  /// **'It needs these keys:'**
+  String get integPluginNeedsKeys;
+
+  /// Button: open API keys.
+  ///
+  /// In en, this message translates to:
+  /// **'Add keys'**
+  String get integOpenKeys;
+
+  /// Button: update a plugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get integPluginUpdate;
+
+  /// Snackbar after updating a plugin.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} updated'**
+  String integPluginUpdated(String name);
+
+  /// Snackbar: a plugin had no update.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is up to date'**
+  String integPluginCurrent(String name);
+
+  /// Snackbar: a plugin update needs a review the app does not do.
+  ///
+  /// In en, this message translates to:
+  /// **'This update asks for more access. Review it in the Hermes dashboard.'**
+  String get integPluginNeedsReview;
+
+  /// Confirm title: remove a plugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String integPluginRemoveTitle(String name);
+
+  /// Confirm message: remove a plugin.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted from the machine for every bot.'**
+  String get integPluginRemoveMessage;
+
+  /// A plugin that cannot be updated or removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Comes with Hermes: switch it off instead.'**
+  String get integPluginBuiltIn;
+
+  /// Button: update every plugin.
+  ///
+  /// In en, this message translates to:
+  /// **'Update all'**
+  String get integPluginsUpdateAll;
+
+  /// Button while plugins update.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating…'**
+  String get integPluginsUpdating;
+
+  /// Snackbar after Update all.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No plugins updated.} =1{1 plugin updated.} other{{count} plugins updated.}}'**
+  String integPluginsUpdated(int count);
+
+  /// After Update all: plugins left as they were.
+  ///
+  /// In en, this message translates to:
+  /// **'Not updated: {names}.'**
+  String integPluginsNotUpdated(String names);
+
+  /// Button and screen title: add an MCP server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add MCP server'**
+  String get integMcpAdd;
+
+  /// Section label: well-known MCP servers.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggestions'**
+  String get integMcpSuggestions;
+
+  /// Section label: the server's details.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get integMcpServer;
+
+  /// Label of an MCP server's name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get integMcpName;
+
+  /// Hint in the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'letters, digits, - and _'**
+  String get integMcpNameHint;
+
+  /// An MCP server reached at an address.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote (URL)'**
+  String get integMcpRemote;
+
+  /// An MCP server run on the machine by a command.
+  ///
+  /// In en, this message translates to:
+  /// **'Local command'**
+  String get integMcpLocal;
+
+  /// Label of an MCP server's URL field.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get integMcpUrl;
+
+  /// Label above how an MCP server checks who calls it.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in'**
+  String get integMcpAuth;
+
+  /// No sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get integMcpAuthNoneShort;
+
+  /// A token sent with each request.
+  ///
+  /// In en, this message translates to:
+  /// **'Token'**
+  String get integMcpAuthTokenShort;
+
+  /// Sign in with OAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'OAuth'**
+  String get integMcpAuthOauthShort;
+
+  /// An MCP server with no sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'No sign-in'**
+  String get integMcpAuthNone;
+
+  /// An MCP server that takes a token.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses a token'**
+  String get integMcpAuthToken;
+
+  /// An MCP server that uses OAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with your account'**
+  String get integMcpAuthOauth;
+
+  /// Label of the token field.
+  ///
+  /// In en, this message translates to:
+  /// **'Token'**
+  String get integMcpToken;
+
+  /// Under the token field.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept on the machine; the app never shows it again.'**
+  String get integMcpTokenHint;
+
+  /// Under the OAuth choice.
+  ///
+  /// In en, this message translates to:
+  /// **'After adding, you sign in on this phone. The machine needs its public address set (PUBLIC_URL) for the sign-in to come back.'**
+  String get integMcpOauthHint;
+
+  /// Label of the command field.
+  ///
+  /// In en, this message translates to:
+  /// **'Command'**
+  String get integMcpCommand;
+
+  /// Label of the arguments field.
+  ///
+  /// In en, this message translates to:
+  /// **'Arguments'**
+  String get integMcpArgs;
+
+  /// Hint in the arguments field.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line'**
+  String get integMcpArgsHint;
+
+  /// Label above an MCP server's environment variables.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment variables'**
+  String get integMcpEnv;
+
+  /// Hint in a variable's name field.
+  ///
+  /// In en, this message translates to:
+  /// **'NAME'**
+  String get integMcpEnvKey;
+
+  /// Hint in a variable's value field.
+  ///
+  /// In en, this message translates to:
+  /// **'value'**
+  String get integMcpEnvValue;
+
+  /// Button: add an environment variable.
+  ///
+  /// In en, this message translates to:
+  /// **'Add variable'**
+  String get integMcpEnvAdd;
+
+  /// Label above which bots get the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to'**
+  String get integMcpFor;
+
+  /// Button: add the MCP server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add server'**
+  String get integMcpAddButton;
+
+  /// Under Add server.
+  ///
+  /// In en, this message translates to:
+  /// **'The bots get the server once the gateway restarts.'**
+  String get integMcpRestartHint;
+
+  /// Snackbar after adding an MCP server.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} added'**
+  String integMcpAdded(String name);
+
+  /// An MCP server a plugin brings.
+  ///
+  /// In en, this message translates to:
+  /// **'From the {plugin} plugin'**
+  String integMcpFromPlugin(String plugin);
+
+  /// An MCP server with no tool filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Every tool'**
+  String get integMcpToolsAll;
+
+  /// An MCP server limited to some tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Only: {tools}'**
+  String integMcpToolsOnly(String tools);
+
+  /// An MCP server with some tools left out.
+  ///
+  /// In en, this message translates to:
+  /// **'Every tool but: {tools}'**
+  String integMcpToolsExcept(String tools);
+
+  /// Button: choose which of a server's tools the bots get.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose tools'**
+  String get integMcpChooseTools;
+
+  /// Dialog title: choose a server's tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools of {name}'**
+  String integMcpToolsTitle(String name);
+
+  /// Under Sign in for a plugin's MCP server.
+  ///
+  /// In en, this message translates to:
+  /// **'A plugin\'s server signs in through the Hermes dashboard on the machine.'**
+  String get integMcpPluginSignInHint;
+
+  /// Confirm title: remove an MCP server.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String integMcpRemoveTitle(String name);
+
+  /// Confirm message: remove an MCP server from every bot.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from every bot.'**
+  String get integMcpRemoveAll;
+
+  /// Confirm message: remove an MCP server from one bot.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from this bot.'**
+  String get integMcpRemoveOne;
+
+  /// Button: remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get integRemove;
+
+  /// Button: sign in to an MCP server.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get integSignIn;
+
+  /// Sign-in dialog title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {name}'**
+  String integSignInTitle(String name);
+
+  /// Sign-in starting on the machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get integSignInStarting;
+
+  /// Sign-in waiting for the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in in your browser, then come back.'**
+  String get integSignInWaiting;
+
+  /// Button: open the sign-in page again.
+  ///
+  /// In en, this message translates to:
+  /// **'Open again'**
+  String get integSignInOpen;
+
+  /// Sign-in finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in to {name}'**
+  String integSignInDone(String name);
+
+  /// Sign-in failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in did not finish.'**
+  String get integSignInFailed;
+
+  /// Section label: models tried when the main one fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Fallback models'**
+  String get integFallbacks;
+
+  /// Intro of the fallback models.
+  ///
+  /// In en, this message translates to:
+  /// **'Tried in order when the main model fails or is rate-limited. Applies from the next message.'**
+  String get integFallbacksIntro;
+
+  /// No fallback models set.
+  ///
+  /// In en, this message translates to:
+  /// **'No fallback models'**
+  String get integFallbacksNone;
+
+  /// Button: add a fallback model.
+  ///
+  /// In en, this message translates to:
+  /// **'Add fallback'**
+  String get integFallbackAdd;
+
+  /// A fallback model on a custom endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'custom endpoint'**
+  String get integFallbackCustom;
+
+  /// Tooltip: move a fallback earlier.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get integMoveUp;
+
+  /// Tooltip: move a fallback later.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get integMoveDown;
+
+  /// Section label: how OpenRouter picks a provider.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter routing'**
+  String get integOpenRouter;
+
+  /// Intro of OpenRouter routing.
+  ///
+  /// In en, this message translates to:
+  /// **'How OpenRouter picks the provider that serves a model.'**
+  String get integOpenRouterIntro;
+
+  /// Label above OpenRouter's sort choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer'**
+  String get integSortBy;
+
+  /// OpenRouter's own balance.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get integSortDefault;
+
+  /// Cheapest first.
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get integSortPrice;
+
+  /// Fastest output first.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get integSortThroughput;
+
+  /// Quickest first reply first.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency'**
+  String get integSortLatency;
+
+  /// Label of the allow list of OpenRouter providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Only these providers'**
+  String get integRoutingOnly;
+
+  /// Label of the block list of OpenRouter providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Never these providers'**
+  String get integRoutingIgnore;
+
+  /// Label of the ordered OpenRouter providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Try in this order'**
+  String get integRoutingOrder;
+
+  /// An empty allow list.
+  ///
+  /// In en, this message translates to:
+  /// **'Any provider'**
+  String get integRoutingAny;
+
+  /// An empty list.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get integRoutingNone;
+
+  /// Hint in a provider list field.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a provider, e.g. anthropic'**
+  String get integProviderHint;
+
+  /// Switch: only providers that support every request parameter.
+  ///
+  /// In en, this message translates to:
+  /// **'Full parameter support'**
+  String get integRequireParameters;
+
+  /// Under Full parameter support.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip providers that ignore some settings'**
+  String get integRequireParametersHint;
+
+  /// Switch: skip providers that keep or train on data.
+  ///
+  /// In en, this message translates to:
+  /// **'No data retention'**
+  String get integDenyDataCollection;
+
+  /// Under No data retention.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip providers that may store prompts'**
+  String get integDenyDataCollectionHint;
+
+  /// Under OpenRouter routing's Save.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing applies once the gateway restarts.'**
+  String get integRoutingRestartHint;
+
+  /// Snackbar after saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get integSaved;
+
+  /// Hint in an MCP server's address field.
+  ///
+  /// In en, this message translates to:
+  /// **'https://'**
+  String get integMcpUrlHint;
+
+  /// Hint in an MCP server's command field: an example command.
+  ///
+  /// In en, this message translates to:
+  /// **'npx'**
+  String get integMcpCommandHint;
 }
 
 class _AppLocalizationsDelegate

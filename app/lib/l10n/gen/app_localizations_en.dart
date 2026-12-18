@@ -1263,9 +1263,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get controlSettingsConnections => 'Connections';
-
-  @override
   String get controlSettingsNone => 'None';
 
   @override
@@ -3118,4 +3115,608 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagingNotificationPairingBody => 'Tap to approve or deny.';
+
+  @override
+  String get integTitle => 'Integrations';
+
+  @override
+  String get integIntro =>
+      'Connect your bots to services and choose who provides their tools, memory and backup models.';
+
+  @override
+  String get integBotValue => 'Tools, memory, MCP';
+
+  @override
+  String get integSectionConnect => 'Connect';
+
+  @override
+  String get integSectionProviders => 'Providers';
+
+  @override
+  String get integMcpServers => 'MCP servers';
+
+  @override
+  String get integPlugins => 'Plugins';
+
+  @override
+  String get integSkills => 'Skills';
+
+  @override
+  String integOnCount(int count) {
+    return '$count on';
+  }
+
+  @override
+  String get integTools => 'Tools';
+
+  @override
+  String get integToolsValue => 'Voice, web, images…';
+
+  @override
+  String get integMemoryProviders => 'Memory providers';
+
+  @override
+  String get integMemoryProvidersValue => 'Built-in or a plugin';
+
+  @override
+  String get integRouting => 'Fallbacks and routing';
+
+  @override
+  String get integRoutingValue => 'Backup models, OpenRouter';
+
+  @override
+  String get integToolsIntro =>
+      'Switch tools on or off for chats from the app. Open one to choose who provides it.';
+
+  @override
+  String get integToolsEmpty => 'No tools for this bot';
+
+  @override
+  String get integToolNeedsSetup => 'Needs setup';
+
+  @override
+  String integToolSetupStarted(String name) {
+    return 'Setting up $name on the machine…';
+  }
+
+  @override
+  String get integToolNeedsSubscription => 'Needs a Nous Portal subscription';
+
+  @override
+  String get integApplyAllBots => 'Apply to every bot';
+
+  @override
+  String get integApplyAllBotsHint => 'Provider, keys and model';
+
+  @override
+  String get integWebUse => 'Use the provider for';
+
+  @override
+  String get integWebBoth => 'Search and pages';
+
+  @override
+  String get integWebSearch => 'Search';
+
+  @override
+  String get integWebExtract => 'Reading pages';
+
+  @override
+  String integWebBackends(String search, String extract) {
+    return 'Search: $search · Reading pages: $extract';
+  }
+
+  @override
+  String get integAuto => 'automatic';
+
+  @override
+  String get integProvider => 'Provider';
+
+  @override
+  String get integProviderReady => 'Ready';
+
+  @override
+  String get integProviderNeedsKeys => 'Needs a key';
+
+  @override
+  String get integProviderNeedsAuth => 'Needs sign-in';
+
+  @override
+  String get integProviderNeedsSetup => 'Needs installing';
+
+  @override
+  String integKeys(String name) {
+    return '$name keys';
+  }
+
+  @override
+  String get integGetKey => 'Get a key';
+
+  @override
+  String get integKeysSaved => 'Keys saved';
+
+  @override
+  String get integOpenModels => 'Open Models';
+
+  @override
+  String get integInstall => 'Install';
+
+  @override
+  String get integInstalling => 'Installing…';
+
+  @override
+  String integInstallNeeded(String name) {
+    return '$name needs installing on the machine before it works.';
+  }
+
+  @override
+  String integInstallAgain(String name) {
+    return 'Run $name\'s install again if it stopped working.';
+  }
+
+  @override
+  String get integInstallDone => 'Installed.';
+
+  @override
+  String get integInstallFailed => 'The install did not finish.';
+
+  @override
+  String get integModel => 'Model';
+
+  @override
+  String get integMemoryIntro =>
+      'Hermes always keeps its built-in memory. A provider adds long-term memory on top, one at a time. Changing it restarts the gateway.';
+
+  @override
+  String get integMemoryBuiltIn => 'Built-in only';
+
+  @override
+  String get integMemoryBuiltInHint => 'Memory files on the machine';
+
+  @override
+  String get integMemoryReady => 'Ready';
+
+  @override
+  String get integMemoryNeedsConfig => 'Needs settings';
+
+  @override
+  String get integMemoryUnavailable => 'Not available';
+
+  @override
+  String get integMemoryNeedsInstall => 'Needs installing';
+
+  @override
+  String get integMemoryMissing => 'Not installed';
+
+  @override
+  String get integInUse => 'In use';
+
+  @override
+  String get integMemoryMore => 'Get more memory providers';
+
+  @override
+  String get integMemoryDependencies => 'What it needs';
+
+  @override
+  String get integMemoryDependenciesOk => 'Everything it needs is installed.';
+
+  @override
+  String get integMemoryDependenciesMissing =>
+      'Some of what it needs is not installed yet.';
+
+  @override
+  String get integMemoryInstall => 'Install what it needs';
+
+  @override
+  String get integMemoryReinstall => 'Install again';
+
+  @override
+  String get integMemorySettings => 'Settings';
+
+  @override
+  String get integMemorySaveUse => 'Save and use';
+
+  @override
+  String get integMemorySaveHint =>
+      'Saving makes this the bot\'s memory provider. Secrets left blank stay as they are.';
+
+  @override
+  String integMemorySaved(String name) {
+    return '$name saved and in use';
+  }
+
+  @override
+  String integRange(String min, String max) {
+    return 'From $min to $max.';
+  }
+
+  @override
+  String get integPluginCatalog => 'Plugin catalog';
+
+  @override
+  String get integPluginBrowse => 'Browse plugins';
+
+  @override
+  String get integPluginSearch => 'Search plugins';
+
+  @override
+  String get integPluginNone => 'No plugins found';
+
+  @override
+  String integPluginShowing(int shown, int total) {
+    return 'Showing $shown of $total. Search to narrow it down.';
+  }
+
+  @override
+  String get integCatAll => 'All';
+
+  @override
+  String get integCatMemory => 'Memory';
+
+  @override
+  String get integCatTools => 'Tools';
+
+  @override
+  String get integCatVoice => 'Voice';
+
+  @override
+  String get integCatWeb => 'Web';
+
+  @override
+  String get integCatModels => 'Models';
+
+  @override
+  String get integCatPlatform => 'Platforms';
+
+  @override
+  String get integCatAutomation => 'Automation';
+
+  @override
+  String get integCatDesktop => 'Desktop';
+
+  @override
+  String get integCatGeneral => 'General';
+
+  @override
+  String get integTierOfficial => 'Official';
+
+  @override
+  String get integTierVerified => 'Verified';
+
+  @override
+  String get integTierCommunity => 'Community';
+
+  @override
+  String get integPluginNeedsKey => 'needs a key';
+
+  @override
+  String get integInstalled => 'Installed';
+
+  @override
+  String get integUpdateAvailable => 'Update';
+
+  @override
+  String integPluginInstalling(String name) {
+    return 'Installing $name on the machine…';
+  }
+
+  @override
+  String integPluginInstalled(String name) {
+    return '$name installed';
+  }
+
+  @override
+  String get integPluginInstalledRestart =>
+      'It is on for every bot once the gateway restarts.';
+
+  @override
+  String get integPluginInstalledReady => 'It is on for every bot.';
+
+  @override
+  String get integPluginNeedsKeys => 'It needs these keys:';
+
+  @override
+  String get integOpenKeys => 'Add keys';
+
+  @override
+  String get integPluginUpdate => 'Update';
+
+  @override
+  String integPluginUpdated(String name) {
+    return '$name updated';
+  }
+
+  @override
+  String integPluginCurrent(String name) {
+    return '$name is up to date';
+  }
+
+  @override
+  String get integPluginNeedsReview =>
+      'This update asks for more access. Review it in the Hermes dashboard.';
+
+  @override
+  String integPluginRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get integPluginRemoveMessage =>
+      'It is deleted from the machine for every bot.';
+
+  @override
+  String get integPluginBuiltIn => 'Comes with Hermes: switch it off instead.';
+
+  @override
+  String get integPluginsUpdateAll => 'Update all';
+
+  @override
+  String get integPluginsUpdating => 'Updating…';
+
+  @override
+  String integPluginsUpdated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count plugins updated.',
+      one: '1 plugin updated.',
+      zero: 'No plugins updated.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String integPluginsNotUpdated(String names) {
+    return 'Not updated: $names.';
+  }
+
+  @override
+  String get integMcpAdd => 'Add MCP server';
+
+  @override
+  String get integMcpSuggestions => 'Suggestions';
+
+  @override
+  String get integMcpServer => 'Server';
+
+  @override
+  String get integMcpName => 'Name';
+
+  @override
+  String get integMcpNameHint => 'letters, digits, - and _';
+
+  @override
+  String get integMcpRemote => 'Remote (URL)';
+
+  @override
+  String get integMcpLocal => 'Local command';
+
+  @override
+  String get integMcpUrl => 'Address';
+
+  @override
+  String get integMcpAuth => 'Sign-in';
+
+  @override
+  String get integMcpAuthNoneShort => 'None';
+
+  @override
+  String get integMcpAuthTokenShort => 'Token';
+
+  @override
+  String get integMcpAuthOauthShort => 'OAuth';
+
+  @override
+  String get integMcpAuthNone => 'No sign-in';
+
+  @override
+  String get integMcpAuthToken => 'Uses a token';
+
+  @override
+  String get integMcpAuthOauth => 'Sign in with your account';
+
+  @override
+  String get integMcpToken => 'Token';
+
+  @override
+  String get integMcpTokenHint =>
+      'Kept on the machine; the app never shows it again.';
+
+  @override
+  String get integMcpOauthHint =>
+      'After adding, you sign in on this phone. The machine needs its public address set (PUBLIC_URL) for the sign-in to come back.';
+
+  @override
+  String get integMcpCommand => 'Command';
+
+  @override
+  String get integMcpArgs => 'Arguments';
+
+  @override
+  String get integMcpArgsHint => 'One per line';
+
+  @override
+  String get integMcpEnv => 'Environment variables';
+
+  @override
+  String get integMcpEnvKey => 'NAME';
+
+  @override
+  String get integMcpEnvValue => 'value';
+
+  @override
+  String get integMcpEnvAdd => 'Add variable';
+
+  @override
+  String get integMcpFor => 'Add to';
+
+  @override
+  String get integMcpAddButton => 'Add server';
+
+  @override
+  String get integMcpRestartHint =>
+      'The bots get the server once the gateway restarts.';
+
+  @override
+  String integMcpAdded(String name) {
+    return '$name added';
+  }
+
+  @override
+  String integMcpFromPlugin(String plugin) {
+    return 'From the $plugin plugin';
+  }
+
+  @override
+  String get integMcpToolsAll => 'Every tool';
+
+  @override
+  String integMcpToolsOnly(String tools) {
+    return 'Only: $tools';
+  }
+
+  @override
+  String integMcpToolsExcept(String tools) {
+    return 'Every tool but: $tools';
+  }
+
+  @override
+  String get integMcpChooseTools => 'Choose tools';
+
+  @override
+  String integMcpToolsTitle(String name) {
+    return 'Tools of $name';
+  }
+
+  @override
+  String get integMcpPluginSignInHint =>
+      'A plugin\'s server signs in through the Hermes dashboard on the machine.';
+
+  @override
+  String integMcpRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get integMcpRemoveAll => 'It is removed from every bot.';
+
+  @override
+  String get integMcpRemoveOne => 'It is removed from this bot.';
+
+  @override
+  String get integRemove => 'Remove';
+
+  @override
+  String get integSignIn => 'Sign in';
+
+  @override
+  String integSignInTitle(String name) {
+    return 'Sign in to $name';
+  }
+
+  @override
+  String get integSignInStarting => 'Starting…';
+
+  @override
+  String get integSignInWaiting =>
+      'Finish signing in in your browser, then come back.';
+
+  @override
+  String get integSignInOpen => 'Open again';
+
+  @override
+  String integSignInDone(String name) {
+    return 'Signed in to $name';
+  }
+
+  @override
+  String get integSignInFailed => 'Sign-in did not finish.';
+
+  @override
+  String get integFallbacks => 'Fallback models';
+
+  @override
+  String get integFallbacksIntro =>
+      'Tried in order when the main model fails or is rate-limited. Applies from the next message.';
+
+  @override
+  String get integFallbacksNone => 'No fallback models';
+
+  @override
+  String get integFallbackAdd => 'Add fallback';
+
+  @override
+  String get integFallbackCustom => 'custom endpoint';
+
+  @override
+  String get integMoveUp => 'Move up';
+
+  @override
+  String get integMoveDown => 'Move down';
+
+  @override
+  String get integOpenRouter => 'OpenRouter routing';
+
+  @override
+  String get integOpenRouterIntro =>
+      'How OpenRouter picks the provider that serves a model.';
+
+  @override
+  String get integSortBy => 'Prefer';
+
+  @override
+  String get integSortDefault => 'Default';
+
+  @override
+  String get integSortPrice => 'Price';
+
+  @override
+  String get integSortThroughput => 'Speed';
+
+  @override
+  String get integSortLatency => 'Latency';
+
+  @override
+  String get integRoutingOnly => 'Only these providers';
+
+  @override
+  String get integRoutingIgnore => 'Never these providers';
+
+  @override
+  String get integRoutingOrder => 'Try in this order';
+
+  @override
+  String get integRoutingAny => 'Any provider';
+
+  @override
+  String get integRoutingNone => 'None';
+
+  @override
+  String get integProviderHint => 'Add a provider, e.g. anthropic';
+
+  @override
+  String get integRequireParameters => 'Full parameter support';
+
+  @override
+  String get integRequireParametersHint =>
+      'Skip providers that ignore some settings';
+
+  @override
+  String get integDenyDataCollection => 'No data retention';
+
+  @override
+  String get integDenyDataCollectionHint =>
+      'Skip providers that may store prompts';
+
+  @override
+  String get integRoutingRestartHint =>
+      'Routing applies once the gateway restarts.';
+
+  @override
+  String get integSaved => 'Saved';
+
+  @override
+  String get integMcpUrlHint => 'https://';
+
+  @override
+  String get integMcpCommandHint => 'npx';
 }

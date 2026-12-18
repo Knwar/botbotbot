@@ -86,13 +86,14 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => context.push(Routes.capabilities()),
                     ),
                     DsNavRow(
-                      label: l10n.controlSettingsConnections,
+                      key: const ValueKey('settings-integrations'),
+                      label: l10n.integTitle,
                       value: machine.hasValue || mcp != null
                           ? (connections.isEmpty
                                 ? l10n.controlSettingsNone
                                 : connections.join(', '))
                           : null,
-                      onTap: () => context.push(Routes.capabilities()),
+                      onTap: () => context.push(Routes.integrations()),
                     ),
                     DsNavRow(
                       label: l10n.controlSettingsKeys,
