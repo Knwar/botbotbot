@@ -1,4 +1,5 @@
 import type { Logger } from 'pino';
+import type { AppearanceStore } from '../appearance/store.ts';
 import type { Db } from '../db/db.ts';
 import type { EventBus } from '../events/bus.ts';
 import { HttpProblem } from '../http/errors.ts';
@@ -23,6 +24,8 @@ export interface ControlDeps {
   /** HERMES_DATA_DIR's path inside the hermes container (for `MEDIA:` paths). */
   hermesContainerHome: string;
   messages: MessageStore;
+  /** Bots' pictures and backgrounds, and their photos. */
+  appearance: AppearanceStore;
   onBotMessage: (m: BotMessage) => void;
   push: Pick<PushService, 'notifyTask'>;
   bus: Pick<EventBus, 'publish'>;

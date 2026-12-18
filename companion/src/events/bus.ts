@@ -24,6 +24,7 @@ export type CompanionKind =
   | 'message.created'
   | 'task.run'
   | 'room.changed'
+  | 'appearance.changed'
   | 'device.revoked';
 
 export interface StoredEvent {

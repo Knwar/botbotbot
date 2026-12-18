@@ -22,6 +22,9 @@ const SPEC_SCHEMA: Record<string, string[]> = {
   task_runs: ['bot_id', 'job_id', 'session_id', 'status', 'started_at', 'ended_at', 'summary', 'error', 'notified_at'],
   scheduler_pauses: ['bot_id', 'job_id', 'paused_at'],
   config_revisions: ['id', 'profile', 'yaml', 'saved_at', 'device_id'],
+  bot_appearance: ['bot_id', 'avatar_seed', 'avatar_image', 'background', 'updated_at'],
+  chat_backgrounds: ['bot_id', 'session_id', 'background', 'updated_at'],
+  appearance_images: ['id', 'bot_id', 'type', 'size', 'created_at'],
 };
 
 const hash = (n: number) => Buffer.alloc(32, n);

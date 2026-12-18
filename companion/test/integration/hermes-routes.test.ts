@@ -81,8 +81,8 @@ describe('/health, /capabilities and /bots against a stub Hermes', () => {
     const res = await app.inject({ method: 'GET', url: '/bots', headers: auth });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual([
-      { id: 'default', displayName: 'Hermes', color: '#E6D04A', avatar: null, profile: 'default', role: null, hidden: false },
-      { id: 'research', displayName: 'Researcher', color: '#123456', avatar: 'https://x/a.png', profile: 'research', role: null, hidden: false },
+      { id: 'default', displayName: 'Hermes', color: '#E6D04A', avatar: null, profile: 'default', role: null, hidden: false, appearance: { avatar: { kind: 'generated', seed: 'default' }, background: { kind: 'none' }, chats: [] } },
+      { id: 'research', displayName: 'Researcher', color: '#123456', avatar: 'https://x/a.png', profile: 'research', role: null, hidden: false, appearance: { avatar: { kind: 'generated', seed: 'research' }, background: { kind: 'none' }, chats: [] } },
     ]);
   });
 

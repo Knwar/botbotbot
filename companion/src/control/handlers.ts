@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { deviceOf } from '../auth/hook.ts';
+import type { AppearanceUpdate, ChatBackground } from '../appearance/store.ts';
 import type { Handlers } from '../http/contract.ts';
 import * as bots from './bots.ts';
 import * as caps from './capabilities.ts';
@@ -8,6 +9,7 @@ import * as cfg from './configfile.ts';
 import type { ControlDeps } from './deps.ts';
 import * as machine from './machine.ts';
 import { getMedia } from './media.ts';
+import { requireBot } from './deps.ts';
 import * as models from './models.ts';
 import * as rooms from './rooms.ts';
 import * as tasks from './tasks.ts';
@@ -70,6 +72,50 @@ export function makeControlHandlers(d: ControlDeps): Handlers {
       return reply.code(204).send();
     },
     openBotChat: async (req: Req) => ({ sessionId: await bots.ensureBotChat(d, params(req).id ?? '') }),
+
+    // ── appearance ──
+    getBotAppearance: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const id = params(req).id ?? '';
+      requireBot(d, id);
+      return d.appearance.get(id);
+    },
+    putBotAppearance: async (req: Req) => {
+      const id = params(req).id ?? '';
+      requireBot(d, id);
+      const out = await d.appearance.put(id, body<AppearanceUpdate>(req));
+      d.bus.publish('appearance.changed', id, null, { sessionId: null });
+      return out;
+    },
+    putChatBackground: async (req: Req) => {
+      const { id = '', sid = '' } = params(req);
+      requireBot(d, id);
+      const out = await d.appearance.putChat(id, sid, body<ChatBackground>(req));
+      d.bus.publish('appearance.changed', id, null, { sessionId: sid });
+      return out;
+    },
+    deleteChatBackground: async (req: Req) => {
+      const { id = '', sid = '' } = params(req);
+      requireBot(d, id);
+      const out = await d.appearance.deleteChat(id, sid);
+      d.bus.publish('appearance.changed', id, null, { sessionId: sid });
+      return out;
+    },
+    uploadBotImage: async (req: Req, reply: Rep) => {
+      const id = params(req).id ?? '';
+      requireBot(d, id);
+      return reply.code(201).send(await d.appearance.saveImage(id, body<Buffer>(req)));
+    },
+    getBotImage: async (req: Req, reply: Rep) => {
+      const { id = '', imageId = '' } = params(req);
+      requireBot(d, id);
+      const img = await d.appearance.readImage(id, imageId);
+      return reply
+        .header('content-type', img.type)
+        .header('cache-control', 'private, max-age=31536000, immutable')
+        .header('x-content-type-options', 'nosniff')
+        .send(img.bytes);
+    },
 
     // ── tasks ──
     listTasks: async (req: Req, reply: Rep) => {

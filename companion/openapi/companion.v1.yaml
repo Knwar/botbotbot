@@ -1381,6 +1381,145 @@ paths:
           $ref: '#/components/responses/Problem'
         default:
           $ref: '#/components/responses/Problem'
+  /bots/{id}/appearance:
+    get:
+      operationId: getBotAppearance
+      summary: How the bot looks in the app (picture, conversation backgrounds)
+      description: >
+        Kept by the companion (Hermes has nowhere to keep it), so every paired
+        phone shows the same picture and backgrounds. A bot that never had
+        one set gets a generated picture seeded with its ID and no background.
+        `GET /bots` carries the same record on each bot.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: The bot's appearance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotAppearance'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putBotAppearance
+      summary: Change the bot's picture or its conversation background
+      description: >
+        Fields left out stay as they are. A photo must name an image uploaded
+        for this bot (`POST /bots/{id}/images`), else 400 `image_not_found`.
+        A photo that nothing uses any more is deleted. Sends
+        `appearance.changed` on `GET /events`.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotAppearanceUpdate'
+      responses:
+        '200':
+          description: The bot's appearance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotAppearance'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/appearance/chats/{sid}:
+    put:
+      operationId: putChatBackground
+      summary: A side chat's own background, over the bot's
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatBackground'
+      responses:
+        '200':
+          description: The bot's appearance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotAppearance'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteChatBackground
+      summary: The side chat goes back to the bot's background
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: The bot's appearance.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotAppearance'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/images:
+    post:
+      operationId: uploadBotImage
+      summary: Upload a photo for the bot's picture or a background
+      description: >
+        The body is the image itself: JPEG, PNG or WebP (checked by its first
+        bytes), at most 4 MB. The app crops and shrinks it first. Then name
+        it in `PUT /bots/{id}/appearance`; one nothing names within an hour
+        is deleted. 409 `too_many_images` when the bot has 16 waiting.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '201':
+          description: The stored image.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotImage'
+        '413':
+          description: '`image_too_large`.'
+          $ref: '#/components/responses/Problem'
+        '415':
+          description: '`image_type`: not a JPEG, PNG or WebP.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/images/{imageId}:
+    get:
+      operationId: getBotImage
+      summary: A photo uploaded for the bot (picture or background)
+      description: Images never change once stored, so clients may cache them for good.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/ImageId'
+      responses:
+        '200':
+          description: The image's bytes, with its content type.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          $ref: '#/components/responses/Problem'
   /tasks:
     get:
       operationId: listTasks
@@ -2185,6 +2324,13 @@ components:
         type: string
         minLength: 1
         maxLength: 256
+    ImageId:
+      name: imageId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{32}$'
     RunId:
       name: rid
       in: path
@@ -2351,6 +2497,8 @@ components:
         profile:
           type: string
           description: The Hermes profile (`default` for the root profile).
+        appearance:
+          $ref: '#/components/schemas/BotAppearance'
     Problem:
       type: object
       description: RFC 9457 problem details, with a stable machine-readable `code`.
@@ -2722,6 +2870,7 @@ components:
         - $ref: '#/components/schemas/CompanionDeviceEvent'
         - $ref: '#/components/schemas/CompanionTaskEvent'
         - $ref: '#/components/schemas/CompanionRoomEvent'
+        - $ref: '#/components/schemas/CompanionAppearanceEvent'
       discriminator:
         propertyName: kind
         mapping:
@@ -2739,6 +2888,7 @@ components:
           device.revoked: '#/components/schemas/CompanionDeviceEvent'
           task.run: '#/components/schemas/CompanionTaskEvent'
           room.changed: '#/components/schemas/CompanionRoomEvent'
+          appearance.changed: '#/components/schemas/CompanionAppearanceEvent'
     # ── Proxied Hermes subset (x-proxied paths). Provisional: phase 0 copies
     # the real shapes from the pinned Hermes and the contract test checks
     # them. Until then they name the fields the app relies on and allow more.
@@ -2854,6 +3004,11 @@ components:
           type: [string, 'null']
           maxLength: 520
           description: '`face:<name>` (the app draws it) or an https URL.'
+        avatarSeed:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 64
+          description: The seed of its generated picture (`BotAvatar`); absent = a random one.
         soul:
           type: [string, 'null']
           maxLength: 50000
@@ -3017,6 +3172,95 @@ components:
           type: string
           minLength: 1
           maxLength: 5000
+    BotAvatar:
+      type: object
+      description: >
+        The bot's picture. `generated`: drawn by the app from `seed` (the same
+        seed draws the same picture on every phone). `photo`: the uploaded
+        image `imageId`; `seed` is kept, so removing the photo brings the
+        generated picture back.
+      required: [kind, seed]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [generated, photo]
+        seed:
+          type: string
+          minLength: 1
+          maxLength: 64
+        imageId:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{32}$'
+    ChatBackground:
+      type: object
+      description: >
+        Behind a conversation. `none`; `preset`: one the app draws, by name
+        (it adapts to light and dark); `photo`: the uploaded image `imageId`,
+        darkened by `dim` (0 to 0.9) and blurred by `blur` (0 to 1).
+      required: [kind]
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [none, preset, photo]
+        preset:
+          type: [string, 'null']
+          pattern: '^[a-z0-9-]{1,32}$'
+        imageId:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{32}$'
+        dim:
+          type: number
+          minimum: 0
+          maximum: 0.9
+        blur:
+          type: number
+          minimum: 0
+          maximum: 1
+    ChatBackgroundOverride:
+      type: object
+      required: [sessionId, background]
+      additionalProperties: false
+      properties:
+        sessionId:
+          type: string
+        background:
+          $ref: '#/components/schemas/ChatBackground'
+    BotAppearance:
+      type: object
+      required: [avatar, background, chats]
+      additionalProperties: false
+      properties:
+        avatar:
+          $ref: '#/components/schemas/BotAvatar'
+        background:
+          $ref: '#/components/schemas/ChatBackground'
+        chats:
+          type: array
+          description: Side chats with a background of their own.
+          items:
+            $ref: '#/components/schemas/ChatBackgroundOverride'
+    BotAppearanceUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        avatar:
+          $ref: '#/components/schemas/BotAvatar'
+        background:
+          $ref: '#/components/schemas/ChatBackground'
+    BotImage:
+      type: object
+      required: [id, type, size]
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+        size:
+          type: integer
     BotChatRef:
       type: object
       required: [sessionId]
@@ -3831,6 +4075,26 @@ components:
           enum: [running, done, failed, silent]
         sessionId:
           type: string
+    CompanionAppearanceEvent:
+      type: object
+      required: [seq, kind, botId, runId, at, sessionId]
+      additionalProperties: true
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          const: appearance.changed
+        botId:
+          type: [string, 'null']
+        runId:
+          type: [string, 'null']
+        at:
+          type: string
+          format: date-time
+        sessionId:
+          type: [string, 'null']
+          description: The side chat whose background changed; null = the bot's own picture or background.
     CompanionRoomEvent:
       type: object
       required: [seq, kind, botId, runId, at, roomId]

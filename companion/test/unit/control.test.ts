@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { AppearanceStore } from '../../src/appearance/store.ts';
 import { openDb, type Db } from '../../src/db/db.ts';
 import { RunCollector } from '../../src/control/collector.ts';
 import type { DashboardClient } from '../../src/control/dashboard.ts';
@@ -150,6 +151,7 @@ function fakeDeps(opts: { jobs: () => unknown[]; runs: () => unknown; reply: str
     hermesEnv: {},
     machineName: 'test',
     messages,
+    appearance: new AppearanceStore(db, '/nowhere'),
     onBotMessage: (m) => { bot.push(m); },
     push: { notifyTask },
     bus: { publish: (...args: unknown[]) => { published.push(args); } } as ControlDeps['bus'],

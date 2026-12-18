@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { AppearanceStore, type BotAppearance } from './appearance/store.ts';
 import type { Db } from './db/db.ts';
 import { DEFAULT_BOT_ID, type Profile } from './hermes/profiles.ts';
 
@@ -12,6 +13,8 @@ export interface Bot {
   /** The short line under the name ("Research analyst"); null when unset. */
   role: string | null;
   hidden: boolean;
+  /** Its picture and backgrounds (appearance/store.ts). */
+  appearance: BotAppearance;
 }
 
 /** Default bot colours (the app's bot swatches); `default` takes the first. */
@@ -46,6 +49,7 @@ interface BotRow {
  */
 export function listBots(profiles: readonly Profile[], db: Db, opts: { includeHidden?: boolean } = {}): Bot[] {
   const rows = new Map((db.prepare('SELECT id, display_name, color, avatar, hidden, role FROM bots').all() as BotRow[]).map((r) => [r.id, r]));
+  const looks = AppearanceStore.readAll(db);
   return profiles
     .map((p): [Profile, BotRow | undefined] => [p, rows.get(p.botId)])
     .filter(([, row]) => opts.includeHidden === true || row?.hidden !== 1)
@@ -58,5 +62,6 @@ export function listBots(profiles: readonly Profile[], db: Db, opts: { includeHi
       profile: p.botId,
       role: row?.role ?? null,
       hidden: row?.hidden === 1,
+      appearance: looks.get(p.botId) ?? AppearanceStore.fallback(p.botId),
     }));
 }

@@ -62,6 +62,10 @@ export function registerContractValidation(app: FastifyInstance): void {
   const responses = makeAjv({ coerceTypes: false, useDefaults: false, removeAdditional: false });
 
   app.setValidatorCompiler(({ schema, httpPart }) => {
+    // A raw body (`format: binary`, e.g. an uploaded image) arrives as a Buffer; its handler checks the bytes.
+    if (httpPart === 'body' && isBinary(schema)) {
+      return (data: unknown) => (Buffer.isBuffer(data) ? { value: data } : { error: new Error('body must be the raw bytes') });
+    }
     const validate = compile(httpPart === 'body' ? strictBody : coercing, schema);
     return (data: unknown) => (validate(data) ? { value: data } : { error: new Error(ajvMessage(validate, httpPart)) });
   });
@@ -77,6 +81,11 @@ export function registerContractValidation(app: FastifyInstance): void {
       return JSON.stringify(data);
     };
   });
+}
+
+function isBinary(schema: unknown): boolean {
+  const s = schema as { type?: unknown; format?: unknown } | null;
+  return s !== null && typeof s === 'object' && s.type === 'string' && s.format === 'binary';
 }
 
 function ajvMessage(validate: ValidateFunction, part: string | undefined): string {

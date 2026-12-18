@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
+import { join } from 'node:path';
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyInstance } from 'fastify';
 import { pino, type Logger, type LoggerOptions } from 'pino';
 import openapiGlue from 'fastify-openapi-glue';
+import { AppearanceStore, IMAGE_MAX_BYTES } from './appearance/store.ts';
 import type { Config } from './config.ts';
 import type { Db } from './db/db.ts';
 import { registerAuth } from './auth/hook.ts';
@@ -216,6 +218,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     machineName: config.machineName,
     hermesContainerHome: config.hermesContainerHome,
     messages,
+    appearance: new AppearanceStore(db, join(config.dataDir, 'appearance'), now),
     onBotMessage,
     push,
     bus: inbox.bus,
@@ -282,6 +285,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     { parseAs: 'string' },
     app.getDefaultJsonParser('error', 'error'),
   );
+  // Photos for bots' pictures and backgrounds (POST /bots/{id}/images): the raw bytes, up to their own limit.
+  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: IMAGE_MAX_BYTES + 1024 }, (_req, body, done) => {
+    done(null, body);
+  });
 
   const contract = deps.contract ?? loadContract();
   registerAuth(app, { contract, devices, now });

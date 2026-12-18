@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { randomSeed } from '../appearance/store.ts';
 import { defaultColor, defaultDisplayName, listBots, type Bot } from '../bots.ts';
 import { HttpProblem } from '../http/errors.ts';
 import { DEFAULT_BOT_ID, PROFILE_NAME, parseDotenv } from '../hermes/profiles.ts';
@@ -34,6 +35,8 @@ export interface BotCreate {
   description?: string | null;
   color?: string | null;
   avatar?: string | null;
+  /** The seed of its generated picture; absent: a random one. */
+  avatarSeed?: string | null;
   soul?: string | null;
   cloneFrom?: string | null;
   /** null or absent: the same model as Hermes (the default bot). */
@@ -193,6 +196,9 @@ export async function createBot(d: ControlDeps, input: BotCreate): Promise<Bot> 
   d.db
     .prepare('INSERT INTO bots (id, display_name, color, avatar, hidden, role) VALUES (?, ?, ?, ?, 0, ?) ON CONFLICT(id) DO UPDATE SET display_name = excluded.display_name, color = excluded.color, avatar = excluded.avatar, hidden = 0, role = excluded.role')
     .run(input.id, displayName, input.color ?? defaultColor(input.id), input.avatar ?? null, input.role?.trim() || null);
+  // A new bot (or one made again with a deleted bot's ID) starts with its own picture.
+  await d.appearance.forget(input.id);
+  d.appearance.init(input.id, input.avatarSeed ?? randomSeed());
   await markManaged(d, input.id, displayName);
   if (await waitServed(d, input.id)) {
     await ensureBotChat(d, input.id).catch((err: unknown) => {
@@ -236,6 +242,7 @@ export async function deleteBot(d: ControlDeps, id: string): Promise<void> {
     d.db.prepare('DELETE FROM task_runs WHERE bot_id = ?').run(id);
     d.db.prepare('DELETE FROM scheduler_pauses WHERE bot_id = ?').run(id);
   })();
+  await d.appearance.forget(id);
   d.profiles.reload(`bot ${id} deleted`);
 }
 
