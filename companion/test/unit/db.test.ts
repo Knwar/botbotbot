@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadMigrations, migrate, MigrationError, openDb, schemaVersion, type Migration } from '../../src/db/db.ts';
+import { createdTables, loadMigrations, migrate, MigrationError, openDb, schemaVersion, type Migration } from '../../src/db/db.ts';
 
 /** The §3 schema: every table and its columns, as the spec lists them. */
 const SPEC_SCHEMA: Record<string, string[]> = {
@@ -130,5 +130,93 @@ describe('migrate', () => {
     expect(() => loadMigrations(dir)).toThrow(/without gaps/);
     writeFileSync(join(dir, '2_b.sql'), '');
     expect(() => loadMigrations(dir)).toThrow(/bad migration file name/);
+  });
+});
+
+describe('databases from the parallel lines (005 appearance, chat_settings, hermes_connection)', () => {
+  let dir: string;
+  beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'companion-db-')); });
+  afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
+
+  const all = loadMigrations();
+  const named = (name: string): Migration => {
+    const found = all.find((x) => x.name === name);
+    if (found === undefined) throw new Error(name);
+    return found;
+  };
+  const tables = (db: Database.Database) =>
+    (db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name").all() as { name: string }[]).map((t) => t.name);
+
+  /** A database as one line left it: 001..004, then that line's own migrations numbered from 005. */
+  const lineDb = (path: string, own: string[]) => {
+    const db = new Database(path);
+    const line = [...all.filter((x) => x.version <= 4), ...own.map((name, i) => ({ ...named(name), version: 5 + i }))];
+    migrate(db, line);
+    expect(schemaVersion(db)).toBe(4 + own.length);
+    return db;
+  };
+
+  it('numbers them 005..008 after the shared 004', () => {
+    expect(all.filter((x) => x.version >= 5).map((x) => `${String(x.version).padStart(3, '0')}_${x.name}`)).toEqual([
+      '005_appearance',
+      '006_pairing_requests',
+      '007_chat_settings',
+      '008_hermes_connection',
+    ]);
+    expect(createdTables(named('appearance').sql)).toEqual(['bot_appearance', 'chat_backgrounds', 'appearance_images']);
+  });
+
+  it('upgrades a chat-settings database (at 5) without running chat_settings again, keeping its rows', () => {
+    const path = join(dir, 'a.db');
+    const db = lineDb(path, ['chat_settings']);
+    db.prepare("INSERT INTO chat_settings (bot_id, session_id, model, updated_at) VALUES ('default', 's1', 'm', 1)").run();
+    db.close();
+
+    const up = openDb(path);
+    expect(schemaVersion(up)).toBe(all.length);
+    expect(tables(up)).toEqual(Object.keys(SPEC_SCHEMA).sort());
+    expect(up.prepare('SELECT model FROM chat_settings').all()).toEqual([{ model: 'm' }]);
+    expect(existsSync(`${path}.bak-5`)).toBe(true);
+    up.close();
+    // And again: nothing left to run.
+    const again = openDb(path);
+    expect(schemaVersion(again)).toBe(all.length);
+    again.close();
+  });
+
+  it('upgrades an existing-Hermes database (at 5) without running hermes_connection again, keeping the sign-in', () => {
+    const path = join(dir, 'c.db');
+    const db = lineDb(path, ['hermes_connection']);
+    db.prepare("INSERT INTO hermes_auth (id, kind, sealed, updated_at) VALUES (1, 'token', 'x', 1)").run();
+    db.prepare("INSERT INTO hermes_consents (name, granted_at) VALUES ('share_endpoints', 1)").run();
+    db.close();
+
+    const up = openDb(path);
+    expect(schemaVersion(up)).toBe(all.length);
+    expect(tables(up)).toEqual(Object.keys(SPEC_SCHEMA).sort());
+    expect(up.prepare('SELECT kind, sealed FROM hermes_auth').all()).toEqual([{ kind: 'token', sealed: 'x' }]);
+    expect(up.prepare('SELECT count(*) AS n FROM hermes_consents').get()).toEqual({ n: 1 });
+    up.close();
+  });
+
+  it('upgrades an appearance-and-pairing database (at 6) by running only 007 and 008', () => {
+    const path = join(dir, 'b.db');
+    const db = lineDb(path, ['appearance', 'pairing_requests']);
+    db.prepare("INSERT INTO bot_appearance (bot_id, avatar_seed, updated_at) VALUES ('default', 'seed', 1)").run();
+    db.close();
+
+    const applied: string[][] = [];
+    const up = openDb(path, { log: { info: (o: object) => { const a = (o as { applied?: string[] }).applied; if (a) applied.push(a); }, warn: () => undefined } as never });
+    expect(applied).toEqual([['007_chat_settings', '008_hermes_connection']]);
+    expect(tables(up)).toEqual(Object.keys(SPEC_SCHEMA).sort());
+    expect(up.prepare('SELECT avatar_seed FROM bot_appearance').all()).toEqual([{ avatar_seed: 'seed' }]);
+    up.close();
+  });
+
+  it('leaves a database that was at 004 on the usual path', () => {
+    const db = new Database(':memory:');
+    migrate(db, all.filter((x) => x.version <= 4));
+    expect(migrate(db, all)).toEqual({ from: 4, to: all.length });
+    expect(tables(db)).toEqual(Object.keys(SPEC_SCHEMA).sort());
   });
 });

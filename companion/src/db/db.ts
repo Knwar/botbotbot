@@ -70,6 +70,30 @@ export function schemaVersion(db: Db): number {
   return db.pragma('user_version', { simple: true }) as number;
 }
 
+/**
+ * Migrations written on three parallel lines, each first numbered 005:
+ * appearance (with 006 pairing_requests), chat_settings and hermes_connection.
+ * They are now 005..008. A database made by one of those lines is at
+ * user_version 5 or 6 but holds only its own line's tables, so for these
+ * migrations, once a database is at 5 or later, whether one has run is read
+ * from the tables it creates rather than from user_version: the ones missing
+ * run, the ones present are never run twice.
+ */
+const PARALLEL = new Set(['appearance', 'pairing_requests', 'chat_settings', 'hermes_connection']);
+const PARALLEL_FROM = 5;
+
+/** The tables a migration creates. */
+export function createdTables(sql: string): string[] {
+  return [...sql.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z_][A-Za-z0-9_]*)/gi)].map((m) => m[1] ?? '');
+}
+
+function hasTables(db: Db, m: Migration): boolean {
+  const tables = createdTables(m.sql);
+  if (tables.length === 0) throw new MigrationError(`migration ${m.name} creates no table; it cannot be told apart by its tables`);
+  const has = db.prepare("SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = ?");
+  return tables.every((t) => has.get(t) !== undefined);
+}
+
 export function migrate(
   db: Db,
   migrations: Migration[],
@@ -82,8 +106,15 @@ export function migrate(
       `database is at schema ${String(from)}, newer than this companion knows (${String(latest)}); refusing to start`,
     );
   }
-  const pending = migrations.filter((m) => m.version > from);
-  if (pending.length === 0) return { from, to: from };
+  const pending = migrations.filter((m) => {
+    // A database from one of the parallel lines: what it holds decides, not its number.
+    if (from >= PARALLEL_FROM && PARALLEL.has(m.name)) return !hasTables(db, m);
+    return m.version > from;
+  });
+  if (pending.length === 0) {
+    if (from < latest) db.pragma(`user_version = ${String(latest)}`);
+    return { from, to: latest };
+  }
 
   if (opts.backupPath != null && from > 0) {
     const bak = `${opts.backupPath}.bak-${String(from)}`;
