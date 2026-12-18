@@ -63,6 +63,8 @@ export interface Config {
   hermesEnv: Record<string, string>;
   /** The machine's name in the app (MACHINE_NAME; Compose passes the tailnet host name). */
   machineName: string;
+  /** Where HERMES_DATA_DIR is mounted inside the hermes container (HERMES_HOME): `MEDIA:` paths start with it. */
+  hermesContainerHome: string;
 }
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -195,5 +197,6 @@ export function loadConfig(env: Env = process.env): Config {
       ['MODEL_BASE_URL', 'MODEL_NAME', 'MODEL_API_KEY'].map((k) => [k, str(env, k, '')] as const).filter(([, v]) => v !== ''),
     ),
     machineName: str(env, 'MACHINE_NAME', 'hermes').slice(0, 64),
+    hermesContainerHome: str(env, 'HERMES_CONTAINER_HOME', '/opt/data'),
   };
 }

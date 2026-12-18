@@ -20,6 +20,8 @@ export interface ControlDeps {
   hermesEnv: Record<string, string>;
   /** The machine's name as the app shows it (the tailnet host name). */
   machineName: string;
+  /** HERMES_DATA_DIR's path inside the hermes container (for `MEDIA:` paths). */
+  hermesContainerHome: string;
   messages: MessageStore;
   onBotMessage: (m: BotMessage) => void;
   push: Pick<PushService, 'notifyTask'>;

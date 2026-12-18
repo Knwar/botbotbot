@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
@@ -141,6 +141,31 @@ describe('management routes against a fake Hermes dashboard', () => {
     expect(revisions.json()).toHaveLength(1);
     const stored = db.prepare('SELECT yaml FROM config_revisions').all() as { yaml: string }[];
     expect(stored.every((r) => !r.yaml.includes('sk-abcdefghijklmnopqrstu'))).toBe(true);
+  });
+
+  it('GET /bots/{id}/media serves files in the Hermes data dir and nothing else', async () => {
+    mkdirSync(join(dir, 'outputs'), { recursive: true });
+    mkdirSync(join(dir, '.ssh'), { recursive: true });
+    writeFileSync(join(dir, 'outputs', 'chart.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    writeFileSync(join(dir, 'outputs', 'notes.md'), '# Notes');
+    writeFileSync(join(dir, '.ssh', 'id_ed25519'), 'secret');
+    symlinkSync('/etc/hostname', join(dir, 'outputs', 'escape.txt'));
+    const chatOnly = pairedDevice(db, ['chat']);
+    const get = (botId: string, path: string) => app.inject({ method: 'GET', url: `/bots/${botId}/media?path=${encodeURIComponent(path)}`, headers: chatOnly });
+
+    const png = await get('research', '/opt/data/outputs/chart.png');
+    expect(png.statusCode).toBe(200);
+    expect(png.headers['content-type']).toBe('image/png');
+    expect(png.headers['content-disposition']).toContain('chart.png');
+    expect(png.rawPayload).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    expect((await get('research', '/opt/data/outputs/notes.md')).headers['content-type']).toBe('text/markdown; charset=utf-8');
+
+    for (const path of ['/opt/data/.env', '/opt/data/config.yaml', '/opt/data/.ssh/id_ed25519', '/opt/data/outputs/escape.txt', '/opt/data/../etc/passwd', '/etc/passwd', '/opt/data/outputs/missing.png', 'outputs/chart.png', '/opt/data']) {
+      const res = await get('research', path);
+      expect(res.statusCode, path).toBe(404);
+      expect(res.json(), path).toMatchObject({ code: 'media_not_found' });
+    }
+    expect((await get('nobody', '/opt/data/outputs/chart.png')).statusCode).toBe(404);
   });
 
   it('needs the admin scope', async () => {
