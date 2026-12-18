@@ -3,14 +3,16 @@ import 'dart:async';
 import 'package:companion_api/companion_api.dart' as api;
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../data/remote/companion_gateway.dart';
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../capabilities/application/capabilities_providers.dart';
 import '../../messaging/presentation/telegram_setup_screen.dart'
     show openLinkProvider;
-import '../../capabilities/application/capabilities_providers.dart';
 
 /// How often a sign-in's state is read while the browser is open.
 const mcpSignInPollEvery = Duration(seconds: 2);
@@ -169,6 +171,16 @@ class _SignInDialogState extends ConsumerState<_SignInDialog> {
         ],
       ),
       actions: [
+        // An existing Hermes: the user has not allowed the change yet.
+        if (_error case RejectedError(code: 'consent_required'))
+          TextButton(
+            key: const ValueKey('sign-in-your-hermes'),
+            onPressed: () {
+              Navigator.pop(context, false);
+              GoRouter.of(context).push(Routes.yourHermes);
+            },
+            child: Text(l10n.hermesTitle),
+          ),
         if (!done && !failed && f?.authorizationUrl != null)
           TextButton(onPressed: _open, child: Text(l10n.integSignInOpen)),
         if (done)

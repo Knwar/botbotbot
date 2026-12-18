@@ -4747,7 +4747,7 @@ abstract class AppLocalizations {
   /// Name of a feature the app offers with Hermes.
   ///
   /// In en, this message translates to:
-  /// **'{id, select, chat{Chat} approvals{Approvals} management{Bots and settings} tasks{Tasks} local_models{Local model servers} files{Files from bots} other{Feature}}'**
+  /// **'{id, select, chat{Chat} approvals{Approvals} management{Bots and settings} tasks{Tasks} local_models{Local model servers} files{Files from bots} library{Library} messaging{Messaging} integrations{Integrations} webhooks{Webhooks} usage{Usage} voice{Voice} other{Feature}}'**
   String hermesFeatureName(String id);
 
   /// A feature this Hermes has.
@@ -4803,6 +4803,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On: a model server you add in this app goes to every bot on your Hermes, with its key, and new bots get the servers of the bot they start from. Off: it goes to the main bot only.'**
   String get hermesShareEndpointsHelp;
+
+  /// Switch: allow the companion to change an MCP server's sign-in return address in the user's Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to MCP servers from this app'**
+  String get hermesMcpRedirect;
+
+  /// Explains the MCP sign-in switch.
+  ///
+  /// In en, this message translates to:
+  /// **'On: signing in to an MCP server from this app points that server\'s sign-in return address in your Hermes at the companion, so your phone can finish the sign-in. Off: your Hermes is left as it is; sign in to those servers from Hermes itself.'**
+  String get hermesMcpRedirectHelp;
 
   /// Shown in place of a section whose feature this Hermes lacks.
   ///
@@ -5475,6 +5487,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Same as the bot'**
   String get chatModelSameAsBotNoModel;
+
+  /// Note in a chat's model picker once the chat has its own model: going back to the bot's model fixes the chat to the bot's current model.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat has its own model, and Hermes can\'t release it. “Same as the bot” sets the chat to the bot\'s model as it is now; later changes to the bot\'s model won\'t reach this chat.'**
+  String get chatModelOwnNote;
 
   /// Composer pill showing a chat's reasoning effort; level is already translated (Off, Low, High, Bot's default).
   ///

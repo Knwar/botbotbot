@@ -650,6 +650,8 @@ void main() {
       await settle(tester);
       expect(find.text('Model for this chat'), findsWidgets);
       expect(find.text('Same as the bot (claude-sonnet)'), findsOneWidget);
+      // Following the bot: nothing to warn about.
+      expect(find.byKey(const ValueKey('model-picker-note')), findsNothing);
       await tester.tap(find.text('small/model'));
       await settle(tester);
 
@@ -669,6 +671,8 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('chat-model-pill')));
       await settle(tester);
+      // The chat has its own model now: going back fixes it to the bot's.
+      expect(find.textContaining("Hermes can't release it"), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('model-follow-default')));
       await settle(tester);
       expect(

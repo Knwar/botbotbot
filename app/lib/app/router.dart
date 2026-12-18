@@ -7,6 +7,15 @@ import '../features/bots/presentation/bot_profile_screen.dart';
 import '../features/bots/presentation/new_bot_screen.dart';
 import '../features/capabilities/presentation/capabilities_screen.dart';
 import '../features/chat/presentation/archived_chats_screen.dart';
+import '../features/chat/presentation/bot_chat_screen.dart';
+import '../features/chat/presentation/other_chats_screen.dart';
+import '../features/chat/presentation/search_chats_screen.dart';
+import '../features/chat/presentation/threads_screen.dart';
+import '../features/chats/presentation/chats_screen.dart';
+import '../features/config/presentation/config_screen.dart';
+import '../features/hermes/presentation/hermes_feature_gate.dart';
+import '../features/hermes/presentation/your_hermes_screen.dart';
+import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/integrations/presentation/add_mcp_server_screen.dart';
 import '../features/integrations/presentation/integrations_screen.dart';
 import '../features/integrations/presentation/memory_provider_screen.dart';
@@ -15,27 +24,19 @@ import '../features/integrations/presentation/model_routing_screen.dart';
 import '../features/integrations/presentation/plugin_catalog_screen.dart';
 import '../features/integrations/presentation/tools_screen.dart';
 import '../features/integrations/presentation/toolset_screen.dart';
-import '../features/chat/presentation/bot_chat_screen.dart';
-import '../features/chat/presentation/search_chats_screen.dart';
-import '../features/chat/presentation/other_chats_screen.dart';
-import '../features/chat/presentation/threads_screen.dart';
-import '../features/chats/presentation/chats_screen.dart';
-import '../features/config/presentation/config_screen.dart';
-import '../features/hermes/presentation/your_hermes_screen.dart';
+import '../features/library/presentation/library_screen.dart';
 import '../features/machine/presentation/logs_screen.dart';
 import '../features/machine/presentation/machine_screen.dart';
 import '../features/models/presentation/model_server_screen.dart';
 import '../features/models/presentation/models_screen.dart';
+import '../features/pairing/presentation/pairing_screen.dart';
 import '../features/rooms/presentation/new_room_screen.dart';
 import '../features/rooms/presentation/room_screen.dart';
-import '../features/tasks/presentation/new_task_screen.dart';
-import '../features/tasks/presentation/task_thread_screen.dart';
-import '../features/inbox/presentation/inbox_screen.dart';
-import '../features/library/presentation/library_screen.dart';
-import '../features/pairing/presentation/pairing_screen.dart';
 import '../features/settings/presentation/devices_screen.dart';
 import '../features/settings/presentation/push_setup_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/tasks/presentation/new_task_screen.dart';
+import '../features/tasks/presentation/task_thread_screen.dart';
 import '../features/usage/presentation/usage_screen.dart';
 import '../features/webhooks/presentation/webhooks_screen.dart';
 import 'not_found_screen.dart';
@@ -373,51 +374,76 @@ GoRouter router(Ref ref) {
       ),
       GoRoute(
         path: '/settings/integrations',
-        builder: (context, state) =>
-            IntegrationsScreen(botId: state.uri.queryParameters['bot']),
+        builder: (context, state) => HermesFeatureGate(
+          feature: 'integrations',
+          child: IntegrationsScreen(botId: state.uri.queryParameters['bot']),
+        ),
         routes: [
           GoRoute(
             path: 'tools',
-            builder: (context, state) =>
-                ToolsScreen(botId: state.uri.queryParameters['bot']),
+            builder: (context, state) => HermesFeatureGate(
+              feature: 'integrations',
+              child: ToolsScreen(botId: state.uri.queryParameters['bot']),
+            ),
             routes: [
               GoRoute(
                 path: ':toolset',
-                builder: (context, state) => ToolsetScreen(
-                  botId: state.uri.queryParameters['bot'] ?? 'default',
-                  toolset: state.pathParameters['toolset']!,
+                builder: (context, state) => HermesFeatureGate(
+                  feature: 'integrations',
+                  child: ToolsetScreen(
+                    botId: state.uri.queryParameters['bot'] ?? 'default',
+                    toolset: state.pathParameters['toolset']!,
+                  ),
                 ),
               ),
             ],
           ),
           GoRoute(
             path: 'memory',
-            builder: (context, state) =>
-                MemoryProvidersScreen(botId: state.uri.queryParameters['bot']),
+            builder: (context, state) => HermesFeatureGate(
+              feature: 'integrations',
+              child: MemoryProvidersScreen(
+                botId: state.uri.queryParameters['bot'],
+              ),
+            ),
             routes: [
               GoRoute(
                 path: ':name',
-                builder: (context, state) => MemoryProviderScreen(
-                  botId: state.uri.queryParameters['bot'] ?? 'default',
-                  name: state.pathParameters['name']!,
+                builder: (context, state) => HermesFeatureGate(
+                  feature: 'integrations',
+                  child: MemoryProviderScreen(
+                    botId: state.uri.queryParameters['bot'] ?? 'default',
+                    name: state.pathParameters['name']!,
+                  ),
                 ),
               ),
             ],
           ),
           GoRoute(
             path: 'routing',
-            builder: (context, state) =>
-                ModelRoutingScreen(botId: state.uri.queryParameters['bot']),
+            builder: (context, state) => HermesFeatureGate(
+              feature: 'integrations',
+              child: ModelRoutingScreen(
+                botId: state.uri.queryParameters['bot'],
+              ),
+            ),
           ),
           GoRoute(
             path: 'mcp/new',
-            builder: (context, state) =>
-                AddMcpServerScreen(botId: state.uri.queryParameters['bot']),
+            builder: (context, state) => HermesFeatureGate(
+              feature: 'integrations',
+              child: AddMcpServerScreen(
+                botId: state.uri.queryParameters['bot'],
+              ),
+            ),
           ),
           GoRoute(
             path: 'plugins',
-            builder: (context, state) => PluginCatalogScreen(
-              category: state.uri.queryParameters['category'],
+            builder: (context, state) => HermesFeatureGate(
+              feature: 'integrations',
+              child: PluginCatalogScreen(
+                category: state.uri.queryParameters['category'],
+              ),
             ),
           ),
         ],
@@ -428,18 +454,24 @@ GoRouter router(Ref ref) {
       ),
       GoRoute(
         path: '/library',
-        builder: (context, state) =>
-            LibraryScreen(botId: state.uri.queryParameters['bot']),
+        builder: (context, state) => HermesFeatureGate(
+          feature: 'library',
+          child: LibraryScreen(botId: state.uri.queryParameters['bot']),
+        ),
       ),
       GoRoute(
         path: '/usage',
-        builder: (context, state) =>
-            UsageScreen(botId: state.uri.queryParameters['bot']),
+        builder: (context, state) => HermesFeatureGate(
+          feature: 'usage',
+          child: UsageScreen(botId: state.uri.queryParameters['bot']),
+        ),
       ),
       GoRoute(
         path: '/settings/webhooks',
-        builder: (context, state) =>
-            WebhooksScreen(botId: state.uri.queryParameters['bot']),
+        builder: (context, state) => HermesFeatureGate(
+          feature: 'webhooks',
+          child: WebhooksScreen(botId: state.uri.queryParameters['bot']),
+        ),
       ),
       GoRoute(
         path: Routes.yourHermes,

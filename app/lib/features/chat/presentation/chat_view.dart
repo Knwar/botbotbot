@@ -11,26 +11,26 @@ import '../../../app/router.dart';
 import '../../../data/attachments/attachment.dart';
 import '../../../data/attachments/attachment_files.dart';
 import '../../../data/db/app_database.dart';
-import '../../../data/remote/management.dart' show apiClientProvider;
+import '../../../data/providers.dart';
 import '../../../data/remote/companion_gateway.dart';
+import '../../../data/remote/management.dart' show apiClientProvider;
 import '../../../data/remote/providers.dart';
 import '../../../data/repositories/messages_repository.dart';
-import '../../../data/providers.dart';
 import '../../../data/sync/sync_engine.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../chats/presentation/chats_format.dart' show failureText;
+import '../../inbox/presentation/inbox_card.dart';
 import '../application/bot_chat_providers.dart';
 import '../application/chat_providers.dart';
 import '../application/media.dart';
 import '../domain/thread.dart';
-import '../../chats/presentation/chats_format.dart' show failureText;
-import '../../inbox/presentation/inbox_card.dart';
 import 'activity_row.dart';
 import 'chat_backdrop.dart';
 import 'chat_markdown.dart';
 import 'chat_settings_bar.dart';
 import 'composer_media.dart';
-import 'slash_commands.dart';
 import 'side_chat_actions.dart' show TextEditDialog;
+import 'slash_commands.dart';
 
 /// The main thread of one bot: the user's messages as bubbles, the bot's as
 /// plain text with a collapsed row of its thinking and tool use, inline
@@ -798,7 +798,10 @@ class _ChatViewState extends ConsumerState<ChatView> {
           onRemoveAttachment: _removePending,
           voice: _voice,
           voiceSeconds: _voiceSeconds,
-          onVoice: _startVoice,
+          // Hidden when the bot's Hermes has no voice settings to use.
+          onVoice: ref.watch(hermesFeatureOffProvider('voice')) == null
+              ? _startVoice
+              : null,
           onVoiceDone: _finishVoice,
           onVoiceCancel: _cancelVoice,
           onSend: () async {

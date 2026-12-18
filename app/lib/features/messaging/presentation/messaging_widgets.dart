@@ -3,6 +3,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../machine/presentation/restart_gateway.dart';
 import '../application/messaging_providers.dart';
@@ -83,6 +84,26 @@ class MessagingSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final p = DsPalette.of(context);
+    // A Hermes without messaging (or not signed in to): say so, ask nothing.
+    final off = ref.watch(hermesFeatureOffProvider('messaging'));
+    if (off != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DsSectionLabel(l10n.messagingSection),
+          Padding(
+            key: const ValueKey('messaging-unavailable'),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+            child: Text(
+              off.isEmpty
+                  ? l10n.hermesFeatureOffShort
+                  : l10n.hermesUnavailableHere(off),
+              style: TextStyle(fontSize: 13, height: 1.45, color: p.warn),
+            ),
+          ),
+        ],
+      );
+    }
     final messaging = ref.watch(botMessagingProvider(botId));
     final pending = ref.watch(pendingRestartProvider);
     final asking =

@@ -3042,6 +3042,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'tasks': 'Tasks',
       'local_models': 'Local model servers',
       'files': 'Files from bots',
+      'library': 'Library',
+      'messaging': 'Messaging',
+      'integrations': 'Integrations',
+      'webhooks': 'Webhooks',
+      'usage': 'Usage',
+      'voice': 'Voice',
       'other': 'Feature',
     });
     return '$_temp0';
@@ -3076,6 +3082,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get hermesShareEndpointsHelp =>
       'On: a model server you add in this app goes to every bot on your Hermes, with its key, and new bots get the servers of the bot they start from. Off: it goes to the main bot only.';
+
+  @override
+  String get hermesMcpRedirect => 'Sign in to MCP servers from this app';
+
+  @override
+  String get hermesMcpRedirectHelp =>
+      'On: signing in to an MCP server from this app points that server\'s sign-in return address in your Hermes at the companion, so your phone can finish the sign-in. Off: your Hermes is left as it is; sign in to those servers from Hermes itself.';
 
   @override
   String hermesUnavailableHere(String reason) {
@@ -3544,6 +3557,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatModelSameAsBotNoModel => 'Same as the bot';
+
+  @override
+  String get chatModelOwnNote =>
+      'This chat has its own model, and Hermes can\'t release it. “Same as the bot” sets the chat to the bot\'s model as it is now; later changes to the bot\'s model won\'t reach this chat.';
 
   @override
   String chatReasoningPill(String level) {

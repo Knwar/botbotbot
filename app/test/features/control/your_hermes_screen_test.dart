@@ -65,6 +65,12 @@ Map<String, Object?> connectionJson({
       'tasks',
       'local_models',
       'files',
+      'library',
+      'messaging',
+      'integrations',
+      'webhooks',
+      'usage',
+      'voice',
     ])
       {
         'id': id,
@@ -79,6 +85,7 @@ Map<String, Object?> connectionJson({
       ],
   'consents': [
     {'name': 'share_endpoints', 'granted': shareEndpoints},
+    {'name': 'mcp_sign_in_redirect', 'granted': false},
   ],
 };
 
@@ -421,6 +428,45 @@ void main() {
     expect(
       c.callsTo('PUT /hermes/connection/consents/share_endpoints').single.body,
       {'granted': true},
+    );
+  });
+
+  testWidgets('signing in to MCP servers from the phone needs its own switch', (
+    tester,
+  ) async {
+    final c = FakeCompanion({
+      'GET /hermes/connection': (_) => connectionJson(
+        unavailable: {'webhooks': 'this Hermes version does not have it'},
+      ),
+      'PUT /hermes/connection/consents/mcp_sign_in_redirect': (_) => {
+        'consents': [
+          {'name': 'share_endpoints', 'granted': false},
+          {'name': 'mcp_sign_in_redirect', 'granted': true},
+        ],
+      },
+    });
+    await pumpControl(tester, const YourHermesScreen(), companion: c);
+    // The newer screens' features are listed with the rest.
+    await tester.scrollUntilVisible(find.text('Webhooks'), 200);
+    expect(
+      find.text('Not available: this Hermes version does not have it'),
+      findsOneWidget,
+    );
+    const label = 'Sign in to MCP servers from this app';
+    await tester.scrollUntilVisible(dsSwitch(label), 200);
+    expect(switchOn(tester, label), isFalse);
+    await tapVisible(tester, dsSwitch(label));
+    await tester.pumpAndSettle();
+    expect(
+      c
+          .callsTo('PUT /hermes/connection/consents/mcp_sign_in_redirect')
+          .single
+          .body,
+      {'granted': true},
+    );
+    expect(
+      c.callsTo('PUT /hermes/connection/consents/share_endpoints'),
+      isEmpty,
     );
   });
 

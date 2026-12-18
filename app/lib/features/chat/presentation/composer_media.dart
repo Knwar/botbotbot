@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart' show Routes;
 import '../../../data/attachments/attachment.dart';
+import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../chats/presentation/chats_format.dart' show failureText;
 import '../application/media.dart';
@@ -428,6 +429,9 @@ class ReadAloudButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final p = DsPalette.of(context);
+    if (ref.watch(hermesFeatureOffProvider('voice')) != null) {
+      return const SizedBox.shrink();
+    }
     final state = ref.watch(readAloudProvider);
     final mine = state.messageId == messageId;
     final loading = mine && state.loading;

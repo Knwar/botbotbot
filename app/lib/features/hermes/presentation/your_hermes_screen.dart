@@ -208,11 +208,11 @@ class _YourHermesScreenState extends ConsumerState<YourHermesScreen> {
     }
   }
 
-  Future<void> _setShareEndpoints(bool granted) async => _run(
+  Future<void> _setConsent(api.SetHermesConsentName name, bool granted) => _run(
     () => ref
         .read(apiClientProvider)
         .setHermesConsent(
-          name: api.SetHermesConsentName.shareEndpoints,
+          name: name,
           body: api.SetHermesConsentRequest(granted: granted),
         ),
   );
@@ -318,11 +318,29 @@ class _YourHermesScreenState extends ConsumerState<YourHermesScreen> {
         ControlRow(
           title: l10n.hermesShareEndpoints,
           subtitle: l10n.hermesShareEndpointsHelp,
-          divider: false,
           trailing: DsSwitch(
             value: consented.contains(api.HermesConsentName.shareEndpoints),
             label: l10n.hermesShareEndpoints,
-            onChanged: _busy ? null : _setShareEndpoints,
+            onChanged: _busy
+                ? null
+                : (on) =>
+                      _setConsent(api.SetHermesConsentName.shareEndpoints, on),
+          ),
+        ),
+        ControlRow(
+          key: const ValueKey('consent-mcp-redirect'),
+          title: l10n.hermesMcpRedirect,
+          subtitle: l10n.hermesMcpRedirectHelp,
+          divider: false,
+          trailing: DsSwitch(
+            value: consented.contains(api.HermesConsentName.mcpSignInRedirect),
+            label: l10n.hermesMcpRedirect,
+            onChanged: _busy
+                ? null
+                : (on) => _setConsent(
+                    api.SetHermesConsentName.mcpSignInRedirect,
+                    on,
+                  ),
           ),
         ),
       ],

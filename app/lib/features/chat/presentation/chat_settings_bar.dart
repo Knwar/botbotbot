@@ -12,7 +12,9 @@ import '../../models/presentation/model_picker.dart';
 import '../application/bot_chat_providers.dart';
 
 /// Opens the model picker for a chat and saves the choice. "Same as the
-/// bot" puts the chat back on its bot's model.
+/// bot" puts the chat back on its bot's model; once the chat has had its own
+/// model, that is the bot's model of now (Hermes keeps a chat's model lock),
+/// which the picker says.
 Future<void> pickChatModel(
   BuildContext context,
   WidgetRef ref,
@@ -47,6 +49,8 @@ Future<void> pickChatModel(
     current: settings.model == null
         ? followDefault
         : (settings.provider ?? '', settings.model!),
+    // Hermes cannot lift a chat's own model: going back fixes it to the bot's.
+    note: settings.model == null ? null : l10n.chatModelOwnNote,
   );
   if (choice == null || !context.mounted) return;
   await saveChatSettings(

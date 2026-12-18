@@ -167,7 +167,10 @@ void main() {
     }
   }
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    Map<String, String> unavailable = const {},
+  }) async {
     await tester.runAsync(
       () => engine.servers.addServer(_serverId, 'http://x.test'),
     );
@@ -177,10 +180,11 @@ void main() {
           syncEngineProvider.overrideWithValue(engine),
           gatewayProvider.overrideWithValue(gateway),
           capabilitiesProvider.overrideWith(
-            (ref) async => const CapabilitiesDto(
+            (ref) async => CapabilitiesDto(
               apiVersion: 1,
               companionVersion: '1.0.0',
               chatTransport: ChatTransport.chatStream,
+              hermesUnavailable: unavailable,
             ),
           ),
           companion.override,
@@ -525,6 +529,17 @@ void main() {
       await settle(tester);
       expect(speaker.stops, greaterThan(0));
       expect(find.byTooltip('Read aloud'), findsOneWidget);
+    });
+
+    testWidgets('a Hermes without voice settings offers no voice at all', (
+      tester,
+    ) async {
+      await reply(tester);
+      await pump(tester, unavailable: {'voice': 'not signed in to Hermes'});
+
+      expect(find.byKey(const ValueKey('read-aloud-a:run_1')), findsNothing);
+      expect(find.byKey(const ValueKey('composer-mic')), findsNothing);
+      expect(find.byKey(const ValueKey('composer-send')), findsOneWidget);
     });
 
     testWidgets('without a voice on the machine, says how to set one up', (

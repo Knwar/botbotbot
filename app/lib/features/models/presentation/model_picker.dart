@@ -19,6 +19,7 @@ Future<(String, String)?> pickModel(
   required api.Models models,
   (String, String)? current,
   String? followLabel,
+  String? note,
 }) => showModalBottomSheet<(String, String)>(
   context: context,
   showDragHandle: true,
@@ -42,6 +43,19 @@ Future<(String, String)?> pickModel(
             title,
             style: DsTheme.display(context, size: 20, weight: FontWeight.w600),
           ),
+          if (note != null)
+            Padding(
+              key: const ValueKey('model-picker-note'),
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+              child: Text(
+                note,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  color: p.textMuted,
+                ),
+              ),
+            ),
           if (followLabel != null)
             ListTile(
               key: const ValueKey('model-follow-default'),

@@ -3931,7 +3931,7 @@
   "@hermesFeaturesSection": {
     "description": "Section label: the features this Hermes has."
   },
-  "hermesFeatureName": "{id, select, chat{Chat} approvals{Approvals} management{Bots and settings} tasks{Tasks} local_models{Local model servers} files{Files from bots} other{Feature}}",
+  "hermesFeatureName": "{id, select, chat{Chat} approvals{Approvals} management{Bots and settings} tasks{Tasks} local_models{Local model servers} files{Files from bots} library{Library} messaging{Messaging} integrations{Integrations} webhooks{Webhooks} usage{Usage} voice{Voice} other{Feature}}",
   "@hermesFeatureName": {
     "description": "Name of a feature the app offers with Hermes.",
     "placeholders": {
@@ -3980,6 +3980,14 @@
   "hermesShareEndpointsHelp": "On: a model server you add in this app goes to every bot on your Hermes, with its key, and new bots get the servers of the bot they start from. Off: it goes to the main bot only.",
   "@hermesShareEndpointsHelp": {
     "description": "Explains the share local model servers switch."
+  },
+  "hermesMcpRedirect": "Sign in to MCP servers from this app",
+  "@hermesMcpRedirect": {
+    "description": "Switch: allow the companion to change an MCP server's sign-in return address in the user's Hermes."
+  },
+  "hermesMcpRedirectHelp": "On: signing in to an MCP server from this app points that server's sign-in return address in your Hermes at the companion, so your phone can finish the sign-in. Off: your Hermes is left as it is; sign in to those servers from Hermes itself.",
+  "@hermesMcpRedirectHelp": {
+    "description": "Explains the MCP sign-in switch."
   },
   "hermesUnavailableHere": "Not available on this Hermes: {reason}",
   "@hermesUnavailableHere": {
@@ -4577,6 +4585,10 @@
   "chatModelSameAsBotNoModel": "Same as the bot",
   "@chatModelSameAsBotNoModel": {
     "description": "First row of a chat's model picker when the bot's model is unknown."
+  },
+  "chatModelOwnNote": "This chat has its own model, and Hermes can't release it. “Same as the bot” sets the chat to the bot's model as it is now; later changes to the bot's model won't reach this chat.",
+  "@chatModelOwnNote": {
+    "description": "Note in a chat's model picker once the chat has its own model: going back to the bot's model fixes the chat to the bot's current model."
   },
   "chatReasoningPill": "Reasoning: {level}",
   "@chatReasoningPill": {
