@@ -105,6 +105,33 @@ class DsPaletteData {
     dangerBorder: Color(0xFF5A2F2B),
   );
 
+  /// Dark with a true black screen (OLED): the same text and accents, the
+  /// surfaces a step down.
+  static const black = DsPaletteData(
+    background: Color(0xFF000000),
+    surface: Color(0xFF0F110F),
+    surfaceRaised: Color(0xFF1A1D1B),
+    chrome: Color(0xFF080908),
+    userBubble: Color(0xFF232724),
+    border: Color(0xFF232724),
+    divider: Color(0xFF171917),
+    borderStrong: Color(0xFF363C37),
+    text: Color(0xFFEDEEE9),
+    textMuted: Color(0xFFA9ADA3),
+    textFaint: Color(0xFF8B9086),
+    accent: Color(0xFFE6D04A),
+    onAccent: Color(0xFF15170F),
+    accentSurface: Color(0xFF221F0A),
+    warn: Color(0xFFF0A04B),
+    warnSurface: Color(0xFF17130C),
+    warnBorder: Color(0xFFF0A04B),
+    ok: Color(0xFF6FCF8E),
+    okSurface: Color(0xFF0F1D14),
+    danger: Color(0xFFF0766A),
+    dangerSurface: Color(0xFF180F0E),
+    dangerBorder: Color(0xFF5A2F2B),
+  );
+
   static const light = DsPaletteData(
     background: Color(0xFFF6F6F2),
     surface: Color(0xFFFFFFFF),
@@ -129,6 +156,65 @@ class DsPaletteData {
     dangerSurface: Color(0xFFFCEDEB),
     dangerBorder: Color(0xFFE8B3AD),
   );
+}
+
+/// The palette with another accent: its colour in this brightness, the text
+/// on it, and the tint behind accent text.
+extension DsPaletteAccent on DsPaletteData {
+  bool get isDark => background.computeLuminance() < 0.5;
+
+  DsPaletteData withAccent(DsAccent a) {
+    if (a == DsAccent.gold) return this;
+    final c = isDark ? a.dark : a.light;
+    return DsPaletteData(
+      background: background,
+      surface: surface,
+      surfaceRaised: surfaceRaised,
+      chrome: chrome,
+      userBubble: userBubble,
+      border: border,
+      divider: divider,
+      borderStrong: borderStrong,
+      text: text,
+      textMuted: textMuted,
+      textFaint: textFaint,
+      accent: c,
+      onAccent: isDark ? const Color(0xFF15170F) : const Color(0xFFFFFFFF),
+      accentSurface: Color.lerp(
+        isDark ? background : const Color(0xFFFFFFFF),
+        c,
+        isDark ? 0.16 : 0.14,
+      )!,
+      warn: warn,
+      warnSurface: warnSurface,
+      warnBorder: warnBorder,
+      ok: ok,
+      okSurface: okSurface,
+      danger: danger,
+      dangerSurface: dangerSurface,
+      dangerBorder: dangerBorder,
+    );
+  }
+}
+
+/// The accents the user can pick (Settings, Appearance). Each has a light
+/// colour for dark screens and a deep one for light screens, both readable
+/// as text on their screen and under their own text (>= 4.5:1).
+enum DsAccent {
+  gold(Color(0xFFE6D04A), Color(0xFF6E5F00)),
+  blue(Color(0xFF7FB2F0), Color(0xFF1F5FA8)),
+  green(Color(0xFF6FCF8E), Color(0xFF1E6E45)),
+  purple(Color(0xFFB79CF2), Color(0xFF6741B5)),
+  coral(Color(0xFFF0907A), Color(0xFFA63A24)),
+  teal(Color(0xFF5FCFC4), Color(0xFF0F6B64));
+
+  const DsAccent(this.dark, this.light);
+
+  /// On the dark palettes.
+  final Color dark;
+
+  /// On the light palette.
+  final Color light;
 }
 
 /// The colours a bot can wear (New bot's swatches). A bot's own colour is

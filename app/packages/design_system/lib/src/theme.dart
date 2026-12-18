@@ -25,9 +25,17 @@ class DsPalette extends ThemeExtension<DsPalette> {
 
 /// The app's light and dark themes, built from [DsPaletteData].
 abstract final class DsTheme {
-  static ThemeData light() => _build(Brightness.light, DsPaletteData.light);
+  static ThemeData light({DsAccent accent = DsAccent.gold}) =>
+      _build(Brightness.light, DsPaletteData.light.withAccent(accent));
 
-  static ThemeData dark() => _build(Brightness.dark, DsPaletteData.dark);
+  /// [black]: the true black screen ([DsPaletteData.black]).
+  static ThemeData dark({
+    DsAccent accent = DsAccent.gold,
+    bool black = false,
+  }) => _build(
+    Brightness.dark,
+    (black ? DsPaletteData.black : DsPaletteData.dark).withAccent(accent),
+  );
 
   /// Adds the bundled fonts' licences to the app's licence page. Call once
   /// at start-up.

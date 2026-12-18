@@ -103,67 +103,73 @@ class _FacePainter extends CustomPainter {
       ),
       Paint()..color = color,
     );
-    final ink = Paint()..color = DsBotColors.ink;
-    canvas.drawCircle(const Offset(16, 20), 3, ink);
-    canvas.drawCircle(const Offset(28, 20), 3, ink);
-    final stroke = Paint()
-      ..color = DsBotColors.ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final path = Path();
-    switch (face) {
-      case DsFace.smile:
-        path
-          ..moveTo(16, 28)
-          ..quadraticBezierTo(22, 33, 28, 28);
-      case DsFace.flat:
-        path
-          ..moveTo(17, 29)
-          ..lineTo(27, 29);
-      case DsFace.short:
-        path
-          ..moveTo(19, 29)
-          ..lineTo(25, 29);
-      case DsFace.zigzag:
-        path
-          ..moveTo(15, 29)
-          ..lineTo(18.5, 27)
-          ..lineTo(22, 29)
-          ..lineTo(25.5, 27)
-          ..lineTo(29, 29);
-      case DsFace.oh:
-        canvas.drawCircle(const Offset(22, 29), 2.5, stroke..strokeWidth = 2.2);
-        return;
-      case DsFace.smirk:
-        path
-          ..moveTo(17, 29)
-          ..lineTo(24, 29)
-          ..quadraticBezierTo(27, 29, 28, 26.5);
-      case DsFace.grin:
-        canvas.drawPath(
-          Path()
-            ..moveTo(16, 27)
-            ..lineTo(28, 27)
-            ..quadraticBezierTo(28, 33, 22, 33)
-            ..quadraticBezierTo(16, 33, 16, 27)
-            ..close(),
-          ink,
-        );
-        return;
-      case DsFace.wave:
-        path
-          ..moveTo(16, 29)
-          ..quadraticBezierTo(19, 26, 22, 29)
-          ..quadraticBezierTo(25, 32, 28, 29);
-    }
-    canvas.drawPath(path, stroke);
+    dsPaintFeatures(canvas, face);
   }
 
   @override
   bool shouldRepaint(_FacePainter old) =>
       old.color != color || old.face != face;
+}
+
+/// A face's eyes and mouth in [DsBotColors.ink], on a 44-unit grid (scale the
+/// canvas first). Shared by [BotFace] and the generated pictures.
+void dsPaintFeatures(Canvas canvas, DsFace face) {
+  final ink = Paint()..color = DsBotColors.ink;
+  canvas.drawCircle(const Offset(16, 20), 3, ink);
+  canvas.drawCircle(const Offset(28, 20), 3, ink);
+  final stroke = Paint()
+    ..color = DsBotColors.ink
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.5
+    ..strokeCap = StrokeCap.round
+    ..strokeJoin = StrokeJoin.round;
+  final path = Path();
+  switch (face) {
+    case DsFace.smile:
+      path
+        ..moveTo(16, 28)
+        ..quadraticBezierTo(22, 33, 28, 28);
+    case DsFace.flat:
+      path
+        ..moveTo(17, 29)
+        ..lineTo(27, 29);
+    case DsFace.short:
+      path
+        ..moveTo(19, 29)
+        ..lineTo(25, 29);
+    case DsFace.zigzag:
+      path
+        ..moveTo(15, 29)
+        ..lineTo(18.5, 27)
+        ..lineTo(22, 29)
+        ..lineTo(25.5, 27)
+        ..lineTo(29, 29);
+    case DsFace.oh:
+      canvas.drawCircle(const Offset(22, 29), 2.5, stroke..strokeWidth = 2.2);
+      return;
+    case DsFace.smirk:
+      path
+        ..moveTo(17, 29)
+        ..lineTo(24, 29)
+        ..quadraticBezierTo(27, 29, 28, 26.5);
+    case DsFace.grin:
+      canvas.drawPath(
+        Path()
+          ..moveTo(16, 27)
+          ..lineTo(28, 27)
+          ..quadraticBezierTo(28, 33, 22, 33)
+          ..quadraticBezierTo(16, 33, 16, 27)
+          ..close(),
+        ink,
+      );
+      return;
+    case DsFace.wave:
+      path
+        ..moveTo(16, 29)
+        ..quadraticBezierTo(19, 26, 22, 29)
+        ..quadraticBezierTo(25, 32, 28, 29);
+  }
+  canvas.drawPath(path, stroke);
 }
 
 /// A room's avatar: up to three of its members' colours as dots.

@@ -5,6 +5,8 @@
 library;
 
 export 'src/approval_card.dart';
+export 'src/avatar.dart';
+export 'src/backdrop.dart';
 export 'src/bot_face.dart';
 export 'src/components.dart';
 export 'src/clarify_card.dart';
