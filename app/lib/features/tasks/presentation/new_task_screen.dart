@@ -8,6 +8,7 @@ import '../../../app/router.dart';
 import '../../../data/remote/companion_gateway.dart'
     show RejectedError, RemoteError;
 import '../../../data/remote/management.dart';
+import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
 import '../../models/application/models_providers.dart';
@@ -38,6 +39,22 @@ class NewTaskScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = taskId;
+    // A Hermes without scheduled tasks: say so, with its reason.
+    final off = ref.watch(hermesFeatureOffProvider('tasks'));
+    if (off != null) {
+      final l10n = AppLocalizations.of(context);
+      return _Frame(
+        botId: botId,
+        editing: id != null,
+        child: DsStateView(
+          icon: Icons.event_busy_outlined,
+          title: l10n.hermesFeatureName('tasks'),
+          message: off.isEmpty
+              ? l10n.hermesFeatureOffShort
+              : l10n.hermesUnavailableHere(off),
+        ),
+      );
+    }
     if (id == null) {
       return _TaskForm(botId: botId, prompt: prompt);
     }

@@ -2799,4 +2799,286 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get controlServerGone => 'This server is no longer on the machine.';
+
+  @override
+  String get hermesSettingsRow => 'Your Hermes';
+
+  @override
+  String get hermesSettingsAllSet => 'All set';
+
+  @override
+  String hermesSettingsToFix(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count things to fix',
+      one: '1 thing to fix',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get hermesSettingsSignIn => 'Sign in needed';
+
+  @override
+  String get hermesTitle => 'Your Hermes';
+
+  @override
+  String get hermesModeBundled =>
+      'This machine runs its own Hermes, set up together with the companion. Its settings are in deploy/hermes on the machine.';
+
+  @override
+  String get hermesModeRemote =>
+      'The companion uses a Hermes you already run. It changes Hermes\'s settings only when you confirm it here.';
+
+  @override
+  String get hermesAddressesSection => 'Addresses';
+
+  @override
+  String get hermesWebAccess => 'Web Access';
+
+  @override
+  String get hermesApiServer => 'API server';
+
+  @override
+  String get hermesVersion => 'Version';
+
+  @override
+  String hermesVersionValue(String version, String standing) {
+    String _temp0 = intl.Intl.selectLogic(standing, {
+      'tested': 'tested',
+      'newer': 'newer than tested',
+      'untested_older': 'older than tested',
+      'older': 'too old',
+      'other': 'not compared',
+    });
+    return '$version ($_temp0)';
+  }
+
+  @override
+  String get hermesNotKnown => 'Not known yet';
+
+  @override
+  String get hermesSignInSection => 'Sign-in';
+
+  @override
+  String hermesSignedInAs(String user) {
+    return 'Signed in as $user';
+  }
+
+  @override
+  String get hermesSignedIn => 'Signed in';
+
+  @override
+  String get hermesSignedInFromEnv =>
+      'Signed in with the session token set on the machine (HERMES_WEB_TOKEN).';
+
+  @override
+  String get hermesSignedOut =>
+      'Not signed in. Until you sign in, only the main bot can chat, and bots, tasks and models can\'t be managed.';
+
+  @override
+  String get hermesSignOut => 'Sign out';
+
+  @override
+  String get hermesSignOutTitle => 'Sign out of Hermes?';
+
+  @override
+  String get hermesSignOutMessage =>
+      'The companion forgets its sign-in. Other bots and management stop working until you sign in again.';
+
+  @override
+  String get hermesTokenLabel => 'Session token';
+
+  @override
+  String get hermesTokenHelp =>
+      'HERMES_DASHBOARD_SESSION_TOKEN from your Hermes\'s .env file.';
+
+  @override
+  String get hermesUsername => 'Username';
+
+  @override
+  String get hermesPassword => 'Password';
+
+  @override
+  String get hermesPasswordHelp =>
+      'Your Hermes\'s own sign-in. The password is used once and not kept; the companion keeps Hermes\'s sign-in, encrypted.';
+
+  @override
+  String get hermesProvider => 'Sign in with';
+
+  @override
+  String get hermesSignInButton => 'Sign in';
+
+  @override
+  String hermesBrowserButton(String provider) {
+    return 'Sign in with $provider';
+  }
+
+  @override
+  String get hermesBrowserHelp =>
+      'Opens your Hermes\'s sign-in page in the browser. When it says you\'re done, come back here.';
+
+  @override
+  String get hermesBrowserWaiting => 'Waiting for the browser…';
+
+  @override
+  String get hermesBrowserDonePage => 'Signed in. You can go back to the app.';
+
+  @override
+  String get hermesBrowserFailed => 'The sign-in didn\'t finish. Try again.';
+
+  @override
+  String get hermesNoBrowserSignIn =>
+      'Your Hermes offers no sign-in page. Set HERMES_AUTH to token or password on the machine.';
+
+  @override
+  String get hermesSignedInDone => 'Signed in to Hermes';
+
+  @override
+  String get hermesChecksSection => 'Requirements';
+
+  @override
+  String hermesCheckTitle(String id) {
+    String _temp0 = intl.Intl.selectLogic(id, {
+      'reachable': 'Hermes answers',
+      'web_access': 'Web Access is on',
+      'signed_in': 'Signed in',
+      'api_server': 'API server is on',
+      'version': 'Supported version',
+      'approvals': 'Asks before risky commands',
+      'other_bots': 'Every bot is served',
+      'other': 'Requirement',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String hermesCheckStatus(String status) {
+    String _temp0 = intl.Intl.selectLogic(status, {
+      'ok': 'OK',
+      'missing': 'Missing',
+      'warn': 'Check this',
+      'other': 'Not checked',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String hermesCheckFix(String id) {
+    String _temp0 = intl.Intl.selectLogic(id, {
+      'reachable': 'The companion can\'t reach Hermes at this address. Check that Hermes is running, that HERMES_WEB_URL is right, and that no firewall blocks the port.',
+      'web_access': 'Turn on Web Access in Hermes\'s config.yaml (webapp: enabled: true, host: 0.0.0.0, port: 9120) with a sign-in, then restart Hermes.',
+      'signed_in': 'Sign in above. The session token, or a username and password, come from whoever set up Hermes.',
+      'api_server': 'Set API_SERVER_KEY and API_SERVER_HOST=0.0.0.0 in Hermes\'s .env and restart it, or turn it on below.',
+      'version': 'Update Hermes. The companion needs Hermes 1.0.3 or later.',
+      'approvals': 'Bots run risky commands without asking. Set approvals.mode to manual or smart in Hermes\'s config.yaml, or change it below.',
+      'other_bots': 'Only the main bot is served to apps. Turn on gateway.multiplex_profiles in Hermes\'s config.yaml, or change it below.',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get hermesCheckVersionNewer =>
+      'This Hermes is newer than the companion was tested with. What it reports works; anything it lacks is listed under What works.';
+
+  @override
+  String hermesCheckFound(String detail) {
+    return 'Found: $detail';
+  }
+
+  @override
+  String get hermesFixApprovals => 'Ask first';
+
+  @override
+  String get hermesFixApprovalsTitle => 'Ask before risky commands?';
+
+  @override
+  String get hermesFixApprovalsMessage =>
+      'Sets approvals.mode to manual in your Hermes\'s config.yaml. Bots then wait for your answer before risky commands. This also applies to other apps that use this Hermes.';
+
+  @override
+  String get hermesFixMultiplex => 'Serve every bot';
+
+  @override
+  String get hermesFixMultiplexTitle => 'Serve every bot to apps?';
+
+  @override
+  String get hermesFixMultiplexMessage =>
+      'Turns on gateway.multiplex_profiles in your Hermes\'s config.yaml and restarts its gateway. Chats running now stop.';
+
+  @override
+  String get hermesFixApiServer => 'Turn on';
+
+  @override
+  String get hermesFixApiServerTitle => 'Turn on the API server?';
+
+  @override
+  String get hermesFixApiServerMessage =>
+      'Writes a new API_SERVER_KEY and API_SERVER_HOST=0.0.0.0 to your Hermes\'s .env and restarts its gateway. Other apps that use the old key need the new one.';
+
+  @override
+  String get hermesFixConfirm => 'Change it';
+
+  @override
+  String get hermesFixRestartConfirm => 'Change and restart';
+
+  @override
+  String get hermesFixDone => 'Changed';
+
+  @override
+  String get hermesFixRestarting => 'Changed. Hermes is restarting.';
+
+  @override
+  String get hermesFeaturesSection => 'What works';
+
+  @override
+  String hermesFeatureName(String id) {
+    String _temp0 = intl.Intl.selectLogic(id, {
+      'chat': 'Chat',
+      'approvals': 'Approvals',
+      'management': 'Bots and settings',
+      'tasks': 'Tasks',
+      'local_models': 'Local model servers',
+      'files': 'Files from bots',
+      'other': 'Feature',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get hermesFeatureOn => 'Available';
+
+  @override
+  String hermesFeatureOff(String reason) {
+    return 'Not available: $reason';
+  }
+
+  @override
+  String get hermesFeatureOffShort => 'Not available';
+
+  @override
+  String get hermesBotsSection => 'Bots';
+
+  @override
+  String get hermesBotReady => 'Ready';
+
+  @override
+  String get hermesBotNotReady => 'Not reachable yet';
+
+  @override
+  String get hermesPermissionsSection => 'Permissions';
+
+  @override
+  String get hermesShareEndpoints => 'Share local model servers with every bot';
+
+  @override
+  String get hermesShareEndpointsHelp =>
+      'On: a model server you add in this app goes to every bot on your Hermes, with its key, and new bots get the servers of the bot they start from. Off: it goes to the main bot only.';
+
+  @override
+  String hermesUnavailableHere(String reason) {
+    return 'Not available on this Hermes: $reason';
+  }
 }

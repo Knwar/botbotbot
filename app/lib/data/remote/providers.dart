@@ -103,3 +103,13 @@ final serverFeatureProvider = Provider.family<bool, ServerFeature>((
     ServerFeature.clarify => c.clarify,
   };
 });
+
+/// Why the Hermes behind the server lacks [featureId] (`tasks`,
+/// `local_models`, ...): null while it has it or it is not known, else the
+/// server's reason ('' when it gave none).
+final hermesFeatureOffProvider = Provider.family<String?, String>((
+  ref,
+  featureId,
+) {
+  return ref.watch(capabilitiesProvider).value?.hermesUnavailable[featureId];
+});

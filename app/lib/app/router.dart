@@ -10,6 +10,7 @@ import '../features/chat/presentation/bot_chat_screen.dart';
 import '../features/chat/presentation/threads_screen.dart';
 import '../features/chats/presentation/chats_screen.dart';
 import '../features/config/presentation/config_screen.dart';
+import '../features/hermes/presentation/your_hermes_screen.dart';
 import '../features/machine/presentation/logs_screen.dart';
 import '../features/machine/presentation/machine_screen.dart';
 import '../features/models/presentation/model_server_screen.dart';
@@ -89,6 +90,9 @@ abstract final class Routes {
     queryParameters: botId == null ? null : {'bot': botId},
   ).toString();
   static const config = '/settings/config';
+
+  /// Your Hermes: the Hermes the companion uses, its requirements and sign-in.
+  static const yourHermes = '/settings/hermes';
 
   /// A notification's deep link (spec §8).
   static String inboxItem(String botId, String itemId) =>
@@ -249,6 +253,10 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: Routes.config,
         builder: (context, state) => const ConfigScreen(),
+      ),
+      GoRoute(
+        path: Routes.yourHermes,
+        builder: (context, state) => const YourHermesScreen(),
       ),
       GoRoute(
         path: Routes.devices,

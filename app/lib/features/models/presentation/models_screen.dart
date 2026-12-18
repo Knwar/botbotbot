@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../data/remote/management.dart';
+import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
 import '../../settings/presentation/control_widgets.dart';
@@ -396,6 +397,22 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
     final l10n = AppLocalizations.of(context);
     final p = DsPalette.of(context);
     final list = servers.value;
+    final off = ref.watch(hermesFeatureOffProvider('local_models'));
+    if (off != null) {
+      return [
+        DsSectionLabel(l10n.controlServersSection),
+        Padding(
+          key: const ValueKey('servers-unavailable'),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+          child: Text(
+            off.isEmpty
+                ? l10n.hermesFeatureOffShort
+                : l10n.hermesUnavailableHere(off),
+            style: TextStyle(fontSize: 13, height: 1.45, color: p.warn),
+          ),
+        ),
+      ];
+    }
     return [
       DsSectionLabel(l10n.controlServersSection),
       Padding(

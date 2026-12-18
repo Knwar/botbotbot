@@ -3667,5 +3667,327 @@
   "controlServerGone": "This server is no longer on the machine.",
   "@controlServerGone": {
     "description": "Local model server form: the server to edit was removed."
+  },
+  "hermesSettingsRow": "Your Hermes",
+  "@hermesSettingsRow": {
+    "description": "Settings row that opens the Your Hermes screen (the Hermes the companion uses)."
+  },
+  "hermesSettingsAllSet": "All set",
+  "@hermesSettingsAllSet": {
+    "description": "Value of the Your Hermes settings row when every requirement is met."
+  },
+  "hermesSettingsToFix": "{count, plural, =1{1 thing to fix} other{{count} things to fix}}",
+  "@hermesSettingsToFix": {
+    "description": "Value of the Your Hermes settings row: how many requirements are missing.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "hermesSettingsSignIn": "Sign in needed",
+  "@hermesSettingsSignIn": {
+    "description": "Value of the Your Hermes settings row when the companion is not signed in to Hermes."
+  },
+  "hermesTitle": "Your Hermes",
+  "@hermesTitle": {
+    "description": "Title of the screen about the Hermes the companion uses."
+  },
+  "hermesModeBundled": "This machine runs its own Hermes, set up together with the companion. Its settings are in deploy/hermes on the machine.",
+  "@hermesModeBundled": {
+    "description": "Intro of Your Hermes when the companion runs its own (bundled) Hermes."
+  },
+  "hermesModeRemote": "The companion uses a Hermes you already run. It changes Hermes's settings only when you confirm it here.",
+  "@hermesModeRemote": {
+    "description": "Intro of Your Hermes when the companion uses an existing Hermes."
+  },
+  "hermesAddressesSection": "Addresses",
+  "@hermesAddressesSection": {
+    "description": "Section label: the addresses of Hermes the companion uses."
+  },
+  "hermesWebAccess": "Web Access",
+  "@hermesWebAccess": {
+    "description": "Row label: Hermes's Web Access address (management)."
+  },
+  "hermesApiServer": "API server",
+  "@hermesApiServer": {
+    "description": "Row label: Hermes's API server address (chat)."
+  },
+  "hermesVersion": "Version",
+  "@hermesVersion": {
+    "description": "Row label: Hermes's version."
+  },
+  "hermesVersionValue": "{version} ({standing, select, tested{tested} newer{newer than tested} untested_older{older than tested} older{too old} other{not compared}})",
+  "@hermesVersionValue": {
+    "description": "Hermes's version and how it compares with what the companion was tested with.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "standing": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesNotKnown": "Not known yet",
+  "@hermesNotKnown": {
+    "description": "Value of a row whose value the companion has not found out yet."
+  },
+  "hermesSignInSection": "Sign-in",
+  "@hermesSignInSection": {
+    "description": "Section label: how the companion signs in to Hermes."
+  },
+  "hermesSignedInAs": "Signed in as {user}",
+  "@hermesSignedInAs": {
+    "description": "The companion is signed in to Hermes as this user.",
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesSignedIn": "Signed in",
+  "@hermesSignedIn": {
+    "description": "The companion is signed in to Hermes (user not known)."
+  },
+  "hermesSignedInFromEnv": "Signed in with the session token set on the machine (HERMES_WEB_TOKEN).",
+  "@hermesSignedInFromEnv": {
+    "description": "The companion signs in with a token from its own settings file."
+  },
+  "hermesSignedOut": "Not signed in. Until you sign in, only the main bot can chat, and bots, tasks and models can't be managed.",
+  "@hermesSignedOut": {
+    "description": "Shown when the companion is not signed in to Hermes."
+  },
+  "hermesSignOut": "Sign out",
+  "@hermesSignOut": {
+    "description": "Button: the companion forgets its sign-in to Hermes."
+  },
+  "hermesSignOutTitle": "Sign out of Hermes?",
+  "@hermesSignOutTitle": {
+    "description": "Title of the dialog that confirms signing out of Hermes."
+  },
+  "hermesSignOutMessage": "The companion forgets its sign-in. Other bots and management stop working until you sign in again.",
+  "@hermesSignOutMessage": {
+    "description": "Message of the dialog that confirms signing out of Hermes."
+  },
+  "hermesTokenLabel": "Session token",
+  "@hermesTokenLabel": {
+    "description": "Field label: Hermes's session token."
+  },
+  "hermesTokenHelp": "HERMES_DASHBOARD_SESSION_TOKEN from your Hermes's .env file.",
+  "@hermesTokenHelp": {
+    "description": "Help under the session token field: where to find it."
+  },
+  "hermesUsername": "Username",
+  "@hermesUsername": {
+    "description": "Field label: username for Hermes's sign-in."
+  },
+  "hermesPassword": "Password",
+  "@hermesPassword": {
+    "description": "Field label: password for Hermes's sign-in."
+  },
+  "hermesPasswordHelp": "Your Hermes's own sign-in. The password is used once and not kept; the companion keeps Hermes's sign-in, encrypted.",
+  "@hermesPasswordHelp": {
+    "description": "Help under the username and password fields."
+  },
+  "hermesProvider": "Sign in with",
+  "@hermesProvider": {
+    "description": "Label of the choice of Hermes sign-in method."
+  },
+  "hermesSignInButton": "Sign in",
+  "@hermesSignInButton": {
+    "description": "Button that signs the companion in to Hermes."
+  },
+  "hermesBrowserButton": "Sign in with {provider}",
+  "@hermesBrowserButton": {
+    "description": "Button that opens Hermes's sign-in page in the browser for this provider.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesBrowserHelp": "Opens your Hermes's sign-in page in the browser. When it says you're done, come back here.",
+  "@hermesBrowserHelp": {
+    "description": "Help next to the browser sign-in button."
+  },
+  "hermesBrowserWaiting": "Waiting for the browser…",
+  "@hermesBrowserWaiting": {
+    "description": "Shown while the app waits for the browser sign-in to finish."
+  },
+  "hermesBrowserDonePage": "Signed in. You can go back to the app.",
+  "@hermesBrowserDonePage": {
+    "description": "Text of the page the browser shows when the Hermes sign-in has finished."
+  },
+  "hermesBrowserFailed": "The sign-in didn't finish. Try again.",
+  "@hermesBrowserFailed": {
+    "description": "Shown when the browser sign-in did not come back in time or was cancelled."
+  },
+  "hermesNoBrowserSignIn": "Your Hermes offers no sign-in page. Set HERMES_AUTH to token or password on the machine.",
+  "@hermesNoBrowserSignIn": {
+    "description": "Shown when browser sign-in is chosen but Hermes offers no browser providers."
+  },
+  "hermesSignedInDone": "Signed in to Hermes",
+  "@hermesSignedInDone": {
+    "description": "Snackbar after signing in to Hermes."
+  },
+  "hermesChecksSection": "Requirements",
+  "@hermesChecksSection": {
+    "description": "Section label: what the companion needs of Hermes."
+  },
+  "hermesCheckTitle": "{id, select, reachable{Hermes answers} web_access{Web Access is on} signed_in{Signed in} api_server{API server is on} version{Supported version} approvals{Asks before risky commands} other_bots{Every bot is served} other{Requirement}}",
+  "@hermesCheckTitle": {
+    "description": "Name of one requirement the companion checks on Hermes.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesCheckStatus": "{status, select, ok{OK} missing{Missing} warn{Check this} other{Not checked}}",
+  "@hermesCheckStatus": {
+    "description": "Result of one requirement check.",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesCheckFix": "{id, select, reachable{The companion can't reach Hermes at this address. Check that Hermes is running, that HERMES_WEB_URL is right, and that no firewall blocks the port.} web_access{Turn on Web Access in Hermes's config.yaml (webapp: enabled: true, host: 0.0.0.0, port: 9120) with a sign-in, then restart Hermes.} signed_in{Sign in above. The session token, or a username and password, come from whoever set up Hermes.} api_server{Set API_SERVER_KEY and API_SERVER_HOST=0.0.0.0 in Hermes's .env and restart it, or turn it on below.} version{Update Hermes. The companion needs Hermes 1.0.3 or later.} approvals{Bots run risky commands without asking. Set approvals.mode to manual or smart in Hermes's config.yaml, or change it below.} other_bots{Only the main bot is served to apps. Turn on gateway.multiplex_profiles in Hermes's config.yaml, or change it below.} other{}}",
+  "@hermesCheckFix": {
+    "description": "How to fix a requirement that is missing, in plain words.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesCheckVersionNewer": "This Hermes is newer than the companion was tested with. What it reports works; anything it lacks is listed under What works.",
+  "@hermesCheckVersionNewer": {
+    "description": "Note when Hermes's version is newer than tested."
+  },
+  "hermesCheckFound": "Found: {detail}",
+  "@hermesCheckFound": {
+    "description": "What the check found (Hermes's words or a short fact).",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesFixApprovals": "Ask first",
+  "@hermesFixApprovals": {
+    "description": "Button: set Hermes to ask before risky commands."
+  },
+  "hermesFixApprovalsTitle": "Ask before risky commands?",
+  "@hermesFixApprovalsTitle": {
+    "description": "Title of the dialog that confirms changing Hermes's approvals mode."
+  },
+  "hermesFixApprovalsMessage": "Sets approvals.mode to manual in your Hermes's config.yaml. Bots then wait for your answer before risky commands. This also applies to other apps that use this Hermes.",
+  "@hermesFixApprovalsMessage": {
+    "description": "Message of the dialog that confirms changing Hermes's approvals mode."
+  },
+  "hermesFixMultiplex": "Serve every bot",
+  "@hermesFixMultiplex": {
+    "description": "Button: let Hermes serve every bot to apps."
+  },
+  "hermesFixMultiplexTitle": "Serve every bot to apps?",
+  "@hermesFixMultiplexTitle": {
+    "description": "Title of the dialog that confirms turning on multiplex_profiles."
+  },
+  "hermesFixMultiplexMessage": "Turns on gateway.multiplex_profiles in your Hermes's config.yaml and restarts its gateway. Chats running now stop.",
+  "@hermesFixMultiplexMessage": {
+    "description": "Message of the dialog that confirms turning on multiplex_profiles."
+  },
+  "hermesFixApiServer": "Turn on",
+  "@hermesFixApiServer": {
+    "description": "Button: turn on Hermes's API server."
+  },
+  "hermesFixApiServerTitle": "Turn on the API server?",
+  "@hermesFixApiServerTitle": {
+    "description": "Title of the dialog that confirms turning on Hermes's API server."
+  },
+  "hermesFixApiServerMessage": "Writes a new API_SERVER_KEY and API_SERVER_HOST=0.0.0.0 to your Hermes's .env and restarts its gateway. Other apps that use the old key need the new one.",
+  "@hermesFixApiServerMessage": {
+    "description": "Message of the dialog that confirms turning on Hermes's API server."
+  },
+  "hermesFixConfirm": "Change it",
+  "@hermesFixConfirm": {
+    "description": "Confirm button of a dialog that changes a setting of Hermes."
+  },
+  "hermesFixRestartConfirm": "Change and restart",
+  "@hermesFixRestartConfirm": {
+    "description": "Confirm button of a dialog that changes a setting of Hermes and restarts it."
+  },
+  "hermesFixDone": "Changed",
+  "@hermesFixDone": {
+    "description": "Snackbar after a setting of Hermes was changed."
+  },
+  "hermesFixRestarting": "Changed. Hermes is restarting.",
+  "@hermesFixRestarting": {
+    "description": "Snackbar after a setting of Hermes was changed and Hermes restarts."
+  },
+  "hermesFeaturesSection": "What works",
+  "@hermesFeaturesSection": {
+    "description": "Section label: the features this Hermes has."
+  },
+  "hermesFeatureName": "{id, select, chat{Chat} approvals{Approvals} management{Bots and settings} tasks{Tasks} local_models{Local model servers} files{Files from bots} other{Feature}}",
+  "@hermesFeatureName": {
+    "description": "Name of a feature the app offers with Hermes.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesFeatureOn": "Available",
+  "@hermesFeatureOn": {
+    "description": "A feature this Hermes has."
+  },
+  "hermesFeatureOff": "Not available: {reason}",
+  "@hermesFeatureOff": {
+    "description": "A feature this Hermes lacks, and why (Hermes's or the companion's words).",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesFeatureOffShort": "Not available",
+  "@hermesFeatureOffShort": {
+    "description": "A feature this Hermes lacks, without a reason."
+  },
+  "hermesBotsSection": "Bots",
+  "@hermesBotsSection": {
+    "description": "Section label: the bots on this Hermes and whether the companion can reach them."
+  },
+  "hermesBotReady": "Ready",
+  "@hermesBotReady": {
+    "description": "A bot the companion can reach."
+  },
+  "hermesBotNotReady": "Not reachable yet",
+  "@hermesBotNotReady": {
+    "description": "A bot the companion cannot reach yet, without a reason."
+  },
+  "hermesPermissionsSection": "Permissions",
+  "@hermesPermissionsSection": {
+    "description": "Section label: changes the companion may make to Hermes."
+  },
+  "hermesShareEndpoints": "Share local model servers with every bot",
+  "@hermesShareEndpoints": {
+    "description": "Switch: allow the companion to add local model servers to every bot."
+  },
+  "hermesShareEndpointsHelp": "On: a model server you add in this app goes to every bot on your Hermes, with its key, and new bots get the servers of the bot they start from. Off: it goes to the main bot only.",
+  "@hermesShareEndpointsHelp": {
+    "description": "Explains the share local model servers switch."
+  },
+  "hermesUnavailableHere": "Not available on this Hermes: {reason}",
+  "@hermesUnavailableHere": {
+    "description": "Shown in place of a section whose feature this Hermes lacks.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   }
 }
