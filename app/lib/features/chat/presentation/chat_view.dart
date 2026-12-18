@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +17,7 @@ import '../domain/thread.dart';
 import '../../inbox/presentation/inbox_card.dart';
 import 'activity_row.dart';
 import 'chat_markdown.dart';
+import 'side_chat_actions.dart' show TextEditDialog;
 
 /// The main thread of one bot: the user's messages as bubbles, the bot's as
 /// plain text with a collapsed row of its thinking and tool use, inline
@@ -26,6 +30,7 @@ class ChatView extends ConsumerStatefulWidget {
     super.key,
     required this.target,
     this.draft,
+    this.focusMessageId,
     this.greet = false,
     this.onTask,
   });
@@ -34,6 +39,9 @@ class ChatView extends ConsumerStatefulWidget {
 
   /// Text to start the composer with.
   final String? draft;
+
+  /// A message to scroll to and mark briefly (a search result).
+  final String? focusMessageId;
 
   /// Whether an empty thread starts with the bot's greeting and a turn
   /// asking it to introduce itself: only a bot's Bot Chat, never a side
@@ -56,6 +64,16 @@ class _ChatViewState extends ConsumerState<ChatView> {
 
   /// The engine this view registered its session with (for [dispose]).
   SyncEngine? _engine;
+
+  /// Whether a message is on its way or a reply streams, and the run of
+  /// that reply (what Stop and Redirect act on), as of the last build.
+  ({bool busy, String? runId}) _turn = (busy: false, runId: null);
+
+  final _scroll = ScrollController();
+  final _focusKey = GlobalKey();
+  bool _focusStarted = false;
+  bool _highlight = false;
+  Timer? _highlightTimer;
 
   @override
   void didChangeDependencies() {
@@ -95,20 +113,158 @@ class _ChatViewState extends ConsumerState<ChatView> {
   @override
   void dispose() {
     _engine?.closeSession(_t.sessionId);
+    _highlightTimer?.cancel();
+    _scroll.dispose();
     _text.dispose();
     super.dispose();
   }
 
-  Future<void> _send(String content) async {
-    final trimmed = content.trim();
-    if (trimmed.isEmpty) return;
+  /// Sends [content], or while the bot is busy asks whether to queue it
+  /// (the default) or redirect the reply with it. Returns whether it went
+  /// anywhere (false: the user closed the question; the text stays).
+  Future<bool> _submit(String content) async {
+    final text = content.trim();
+    if (text.isEmpty) return false;
     final engine = ref.read(syncEngineProvider);
-    await engine.messages.send(
-      serverId: _t.serverId,
-      botId: _t.botId,
-      sessionId: _t.sessionId,
-      content: trimmed,
+    final turn = _turn;
+    if (!turn.busy) {
+      await engine.send(
+        serverId: _t.serverId,
+        botId: _t.botId,
+        sessionId: _t.sessionId,
+        content: text,
+      );
+      return true;
+    }
+    final choice = await _askWhileBusy(canRedirect: turn.runId != null);
+    if (choice == null || !mounted) return false;
+    if (choice == _BusyChoice.redirect) {
+      await _redirect(text, turn.runId!);
+    } else {
+      await _enqueue(text);
+    }
+    return true;
+  }
+
+  Future<void> _enqueue(String text) => ref
+      .read(syncEngineProvider)
+      .enqueue(
+        serverId: _t.serverId,
+        botId: _t.botId,
+        sessionId: _t.sessionId,
+        content: text,
+      );
+
+  /// Steers the running reply with [text]; when Hermes cannot take it now,
+  /// the text is queued instead.
+  Future<void> _redirect(String text, String runId) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(syncEngineProvider)
+          .steer(
+            botId: _t.botId,
+            sessionId: _t.sessionId,
+            runId: runId,
+            text: text,
+          );
+    } on RemoteError {
+      await _enqueue(text);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.chatRedirectQueued)));
+    }
+  }
+
+  Future<_BusyChoice?> _askWhileBusy({required bool canRedirect}) {
+    final l10n = AppLocalizations.of(context);
+    return showModalBottomSheet<_BusyChoice>(
+      context: context,
+      useSafeArea: true,
+      builder: (sheet) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+            child: Text(
+              l10n.chatBusyTitle(_t.botName),
+              style: Theme.of(sheet).textTheme.titleMedium,
+            ),
+          ),
+          ListTile(
+            key: const ValueKey('busy-queue'),
+            autofocus: true,
+            leading: const Icon(Icons.queue_rounded),
+            title: Text(l10n.chatBusyQueue),
+            subtitle: Text(l10n.chatBusyQueueAbout),
+            onTap: () => Navigator.of(sheet).pop(_BusyChoice.queue),
+          ),
+          ListTile(
+            key: const ValueKey('busy-redirect'),
+            enabled: canRedirect,
+            leading: const Icon(Icons.alt_route_rounded),
+            title: Text(l10n.chatBusyRedirect),
+            subtitle: Text(
+              canRedirect
+                  ? l10n.chatBusyRedirectAbout
+                  : l10n.chatBusyRedirectUnavailable,
+            ),
+            onTap: () => Navigator.of(sheet).pop(_BusyChoice.redirect),
+          ),
+          const SizedBox(height: DsSpacing.s),
+        ],
+      ),
     );
+  }
+
+  Future<void> _stop() async {
+    final runId = _turn.runId;
+    if (runId == null) return;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref
+          .read(syncEngineProvider)
+          .stopTurn(botId: _t.botId, sessionId: _t.sessionId, runId: runId);
+    } on RemoteError catch (e) {
+      final early = e is RejectedError && e.code == 'run_not_started';
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(early ? l10n.chatStopNotStarted : l10n.chatStopFailed),
+        ),
+      );
+    }
+  }
+
+  /// Scrolls the thread (newest at the bottom, built lazily) until the
+  /// focused message is built, then brings it to the middle and marks it.
+  Future<void> _scrollToFocus() async {
+    for (var i = 0; i < 400 && mounted; i++) {
+      final ctx = _focusKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        setState(() => _highlight = true);
+        _highlightTimer = Timer(
+          const Duration(seconds: 3),
+          () => mounted ? setState(() => _highlight = false) : null,
+        );
+        await Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 250),
+        );
+        return;
+      }
+      if (!_scroll.hasClients) {
+        await WidgetsBinding.instance.endOfFrame;
+        continue;
+      }
+      final pos = _scroll.position;
+      if (pos.pixels >= pos.maxScrollExtent) return;
+      _scroll.jumpTo(
+        min(pos.pixels + pos.viewportDimension * 0.8, pos.maxScrollExtent),
+      );
+      await WidgetsBinding.instance.endOfFrame;
+    }
   }
 
   @override
@@ -121,6 +277,19 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final approvals = ref.watch(serverFeatureProvider(ServerFeature.approvals));
     final clarify = ref.watch(serverFeatureProvider(ServerFeature.clarify));
     final turnById = {for (final t in turns) t.runId: t};
+    final msgs = messages.value ?? const <Message>[];
+    final live = msgs
+        .where(
+          (m) =>
+              m.role == 'assistant' &&
+              m.status == MessageStatus.streaming &&
+              m.runId != null,
+        )
+        .lastOrNull;
+    _turn = (
+      busy: msgs.any((m) => MessageStatus.pending.contains(m.status)),
+      runId: live?.runId,
+    );
 
     return Column(
       children: [
@@ -135,6 +304,15 @@ class _ChatViewState extends ConsumerState<ChatView> {
               onAction: () => ref.invalidate(messagesProvider(_t.sessionId)),
             ),
             data: (msgs) {
+              final focus = widget.focusMessageId;
+              if (focus != null &&
+                  !_focusStarted &&
+                  msgs.any((m) => m.id == focus)) {
+                _focusStarted = true;
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => _scrollToFocus(),
+                );
+              }
               final entries = buildThread(
                 messages: msgs,
                 requests: requests,
@@ -147,6 +325,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
               final showChips = !msgs.any((m) => m.role == 'user');
               return SelectionArea(
                 child: ListView.builder(
+                  controller: _scroll,
                   reverse: true,
                   padding: const EdgeInsets.fromLTRB(
                     DsSpacing.screen,
@@ -157,11 +336,11 @@ class _ChatViewState extends ConsumerState<ChatView> {
                   itemCount: entries.length + (showChips ? 1 : 0),
                   itemBuilder: (context, i) {
                     if (showChips) {
-                      if (i == 0) return _StarterChips(onPick: _send);
+                      if (i == 0) return _StarterChips(onPick: _submit);
                       i -= 1;
                     }
                     final entry = entries[entries.length - 1 - i];
-                    return switch (entry) {
+                    final row = switch (entry) {
                       MessageEntry(:final message)
                           when message.role == 'user' =>
                         _UserBubble(
@@ -195,19 +374,52 @@ class _ChatViewState extends ConsumerState<ChatView> {
                         ),
                       ),
                     };
+                    if (entry is! MessageEntry || entry.message.id != focus) {
+                      return row;
+                    }
+                    return AnimatedContainer(
+                      key: _focusKey,
+                      duration: const Duration(milliseconds: 400),
+                      decoration: BoxDecoration(
+                        color: _highlight
+                            ? DsPalette.of(context).accentSurface
+                            : const Color(0x00000000),
+                        borderRadius: BorderRadius.circular(DsRadius.card),
+                      ),
+                      child: row,
+                    );
                   },
                 ),
               );
             },
           ),
         ),
+        _QueuePanel(
+          sessionId: _t.sessionId,
+          runId: _turn.runId,
+          onRedirect: (id, runId) async {
+            final l10n = AppLocalizations.of(context);
+            final messenger = ScaffoldMessenger.of(context);
+            try {
+              await ref
+                  .read(syncEngineProvider)
+                  .steerQueued(id: id, runId: runId);
+            } on RemoteError {
+              messenger.showSnackBar(
+                SnackBar(content: Text(l10n.chatRedirectFailed)),
+              );
+            }
+          },
+        ),
         _Composer(
           controller: _text,
           hint: l10n.chatComposerHint(_t.botName),
-          onSend: () {
+          busy: _turn.busy,
+          onStop: _turn.runId == null ? null : _stop,
+          onSend: () async {
             final t = _text.text;
-            _text.clear();
-            _send(t);
+            if (!_turn.busy) _text.clear();
+            if (await _submit(t) && _text.text == t) _text.clear();
           },
           onTask: widget.onTask == null
               ? null
@@ -320,6 +532,7 @@ class _BotMessage extends ConsumerWidget {
     final p = DsPalette.of(context);
     final streaming = message.status == MessageStatus.streaming;
     final failed = message.status == MessageStatus.failed;
+    final stopped = message.status == MessageStatus.stopped;
     final activity = message.runId == null
         ? const TurnActivity([])
         : turnActivity(
@@ -389,6 +602,15 @@ class _BotMessage extends ConsumerWidget {
                 style: theme.textTheme.labelSmall?.copyWith(color: p.danger),
               ),
             ),
+          if (stopped)
+            Padding(
+              key: ValueKey('stopped-${message.id}'),
+              padding: const EdgeInsets.only(top: DsSpacing.xs),
+              child: Text(
+                l10n.chatReplyStopped,
+                style: theme.textTheme.labelSmall?.copyWith(color: p.textMuted),
+              ),
+            ),
           if (!streaming && body.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: DsSpacing.xs),
@@ -448,12 +670,21 @@ class _Composer extends StatefulWidget {
     required this.controller,
     required this.hint,
     required this.onSend,
+    this.busy = false,
+    this.onStop,
     this.onTask,
   });
 
   final TextEditingController controller;
   final String hint;
   final VoidCallback onSend;
+
+  /// The bot is replying (or a message is on its way): with nothing typed,
+  /// the send button is Stop.
+  final bool busy;
+
+  /// Stops the reply; null while it cannot be stopped yet.
+  final VoidCallback? onStop;
 
   /// Sends the text as a new task (Task mode).
   final VoidCallback? onTask;
@@ -519,24 +750,41 @@ class _ComposerState extends State<_Composer> {
               ),
             ),
             const SizedBox(width: DsSpacing.xs),
-            IconButton(
-              style: IconButton.styleFrom(
-                backgroundColor: hasText ? p.accent : p.surfaceRaised,
-                foregroundColor: hasText ? p.onAccent : p.textFaint,
-                fixedSize: const Size(44, 44),
+            if (widget.busy && !hasText && !task)
+              IconButton(
+                key: const ValueKey('composer-stop'),
+                style: IconButton.styleFrom(
+                  backgroundColor: p.text,
+                  foregroundColor: p.background,
+                  disabledBackgroundColor: p.surfaceRaised,
+                  fixedSize: const Size(44, 44),
+                ),
+                icon: const Icon(Icons.stop_rounded, size: 22),
+                tooltip: l10n.chatStop,
+                onPressed: widget.onStop,
+              )
+            else
+              IconButton(
+                key: const ValueKey('composer-send'),
+                style: IconButton.styleFrom(
+                  backgroundColor: hasText ? p.accent : p.surfaceRaised,
+                  foregroundColor: hasText ? p.onAccent : p.textFaint,
+                  fixedSize: const Size(44, 44),
+                ),
+                icon: Icon(
+                  task
+                      ? Icons.schedule_send_rounded
+                      : Icons.arrow_upward_rounded,
+                  size: 22,
+                ),
+                tooltip: task ? l10n.chatsComposerMakeTask : l10n.chatSend,
+                onPressed: task
+                    ? () {
+                        widget.onTask!();
+                        setState(() => _taskMode = false);
+                      }
+                    : widget.onSend,
               ),
-              icon: Icon(
-                task ? Icons.schedule_send_rounded : Icons.arrow_upward_rounded,
-                size: 22,
-              ),
-              tooltip: task ? l10n.chatsComposerMakeTask : l10n.chatSend,
-              onPressed: task
-                  ? () {
-                      widget.onTask!();
-                      setState(() => _taskMode = false);
-                    }
-                  : widget.onSend,
-            ),
           ],
         ),
       ),
@@ -574,3 +822,150 @@ class _ComposerState extends State<_Composer> {
     );
   }
 }
+
+enum _BusyChoice { queue, redirect }
+
+/// The messages queued behind the reply in progress, above the composer:
+/// each can be edited, removed or sent now as a redirect. After a Stop the
+/// queue waits until "Send now".
+class _QueuePanel extends ConsumerWidget {
+  const _QueuePanel({
+    required this.sessionId,
+    required this.runId,
+    required this.onRedirect,
+  });
+
+  final String sessionId;
+
+  /// The reply in progress, if any: what a redirect goes to.
+  final String? runId;
+  final Future<void> Function(int id, String runId) onRedirect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final queued =
+        ref.watch(queuedMessagesProvider(sessionId)).value ?? const [];
+    if (queued.isEmpty) return const SizedBox.shrink();
+    final paused = ref.watch(queuePausedProvider(sessionId)).value ?? false;
+    final l10n = AppLocalizations.of(context);
+    final p = DsPalette.of(context);
+    final engine = ref.read(syncEngineProvider);
+    final run = runId;
+    return Container(
+      key: const ValueKey('queue-panel'),
+      margin: const EdgeInsets.fromLTRB(12, DsSpacing.xs, 12, 0),
+      padding: const EdgeInsets.fromLTRB(14, 8, 4, 4),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(DsRadius.card),
+        border: Border.all(color: p.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  paused
+                      ? l10n.chatQueuePaused
+                      : l10n.chatQueueTitle(queued.length),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: p.textMuted,
+                  ),
+                ),
+              ),
+              if (paused)
+                TextButton(
+                  key: const ValueKey('queue-resume'),
+                  onPressed: () => engine.resumeQueue(sessionId),
+                  child: Text(l10n.chatQueueResume),
+                ),
+            ],
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 160),
+            child: ListView(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              children: [
+                for (final q in queued)
+                  Row(
+                    key: ValueKey('queued-${q.id}'),
+                    children: [
+                      Icon(
+                        Icons.schedule_rounded,
+                        size: 14,
+                        color: p.textFaint,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          q.content,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 14, color: p.text),
+                        ),
+                      ),
+                      PopupMenuButton<_QueuedAction>(
+                        key: ValueKey('queued-menu-${q.id}'),
+                        tooltip: l10n.chatQueueActions,
+                        icon: const Icon(Icons.more_horiz_rounded, size: 20),
+                        onSelected: (a) async {
+                          switch (a) {
+                            case _QueuedAction.edit:
+                              final text = await showDialog<String>(
+                                context: context,
+                                builder: (context) => TextEditDialog(
+                                  title: l10n.chatQueueEditTitle,
+                                  initial: q.content,
+                                  fieldKey: const ValueKey('queued-edit-field'),
+                                  saveKey: const ValueKey('queued-edit-save'),
+                                ),
+                              );
+                              if (text == null) return;
+                              if (text.isEmpty) {
+                                await engine.queue.remove(q.id);
+                              } else {
+                                await engine.queue.edit(q.id, text);
+                              }
+                            case _QueuedAction.redirect:
+                              if (run != null) await onRedirect(q.id, run);
+                            case _QueuedAction.remove:
+                              await engine.queue.remove(q.id);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            key: const ValueKey('queued-edit'),
+                            value: _QueuedAction.edit,
+                            child: Text(l10n.chatQueueEdit),
+                          ),
+                          if (run != null)
+                            PopupMenuItem(
+                              key: const ValueKey('queued-redirect'),
+                              value: _QueuedAction.redirect,
+                              child: Text(l10n.chatQueueRedirect),
+                            ),
+                          PopupMenuItem(
+                            key: const ValueKey('queued-remove'),
+                            value: _QueuedAction.remove,
+                            child: Text(l10n.chatQueueRemove),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _QueuedAction { edit, redirect, remove }

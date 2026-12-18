@@ -5,7 +5,11 @@ import 'package:botbotbot/data/remote/providers.dart';
 import 'package:botbotbot/data/sync/sync_engine.dart';
 import 'package:botbotbot/features/bots/application/bots_providers.dart';
 import 'package:botbotbot/features/chat/application/chat_providers.dart';
+import 'package:botbotbot/data/remote/management.dart';
+import 'package:botbotbot/data/repositories/messages_repository.dart';
+import 'package:botbotbot/features/chat/presentation/archived_chats_screen.dart';
 import 'package:botbotbot/features/chat/presentation/bot_chat_screen.dart';
+import 'package:botbotbot/features/chat/presentation/search_chats_screen.dart';
 import 'package:botbotbot/features/chat/presentation/threads_screen.dart';
 import 'package:companion_api/companion_api.dart' as api;
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -100,8 +104,13 @@ void main() {
       '/bots/:id': (s) => BotChatScreen(
         botId: s.pathParameters['id']!,
         sessionId: s.uri.queryParameters['session'],
+        messageId: s.uri.queryParameters['message'],
       ),
       '/bots/:id/threads': (s) => ThreadsScreen(botId: s.pathParameters['id']!),
+      '/bots/:id/threads/archived': (s) =>
+          ArchivedChatsScreen(botId: s.pathParameters['id']!),
+      '/bots/:id/threads/search': (s) =>
+          SearchChatsScreen(botId: s.pathParameters['id']!),
     });
     await pumpChatsApp(tester, overrides: o ?? overrides(), router: router);
     await settle(tester);
@@ -165,6 +174,13 @@ void main() {
       );
     });
 
+    testWidgets('the Bot Chat cannot be renamed, archived or deleted', (
+      tester,
+    ) async {
+      await pump(tester, '/bots/scout');
+      expect(find.byTooltip('Chat actions'), findsNothing);
+    });
+
     testWidgets('a side chat is marked and never greeted', (tester) async {
       await pump(tester, '/bots/scout?session=side-1');
 
@@ -196,7 +212,10 @@ void main() {
 
       await tester.tap(find.text('Launch ideas'));
       await settle(tester);
-      expect(find.text('Side chat'), findsOneWidget);
+      // The side chat's chip carries its name; its menu manages it.
+      expect(find.byType(BotChatScreen), findsOneWidget);
+      expect(find.text('Launch ideas'), findsOneWidget);
+      expect(find.byTooltip('Chat actions'), findsOneWidget);
     });
 
     testWidgets('New chat opens a fresh side chat', (tester) async {
@@ -222,6 +241,242 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('threads-new-task')));
       await settle(tester);
       expect(landedAt('/bots/scout/tasks/new'), findsOneWidget);
+    });
+  });
+
+  group('Managing side chats', () {
+    Finder inRow(String id, Finder f) => find.descendant(
+      of: find.byKey(ValueKey('side-chat-row-$id')),
+      matching: f,
+    );
+
+    Future<void> menu(WidgetTester tester, String id, String action) async {
+      await tester.tap(inRow(id, find.byTooltip('Chat actions')));
+      await settle(tester);
+      await tester.tap(find.byKey(ValueKey('side-chat-$action')));
+      await settle(tester);
+    }
+
+    double top(String id) =>
+        find.byKey(ValueKey('side-chat-row-$id')).evaluate().isEmpty
+        ? -1
+        : (find
+                      .byKey(ValueKey('side-chat-row-$id'))
+                      .evaluate()
+                      .single
+                      .renderObject!
+                  as RenderBox)
+              .localToGlobal(Offset.zero)
+              .dy;
+
+    setUp(() {
+      gateway.sessions = const [
+        SessionDto(id: 'ideas', title: 'Launch ideas'),
+        SessionDto(id: 'trip', title: 'Trip plans', pinned: true),
+      ];
+    });
+
+    testWidgets('pinned chats come first, marked', (tester) async {
+      await pump(tester, '/bots/scout/threads');
+      expect(top('trip'), lessThan(top('ideas')));
+      expect(
+        inRow('trip', find.byIcon(Icons.push_pin_rounded)),
+        findsOneWidget,
+      );
+      expect(inRow('ideas', find.byIcon(Icons.push_pin_rounded)), findsNothing);
+    });
+
+    testWidgets('rename, from the menu', (tester) async {
+      await pump(tester, '/bots/scout/threads');
+      await menu(tester, 'ideas', 'rename');
+      await tester.enterText(
+        find.byKey(const ValueKey('side-chat-rename-field')),
+        'Big launch',
+      );
+      await tester.tap(find.byKey(const ValueKey('side-chat-rename-save')));
+      await settle(tester);
+
+      expect(gateway.calls, contains('updateSession:ideas,title=Big launch'));
+      expect(find.text('Big launch'), findsOneWidget);
+      final row = await tester.runAsync(
+        () => (db.select(
+          db.sessions,
+        )..where((s) => s.id.equals('ideas'))).getSingle(),
+      );
+      expect(row!.title, 'Big launch');
+    });
+
+    testWidgets('pin, from a long-press', (tester) async {
+      await pump(tester, '/bots/scout/threads');
+      await tester.longPress(find.text('Launch ideas'));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('side-chat-sheet-pin')));
+      await settle(tester);
+
+      expect(gateway.calls, contains('updateSession:ideas,pinned=true'));
+      expect(
+        inRow('ideas', find.byIcon(Icons.push_pin_rounded)),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('archive leaves the list, Undo brings it back', (tester) async {
+      await pump(tester, '/bots/scout/threads');
+      await menu(tester, 'ideas', 'archive');
+
+      expect(gateway.calls, contains('updateSession:ideas,archived=true'));
+      expect(find.text('Chat archived'), findsOneWidget);
+      expect(find.text('Launch ideas'), findsNothing);
+
+      await tester.tap(find.text('Undo'));
+      await settle(tester);
+      expect(gateway.calls, contains('updateSession:ideas,archived=false'));
+      expect(find.text('Launch ideas'), findsOneWidget);
+    });
+
+    testWidgets('delete asks first', (tester) async {
+      await pump(tester, '/bots/scout/threads');
+      await menu(tester, 'ideas', 'delete');
+      expect(find.text('Delete this chat?'), findsOneWidget);
+      expect(find.textContaining('“Launch ideas”'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(gateway.calls, isNot(contains('deleteSession:ideas')));
+
+      await menu(tester, 'ideas', 'delete');
+      await tester.tap(find.byKey(const ValueKey('side-chat-delete-confirm')));
+      await settle(tester);
+      expect(gateway.calls, contains('deleteSession:ideas'));
+      expect(find.text('Launch ideas'), findsNothing);
+    });
+
+    testWidgets('a chat the bot is replying in is not deleted', (tester) async {
+      gateway.failNext('deleteSession', [
+        const RejectedError('session_active_turn', status: 409),
+      ]);
+      await pump(tester, '/bots/scout/threads');
+      await menu(tester, 'ideas', 'delete');
+      await tester.tap(find.byKey(const ValueKey('side-chat-delete-confirm')));
+      await settle(tester);
+
+      expect(
+        find.text(
+          'Scout is replying in this chat. Stop the reply or let it '
+          'finish, then delete it.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Launch ideas'), findsOneWidget);
+    });
+
+    testWidgets('archived from an open chat, the chat closes', (tester) async {
+      await pump(tester, '/bots/scout/threads');
+      await tester.tap(find.text('Launch ideas'));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Chat actions'));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('side-chat-archive')));
+      await settle(tester);
+
+      expect(find.byType(BotChatScreen), findsNothing);
+      expect(find.byType(ThreadsScreen), findsOneWidget);
+      expect(find.text('Launch ideas'), findsNothing);
+    });
+
+    testWidgets('Archived lists them, to restore', (tester) async {
+      gateway.archivedSessions = const [
+        SessionDto(id: 'old', title: 'Old plans', archived: true),
+      ];
+      await pump(tester, '/bots/scout/threads');
+      await tester.tap(find.byKey(const ValueKey('threads-archived')));
+      await settle(tester);
+
+      expect(find.text('Archived chats'), findsOneWidget);
+      expect(find.text('Old plans'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('archived-restore-old')));
+      await settle(tester);
+
+      expect(gateway.calls, contains('updateSession:old,archived=false'));
+      expect(find.text('Chat restored'), findsOneWidget);
+      expect(find.text('Old plans'), findsNothing);
+      expect(find.text('No archived chats'), findsOneWidget);
+
+      router.pop();
+      await settle(tester);
+      expect(find.text('Old plans'), findsOneWidget);
+    });
+
+    testWidgets('without Hermes management, Archived shows what this phone '
+        'archived, and says so', (tester) async {
+      gateway.failNext('archived', [
+        const RejectedError(managementNotSetUp, status: 503),
+        const RejectedError(managementNotSetUp, status: 503),
+      ]);
+      await pump(tester, '/bots/scout/threads');
+      await menu(tester, 'ideas', 'archive');
+      await tester.tap(find.byKey(const ValueKey('threads-archived')));
+      await settle(tester);
+
+      expect(find.text('Launch ideas'), findsOneWidget);
+      expect(
+        find.textContaining('Showing chats archived on this phone'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('search finds names and synced messages, and opens the '
+        'chat at the message', (tester) async {
+      await pump(tester, '/bots/scout/threads');
+      await tester.runAsync(
+        () => db
+            .into(db.messages)
+            .insert(
+              MessagesCompanion.insert(
+                id: 'm1',
+                sessionId: 'trip',
+                role: 'assistant',
+                content: 'The launch party is on Friday.',
+                status: MessageStatus.done,
+                createdAt: DateTime.now(),
+              ),
+            ),
+      );
+      await tester.tap(find.byKey(const ValueKey('threads-search')));
+      await settle(tester);
+      expect(
+        find.text('Searches chat names and the messages synced on this phone.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.byKey(const ValueKey('side-chat-search')),
+        'launch',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('search-hit-ideas-')), findsOneWidget);
+      expect(find.text('Name matches'), findsOneWidget);
+      expect(find.byKey(const ValueKey('search-hit-trip-m1')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('search-hit-trip-m1')));
+      await settle(tester);
+      expect(find.byType(BotChatScreen), findsOneWidget);
+      expect(router.state.uri.queryParameters, {
+        'session': 'trip',
+        'message': 'm1',
+      });
+    });
+
+    testWidgets('search says when nothing matches', (tester) async {
+      await pump(tester, '/bots/scout/threads/search');
+      await tester.enterText(
+        find.byKey(const ValueKey('side-chat-search')),
+        'zebra',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      await settle(tester);
+      expect(find.text('No chats match “zebra”'), findsOneWidget);
     });
   });
 }

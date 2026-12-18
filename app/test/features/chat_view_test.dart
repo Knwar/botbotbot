@@ -103,7 +103,14 @@ void main() {
   }) => tester.runAsync(() async {
     final now = DateTime.now();
     await engine.servers.upsertSession(
-      const Session(id: 's1', botId: 'default', title: null, isMain: true),
+      const Session(
+        id: 's1',
+        botId: 'default',
+        title: null,
+        isMain: true,
+        pinned: false,
+        archived: false,
+      ),
     );
     await db
         .into(db.messages)

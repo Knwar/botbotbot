@@ -2586,4 +2586,178 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatsPersonaHint =>
       'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.';
+
+  @override
+  String get chatStop => 'Stop';
+
+  @override
+  String get chatStopFailed => 'Couldn\'t stop the reply. Try again.';
+
+  @override
+  String get chatStopNotStarted =>
+      'The reply is still starting. Try again in a moment.';
+
+  @override
+  String get chatReplyStopped => 'You stopped this reply.';
+
+  @override
+  String chatBusyTitle(String botName) {
+    return '$botName is still replying';
+  }
+
+  @override
+  String get chatBusyQueue => 'Queue';
+
+  @override
+  String get chatBusyQueueAbout => 'Sends it when this reply ends';
+
+  @override
+  String get chatBusyRedirect => 'Redirect now';
+
+  @override
+  String get chatBusyRedirectAbout =>
+      'Adds it to the reply in progress, so the bot changes course';
+
+  @override
+  String get chatBusyRedirectUnavailable =>
+      'The reply has not started yet, so it can only be queued';
+
+  @override
+  String get chatRedirectQueued =>
+      'Couldn\'t redirect the reply now, so your message was queued.';
+
+  @override
+  String get chatRedirectFailed =>
+      'Couldn\'t redirect the reply. It stays queued.';
+
+  @override
+  String chatQueueTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count queued messages',
+      one: '1 queued message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatQueuePaused => 'Paused because you stopped the reply';
+
+  @override
+  String get chatQueueResume => 'Send now';
+
+  @override
+  String get chatQueueEdit => 'Edit';
+
+  @override
+  String get chatQueueRemove => 'Remove';
+
+  @override
+  String get chatQueueRedirect => 'Redirect now';
+
+  @override
+  String get chatQueueEditTitle => 'Edit queued message';
+
+  @override
+  String get chatQueueActions => 'Queued message actions';
+
+  @override
+  String get chatsChatActions => 'Chat actions';
+
+  @override
+  String get chatsRename => 'Rename';
+
+  @override
+  String get chatsRenameTitle => 'Rename chat';
+
+  @override
+  String get chatsRenameHint => 'Chat name';
+
+  @override
+  String get chatsPin => 'Pin';
+
+  @override
+  String get chatsUnpin => 'Unpin';
+
+  @override
+  String get chatsPinned => 'Pinned';
+
+  @override
+  String get chatsArchive => 'Archive';
+
+  @override
+  String get chatsArchivedNote => 'Chat archived';
+
+  @override
+  String get chatsUndo => 'Undo';
+
+  @override
+  String get chatsRestore => 'Restore';
+
+  @override
+  String get chatsRestoredNote => 'Chat restored';
+
+  @override
+  String get chatsDelete => 'Delete';
+
+  @override
+  String get chatsDeleteTitle => 'Delete this chat?';
+
+  @override
+  String chatsDeleteMessage(String title, String botName) {
+    return '“$title” and its messages are deleted for good, on $botName too.';
+  }
+
+  @override
+  String chatsDeleteBusy(String botName) {
+    return '$botName is replying in this chat. Stop the reply or let it finish, then delete it.';
+  }
+
+  @override
+  String get chatsArchivedAction => 'Archived chats';
+
+  @override
+  String get chatsArchivedTitle => 'Archived chats';
+
+  @override
+  String get chatsNoArchivedTitle => 'No archived chats';
+
+  @override
+  String get chatsNoArchivedMessage =>
+      'Chats you archive wait here, ready to restore.';
+
+  @override
+  String get chatsArchivedLocalOnly =>
+      'Showing chats archived on this phone. Chats archived elsewhere show up once Hermes management is set up.';
+
+  @override
+  String get chatsSideChatSearch => 'Search chats';
+
+  @override
+  String get chatsSideChatSearchHint => 'Search side chats';
+
+  @override
+  String get chatsSideChatSearchNote =>
+      'Searches chat names and the messages synced on this phone.';
+
+  @override
+  String chatsSideChatSearchEmpty(String query) {
+    return 'No chats match “$query”';
+  }
+
+  @override
+  String get chatsSideChatSearchNameMatch => 'Name matches';
+
+  @override
+  String get chatsSideChatSearchArchived => 'Archived';
+
+  @override
+  String get tasksStop => 'Stop';
+
+  @override
+  String get tasksStopped => 'Run stopped';
+
+  @override
+  String get tasksNothingToStop => 'Nothing was running';
 }

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
+import '../../../data/remote/companion_gateway.dart' show SessionDto;
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
@@ -13,6 +14,7 @@ import '../../shared/error_state_view.dart';
 import '../application/bot_chat_providers.dart';
 import '../application/chat_providers.dart';
 import 'chat_view.dart';
+import 'side_chat_actions.dart';
 
 /// A bot's chat: its Bot Chat, or the side chat [sessionId] (design:
 /// BotChat). The header opens its profile and threads; the strip under it
@@ -22,11 +24,15 @@ class BotChatScreen extends ConsumerWidget {
     super.key,
     required this.botId,
     this.sessionId,
+    this.messageId,
     this.draft,
   });
 
   final String botId;
   final String? sessionId;
+
+  /// A message to scroll to (a search result).
+  final String? messageId;
 
   /// Text to start the composer with.
   final String? draft;
@@ -40,6 +46,7 @@ class BotChatScreen extends ConsumerWidget {
     final bot = ref.watch(botProvider(botId)).value;
     final running = ref.watch(runningCountProvider(botId));
     final name = bot?.displayName ?? target.value?.botName ?? botId;
+    final chat = sessionId == null ? null : _sideChat(ref, botId, sessionId!);
     final subtitle = [
       if (bot?.role case final role? when role.isNotEmpty) role,
       if (running > 0) l10n.chatsTasksRunning(running),
@@ -103,11 +110,22 @@ class BotChatScreen extends ConsumerWidget {
             tooltip: l10n.chatsAllThreads,
             onPressed: () => context.push(Routes.threads(botId)),
           ),
+          if (chat != null)
+            SideChatMenuButton(
+              botId: botId,
+              chat: chat,
+              onGone: () =>
+                  context.canPop() ? context.pop() : context.go(Routes.home),
+            ),
           const SizedBox(width: 4),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(53),
-          child: _ThreadStrip(botId: botId, sessionId: sessionId),
+          child: _ThreadStrip(
+            botId: botId,
+            sessionId: sessionId,
+            title: chat?.title,
+          ),
         ),
       ),
       body: target.when(
@@ -124,6 +142,7 @@ class BotChatScreen extends ConsumerWidget {
           key: ValueKey(t.sessionId),
           target: t,
           draft: draft,
+          focusMessageId: messageId,
           greet: sessionId == null,
           onTask: (text) => context.push(Routes.newTask(botId, prompt: text)),
         ),
@@ -132,12 +151,38 @@ class BotChatScreen extends ConsumerWidget {
   }
 }
 
+/// The side chat [sessionId] as the lists know it (its title, pin and
+/// archive state), or a bare one until they have loaded.
+SessionDto _sideChat(WidgetRef ref, String botId, String sessionId) {
+  bool match(SessionDto s) => s.id == sessionId;
+  final listed = ref.watch(sideChatsProvider(botId));
+  final found = listed.value?.where(match).firstOrNull;
+  if (found != null || !listed.hasValue) {
+    return found ?? SessionDto(id: sessionId);
+  }
+  // Not listed: an archived chat (opened from Archived).
+  return ref
+          .watch(archivedChatsProvider(botId))
+          .value
+          ?.chats
+          .where(match)
+          .firstOrNull ??
+      SessionDto(id: sessionId);
+}
+
 /// "Bot Chat", the side chat when one is open, and a chip per task.
 class _ThreadStrip extends ConsumerWidget {
-  const _ThreadStrip({required this.botId, required this.sessionId});
+  const _ThreadStrip({
+    required this.botId,
+    required this.sessionId,
+    this.title,
+  });
 
   final String botId;
   final String? sessionId;
+
+  /// The side chat's name, when it has one.
+  final String? title;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -165,7 +210,12 @@ class _ThreadStrip extends ConsumerWidget {
                   : () => context.pushReplacement(Routes.bot(botId)),
             ),
             if (sessionId != null)
-              _Chip(label: l10n.chatsSideChat, selected: true),
+              _Chip(
+                label: (title?.trim().isNotEmpty ?? false)
+                    ? title!.trim()
+                    : l10n.chatsSideChat,
+                selected: true,
+              ),
             for (final t in tasks)
               _Chip(
                 label: t.name,

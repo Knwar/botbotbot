@@ -3404,5 +3404,233 @@
   "chatsPersonaHint": "Who the bot is and how it talks (SOUL.md). Leave empty for Hermes's default.",
   "@chatsPersonaHint": {
     "description": "Hint of the Persona field on New Bot"
+  },
+  "chatStop": "Stop",
+  "@chatStop": {
+    "description": "Tooltip of the button that stops the bot's reply in progress."
+  },
+  "chatStopFailed": "Couldn't stop the reply. Try again.",
+  "@chatStopFailed": {
+    "description": "The stop request failed."
+  },
+  "chatStopNotStarted": "The reply is still starting. Try again in a moment.",
+  "@chatStopNotStarted": {
+    "description": "Stop was pressed before the bot's turn had started on the server."
+  },
+  "chatReplyStopped": "You stopped this reply.",
+  "@chatReplyStopped": {
+    "description": "Under a bot reply the user stopped; the text so far stays."
+  },
+  "chatBusyTitle": "{botName} is still replying",
+  "@chatBusyTitle": {
+    "description": "Title of the sheet that asks what to do with a message sent while the bot replies.",
+    "placeholders": {
+      "botName": {
+        "type": "String"
+      }
+    }
+  },
+  "chatBusyQueue": "Queue",
+  "@chatBusyQueue": {
+    "description": "Sheet option: send the message when the reply ends (the default)."
+  },
+  "chatBusyQueueAbout": "Sends it when this reply ends",
+  "@chatBusyQueueAbout": {
+    "description": "Explains the Queue option."
+  },
+  "chatBusyRedirect": "Redirect now",
+  "@chatBusyRedirect": {
+    "description": "Sheet option: add the message to the reply in progress, steering it."
+  },
+  "chatBusyRedirectAbout": "Adds it to the reply in progress, so the bot changes course",
+  "@chatBusyRedirectAbout": {
+    "description": "Explains the Redirect now option."
+  },
+  "chatBusyRedirectUnavailable": "The reply has not started yet, so it can only be queued",
+  "@chatBusyRedirectUnavailable": {
+    "description": "Shown instead of the Redirect explanation while the turn has no run yet."
+  },
+  "chatRedirectQueued": "Couldn't redirect the reply now, so your message was queued.",
+  "@chatRedirectQueued": {
+    "description": "Snackbar: steering failed and the message went into the queue instead."
+  },
+  "chatRedirectFailed": "Couldn't redirect the reply. It stays queued.",
+  "@chatRedirectFailed": {
+    "description": "Snackbar: steering a queued message failed."
+  },
+  "chatQueueTitle": "{count, plural, =1{1 queued message} other{{count} queued messages}}",
+  "@chatQueueTitle": {
+    "description": "Heading of the queued messages above the composer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQueuePaused": "Paused because you stopped the reply",
+  "@chatQueuePaused": {
+    "description": "Shown on the queue after the user pressed Stop."
+  },
+  "chatQueueResume": "Send now",
+  "@chatQueueResume": {
+    "description": "Button that lets a paused queue send its messages."
+  },
+  "chatQueueEdit": "Edit",
+  "@chatQueueEdit": {
+    "description": "Menu item: edit a queued message."
+  },
+  "chatQueueRemove": "Remove",
+  "@chatQueueRemove": {
+    "description": "Menu item: remove a queued message."
+  },
+  "chatQueueRedirect": "Redirect now",
+  "@chatQueueRedirect": {
+    "description": "Menu item: send a queued message as a redirect of the reply in progress."
+  },
+  "chatQueueEditTitle": "Edit queued message",
+  "@chatQueueEditTitle": {
+    "description": "Title of the dialog that edits a queued message."
+  },
+  "chatQueueActions": "Queued message actions",
+  "@chatQueueActions": {
+    "description": "Tooltip of a queued message's menu."
+  },
+  "chatsChatActions": "Chat actions",
+  "@chatsChatActions": {
+    "description": "Tooltip of a side chat's menu."
+  },
+  "chatsRename": "Rename",
+  "@chatsRename": {
+    "description": "Menu item: rename a side chat."
+  },
+  "chatsRenameTitle": "Rename chat",
+  "@chatsRenameTitle": {
+    "description": "Title of the rename dialog."
+  },
+  "chatsRenameHint": "Chat name",
+  "@chatsRenameHint": {
+    "description": "Hint of the rename field."
+  },
+  "chatsPin": "Pin",
+  "@chatsPin": {
+    "description": "Menu item: pin a side chat to the top of the list."
+  },
+  "chatsUnpin": "Unpin",
+  "@chatsUnpin": {
+    "description": "Menu item: unpin a side chat."
+  },
+  "chatsPinned": "Pinned",
+  "@chatsPinned": {
+    "description": "Accessibility label of the pin mark on a side chat."
+  },
+  "chatsArchive": "Archive",
+  "@chatsArchive": {
+    "description": "Menu item: archive a side chat."
+  },
+  "chatsArchivedNote": "Chat archived",
+  "@chatsArchivedNote": {
+    "description": "Snackbar after archiving a side chat."
+  },
+  "chatsUndo": "Undo",
+  "@chatsUndo": {
+    "description": "Snackbar action that undoes the last change."
+  },
+  "chatsRestore": "Restore",
+  "@chatsRestore": {
+    "description": "Button/menu item: bring an archived chat back."
+  },
+  "chatsRestoredNote": "Chat restored",
+  "@chatsRestoredNote": {
+    "description": "Snackbar after restoring an archived chat."
+  },
+  "chatsDelete": "Delete",
+  "@chatsDelete": {
+    "description": "Menu item: delete a side chat."
+  },
+  "chatsDeleteTitle": "Delete this chat?",
+  "@chatsDeleteTitle": {
+    "description": "Title of the delete confirmation."
+  },
+  "chatsDeleteMessage": "“{title}” and its messages are deleted for good, on {botName} too.",
+  "@chatsDeleteMessage": {
+    "description": "Body of the delete confirmation.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "botName": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsDeleteBusy": "{botName} is replying in this chat. Stop the reply or let it finish, then delete it.",
+  "@chatsDeleteBusy": {
+    "description": "Delete refused because a turn is running in the chat.",
+    "placeholders": {
+      "botName": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsArchivedAction": "Archived chats",
+  "@chatsArchivedAction": {
+    "description": "Tooltip/menu item that opens the archived chats."
+  },
+  "chatsArchivedTitle": "Archived chats",
+  "@chatsArchivedTitle": {
+    "description": "Title of the archived chats screen."
+  },
+  "chatsNoArchivedTitle": "No archived chats",
+  "@chatsNoArchivedTitle": {
+    "description": "Empty state of the archived chats screen."
+  },
+  "chatsNoArchivedMessage": "Chats you archive wait here, ready to restore.",
+  "@chatsNoArchivedMessage": {
+    "description": "Empty state message of the archived chats screen."
+  },
+  "chatsArchivedLocalOnly": "Showing chats archived on this phone. Chats archived elsewhere show up once Hermes management is set up.",
+  "@chatsArchivedLocalOnly": {
+    "description": "Note on the archived chats screen when the server cannot list them."
+  },
+  "chatsSideChatSearch": "Search chats",
+  "@chatsSideChatSearch": {
+    "description": "Tooltip of the button that opens side chat search."
+  },
+  "chatsSideChatSearchHint": "Search side chats",
+  "@chatsSideChatSearchHint": {
+    "description": "Hint of the side chat search field."
+  },
+  "chatsSideChatSearchNote": "Searches chat names and the messages synced on this phone.",
+  "@chatsSideChatSearchNote": {
+    "description": "Explains what side chat search covers."
+  },
+  "chatsSideChatSearchEmpty": "No chats match “{query}”",
+  "@chatsSideChatSearchEmpty": {
+    "description": "No search results.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsSideChatSearchNameMatch": "Name matches",
+  "@chatsSideChatSearchNameMatch": {
+    "description": "Subtitle of a search result whose chat name matched."
+  },
+  "chatsSideChatSearchArchived": "Archived",
+  "@chatsSideChatSearchArchived": {
+    "description": "Tag on a search result from an archived chat."
+  },
+  "tasksStop": "Stop",
+  "@tasksStop": {
+    "description": "Button that stops the task's run in progress."
+  },
+  "tasksStopped": "Run stopped",
+  "@tasksStopped": {
+    "description": "Snackbar after stopping a task run."
+  },
+  "tasksNothingToStop": "Nothing was running",
+  "@tasksNothingToStop": {
+    "description": "Snackbar when Stop found no run in progress."
   }
 }

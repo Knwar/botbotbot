@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/remote/companion_gateway.dart';
 import '../../../data/remote/management.dart';
+import '../../../data/providers.dart';
 import '../../../data/remote/providers.dart';
 import '../../bots/application/bots_providers.dart';
 import 'chat_providers.dart';
@@ -41,8 +42,16 @@ final botThreadTargetProvider = FutureProvider.family<ChatTarget, BotThread>((
 /// The session title Hermes gives a bot's Bot Chat.
 const botChatTitle = 'Bot Chat';
 
+/// The follow-up chats of [botId]'s tasks: sessions that are not side
+/// chats.
+final taskChatIdsProvider = Provider.family<Set<String>, String>((ref, botId) {
+  final tasks = ref.watch(tasksProvider(botId)).value ?? const <api.Task>[];
+  return {for (final t in tasks) ?t.chatSessionId};
+});
+
 /// A bot's side chats: its Hermes sessions other than the Bot Chat and its
-/// tasks' follow-up chats.
+/// tasks' follow-up chats, pinned ones first. What Hermes lists is stored
+/// on the phone too (for search and the Archived view).
 final sideChatsProvider = FutureProvider.family<List<SessionDto>, String>((
   ref,
   botId,
@@ -54,16 +63,65 @@ final sideChatsProvider = FutureProvider.family<List<SessionDto>, String>((
   } on RemoteError {
     botChat = null;
   }
-  final tasks = ref.watch(tasksProvider(botId)).value ?? const <api.Task>[];
-  final taskChats = {for (final t in tasks) ?t.chatSessionId};
-  return [
+  final taskChats = ref.watch(taskChatIdsProvider(botId));
+  final side = [
     for (final s in sessions)
       if (s.id != botChat &&
           s.title != botChatTitle &&
-          !taskChats.contains(s.id))
+          !taskChats.contains(s.id) &&
+          !s.archived)
         s,
   ];
+  final engine = ref.read(syncEngineProvider);
+  await engine.ready;
+  await engine.sideChats.applyList(botId, side);
+  return sortSideChats(side);
 });
+
+/// Pinned first; otherwise Hermes's order (most recently used first).
+List<SessionDto> sortSideChats(List<SessionDto> list) => [
+  ...list.where((s) => s.pinned),
+  ...list.where((s) => !s.pinned),
+];
+
+/// The Archived view of a bot's side chats: Hermes's list when the
+/// companion can ask Hermes's dashboard ([localOnly] false), else the chats
+/// this phone archived or saw archived.
+final archivedChatsProvider =
+    FutureProvider.family<({List<SessionDto> chats, bool localOnly}), String>((
+      ref,
+      botId,
+    ) async {
+      final engine = ref.read(syncEngineProvider);
+      await engine.ready;
+      try {
+        final list = await ref
+            .watch(gatewayProvider)
+            .listArchivedSessions(botId);
+        final taskChats = ref.watch(taskChatIdsProvider(botId));
+        final chats = [
+          for (final s in list)
+            if (s.title != botChatTitle && !taskChats.contains(s.id)) s,
+        ];
+        await engine.sideChats.applyList(botId, chats, archived: true);
+        return (chats: chats, localOnly: false);
+      } on RemoteError catch (e) {
+        if (!isManagementNotSetUp(e)) rethrow;
+        final local = await engine.sideChats.archived(botId);
+        return (
+          chats: [
+            for (final s in local)
+              SessionDto(
+                id: s.id,
+                title: s.title,
+                archived: true,
+                lastActive: s.lastActive,
+              ),
+          ],
+          localOnly: true,
+        );
+      }
+    });
 
 /// How many tasks [botId] is running now.
 final runningCountProvider = Provider.family<int, String>(

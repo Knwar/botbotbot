@@ -107,6 +107,27 @@ class _TaskThreadScreenState extends ConsumerState<TaskThreadScreen> {
     if (ok) _queuedUntil = DateTime.now().add(_queuedFor);
   }
 
+  /// Stops the run in progress (Hermes cancels it; the schedule stays).
+  Future<void> _stop() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final client = ref.read(apiClientProvider);
+    var stopped = false;
+    final ok = await _act(() async {
+      stopped = (await client.stopTask(
+        id: widget.botId,
+        jid: widget.taskId,
+      )).stopped;
+    });
+    if (!ok) return;
+    _queuedUntil = null;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(stopped ? l10n.tasksStopped : l10n.tasksNothingToStop),
+      ),
+    );
+  }
+
   Future<void> _setEnabled(bool enabled) {
     final client = ref.read(apiClientProvider);
     return _act(
@@ -182,6 +203,7 @@ class _TaskThreadScreenState extends ConsumerState<TaskThreadScreen> {
                 task: t,
                 busy: _busy,
                 onRunNow: _runNow,
+                onStop: _stop,
                 onPause: () => _setEnabled(!t.enabled),
                 onEdit: () =>
                     context.push(Routes.editTask(widget.botId, widget.taskId)),
@@ -288,6 +310,7 @@ class _Controls extends StatelessWidget {
     required this.task,
     required this.busy,
     required this.onRunNow,
+    required this.onStop,
     required this.onPause,
     required this.onEdit,
   });
@@ -295,6 +318,9 @@ class _Controls extends StatelessWidget {
   final api.Task task;
   final bool busy;
   final VoidCallback onRunNow;
+
+  /// Stops the run in progress; offered in Run now's place while it runs.
+  final VoidCallback onStop;
   final VoidCallback onPause;
   final VoidCallback onEdit;
 
@@ -323,16 +349,28 @@ class _Controls extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: FilledButton(
-                  key: const ValueKey('task-run'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 40),
-                    backgroundColor: p.text,
-                    foregroundColor: p.background,
-                  ),
-                  onPressed: busy ? null : onRunNow,
-                  child: Text(l10n.tasksRunNow),
-                ),
+                child: task.runningSince != null
+                    ? FilledButton.icon(
+                        key: const ValueKey('task-stop'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          backgroundColor: p.danger,
+                          foregroundColor: p.background,
+                        ),
+                        onPressed: busy ? null : onStop,
+                        icon: const Icon(Icons.stop_rounded, size: 18),
+                        label: Text(l10n.tasksStop),
+                      )
+                    : FilledButton(
+                        key: const ValueKey('task-run'),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                          backgroundColor: p.text,
+                          foregroundColor: p.background,
+                        ),
+                        onPressed: busy ? null : onRunNow,
+                        child: Text(l10n.tasksRunNow),
+                      ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -587,7 +625,14 @@ class _FirstReplyState extends ConsumerState<_FirstReply> {
             ),
       );
       await engine.servers.upsertSession(
-        Session(id: session.id, botId: t.botId, title: t.name, isMain: false),
+        Session(
+          id: session.id,
+          botId: t.botId,
+          title: t.name,
+          isMain: false,
+          pinned: false,
+          archived: false,
+        ),
       );
       // Sent before the chat opens, so the chat finds a thread with history
       // and does not greet.

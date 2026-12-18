@@ -4083,6 +4083,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.'**
   String get chatsPersonaHint;
+
+  /// Tooltip of the button that stops the bot's reply in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get chatStop;
+
+  /// The stop request failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t stop the reply. Try again.'**
+  String get chatStopFailed;
+
+  /// Stop was pressed before the bot's turn had started on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'The reply is still starting. Try again in a moment.'**
+  String get chatStopNotStarted;
+
+  /// Under a bot reply the user stopped; the text so far stays.
+  ///
+  /// In en, this message translates to:
+  /// **'You stopped this reply.'**
+  String get chatReplyStopped;
+
+  /// Title of the sheet that asks what to do with a message sent while the bot replies.
+  ///
+  /// In en, this message translates to:
+  /// **'{botName} is still replying'**
+  String chatBusyTitle(String botName);
+
+  /// Sheet option: send the message when the reply ends (the default).
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get chatBusyQueue;
+
+  /// Explains the Queue option.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends it when this reply ends'**
+  String get chatBusyQueueAbout;
+
+  /// Sheet option: add the message to the reply in progress, steering it.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect now'**
+  String get chatBusyRedirect;
+
+  /// Explains the Redirect now option.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds it to the reply in progress, so the bot changes course'**
+  String get chatBusyRedirectAbout;
+
+  /// Shown instead of the Redirect explanation while the turn has no run yet.
+  ///
+  /// In en, this message translates to:
+  /// **'The reply has not started yet, so it can only be queued'**
+  String get chatBusyRedirectUnavailable;
+
+  /// Snackbar: steering failed and the message went into the queue instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t redirect the reply now, so your message was queued.'**
+  String get chatRedirectQueued;
+
+  /// Snackbar: steering a queued message failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t redirect the reply. It stays queued.'**
+  String get chatRedirectFailed;
+
+  /// Heading of the queued messages above the composer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 queued message} other{{count} queued messages}}'**
+  String chatQueueTitle(int count);
+
+  /// Shown on the queue after the user pressed Stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused because you stopped the reply'**
+  String get chatQueuePaused;
+
+  /// Button that lets a paused queue send its messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get chatQueueResume;
+
+  /// Menu item: edit a queued message.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get chatQueueEdit;
+
+  /// Menu item: remove a queued message.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get chatQueueRemove;
+
+  /// Menu item: send a queued message as a redirect of the reply in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect now'**
+  String get chatQueueRedirect;
+
+  /// Title of the dialog that edits a queued message.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit queued message'**
+  String get chatQueueEditTitle;
+
+  /// Tooltip of a queued message's menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued message actions'**
+  String get chatQueueActions;
+
+  /// Tooltip of a side chat's menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat actions'**
+  String get chatsChatActions;
+
+  /// Menu item: rename a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get chatsRename;
+
+  /// Title of the rename dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename chat'**
+  String get chatsRenameTitle;
+
+  /// Hint of the rename field.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat name'**
+  String get chatsRenameHint;
+
+  /// Menu item: pin a side chat to the top of the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get chatsPin;
+
+  /// Menu item: unpin a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get chatsUnpin;
+
+  /// Accessibility label of the pin mark on a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get chatsPinned;
+
+  /// Menu item: archive a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get chatsArchive;
+
+  /// Snackbar after archiving a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat archived'**
+  String get chatsArchivedNote;
+
+  /// Snackbar action that undoes the last change.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get chatsUndo;
+
+  /// Button/menu item: bring an archived chat back.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get chatsRestore;
+
+  /// Snackbar after restoring an archived chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat restored'**
+  String get chatsRestoredNote;
+
+  /// Menu item: delete a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get chatsDelete;
+
+  /// Title of the delete confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this chat?'**
+  String get chatsDeleteTitle;
+
+  /// Body of the delete confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” and its messages are deleted for good, on {botName} too.'**
+  String chatsDeleteMessage(String title, String botName);
+
+  /// Delete refused because a turn is running in the chat.
+  ///
+  /// In en, this message translates to:
+  /// **'{botName} is replying in this chat. Stop the reply or let it finish, then delete it.'**
+  String chatsDeleteBusy(String botName);
+
+  /// Tooltip/menu item that opens the archived chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived chats'**
+  String get chatsArchivedAction;
+
+  /// Title of the archived chats screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived chats'**
+  String get chatsArchivedTitle;
+
+  /// Empty state of the archived chats screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived chats'**
+  String get chatsNoArchivedTitle;
+
+  /// Empty state message of the archived chats screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats you archive wait here, ready to restore.'**
+  String get chatsNoArchivedMessage;
+
+  /// Note on the archived chats screen when the server cannot list them.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing chats archived on this phone. Chats archived elsewhere show up once Hermes management is set up.'**
+  String get chatsArchivedLocalOnly;
+
+  /// Tooltip of the button that opens side chat search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats'**
+  String get chatsSideChatSearch;
+
+  /// Hint of the side chat search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search side chats'**
+  String get chatsSideChatSearchHint;
+
+  /// Explains what side chat search covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Searches chat names and the messages synced on this phone.'**
+  String get chatsSideChatSearchNote;
+
+  /// No search results.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats match “{query}”'**
+  String chatsSideChatSearchEmpty(String query);
+
+  /// Subtitle of a search result whose chat name matched.
+  ///
+  /// In en, this message translates to:
+  /// **'Name matches'**
+  String get chatsSideChatSearchNameMatch;
+
+  /// Tag on a search result from an archived chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get chatsSideChatSearchArchived;
+
+  /// Button that stops the task's run in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get tasksStop;
+
+  /// Snackbar after stopping a task run.
+  ///
+  /// In en, this message translates to:
+  /// **'Run stopped'**
+  String get tasksStopped;
+
+  /// Snackbar when Stop found no run in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was running'**
+  String get tasksNothingToStop;
 }
 
 class _AppLocalizationsDelegate

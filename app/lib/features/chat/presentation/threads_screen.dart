@@ -12,6 +12,7 @@ import '../../bots/application/bots_providers.dart';
 import '../../chats/presentation/chats_format.dart';
 import '../../shared/bot_avatar.dart';
 import '../application/bot_chat_providers.dart';
+import 'side_chat_actions.dart';
 
 /// A bot's threads: its Bot Chat (pinned), its task threads and its side
 /// chats, with "New chat" and "New task" (design: Threads).
@@ -94,6 +95,21 @@ class _ThreadsScreenState extends ConsumerState<ThreadsScreen> {
             ),
           ],
         ),
+        actions: [
+          IconButton(
+            key: const ValueKey('threads-search'),
+            icon: const Icon(Icons.search_rounded),
+            tooltip: l10n.chatsSideChatSearch,
+            onPressed: () => context.push(Routes.searchChats(_botId)),
+          ),
+          IconButton(
+            key: const ValueKey('threads-archived'),
+            icon: const Icon(Icons.archive_outlined),
+            tooltip: l10n.chatsArchivedAction,
+            onPressed: () => context.push(Routes.archivedChats(_botId)),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: RefreshIndicator(
         onRefresh: _refresh,
@@ -152,22 +168,35 @@ class _ThreadsScreenState extends ConsumerState<ThreadsScreen> {
               AsyncValue(:final value?) => [
                 for (final s in value)
                   InkWell(
+                    key: ValueKey('side-chat-row-${s.id}'),
                     onTap: () =>
                         context.push(Routes.bot(_botId, sessionId: s.id)),
+                    onLongPress: () =>
+                        showSideChatSheet(context, ref, botId: _botId, chat: s),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 10,
+                      padding: const EdgeInsets.only(
+                        left: 4,
+                        top: 4,
+                        bottom: 4,
                       ),
                       child: _ThreadRow(
-                        icon: const DsIconTile(
-                          icon: Icons.chat_bubble_outline_rounded,
-                          tone: DsTone.neutral,
-                          size: 40,
+                        icon: Semantics(
+                          label: s.pinned ? l10n.chatsPinned : null,
+                          child: DsIconTile(
+                            icon: s.pinned
+                                ? Icons.push_pin_rounded
+                                : Icons.chat_bubble_outline_rounded,
+                            tone: s.pinned ? DsTone.accent : DsTone.neutral,
+                            size: 40,
+                          ),
                         ),
                         title: (s.title?.trim().isNotEmpty ?? false)
                             ? s.title!.trim()
                             : l10n.chatsUntitledChat,
+                        time: s.lastActive == null
+                            ? null
+                            : chatTimeLabel(context, s.lastActive!, now: now),
+                        trailing: SideChatMenuButton(botId: _botId, chat: s),
                       ),
                     ),
                   ),
@@ -305,6 +334,7 @@ class _ThreadRow extends StatelessWidget {
     this.subtitle,
     this.subtitleColor,
     this.time,
+    this.trailing,
   });
 
   final Widget icon;
@@ -313,6 +343,7 @@ class _ThreadRow extends StatelessWidget {
   final String? subtitle;
   final Color? subtitleColor;
   final String? time;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -357,6 +388,7 @@ class _ThreadRow extends StatelessWidget {
           const SizedBox(width: DsSpacing.s),
           Text(time!, style: TextStyle(fontSize: 12, color: p.textFaint)),
         ],
+        ?trailing,
       ],
     );
   }
