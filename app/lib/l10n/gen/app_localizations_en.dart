@@ -996,4 +996,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeOpenChat => 'Open chat';
+
+  @override
+  String get stateManagementOffTitle => 'Management is off on this machine';
+
+  @override
+  String get stateManagementOffMessage =>
+      'Set HERMES_DASHBOARD_TOKEN in the server\'s .env and restart the stack to make bots, tasks and settings here.';
+
+  @override
+  String get navChats => 'Chats';
+
+  @override
+  String get navActivity => 'Activity';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get screenComingSoon => 'Not built yet';
 }

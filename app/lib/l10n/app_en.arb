@@ -1241,5 +1241,29 @@
   "homeOpenChat": "Open chat",
   "@homeOpenChat": {
     "description": "Accessibility label of the latest-message card on home."
+  },
+  "stateManagementOffTitle": "Management is off on this machine",
+  "@stateManagementOffTitle": {
+    "description": "Error state when the companion has no Hermes management (HERMES_DASHBOARD_TOKEN unset)."
+  },
+  "stateManagementOffMessage": "Set HERMES_DASHBOARD_TOKEN in the server's .env and restart the stack to make bots, tasks and settings here.",
+  "@stateManagementOffMessage": {
+    "description": "Under stateManagementOffTitle: how to turn management on. HERMES_DASHBOARD_TOKEN and .env are literal."
+  },
+  "navChats": "Chats",
+  "@navChats": {
+    "description": "Bottom navigation tab: the list of bots and rooms."
+  },
+  "navActivity": "Activity",
+  "@navActivity": {
+    "description": "Bottom navigation tab: what runs now, next and lately."
+  },
+  "navSettings": "Settings",
+  "@navSettings": {
+    "description": "Bottom navigation tab: settings and machine control."
+  },
+  "screenComingSoon": "Not built yet",
+  "@screenComingSoon": {
+    "description": "Placeholder body of a screen under construction (development only)."
   }
 }

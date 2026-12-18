@@ -1605,6 +1605,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open chat'**
   String get homeOpenChat;
+
+  /// Error state when the companion has no Hermes management (HERMES_DASHBOARD_TOKEN unset).
+  ///
+  /// In en, this message translates to:
+  /// **'Management is off on this machine'**
+  String get stateManagementOffTitle;
+
+  /// Under stateManagementOffTitle: how to turn management on. HERMES_DASHBOARD_TOKEN and .env are literal.
+  ///
+  /// In en, this message translates to:
+  /// **'Set HERMES_DASHBOARD_TOKEN in the server\'s .env and restart the stack to make bots, tasks and settings here.'**
+  String get stateManagementOffMessage;
+
+  /// Bottom navigation tab: the list of bots and rooms.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get navChats;
+
+  /// Bottom navigation tab: what runs now, next and lately.
+  ///
+  /// In en, this message translates to:
+  /// **'Activity'**
+  String get navActivity;
+
+  /// Bottom navigation tab: settings and machine control.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get navSettings;
+
+  /// Placeholder body of a screen under construction (development only).
+  ///
+  /// In en, this message translates to:
+  /// **'Not built yet'**
+  String get screenComingSoon;
 }
 
 class _AppLocalizationsDelegate

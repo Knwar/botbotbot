@@ -67,7 +67,7 @@ void main() {
     ) async {
       await pumpApp(tester, flavor);
 
-      await tester.tap(find.byTooltip('Settings'));
+      await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
 
       expect(find.text(build), findsOneWidget);

@@ -2,7 +2,20 @@ import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../core/auth/device_session.dart';
-import '../features/bots/presentation/home_screen.dart';
+import '../features/activity/presentation/activity_screen.dart';
+import '../features/bots/presentation/bot_profile_screen.dart';
+import '../features/bots/presentation/new_bot_screen.dart';
+import '../features/capabilities/presentation/capabilities_screen.dart';
+import '../features/chat/presentation/bot_chat_screen.dart';
+import '../features/chat/presentation/threads_screen.dart';
+import '../features/chats/presentation/chats_screen.dart';
+import '../features/config/presentation/config_screen.dart';
+import '../features/machine/presentation/machine_screen.dart';
+import '../features/models/presentation/models_screen.dart';
+import '../features/rooms/presentation/new_room_screen.dart';
+import '../features/rooms/presentation/room_screen.dart';
+import '../features/tasks/presentation/new_task_screen.dart';
+import '../features/tasks/presentation/task_thread_screen.dart';
 import '../features/chat/presentation/chat_screen.dart';
 import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
@@ -12,24 +25,63 @@ import '../features/settings/presentation/devices_screen.dart';
 import '../features/settings/presentation/push_setup_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'not_found_screen.dart';
+import 'shell.dart';
 
 part 'router.g.dart';
 
-/// Route paths. Deep links from notifications (`/bots/{id}/inbox/{itemId}`)
-/// are added with the inbox card.
+/// Route paths. Notification deep links: `/chat` (a message from the main
+/// bot), `/bots/{id}/inbox/{itemId}` (an approval), `/bots/{id}/tasks/{taskId}`
+/// (a task's news).
 abstract final class Routes {
+  // The three tabs.
   static const home = '/';
-  static const pair = '/pair';
+  static const activity = '/activity';
   static const settings = '/settings';
+
+  /// Connect: pairing with a machine.
+  static const pair = '/pair';
   static const inbox = '/inbox';
 
-  /// The chat with the main bot. A message notification opens it.
+  /// The main bot's Bot Chat. A message notification opens it.
   static const chat = '/chat';
 
-  /// The chat, with [text] in the composer.
+  /// The main bot's chat, with [text] in the composer.
   static String chatDraft(String text) =>
       Uri(path: chat, queryParameters: {'draft': text}).toString();
   static const routines = '/routines';
+
+  static const newBot = '/bots/new';
+
+  /// A bot's Bot Chat, or one of its side chats.
+  static String bot(String botId, {String? sessionId}) => Uri(
+    path: '/bots/${Uri.encodeComponent(botId)}',
+    queryParameters: sessionId == null ? null : {'session': sessionId},
+  ).toString();
+  static String threads(String botId) =>
+      '/bots/${Uri.encodeComponent(botId)}/threads';
+  static String botProfile(String botId) =>
+      '/bots/${Uri.encodeComponent(botId)}/profile';
+
+  /// A new task for [botId], optionally from a chat message ([prompt]).
+  static String newTask(String botId, {String? prompt}) => Uri(
+    path: '/bots/${Uri.encodeComponent(botId)}/tasks/new',
+    queryParameters: prompt == null ? null : {'prompt': prompt},
+  ).toString();
+  static String task(String botId, String taskId) =>
+      '/bots/${Uri.encodeComponent(botId)}/tasks/${Uri.encodeComponent(taskId)}';
+  static String editTask(String botId, String taskId) =>
+      '${task(botId, taskId)}/edit';
+
+  static const newRoom = '/rooms/new';
+  static String room(String roomId) => '/rooms/${Uri.encodeComponent(roomId)}';
+
+  static const machine = '/settings/machine';
+  static const models = '/settings/models';
+  static String capabilities({String? botId}) => Uri(
+    path: '/settings/capabilities',
+    queryParameters: botId == null ? null : {'bot': botId},
+  ).toString();
+  static const config = '/settings/config';
 
   /// A notification's deep link (spec §8).
   static String inboxItem(String botId, String itemId) =>
@@ -58,54 +110,143 @@ GoRouter router(Ref ref) {
     redirect: (context, state) =>
         pairingRedirect(session.state, state.matchedLocation),
     routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.home,
+                builder: (context, state) => const ChatsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.activity,
+                builder: (context, state) => const ActivityScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Routes.settings,
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
-        path: Routes.home,
-        builder: (context, state) => const HomeScreen(),
+        path: Routes.pair,
+        builder: (context, state) => const PairingScreen(),
+      ),
+      GoRoute(
+        path: Routes.chat,
+        builder: (context, state) =>
+            ChatScreen(draft: state.uri.queryParameters['draft']),
+      ),
+      GoRoute(
+        path: Routes.routines,
+        builder: (context, state) => const RoutinesRoute(),
+      ),
+      GoRoute(
+        path: Routes.inbox,
+        builder: (context, state) => const InboxScreen(),
+      ),
+      GoRoute(
+        path: Routes.newBot,
+        builder: (context, state) => const NewBotScreen(),
+      ),
+      GoRoute(
+        path: '/bots/:botId',
+        builder: (context, state) => BotChatScreen(
+          botId: state.pathParameters['botId']!,
+          sessionId: state.uri.queryParameters['session'],
+        ),
         routes: [
           GoRoute(
-            path: Routes.chat.substring(1),
+            path: 'threads',
             builder: (context, state) =>
-                ChatScreen(draft: state.uri.queryParameters['draft']),
+                ThreadsScreen(botId: state.pathParameters['botId']!),
           ),
           GoRoute(
-            path: Routes.routines.substring(1),
-            builder: (context, state) => const RoutinesRoute(),
+            path: 'profile',
+            builder: (context, state) =>
+                BotProfileScreen(botId: state.pathParameters['botId']!),
           ),
           GoRoute(
-            path: 'bots/:botId/runs',
+            path: 'runs',
             builder: (context, state) =>
                 RunsRoute(botId: state.pathParameters['botId']!),
           ),
           GoRoute(
-            path: Routes.pair.substring(1),
-            builder: (context, state) => const PairingScreen(),
+            path: 'tasks/new',
+            builder: (context, state) => NewTaskScreen(
+              botId: state.pathParameters['botId']!,
+              prompt: state.uri.queryParameters['prompt'],
+            ),
           ),
           GoRoute(
-            path: Routes.settings.substring(1),
-            builder: (context, state) => const SettingsScreen(),
+            path: 'tasks/:taskId',
+            builder: (context, state) => TaskThreadScreen(
+              botId: state.pathParameters['botId']!,
+              taskId: state.pathParameters['taskId']!,
+            ),
             routes: [
               GoRoute(
-                path: 'devices',
-                builder: (context, state) => const DevicesScreen(),
-              ),
-              GoRoute(
-                path: 'push',
-                builder: (context, state) => PushSetupScreen(
-                  onboarding: state.uri.queryParameters['onboarding'] == '1',
+                path: 'edit',
+                builder: (context, state) => NewTaskScreen(
+                  botId: state.pathParameters['botId']!,
+                  taskId: state.pathParameters['taskId'],
                 ),
               ),
             ],
           ),
           GoRoute(
-            path: Routes.inbox.substring(1),
-            builder: (context, state) => const InboxScreen(),
+            path: 'inbox/:itemId',
+            builder: (context, state) =>
+                InboxItemScreen(itemId: state.pathParameters['itemId']!),
           ),
         ],
       ),
       GoRoute(
-        path: '/bots/:botId/inbox/:itemId',
+        path: Routes.newRoom,
+        builder: (context, state) => const NewRoomScreen(),
+      ),
+      GoRoute(
+        path: '/rooms/:roomId',
         builder: (context, state) =>
-            InboxItemScreen(itemId: state.pathParameters['itemId']!),
+            RoomScreen(roomId: state.pathParameters['roomId']!),
+      ),
+      GoRoute(
+        path: Routes.machine,
+        builder: (context, state) => const MachineScreen(),
+      ),
+      GoRoute(
+        path: Routes.models,
+        builder: (context, state) => const ModelsScreen(),
+      ),
+      GoRoute(
+        path: '/settings/capabilities',
+        builder: (context, state) =>
+            CapabilitiesScreen(botId: state.uri.queryParameters['bot']),
+      ),
+      GoRoute(
+        path: Routes.config,
+        builder: (context, state) => const ConfigScreen(),
+      ),
+      GoRoute(
+        path: Routes.devices,
+        builder: (context, state) => const DevicesScreen(),
+      ),
+      GoRoute(
+        path: Routes.pushSetup,
+        builder: (context, state) => PushSetupScreen(
+          onboarding: state.uri.queryParameters['onboarding'] == '1',
+        ),
       ),
     ],
     errorBuilder: (context, state) => const NotFoundScreen(),

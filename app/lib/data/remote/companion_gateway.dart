@@ -46,9 +46,13 @@ final class AuthError extends RemoteError {
 /// A refusal that retrying cannot change. [code] is the problem+json `code`
 /// (`already_resolved`, `expired`, `unanswerable`, `use_runs`, ...).
 final class RejectedError extends RemoteError {
-  const RejectedError(this.code, {this.status});
+  const RejectedError(this.code, {this.status, this.detail});
   final String code;
   final int? status;
+
+  /// The problem's `detail`, when the server gave one (management routes say
+  /// what was wrong, e.g. which config line).
+  final String? detail;
 }
 
 /// `chatTransport` values (§5).

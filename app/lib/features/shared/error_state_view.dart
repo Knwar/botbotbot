@@ -1,13 +1,16 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/remote/companion_gateway.dart' show OfflineError;
+import '../../data/remote/companion_gateway.dart'
+    show OfflineError, RejectedError;
+import '../../data/remote/management.dart' show isManagementNotSetUp;
 import '../../l10n/gen/app_localizations.dart';
 
-/// The error state of any screen: "you're offline" for a lost connection and
-/// a generic "something went wrong" for everything else, each with a retry.
-/// The error itself is never shown (spec §8: the UI never sees raw
-/// exceptions); [title] only replaces the generic heading.
+/// The error state of any screen: "you're offline" for a lost connection,
+/// "management is off" when the machine has no Hermes management, and a
+/// generic "something went wrong" for everything else, each with a retry.
+/// Raw exceptions are never shown (spec §8); a server refusal's `detail`
+/// (written for people) is. [title] only replaces the generic heading.
 class ErrorStateView extends StatelessWidget {
   const ErrorStateView({
     super.key,
@@ -32,9 +35,20 @@ class ErrorStateView extends StatelessWidget {
         onAction: onRetry,
       );
     }
+    if (isManagementNotSetUp(error)) {
+      return DsStateView(
+        icon: Icons.settings_suggest_outlined,
+        title: l10n.stateManagementOffTitle,
+        message: l10n.stateManagementOffMessage,
+        actionLabel: l10n.stateRetry,
+        onAction: onRetry,
+      );
+    }
+    final e = error;
     return DsStateView(
       icon: Icons.error_outline,
       title: title ?? l10n.stateErrorTitle,
+      message: e is RejectedError ? e.detail : null,
       actionLabel: l10n.stateRetry,
       onAction: onRetry,
     );
