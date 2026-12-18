@@ -206,3 +206,10 @@ same checks, read-only.
   engine; revisit if Hermes exposes runs on the Web Access listener.
 - Peer passes (`/api/peer`): Nous-only, and they carry no dashboard routes.
 - SSH and Cloud connection kinds.
+- Browser sign-in on iOS: the app's loopback listener only answers while the
+  app runs, and iOS suspends it behind the browser. Hermes's redirect then
+  waits until the user switches back. Username/password and session tokens
+  do not have this limit.
+- Access tokens are renewed a minute before they expire, or half way through
+  their life when that is shorter, and once on a 401; a renewal does not
+  re-read the bots.
