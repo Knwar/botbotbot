@@ -81,7 +81,7 @@ class const PushPayload({
       PushPayloadKind.fromJson(value);
   static Object? _write_kind(PushPayloadKind value) => value.toJson();
   static int? _read_messageId(Object? value) =>
-      value == null ? null : value as int;
+      value == null ? null : _readJsonInteger(value);
   static Object? _write_messageId(int? value) => value;
   static DateTime? _read_expiresAt(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();
@@ -91,4 +91,14 @@ class const PushPayload({
       PushPayloadPreview.fromJson(value);
   static Object? _write_preview(PushPayloadPreview value) => value.toJson();
   Map<String, Object?> toJson() => _$PushPayloadToJson(this);
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

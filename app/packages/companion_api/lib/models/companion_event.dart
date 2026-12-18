@@ -186,7 +186,7 @@ class const CompanionRunEvent({
     return _$CompanionRunEventFromJson(json);
   }
 
-  static int _read_seq(Object? value) => value as int;
+  static int _read_seq(Object? value) => _readJsonInteger(value);
   static Object? _write_seq(int value) => value;
   static CompanionRunEventKind _read_kind(Object? value) =>
       CompanionRunEventKind.fromJson(value);
@@ -290,7 +290,7 @@ class const CompanionInboxEvent({
     return _$CompanionInboxEventFromJson(json);
   }
 
-  static int _read_seq(Object? value) => value as int;
+  static int _read_seq(Object? value) => _readJsonInteger(value);
   static Object? _write_seq(int value) => value;
   static CompanionInboxEventKind _read_kind(Object? value) =>
       CompanionInboxEventKind.fromJson(value);
@@ -384,7 +384,7 @@ class const CompanionMessageEvent({
     });
   }
 
-  static int _read_seq(Object? value) => value as int;
+  static int _read_seq(Object? value) => _readJsonInteger(value);
   static Object? _write_seq(int value) => value;
   @JsonKey(includeFromJson: false, includeToJson: false)
   CompanionMessageEventKind get kind =>
@@ -392,7 +392,7 @@ class const CompanionMessageEvent({
   static DateTime _read_at(Object? value) =>
       DateTime.parse(value as String).toUtc();
   static Object? _write_at(DateTime value) => value.toUtc().toIso8601String();
-  static int _read_messageId(Object? value) => value as int;
+  static int _read_messageId(Object? value) => _readJsonInteger(value);
   static Object? _write_messageId(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -466,7 +466,7 @@ class const CompanionDeviceEvent({
     });
   }
 
-  static int _read_seq(Object? value) => value as int;
+  static int _read_seq(Object? value) => _readJsonInteger(value);
   static Object? _write_seq(int value) => value;
   @JsonKey(includeFromJson: false, includeToJson: false)
   CompanionDeviceEventKind get kind => CompanionDeviceEventKind.deviceRevoked;
@@ -558,7 +558,7 @@ class const CompanionTaskEvent({
     });
   }
 
-  static int _read_seq(Object? value) => value as int;
+  static int _read_seq(Object? value) => _readJsonInteger(value);
   static Object? _write_seq(int value) => value;
   @JsonKey(includeFromJson: false, includeToJson: false)
   CompanionTaskEventKind get kind => CompanionTaskEventKind.taskRun;
@@ -641,7 +641,7 @@ class const CompanionRoomEvent({
     });
   }
 
-  static int _read_seq(Object? value) => value as int;
+  static int _read_seq(Object? value) => _readJsonInteger(value);
   static Object? _write_seq(int value) => value;
   @JsonKey(includeFromJson: false, includeToJson: false)
   CompanionRoomEventKind get kind => CompanionRoomEventKind.roomChanged;
@@ -662,4 +662,14 @@ class const CompanionRoomEvent({
     },
     "kind": "room.changed",
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

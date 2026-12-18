@@ -92,7 +92,8 @@ class const ActivityRecent({
       value == null ? null : DateTime.parse(value as String).toUtc();
   static Object? _write_endedAt(DateTime? value) =>
       value?.toUtc().toIso8601String();
-  static int? _read_durationSec(Object? value) => value as int?;
+  static int? _read_durationSec(Object? value) =>
+      value == null ? null : _readJsonInteger(value);
   static Object? _write_durationSec(int? value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -105,4 +106,14 @@ class const ActivityRecent({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$ActivityRecentToJson(this),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

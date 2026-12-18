@@ -36,11 +36,21 @@ class const BotMessage({
   factory BotMessage.fromJson(Map<String, Object?> json) =>
       _$BotMessageFromJson(json);
 
-  static int _read_id(Object? value) => value as int;
+  static int _read_id(Object? value) => _readJsonInteger(value);
   static Object? _write_id(int value) => value;
   static DateTime _read_createdAt(Object? value) =>
       DateTime.parse(value as String).toUtc();
   static Object? _write_createdAt(DateTime value) =>
       value.toUtc().toIso8601String();
   Map<String, Object?> toJson() => _$BotMessageToJson(this);
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

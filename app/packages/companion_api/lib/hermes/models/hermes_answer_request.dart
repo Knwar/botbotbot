@@ -59,7 +59,7 @@ class const HermesAnswerRequest({
       _$HermesAnswerRequestFromJson(json);
 
   static int? _read_executionGeneration(Object? value) =>
-      value == null ? null : value as int;
+      value == null ? null : _readJsonInteger(value);
   static Object? _write_executionGeneration(int? value) => value;
   static HermesAnswerRequestChoice? _read_choice(Object? value) =>
       value == null ? null : HermesAnswerRequestChoice.fromJson(value);
@@ -76,4 +76,14 @@ class const HermesAnswerRequest({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$HermesAnswerRequestToJson(this),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

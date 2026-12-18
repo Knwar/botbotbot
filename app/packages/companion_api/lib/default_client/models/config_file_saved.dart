@@ -50,7 +50,7 @@ class const ConfigFileSaved({
   factory ConfigFileSaved.fromJson(Map<String, Object?> json) =>
       _$ConfigFileSavedFromJson(json);
 
-  static int _read_maskedSecrets(Object? value) => value as int;
+  static int _read_maskedSecrets(Object? value) => _readJsonInteger(value);
   static Object? _write_maskedSecrets(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -63,4 +63,14 @@ class const ConfigFileSaved({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$ConfigFileSavedToJson(this),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

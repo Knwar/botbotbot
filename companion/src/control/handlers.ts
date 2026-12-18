@@ -11,6 +11,8 @@ import { getMedia } from './media.ts';
 import * as models from './models.ts';
 import * as rooms from './rooms.ts';
 import * as tasks from './tasks.ts';
+import { uploadFile } from './uploads.ts';
+import * as voice from './voice.ts';
 
 type Req = FastifyRequest;
 type Rep = FastifyReply;
@@ -38,6 +40,19 @@ export function makeControlHandlers(d: ControlDeps): Handlers {
         .header('x-content-type-options', 'nosniff')
         .header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox")
         .send(m.bytes);
+    },
+    uploadBotFile: async (req: Req, reply: Rep) => reply.code(201).send(await uploadFile(d, params(req).id ?? '', body<{ name: string; data: string }>(req))),
+    getBotVoice: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return voice.getVoice(d, params(req).id ?? '');
+    },
+    transcribeBotVoice: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return voice.transcribe(d, params(req).id ?? '', body<{ audio: string; mimeType: string }>(req));
+    },
+    speakBotVoice: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return voice.speak(d, params(req).id ?? '', body<{ text: string }>(req).text);
     },
     createBot: async (req: Req, reply: Rep) => reply.code(201).send(await bots.createBot(d, body<bots.BotCreate>(req))),
     updateBot: (req: Req) => Promise.resolve(bots.updateBot(d, params(req).id ?? '', body<bots.BotUpdate>(req))),

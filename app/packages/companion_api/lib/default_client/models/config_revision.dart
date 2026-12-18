@@ -44,7 +44,7 @@ class const ConfigRevision({
   factory ConfigRevision.fromJson(Map<String, Object?> json) =>
       _$ConfigRevisionFromJson(json);
 
-  static int _read_id(Object? value) => value as int;
+  static int _read_id(Object? value) => _readJsonInteger(value);
   static Object? _write_id(int value) => value;
   static DateTime _read_savedAt(Object? value) =>
       DateTime.parse(value as String).toUtc();
@@ -61,4 +61,14 @@ class const ConfigRevision({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$ConfigRevisionToJson(this),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

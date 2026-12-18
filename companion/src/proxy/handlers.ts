@@ -206,12 +206,22 @@ export function makeProxyHandlers(deps: ProxyDeps): Handlers {
    */
   function attachContext(req: FastifyRequest, botId: string, field: 'message'): number | null {
     const body = req.body as Record<string, unknown> | undefined;
-    const text = body?.[field];
-    if (body === undefined || typeof text !== 'string') return null;
+    const content = body?.[field];
+    if (body === undefined || (typeof content !== 'string' && !Array.isArray(content))) return null;
     const pending = deps.messages.unattached(botId);
     const last = pending.at(-1);
     if (last === undefined) return null;
-    body[field] = withContext(pending, text);
+    if (typeof content === 'string') {
+      body[field] = withContext(pending, content);
+    } else {
+      // Parts (text and images): the context goes into the first text part, or a new one in front.
+      const parts = content as unknown[];
+      const i = parts.findIndex((p) => typeof p === 'object' && p !== null && (p as { type?: unknown }).type === 'text');
+      const first = i < 0 ? undefined : (parts[i] as { text?: unknown });
+      const text = typeof first?.text === 'string' ? first.text : '';
+      const part = { ...(first ?? {}), type: 'text', text: withContext(pending, text) };
+      body[field] = i < 0 ? [part, ...parts] : parts.map((p, j) => (j === i ? part : p));
+    }
     return last.id;
   }
 

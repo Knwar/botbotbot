@@ -159,6 +159,10 @@ export class ChatTurn {
         detail = upstreamData;
       }
     }
+    // Hermes's run.failed carries the whole turn (messages, usage): only why it failed goes on.
+    if (detail !== null && typeof detail === 'object' && !Array.isArray(detail)) {
+      detail = Object.fromEntries(Object.entries(detail).filter(([k]) => k !== 'messages' && k !== 'usage' && k !== 'runtime'));
+    }
     this.emit(
       RUN_FAILED_EVENT,
       JSON.stringify({ run_id: this.runId, status: 'failed', reason, ...(detail === null ? {} : { error: detail }) }),

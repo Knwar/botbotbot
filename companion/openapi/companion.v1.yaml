@@ -1446,6 +1446,117 @@ paths:
           $ref: '#/components/responses/Problem'
         default:
           $ref: '#/components/responses/Problem'
+  /bots/{id}/files:
+    post:
+      operationId: uploadBotFile
+      summary: Put a file on the machine for the bot to open (a chat attachment)
+      description: >
+        Hands the file to Hermes's dashboard upload (`POST
+        /api/chat/file-upload`, the official app's attachment staging), which
+        keeps it in the bot's home (`uploads/`) for 7 days. The answer's
+        `path` is what a message names so the agent can open it (the app
+        writes `@file:` and the path, as the official app does). At most
+        16 MiB (Hermes's cap): 413 `file_too_large`. 503
+        `dashboard_not_configured` without Hermes management.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileUpload'
+      responses:
+        '201':
+          description: Where the file is on the machine.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadedFile'
+        '413':
+          description: '`file_too_large`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/voice:
+    get:
+      operationId: getBotVoice
+      summary: Whether the bot's machine can turn speech into text and read replies aloud
+      description: >
+        From Hermes's voice settings for the bot's profile (`GET
+        /api/audio/voice-config`), without the provider keys that answer
+        holds. `speechToText.available` is false when speech-to-text is off
+        or no provider can run (`reason`: `off`, `not_set_up`); the app then
+        points to Settings instead of recording.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: What voice the machine offers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotVoice'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/voice/transcribe:
+    post:
+      operationId: transcribeBotVoice
+      summary: Speech to text, with the bot's speech-to-text provider
+      description: >
+        Hermes's `POST /api/audio/transcribe` for the bot's profile. An empty
+        `text` means no speech was heard. At most 10 MB of audio: 413
+        `audio_too_large`. 400 `hermes_rejected` carries Hermes's reason (no
+        provider, a bad key).
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoiceClip'
+      responses:
+        '200':
+          description: What was said.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transcript'
+        '413':
+          description: '`audio_too_large`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/voice/speak:
+    post:
+      operationId: speakBotVoice
+      summary: Text to speech, with the bot's text-to-speech provider (Read aloud)
+      description: >
+        Hermes's `POST /api/audio/speak` for the bot's profile: the whole
+        text as one audio file. 400 `hermes_rejected` carries Hermes's reason
+        (no provider, a bad key).
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpeakRequest'
+      responses:
+        '200':
+          description: The audio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpokenAudio'
+        default:
+          $ref: '#/components/responses/Problem'
   /tasks:
     get:
       operationId: listTasks
@@ -2898,10 +3009,131 @@ components:
           type: string
     SessionChatRequest:
       type: object
-      description: Hermes's chat-stream request.
+      description: >
+        Hermes's chat-stream request. `message` is text, or OpenAI-style parts:
+        `text` and `image_url` (an `https:` URL or a `data:image/...;base64,`
+        URL). Hermes refuses file parts: a file goes up through `POST
+        /bots/{id}/files` and the text names its path. The whole request may
+        be up to 10 MB (Hermes's own limit).
       additionalProperties: true
       properties:
         message:
+          oneOf:
+            - type: string
+            - type: array
+              maxItems: 32
+              items:
+                $ref: '#/components/schemas/ChatContentPart'
+    ChatContentPart:
+      type: object
+      additionalProperties: true
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [text, image_url]
+        text:
+          type: string
+        image_url:
+          type: object
+          additionalProperties: true
+          required: [url]
+          properties:
+            url:
+              type: string
+              minLength: 1
+            detail:
+              type: string
+    FileUpload:
+      type: object
+      additionalProperties: false
+      required: [name, data]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The file's name (Hermes keeps letters, digits, `.`, `_` and `-`).
+        data:
+          type: string
+          minLength: 1
+          contentEncoding: base64
+          description: The file's bytes, base64 (16 MiB at most once decoded).
+    UploadedFile:
+      type: object
+      additionalProperties: false
+      required: [path, name, size]
+      properties:
+        path:
+          type: string
+          description: The absolute path on the machine, as the agent sees it.
+        name:
+          type: string
+        size:
+          type: integer
+          minimum: 0
+    BotVoice:
+      type: object
+      additionalProperties: false
+      required: [speechToText, readAloud]
+      properties:
+        speechToText:
+          $ref: '#/components/schemas/VoiceDirection'
+        readAloud:
+          $ref: '#/components/schemas/VoiceDirection'
+    VoiceDirection:
+      type: object
+      additionalProperties: false
+      required: [available, reason]
+      properties:
+        available:
+          type: boolean
+        reason:
+          type: [string, 'null']
+          description: >
+            Why it is not available: `off` (turned off in config), `not_set_up`
+            (no provider can run: no key, nothing installed). `unknown`:
+            Hermes could not say; the app tries anyway.
+    VoiceClip:
+      type: object
+      additionalProperties: false
+      required: [audio, mimeType]
+      properties:
+        audio:
+          type: string
+          minLength: 1
+          contentEncoding: base64
+          description: The recording, base64 (10 MB at most once decoded).
+        mimeType:
+          type: string
+          pattern: '^(audio/[A-Za-z0-9.+-]+|video/webm)$'
+          description: The recording's type, such as `audio/mp4` (AAC in .m4a) or `audio/wav`.
+    Transcript:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+    SpeakRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 20000
+    SpokenAudio:
+      type: object
+      additionalProperties: false
+      required: [audio, mimeType]
+      properties:
+        audio:
+          type: string
+          contentEncoding: base64
+          description: The audio, base64.
+        mimeType:
           type: string
     SessionMessage:
       type: object

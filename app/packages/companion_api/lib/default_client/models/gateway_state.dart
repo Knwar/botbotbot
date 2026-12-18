@@ -46,7 +46,7 @@ class const GatewayState({
   factory GatewayState.fromJson(Map<String, Object?> json) =>
       _$GatewayStateFromJson(json);
 
-  static int _read_activeSessions(Object? value) => value as int;
+  static int _read_activeSessions(Object? value) => _readJsonInteger(value);
   static Object? _write_activeSessions(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -59,4 +59,14 @@ class const GatewayState({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$GatewayStateToJson(this),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

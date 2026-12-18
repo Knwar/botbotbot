@@ -390,6 +390,34 @@ describe('Hermes proxy against a stub Hermes', () => {
       expect(sent[1]).toBe('thanks');
     });
 
+    it('passes a message with images (text and image_url parts, over 1 MB) and puts the context in its text part', async () => {
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.end(sse('run.completed', { run_id: 'hr_img' }));
+      };
+      const image = { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${'A'.repeat(2_000_000)}` } };
+      const res = await post(chatPath, { message: [{ type: 'text', text: 'what is this?' }, image] });
+      expect(res.status).toBe(200);
+      await res.text();
+      app.core.messages.add('default', 'Brief');
+      await (await post(chatPath, { message: [image] })).text();
+      const sent = seen.filter((x) => x.path.endsWith('/chat/stream')).map((x) => (JSON.parse(x.body) as { message: { type: string; text?: string }[] }).message);
+      expect(sent[0]?.[0]).toEqual({ type: 'text', text: 'what is this?' });
+      expect(sent[0]?.[1]).toEqual(image);
+      // An image-only message gets a text part in front for the context.
+      expect(sent[1]?.[0]?.type).toBe('text');
+      expect(sent[1]?.[0]?.text).toContain('Brief\n\n[My reply:]\n');
+      expect(sent[1]?.[1]).toEqual(image);
+    });
+
+    it('refuses a content part Hermes would refuse (a file part) before calling it', async () => {
+      handler = (_req, res) => { json(res, 500, {}); };
+      const before = seen.length;
+      const res = await post(chatPath, { message: [{ type: 'file', file: { file_data: 'x' } }] });
+      expect(res.status).toBe(400);
+      expect(seen.length).toBe(before);
+    });
+
     it('keeps the messages for the next turn when Hermes refuses this one', async () => {
       handler = (_req, res) => { json(res, 503, { error: 'busy' }); };
       app.core.messages.add('default', 'Brief');
@@ -498,6 +526,25 @@ describe('Hermes proxy against a stub Hermes', () => {
       const failed = events.find((e) => e.event === 'run.failed');
       expect(JSON.parse(failed?.data ?? '{}')).toMatchObject({ status: 'failed', reason: 'error', error: { message: 'boom' } });
       expect(events.map((e) => e.event)).toEqual(['message.delta', 'error', 'run.failed']);
+    });
+
+    it("fails the turn on Hermes's run.failed (a turn that ended unfinished), without its transcript", async () => {
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.write(sse('run.started', { run_id: 'hr_f' }));
+        res.write(sse('assistant.completed', { content: 'half', partial: true }));
+        res.write(sse('run.failed', { run_id: 'hr_f', completed: false, partial: true, turn_exit_reason: 'max_iterations', messages: [{ role: 'user', content: 'x' }], usage: { total_tokens: 3 } }));
+        res.write(sse('done', {}));
+        res.end();
+      };
+      await (await post(chatPath, { message: 'x' })).text();
+      await until(() => row()?.status === 'failed');
+      const failed = events.filter((e) => e.event === 'run.failed');
+      expect(failed).toHaveLength(1);
+      const data = JSON.parse(failed[0]?.data ?? '{}') as { reason: string; error: Record<string, unknown> };
+      expect(data).toMatchObject({ status: 'failed', reason: 'error', error: { turn_exit_reason: 'max_iterations', partial: true } });
+      expect(data.error.messages).toBeUndefined();
+      expect(data.error.usage).toBeUndefined();
     });
 
     it('fails the turn on a non-2xx status (reason http_500) and relays that status', async () => {

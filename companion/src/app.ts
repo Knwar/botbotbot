@@ -136,6 +136,18 @@ export function makeHermesDeps(config: Config, opts: { log?: Logger; onOutOfRang
   return { tested, profiles, gate };
 }
 
+/**
+ * Body limits above BODY_LIMIT, by route: a chat turn with images (Hermes
+ * takes up to 10 MB), a file for the bot (16 MiB, base64) and a recording
+ * (10 MB, base64).
+ */
+export const LARGE_BODY_ROUTES: Readonly<Record<string, number>> = {
+  '/bots/:id/hermes/api/sessions/:sid/chat/stream': 10_000_000,
+  '/bots/:id/hermes/v1/runs': 10_000_000,
+  '/bots/:id/files': 23 * 1024 * 1024,
+  '/bots/:id/voice/transcribe': 14 * 1024 * 1024,
+};
+
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config, db } = deps;
   const now = deps.now ?? Date.now;
@@ -282,6 +294,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     { parseAs: 'string' },
     app.getDefaultJsonParser('error', 'error'),
   );
+
+  // Routes that carry attachments or recordings take bigger bodies than the rest.
+  app.addHook('onRoute', (route) => {
+    const limit = LARGE_BODY_ROUTES[route.url];
+    if (limit !== undefined) route.bodyLimit = Math.max(limit, config.bodyLimit);
+  });
 
   const contract = deps.contract ?? loadContract();
   registerAuth(app, { contract, devices, now });

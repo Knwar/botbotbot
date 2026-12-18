@@ -98,7 +98,22 @@ export const CHAT_STREAM_EVENTS: readonly EventMapping[] = [
     note: 'the completion event of a chat turn (§5: a turn ending without it fails with stream_ended)',
   },
   { name: 'run.cancelled', kind: 'run.cancelled', evidence: 'source', fields: ['interrupted', 'pending_steer'], note: 'a turn stopped through POST v1/runs/{rid}/stop' },
-  { name: 'error', kind: 'run.failed', evidence: 'source', fields: ['message'], note: "Hermes's error event for a chat turn (§5 reason: error)" },
+  {
+    name: 'run.failed',
+    kind: 'run.failed',
+    evidence: 'source',
+    fields: ['reason', 'error'],
+    note:
+      "the companion's own failure event for a chat turn (proxy/chat.ts): Hermes's run.failed (a turn that ended unfinished: " +
+      'turn_exit_reason), its error event, a non-2xx status or a stream that ended early all become one, carrying `reason`',
+  },
+  {
+    name: 'error',
+    kind: 'ignore',
+    evidence: 'source',
+    fields: ['message'],
+    note: "Hermes's error event for a chat turn: proxy/chat.ts follows it with run.failed (reason error), which the normaliser reads",
+  },
   { name: 'done', kind: 'stream.end', evidence: 'source', fields: [] },
   {
     name: 'approval.request',

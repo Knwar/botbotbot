@@ -23,6 +23,8 @@ export interface CallOptions {
   profile?: string | undefined;
   query?: Record<string, string | number | boolean | undefined>;
   body?: unknown;
+  /** A multipart body instead of JSON (file uploads). */
+  form?: FormData;
   timeoutMs?: number;
 }
 
@@ -85,9 +87,10 @@ export class DashboardClient {
       headers: {
         authorization: `Bearer ${token}`,
         accept: 'application/json',
-        ...(opts.body === undefined ? {} : { 'content-type': 'application/json' }),
+        // A FormData body sets its own multipart content type (with the boundary).
+        ...(opts.body === undefined || opts.form !== undefined ? {} : { 'content-type': 'application/json' }),
       },
-      ...(opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
+      ...(opts.form !== undefined ? { body: opts.form } : opts.body === undefined ? {} : { body: JSON.stringify(opts.body) }),
     };
     // The dashboard slot can be restarted by its supervisor: one retry when it refuses the connection.
     let res: Response;
