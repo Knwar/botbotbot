@@ -186,6 +186,8 @@ void main() {
       messagesChannelName: 'mc',
       messageTitle: 'Your bot sent you a message',
       messageBody: 'Tap to read it.',
+      taskTitle: 'A task has news',
+      taskBody: 'Tap to see the result.',
     );
 
     test('shows nothing from the push, whatever it carries', () {
@@ -245,6 +247,48 @@ void main() {
       expect(target.messageId, 7);
       expect(target.route, '/chat');
       expect(target.withoutTokens().route, '/chat');
+    });
+
+    test('a task\'s news shows only the app\'s words and opens its thread', () {
+      final push = PushPayload.tryParse(
+        _push(
+          kind: 'task',
+          actions: false,
+          extra: {
+            'taskId': 'j 1',
+            'inboxItemId': null,
+            'preview': 'A task has news',
+            'summary': 'Release 2.0 is out',
+          },
+        ),
+      )!;
+      expect(push.kind, PushKind.task);
+      expect(push.taskId, 'j 1');
+      final n = describeItemNotification(strings, push);
+      expect(n.title, strings.taskTitle);
+      expect(n.body, strings.taskBody);
+      expect(n.title + n.body, isNot(contains('Release')));
+      expect(n.android.channelId, messagesChannelId);
+      final target = NotificationPayload.tryDecode(n.payload)!;
+      expect(target.taskId, 'j 1');
+      expect(target.route, '/bots/b1/tasks/j%201');
+      expect(target.withoutTokens().route, '/bots/b1/tasks/j%201');
+    });
+
+    test('a task\'s failure opens its thread', () {
+      final push = PushPayload.tryParse(
+        _push(
+          kind: 'failure',
+          actions: false,
+          extra: {'taskId': 'j1', 'inboxItemId': null},
+        ),
+      )!;
+      final n = describeItemNotification(strings, push);
+      expect(n.body, strings.failureBody);
+      expect(
+        NotificationPayload.tryDecode(n.payload)!.route,
+        '/bots/b1/tasks/j1',
+      );
     });
 
     test('clarify has no buttons and links to the card', () {

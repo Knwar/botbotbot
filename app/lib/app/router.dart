@@ -19,7 +19,6 @@ import '../features/tasks/presentation/task_thread_screen.dart';
 import '../features/chat/presentation/chat_screen.dart';
 import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
-import '../features/routines/presentation/routines_screen.dart';
 import '../features/runs/presentation/runs_route.dart';
 import '../features/settings/presentation/devices_screen.dart';
 import '../features/settings/presentation/push_setup_screen.dart';
@@ -48,6 +47,8 @@ abstract final class Routes {
   /// The main bot's chat, with [text] in the composer.
   static String chatDraft(String text) =>
       Uri(path: chat, queryParameters: {'draft': text}).toString();
+
+  /// The old Routines screen: tasks replaced it, so it opens Activity.
   static const routines = '/routines';
 
   static const newBot = '/bots/new';
@@ -150,7 +151,7 @@ GoRouter router(Ref ref) {
       ),
       GoRoute(
         path: Routes.routines,
-        builder: (context, state) => const RoutinesRoute(),
+        redirect: (context, state) => Routes.activity,
       ),
       GoRoute(
         path: Routes.inbox,

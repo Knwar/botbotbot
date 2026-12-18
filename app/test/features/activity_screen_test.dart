@@ -1,0 +1,202 @@
+import 'package:botbotbot/data/repositories/inbox_repository.dart';
+import 'package:botbotbot/data/sync/outbox.dart';
+import 'package:botbotbot/features/activity/presentation/activity_screen.dart';
+import 'package:botbotbot/features/inbox/application/inbox_actions.dart';
+import 'package:botbotbot/features/inbox/application/inbox_providers.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/support/fakes.dart';
+import 'tasks/task_test_support.dart';
+
+GoRouter _router() => GoRouter(
+  initialLocation: '/activity',
+  routes: [
+    GoRoute(
+      path: '/activity',
+      builder: (context, state) => const ActivityScreen(),
+    ),
+    GoRoute(
+      path: '/bots/:botId/tasks/:taskId',
+      builder: (context, state) => Text(
+        'thread ${state.pathParameters['botId']}/'
+        '${state.pathParameters['taskId']}',
+      ),
+    ),
+  ],
+);
+
+void main() {
+  final now = DateTime.now();
+  late FakeCompanion server;
+  late Map<String, Object?> activity;
+
+  setUp(() {
+    activity = {
+      'running': [
+        {
+          'botId': 'scout',
+          'taskId': 'scan',
+          'name': 'Competitor repo scan',
+          'startedAt': now.toUtc().toIso8601String(),
+          'sessionId': 's1',
+          'step': 4,
+          'steps': 9,
+        },
+      ],
+      'upNext': [
+        {
+          'botId': 'default',
+          'taskId': 'wrap',
+          'name': 'Evening wrap-up',
+          'at': now.add(const Duration(hours: 1)).toUtc().toIso8601String(),
+        },
+      ],
+      'recent': [
+        {
+          'sessionId': 'r1',
+          'taskId': 'brief',
+          'botId': 'default',
+          'status': 'done',
+          'startedAt': now
+              .subtract(const Duration(hours: 1))
+              .toUtc()
+              .toIso8601String(),
+          'endedAt': null,
+          'durationSec': 41,
+          'summary': 'Three meetings today.\nMore below.',
+          'error': null,
+          'name': 'Morning brief',
+        },
+        {
+          'sessionId': 'r2',
+          'taskId': 'release',
+          'botId': 'scout',
+          'status': 'failed',
+          'startedAt': now
+              .subtract(const Duration(hours: 2))
+              .toUtc()
+              .toIso8601String(),
+          'endedAt': null,
+          'durationSec': null,
+          'summary': null,
+          'error': 'The model provider timed out.',
+          'name': 'Release watch',
+        },
+      ],
+    };
+    server = FakeCompanion({
+      'GET /bots': (_) => [
+        botJson(name: 'Hermes'),
+        botJson(id: 'scout', name: 'Scout'),
+      ],
+      'GET /activity': (_) => activity,
+    });
+  });
+
+  Future<void> pump(WidgetTester tester, {List<Override>? inbox}) =>
+      pumpTaskApp(
+        tester,
+        router: _router(),
+        overrides: [
+          server.override,
+          ...?inbox,
+          if (inbox == null)
+            openInboxProvider.overrideWith((ref) => Stream.value([])),
+        ],
+      );
+
+  testWidgets('running, up next and recent; a row opens its thread', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    expect(find.text('Activity'), findsOneWidget);
+    expect(find.text('RUNNING · 1'), findsOneWidget);
+    expect(find.text('Competitor repo scan'), findsOneWidget);
+    expect(find.text('Step 4 of 9'), findsOneWidget);
+    expect(find.text('UP NEXT'), findsOneWidget);
+    expect(find.text('Evening wrap-up'), findsOneWidget);
+    expect(find.text('Hermes'), findsOneWidget);
+    expect(find.text('RECENT'), findsOneWidget);
+    expect(find.text('Morning brief'), findsOneWidget);
+    expect(find.text('Hermes · 41 s · Three meetings today.'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.text('Scout · The model provider timed out.'), findsOneWidget);
+    expect(find.text('Failed'), findsOneWidget);
+    expect(find.textContaining('NEEDS YOU'), findsNothing);
+
+    await tester.tap(find.text('Release watch'));
+    await tester.pumpAndSettle();
+    expect(find.text('thread scout/release'), findsOneWidget);
+  });
+
+  testWidgets('nothing at all shows the empty state', (tester) async {
+    activity = {'running': [], 'upNext': [], 'recent': []};
+    await pump(tester);
+
+    expect(find.text('Nothing scheduled'), findsOneWidget);
+  });
+
+  testWidgets('pull to refresh reloads', (tester) async {
+    await pump(tester);
+    expect(server.sent('GET /activity'), hasLength(1));
+
+    await tester.fling(
+      find.text('Competitor repo scan'),
+      const Offset(0, 400),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(server.sent('GET /activity'), hasLength(2));
+  });
+
+  testWidgets('an error says so, with a retry', (tester) async {
+    server.routes['GET /activity'] = (_) =>
+        refusal('Hermes is not answering.', status: 409);
+    await pump(tester);
+
+    expect(find.text('Could not load activity'), findsOneWidget);
+    expect(find.text('Hermes is not answering.'), findsOneWidget);
+
+    server.routes['GET /activity'] = (_) => activity;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.text('Competitor repo scan'), findsOneWidget);
+  });
+
+  testWidgets('what needs the user comes first, as inbox cards', (
+    tester,
+  ) async {
+    final db = memoryDatabase();
+    addTearDown(db.close);
+    final repo = InboxRepository(db, OutboxStore(db));
+    await tester.runAsync(
+      () => repo.mergePending([
+        item('i1', expiresAt: now.add(const Duration(minutes: 10))),
+      ]),
+    );
+    await pump(
+      tester,
+      inbox: [
+        openInboxProvider.overrideWith((ref) => repo.watchOpen()),
+        inboxRepositoryProvider.overrideWithValue(repo),
+        inboxActionsProvider.overrideWithValue(
+          InboxActions(inbox: repo, gateway: FakeGateway()),
+        ),
+      ],
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 30)),
+    );
+    await tester.pump();
+
+    expect(find.text('NEEDS YOU · 1'), findsOneWidget);
+    expect(find.textContaining('rm -rf build/'), findsWidgets);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 10));
+  });
+}

@@ -33,6 +33,8 @@ class PushNotificationStrings {
     required this.messagesChannelName,
     required this.messageTitle,
     required this.messageBody,
+    required this.taskTitle,
+    required this.taskBody,
   });
 
   final String channelName;
@@ -52,6 +54,8 @@ class PushNotificationStrings {
   final String messagesChannelName;
   final String messageTitle;
   final String messageBody;
+  final String taskTitle;
+  final String taskBody;
 
   factory PushNotificationStrings.fromL10n(AppLocalizations l) =>
       PushNotificationStrings(
@@ -72,6 +76,8 @@ class PushNotificationStrings {
         messagesChannelName: l.notificationChannelMessages,
         messageTitle: l.notificationMessageTitle,
         messageBody: l.notificationMessageBody,
+        taskTitle: l.tasksNotificationTitle,
+        taskBody: l.tasksNotificationBody,
       );
 
   /// The phone's own language, for the background isolate (no widget tree).
@@ -147,6 +153,16 @@ ItemNotification describeItemNotification(
       id: notificationIdFor('message:${push.messageId ?? push.msgId}'),
       title: strings.messageTitle,
       body: strings.messageBody,
+      android: messageDetails(strings),
+      payload: target.encode(),
+    );
+  }
+  if (push.kind == PushKind.task) {
+    // News, like a message: the messages channel; a tap opens the thread.
+    return ItemNotification(
+      id: notificationIdFor('task:${push.taskId ?? ''}:${push.msgId}'),
+      title: strings.taskTitle,
+      body: strings.taskBody,
       android: messageDetails(strings),
       payload: target.encode(),
     );
