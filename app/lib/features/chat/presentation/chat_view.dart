@@ -1,18 +1,19 @@
 import 'package:design_system/design_system.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/db/app_database.dart';
+import '../../../data/remote/companion_gateway.dart';
 import '../../../data/remote/providers.dart';
 import '../../../data/repositories/messages_repository.dart';
 import '../../../data/providers.dart';
+import '../../../data/sync/sync_engine.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../application/chat_providers.dart';
 import '../domain/thread.dart';
 import '../../inbox/presentation/inbox_card.dart';
 import 'activity_row.dart';
+import 'chat_markdown.dart';
 
 /// The main thread of one bot: the user's messages as bubbles, the bot's as
 /// plain text with a collapsed row of its thinking and tool use, inline
@@ -21,12 +22,28 @@ import 'activity_row.dart';
 /// The transport (chat stream or runs) is the sync engine's choice from
 /// `/capabilities`; this view only writes intents and reads Drift.
 class ChatView extends ConsumerStatefulWidget {
-  const ChatView({super.key, required this.target, this.draft});
+  const ChatView({
+    super.key,
+    required this.target,
+    this.draft,
+    this.greet = false,
+    this.onTask,
+  });
 
   final ChatTarget target;
 
-  /// Text to start the composer with (from "New routine").
+  /// Text to start the composer with.
   final String? draft;
+
+  /// Whether an empty thread starts with the bot's greeting and a turn
+  /// asking it to introduce itself: only a bot's Bot Chat, never a side
+  /// chat. The greeting waits for Hermes's transcript to show the session
+  /// is empty; offline, or with history there, there is none.
+  final bool greet;
+
+  /// Given, the composer has a Chat / Task switch: in Task mode, sending
+  /// hands the text to this instead of the chat (BotChat opens New task).
+  final ValueChanged<String>? onTask;
 
   @override
   ConsumerState<ChatView> createState() => _ChatViewState();
@@ -34,22 +51,37 @@ class ChatView extends ConsumerStatefulWidget {
 
 class _ChatViewState extends ConsumerState<ChatView> {
   late final _text = TextEditingController(text: widget.draft);
-  bool _greeted = false;
 
   ChatTarget get _t => widget.target;
+
+  /// The engine this view registered its session with (for [dispose]).
+  SyncEngine? _engine;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_greeted) return;
-    _greeted = true;
-    // The bot speaks first: a local greeting, and a turn asking Hermes to
-    // introduce itself (once per thread).
+    if (_engine != null) return;
+    final engine = ref.read(syncEngineProvider);
+    _engine = engine;
     final l10n = AppLocalizations.of(context);
     final greeting = l10n.chatGreeting(_t.botName);
     final intro = l10n.chatIntroPrompt;
+    final greet = widget.greet;
     () async {
-      final engine = ref.read(syncEngineProvider);
+      // The intro turn is never the user's message, also in threads greeted
+      // before the app remembered it.
+      await engine.messages.hidePrompt(_t.sessionId, intro);
+      // What the server has that the phone lacks comes first.
+      try {
+        await engine.openSession(_t.botId, _t.sessionId);
+      } on RemoteError {
+        // Hermes could not say whether the session is empty: no greeting.
+        return;
+      }
+      // The bot speaks first: a local greeting, and a turn asking Hermes to
+      // introduce itself, in a Bot Chat that is empty on the server too
+      // (greet checks the thread, which now holds the server's history).
+      if (!greet || !mounted) return;
       await engine.messages.greet(
         serverId: _t.serverId,
         botId: _t.botId,
@@ -62,6 +94,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
 
   @override
   void dispose() {
+    _engine?.closeSession(_t.sessionId);
     _text.dispose();
     super.dispose();
   }
@@ -78,21 +111,6 @@ class _ChatViewState extends ConsumerState<ChatView> {
     );
   }
 
-  Future<void> _runAsTask(String input) async {
-    final trimmed = input.trim();
-    if (trimmed.isEmpty) return;
-    final engine = ref.read(syncEngineProvider);
-    await engine.runs.startTask(
-      botId: _t.botId,
-      sessionId: _t.sessionId,
-      input: trimmed,
-    );
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).chatTaskStarted)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -100,7 +118,6 @@ class _ChatViewState extends ConsumerState<ChatView> {
     final requests =
         ref.watch(chatRequestsProvider(_t.botId)).value ?? const [];
     final turns = ref.watch(chatTurnsProvider(_t.sessionId)).value ?? const [];
-    final canRun = ref.watch(serverFeatureProvider(ServerFeature.runs));
     final approvals = ref.watch(serverFeatureProvider(ServerFeature.approvals));
     final clarify = ref.watch(serverFeatureProvider(ServerFeature.clarify));
     final turnById = {for (final t in turns) t.runId: t};
@@ -159,6 +176,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
                       MessageEntry(:final message, :final requests) =>
                         _BotMessage(
                           message: message,
+                          botId: _t.botId,
                           requests: requests,
                           turn: message.runId == null
                               ? null
@@ -191,13 +209,14 @@ class _ChatViewState extends ConsumerState<ChatView> {
             _text.clear();
             _send(t);
           },
-          onRunAsTask: canRun
-              ? () {
-                  final t = _text.text;
+          onTask: widget.onTask == null
+              ? null
+              : () {
+                  final t = _text.text.trim();
+                  if (t.isEmpty) return;
                   _text.clear();
-                  _runAsTask(t);
-                }
-              : null,
+                  widget.onTask!(t);
+                },
         ),
       ],
     );
@@ -226,26 +245,32 @@ class _UserBubble extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width * 0.8,
-            ),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: p.userBubble,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(DsRadius.bubble),
-                  topRight: Radius.circular(DsRadius.bubble),
-                  bottomLeft: Radius.circular(DsRadius.bubble),
-                  bottomRight: Radius.circular(6),
-                ),
+          MessageMenu(
+            text: message.content,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * 0.8,
               ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: DsSpacing.m,
-                  vertical: DsSpacing.s + 3,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: p.userBubble,
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(DsRadius.bubble),
+                    topRight: Radius.circular(DsRadius.bubble),
+                    bottomLeft: Radius.circular(DsRadius.bubble),
+                    bottomRight: Radius.circular(6),
+                  ),
                 ),
-                child: Text(message.content, style: theme.textTheme.bodyLarge),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: DsSpacing.m,
+                    vertical: DsSpacing.s + 3,
+                  ),
+                  child: LinkifiedText(
+                    message.content,
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                ),
               ),
             ),
           ),
@@ -272,11 +297,15 @@ class _UserBubble extends StatelessWidget {
 class _BotMessage extends ConsumerWidget {
   const _BotMessage({
     required this.message,
+    required this.botId,
     this.requests = const [],
     this.turn,
   });
 
   final Message message;
+
+  /// Whose files the reply's attachments are.
+  final String botId;
 
   /// Requests raised during this turn, shown between its activity and text.
   final List<InboxItem> requests;
@@ -347,22 +376,10 @@ class _BotMessage extends ConsumerWidget {
               ),
             ),
           if (body.isNotEmpty)
-            DefaultTextStyle.merge(
-              style: style,
-              child: GptMarkdown(
-                body,
-                style: style,
-                inlineCodeBuilder: (context, code, codeStyle, chip) =>
-                    CodeTextSpan(
-                      text: code,
-                      codeStyle: chip.copyWith(
-                        backgroundColor: p.surfaceRaised,
-                      ),
-                      style: codeStyle.merge(DsTheme.mono(context, size: 14.5)),
-                    ),
-                codeBuilder: (context, name, code, closed) =>
-                    _CodeBlock(name: name, code: code),
-              ),
+            MessageMenu(
+              text: body,
+              markdown: true,
+              child: ChatMarkdown(body, botId: botId, style: style),
             ),
           if (failed)
             Padding(
@@ -382,54 +399,10 @@ class _BotMessage extends ConsumerWidget {
                   icon: const Icon(Icons.content_copy_rounded, size: 16),
                   color: p.textFaint,
                   tooltip: l10n.chatCopy,
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: body));
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(l10n.chatCopied)));
-                  },
+                  onPressed: () => copyWithNote(context, body),
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A fenced code block: mono, on a raised surface, scrolling sideways.
-class _CodeBlock extends StatelessWidget {
-  const _CodeBlock({required this.name, required this.code});
-  final String name;
-  final String code;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = DsPalette.of(context);
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(vertical: DsSpacing.s),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(DsRadius.chip),
-        border: Border.all(color: p.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (name.trim().isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
-              child: Text(
-                name.trim(),
-                style: Theme.of(context).textTheme.labelSmall,
-              ),
-            ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.all(14),
-            child: Text(code, style: DsTheme.mono(context)),
-          ),
         ],
       ),
     );
@@ -468,27 +441,30 @@ class _StarterChips extends StatelessWidget {
   }
 }
 
-/// The composer: one pill with the text field, "Run as task" and send.
+/// The composer: one pill with the text field and send; with [onTask], a
+/// Chat / Task switch above it (design: BotChat).
 class _Composer extends StatefulWidget {
   const _Composer({
     required this.controller,
     required this.hint,
     required this.onSend,
-    this.onRunAsTask,
+    this.onTask,
   });
 
   final TextEditingController controller;
   final String hint;
   final VoidCallback onSend;
 
-  /// Null when the server has no `runs` feature.
-  final VoidCallback? onRunAsTask;
+  /// Sends the text as a new task (Task mode).
+  final VoidCallback? onTask;
 
   @override
   State<_Composer> createState() => _ComposerState();
 }
 
 class _ComposerState extends State<_Composer> {
+  var _taskMode = false;
+
   @override
   void initState() {
     super.initState();
@@ -508,66 +484,92 @@ class _ComposerState extends State<_Composer> {
     final l10n = AppLocalizations.of(context);
     final p = DsPalette.of(context);
     final hasText = widget.controller.text.trim().isNotEmpty;
+    final task = _taskMode && widget.onTask != null;
+    final pill = DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(DsRadius.pill),
+        border: Border.all(color: p.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(DsSpacing.xs, 6, 6, 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                controller: widget.controller,
+                minLines: 1,
+                maxLines: 6,
+                textCapitalization: TextCapitalization.sentences,
+                style: Theme.of(context).textTheme.bodyLarge,
+                decoration: InputDecoration(
+                  hintText: task ? l10n.chatsComposerTaskHint : widget.hint,
+                  filled: false,
+                  isDense: true,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 4,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: DsSpacing.xs),
+            IconButton(
+              style: IconButton.styleFrom(
+                backgroundColor: hasText ? p.accent : p.surfaceRaised,
+                foregroundColor: hasText ? p.onAccent : p.textFaint,
+                fixedSize: const Size(44, 44),
+              ),
+              icon: Icon(
+                task ? Icons.schedule_send_rounded : Icons.arrow_upward_rounded,
+                size: 22,
+              ),
+              tooltip: task ? l10n.chatsComposerMakeTask : l10n.chatSend,
+              onPressed: task
+                  ? () {
+                      widget.onTask!();
+                      setState(() => _taskMode = false);
+                    }
+                  : widget.onSend,
+            ),
+          ],
+        ),
+      ),
+    );
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, DsSpacing.xs, 12, 10),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: p.surface,
-            borderRadius: BorderRadius.circular(DsRadius.pill),
-            border: Border.all(color: p.border),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(DsSpacing.xs, 6, 6, 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (widget.onRunAsTask != null)
-                  IconButton(
-                    icon: const Icon(Icons.playlist_play_rounded),
-                    color: p.textMuted,
-                    tooltip: l10n.chatRunAsTask,
-                    onPressed: widget.onRunAsTask,
-                  )
-                else
-                  const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: widget.controller,
-                    minLines: 1,
-                    maxLines: 6,
-                    textCapitalization: TextCapitalization.sentences,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                    decoration: InputDecoration(
-                      hintText: widget.hint,
-                      filled: false,
-                      isDense: true,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                        vertical: 12,
-                        horizontal: 4,
+        child: widget.onTask == null
+            ? pill
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DsSegmented<bool>(
+                    key: const ValueKey('composer-mode'),
+                    height: 30,
+                    expand: false,
+                    segments: [
+                      DsSegment(false, l10n.chatsComposerChat),
+                      DsSegment(
+                        true,
+                        l10n.chatsComposerTask,
+                        icon: Icons.schedule_rounded,
                       ),
-                    ),
+                    ],
+                    selected: _taskMode,
+                    onChanged: (v) => setState(() => _taskMode = v),
                   ),
-                ),
-                const SizedBox(width: DsSpacing.xs),
-                IconButton(
-                  style: IconButton.styleFrom(
-                    backgroundColor: hasText ? p.accent : p.surfaceRaised,
-                    foregroundColor: hasText ? p.onAccent : p.textFaint,
-                    fixedSize: const Size(44, 44),
-                  ),
-                  icon: const Icon(Icons.arrow_upward_rounded, size: 22),
-                  tooltip: l10n.chatSend,
-                  onPressed: widget.onSend,
-                ),
-              ],
-            ),
-          ),
-        ),
+                  const SizedBox(height: DsSpacing.s),
+                  pill,
+                ],
+              ),
       ),
     );
   }

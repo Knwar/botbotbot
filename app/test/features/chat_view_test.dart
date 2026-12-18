@@ -10,7 +10,6 @@ import 'package:botbotbot/data/providers.dart';
 import 'package:botbotbot/data/sync/sync_engine.dart';
 import 'package:botbotbot/features/chat/application/chat_providers.dart';
 import 'package:botbotbot/features/chat/presentation/chat_view.dart';
-import 'package:botbotbot/features/runs/presentation/runs_route.dart';
 import 'package:botbotbot/l10n/gen/app_localizations.dart';
 import 'package:design_system/design_system.dart';
 import 'package:drift/drift.dart' show Value;
@@ -80,7 +79,9 @@ void main() {
             GlobalWidgetsLocalizations.delegate,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          home: home ?? const Scaffold(body: ChatView(target: _target)),
+          home:
+              home ??
+              const Scaffold(body: ChatView(target: _target, greet: true)),
         ),
       ),
     );
@@ -178,6 +179,53 @@ void main() {
     expect(queued!.single.kind, OutboxKind.message);
     expect(jsonDecode(queued.single.payload)['content'], contains('introduce'));
     expect(find.textContaining('introduce yourself'), findsNothing);
+  });
+
+  testWidgets('no greeting when the server already has the conversation', (
+    tester,
+  ) async {
+    gateway.transcripts['s1'] = [
+      TranscriptRow(
+        role: 'user',
+        at: DateTime.now().subtract(const Duration(hours: 1)),
+        content: 'said on the laptop',
+      ),
+      TranscriptRow(
+        role: 'assistant',
+        at: DateTime.now().subtract(const Duration(minutes: 59)),
+        content: 'and answered there',
+        finishReason: 'stop',
+      ),
+    ];
+    await pump(tester);
+
+    expect(gateway.calls, contains('transcript:s1'));
+    expect(find.text('said on the laptop'), findsOneWidget);
+    expect(find.text('and answered there'), findsOneWidget);
+    expect(find.textContaining("Hi, I'm Hermes"), findsNothing);
+    final queued = await tester.runAsync(() => engine.outbox.watchAll().first);
+    expect(queued, isEmpty);
+  });
+
+  testWidgets('no greeting while the server cannot be read', (tester) async {
+    gateway.failNext('transcript', [const OfflineError()]);
+    await pump(tester);
+
+    expect(find.textContaining("Hi, I'm Hermes"), findsNothing);
+    final queued = await tester.runAsync(() => engine.outbox.watchAll().first);
+    expect(queued, isEmpty);
+  });
+
+  testWidgets('a side chat is never greeted', (tester) async {
+    await pump(
+      tester,
+      home: const Scaffold(body: ChatView(target: _target)),
+    );
+
+    expect(gateway.calls, contains('transcript:s1'));
+    expect(find.textContaining("Hi, I'm Hermes"), findsNothing);
+    final queued = await tester.runAsync(() => engine.outbox.watchAll().first);
+    expect(queued, isEmpty);
   });
 
   testWidgets('a starter chip sends its prompt and goes away', (tester) async {
@@ -367,51 +415,6 @@ void main() {
     await pump(tester, approvals: false);
 
     expect(find.text('APPROVAL NEEDED'), findsNothing);
-  });
-
-  testWidgets('a task started from the runs screen carries the main session', (
-    tester,
-  ) async {
-    await tester.runAsync(
-      () => engine.servers.upsertSession(
-        const Session(id: 's1', botId: 'default', title: null, isMain: true),
-      ),
-    );
-    await pump(tester, home: const RunsRoute(botId: 'default'));
-
-    await tester.tap(find.byKey(const ValueKey('run-start')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('run-input')), 'sweep');
-    await tester.tap(find.byKey(const ValueKey('run-send')));
-    await settleUi(tester);
-
-    final queued = await tester.runAsync(() => engine.outbox.watchAll().first);
-    final create = queued!.firstWhere((e) => e.kind == OutboxKind.runCreate);
-    expect(jsonDecode(create.payload)['sessionId'], 's1');
-    expect(jsonDecode(create.payload)['isChatTurn'], isFalse);
-  });
-
-  testWidgets('a deep link to runs still sends the session once it is known', (
-    tester,
-  ) async {
-    // The main session arrives after the screen opened (cold deep link).
-    await pump(tester, home: const RunsRoute(botId: 'default'));
-    await tester.runAsync(
-      () => engine.servers.upsertSession(
-        const Session(id: 's1', botId: 'default', title: null, isMain: true),
-      ),
-    );
-    await settleUi(tester);
-
-    await tester.tap(find.byKey(const ValueKey('run-start')));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('run-input')), 'sweep');
-    await tester.tap(find.byKey(const ValueKey('run-send')));
-    await settleUi(tester);
-
-    final queued = await tester.runAsync(() => engine.outbox.watchAll().first);
-    final create = queued!.firstWhere((e) => e.kind == OutboxKind.runCreate);
-    expect(jsonDecode(create.payload)['sessionId'], 's1');
   });
 }
 

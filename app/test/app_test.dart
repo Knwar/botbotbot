@@ -31,12 +31,12 @@ Future<void> pumpApp(
 }
 
 void main() {
-  testWidgets('home shows the not-paired empty state from ARB strings', (
+  testWidgets('Chats shows the not-paired empty state from ARB strings', (
     tester,
   ) async {
     await pumpApp(tester, Flavor.foss);
 
-    expect(find.text('botbotbot'), findsOneWidget);
+    expect(find.text('Chats'), findsWidgets);
     expect(find.text('No bot yet'), findsOneWidget);
     expect(find.text('Pair with your server'), findsOneWidget);
   });

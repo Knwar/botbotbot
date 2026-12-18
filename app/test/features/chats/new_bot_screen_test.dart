@@ -1,0 +1,113 @@
+import 'package:botbotbot/features/bots/application/bot_profile_providers.dart';
+import 'package:botbotbot/features/bots/presentation/new_bot_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'chats_test_support.dart';
+
+void main() {
+  test('the ID is made from the name and fits the server pattern', () {
+    expect(botIdFromName('Market Scout'), 'market-scout');
+    expect(botIdFromName('  Ünïcode & Co!! '), 'n-code-co');
+    expect(botIdPattern.hasMatch('market-scout'), isTrue);
+    expect(botIdPattern.hasMatch('-bad'), isFalse);
+    expect(botIdPattern.hasMatch('a' * 65), isFalse);
+  });
+
+  Future<FakeCompanion> pump(
+    WidgetTester tester, {
+    required Object? Function() create,
+  }) async {
+    final companion = FakeCompanion({
+      'GET /bots': (_) => [botJson(id: 'default', name: 'Hermes')],
+      'POST /bots': (_) => create(),
+    });
+    await pumpChatsApp(
+      tester,
+      overrides: [companion.override],
+      router: testRouter('/bots/new', {
+        '/bots/new': (_) => const NewBotScreen(),
+      }),
+    );
+    return companion;
+  }
+
+  Finder field(String key) => find.byKey(ValueKey(key));
+
+  testWidgets('the ID follows the name and bad IDs are explained', (
+    tester,
+  ) async {
+    await pump(tester, create: () => botJson());
+
+    await tester.enterText(field('new-bot-name'), 'Market Scout');
+    await settleScreen(tester);
+    expect(
+      tester.widget<TextField>(field('new-bot-id')).controller!.text,
+      'market-scout',
+    );
+
+    await tester.enterText(field('new-bot-id'), '-nope');
+    await settleScreen(tester);
+    expect(find.textContaining('Start with a letter or digit'), findsOneWidget);
+
+    await tester.enterText(field('new-bot-id'), 'default');
+    await settleScreen(tester);
+    expect(find.text('That ID belongs to the main bot.'), findsOneWidget);
+  });
+
+  testWidgets('Create sends the bot, shows progress, then opens its chat', (
+    tester,
+  ) async {
+    final slow = await pump(
+      tester,
+      create: () => botJson(id: 'market-scout', name: 'Market Scout'),
+    );
+
+    await tester.enterText(field('new-bot-name'), 'Market Scout');
+    await tester.enterText(field('new-bot-role'), 'Research analyst');
+    await settleScreen(tester);
+    await tester.tap(field('new-bot-create'));
+    await tester.pump();
+    expect(
+      find.text('Setting up Market Scout. This takes a few seconds.'),
+      findsOneWidget,
+    );
+    await settleScreen(tester);
+
+    final sent = FakeCompanion.body(slow.sent('POST /bots').single);
+    expect(sent['id'], 'market-scout');
+    expect(sent['displayName'], 'Market Scout');
+    expect(sent['role'], 'Research analyst');
+    expect(sent['toolsets'], ['web', 'browser', 'memory']);
+    expect(landedAt('/bots/market-scout'), findsOneWidget);
+  });
+
+  testWidgets('a refusal shows the server detail and keeps the form', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      create: () => refusal('A bot named market-scout already exists.'),
+    );
+
+    await tester.enterText(field('new-bot-name'), 'Market Scout');
+    await settleScreen(tester);
+    await tester.tap(field('new-bot-create'));
+    await settleScreen(tester);
+
+    expect(
+      find.text('A bot named market-scout already exists.'),
+      findsOneWidget,
+    );
+    expect(find.byType(NewBotScreen), findsOneWidget);
+  });
+
+  testWidgets('without a name nothing is sent', (tester) async {
+    final companion = await pump(tester, create: () => botJson());
+
+    await tester.tap(field('new-bot-create'));
+    await settleScreen(tester);
+
+    expect(companion.sent('POST /bots'), isEmpty);
+  });
+}

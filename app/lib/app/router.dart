@@ -17,10 +17,8 @@ import '../features/rooms/presentation/new_room_screen.dart';
 import '../features/rooms/presentation/room_screen.dart';
 import '../features/tasks/presentation/new_task_screen.dart';
 import '../features/tasks/presentation/task_thread_screen.dart';
-import '../features/chat/presentation/chat_screen.dart';
 import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
-import '../features/runs/presentation/runs_route.dart';
 import '../features/settings/presentation/devices_screen.dart';
 import '../features/settings/presentation/push_setup_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
@@ -99,7 +97,6 @@ abstract final class Routes {
 
   /// Push setup as the last step of pairing: leaving it goes home.
   static const pushSetupOnboarding = '/settings/push?onboarding=1';
-  static String runs(String botId) => '/bots/$botId/runs';
 }
 
 /// Where an unpaired phone goes: pairing, from anywhere else. Null keeps the
@@ -154,7 +151,7 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: Routes.chat,
         builder: (context, state) =>
-            ChatScreen(draft: state.uri.queryParameters['draft']),
+            MainBotChatScreen(draft: state.uri.queryParameters['draft']),
       ),
       GoRoute(
         path: Routes.routines,
@@ -184,11 +181,6 @@ GoRouter router(Ref ref) {
             path: 'profile',
             builder: (context, state) =>
                 BotProfileScreen(botId: state.pathParameters['botId']!),
-          ),
-          GoRoute(
-            path: 'runs',
-            builder: (context, state) =>
-                RunsRoute(botId: state.pathParameters['botId']!),
           ),
           GoRoute(
             path: 'tasks/new',

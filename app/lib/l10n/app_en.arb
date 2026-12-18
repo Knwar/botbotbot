@@ -591,109 +591,9 @@
   "@approvalInputDescription": {
     "description": "Label of an approval's description input (the reason Hermes gives)."
   },
-  "runsTitle": "Tasks",
-  "@runsTitle": {
-    "description": "Title of the screen listing a bot's tasks (runs)."
-  },
-  "runsEmptyTitle": "No tasks yet",
-  "@runsEmptyTitle": {
-    "description": "Empty state of the tasks list."
-  },
-  "runsEmptyMessage": "Start a task and your bot works on it in the background.",
-  "@runsEmptyMessage": {
-    "description": "Empty state of the tasks list, under runsEmptyTitle."
-  },
-  "runsLoading": "Loading tasks…",
-  "@runsLoading": {
-    "description": "Shown while the tasks list loads."
-  },
-  "runsErrorTitle": "Could not load tasks",
-  "@runsErrorTitle": {
-    "description": "Error state of the tasks list."
-  },
-  "runsUnavailableTitle": "Tasks are not available",
-  "@runsUnavailableTitle": {
-    "description": "Shown when the server does not offer tasks (capabilities say runs are off)."
-  },
-  "runsUnavailableMessage": "This server cannot run tasks.",
-  "@runsUnavailableMessage": {
-    "description": "Explains runsUnavailableTitle."
-  },
-  "runsOffline": "You are offline. Tasks you start are sent when you are back online.",
-  "@runsOffline": {
-    "description": "Banner on the tasks list while the server cannot be reached."
-  },
-  "runsStart": "Run as task",
-  "@runsStart": {
-    "description": "Button that starts a task."
-  },
-  "runsStartHint": "What should your bot do?",
-  "@runsStartHint": {
-    "description": "Hint in the field where the user types a task."
-  },
-  "runsStartSend": "Start",
-  "@runsStartSend": {
-    "description": "Button that sends the task."
-  },
-  "runStatusRunning": "Running",
-  "@runStatusRunning": {
-    "description": "Status of a task in progress."
-  },
-  "runStatusWaiting": "Waiting for you",
-  "@runStatusWaiting": {
-    "description": "Status of a task waiting for an approval or an answer."
-  },
-  "runStatusCompleted": "Done",
-  "@runStatusCompleted": {
-    "description": "Status of a finished task."
-  },
-  "runStatusFailed": "Failed",
-  "@runStatusFailed": {
-    "description": "Status of a task that failed."
-  },
-  "runStatusStopped": "Stopped",
-  "@runStatusStopped": {
-    "description": "Status of a task the user stopped."
-  },
-  "runStatusLost": "Lost",
-  "@runStatusLost": {
-    "description": "Status of a task the server no longer knows."
-  },
-  "runStatusBusyQueued": "Busy, queued",
-  "@runStatusBusyQueued": {
-    "description": "Status of a task the server could not take yet because it is busy; it is sent again automatically."
-  },
-  "runStatusQueued": "Queued",
-  "@runStatusQueued": {
-    "description": "Status of a task not yet sent to the server (for example offline)."
-  },
-  "runStopping": "Stopping…",
-  "@runStopping": {
-    "description": "Shown on a task after Stop was pressed, until the server confirms."
-  },
-  "runStop": "Stop",
-  "@runStop": {
-    "description": "Button that stops a running task."
-  },
-  "runStepsEmpty": "No steps yet",
-  "@runStepsEmpty": {
-    "description": "Shown on a task card before its first step."
-  },
-  "runStepsMissed": "Some steps happened while you were away",
-  "@runStepsMissed": {
-    "description": "Shown above a task's steps after the app caught up with a summary instead of every step."
-  },
   "chatLoading": "Opening your chat…",
   "@chatLoading": {
     "description": "Chat screen, while the bot and its main thread load."
-  },
-  "chatOfflineTitle": "You're offline",
-  "@chatOfflineTitle": {
-    "description": "Chat screen, when the server cannot be reached and nothing is stored yet."
-  },
-  "chatOfflineMessage": "Check your connection. Messages you write wait here until you are back online.",
-  "@chatOfflineMessage": {
-    "description": "Chat offline state, under chatOfflineTitle."
   },
   "chatErrorTitle": "Couldn't open the chat",
   "@chatErrorTitle": {
@@ -727,14 +627,6 @@
   "chatSend": "Send",
   "@chatSend": {
     "description": "Tooltip of the send button in the chat composer."
-  },
-  "chatRunAsTask": "Run as task",
-  "@chatRunAsTask": {
-    "description": "Button that sends the typed message as a long-running task instead of a chat turn."
-  },
-  "chatTaskStarted": "Started as a task",
-  "@chatTaskStarted": {
-    "description": "Snackbar after Run as task was used."
   },
   "chatGreeting": "Hi, I'm {bot}. What can I help you with?",
   "@chatGreeting": {
@@ -788,14 +680,6 @@
   "chatWorking": "Working…",
   "@chatWorking": {
     "description": "Placeholder bubble while the bot has not written anything yet."
-  },
-  "chatHeaderStatus": "On your server",
-  "@chatHeaderStatus": {
-    "description": "Under the bot name in the chat header: where the bot runs."
-  },
-  "chatBackHome": "Home",
-  "@chatBackHome": {
-    "description": "Tooltip of the chat header back button, which goes to the home screen."
   },
   "chatActivityThinking": "Thinking…",
   "@chatActivityThinking": {
@@ -865,14 +749,6 @@
         "type": "String"
       }
     }
-  },
-  "chatRequestApproval": "Wants to run a command",
-  "@chatRequestApproval": {
-    "description": "Inline row in chat for a pending approval."
-  },
-  "chatRequestClarify": "Has a question for you",
-  "@chatRequestClarify": {
-    "description": "Inline row in chat for a pending clarify question."
   },
   "chatRequestWaiting": "Waiting on you",
   "@chatRequestWaiting": {
@@ -944,82 +820,6 @@
       }
     }
   },
-  "homeGreetingMorning": "Good morning",
-  "@homeGreetingMorning": {
-    "description": "Home greeting before noon."
-  },
-  "homeGreetingAfternoon": "Good afternoon",
-  "@homeGreetingAfternoon": {
-    "description": "Home greeting from noon to 6 pm."
-  },
-  "homeGreetingEvening": "Good evening",
-  "@homeGreetingEvening": {
-    "description": "Home greeting from 6 pm."
-  },
-  "homeOnline": "{bot} is online",
-  "@homeOnline": {
-    "description": "Status pill on the home screen.",
-    "placeholders": {
-      "bot": {
-        "type": "String"
-      }
-    }
-  },
-  "homeOffline": "Can't reach your server",
-  "@homeOffline": {
-    "description": "Status pill on the home screen when offline."
-  },
-  "homeWaitingLabel": "Waiting on you",
-  "@homeWaitingLabel": {
-    "description": "Label of the home card for pending requests."
-  },
-  "homeWaitingMore": "{count, plural, =1{1 more} other{{count} more}}",
-  "@homeWaitingMore": {
-    "description": "After the first pending request on the home card.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "homeComingUp": "Coming up",
-  "@homeComingUp": {
-    "description": "Home section heading for upcoming routines."
-  },
-  "homeAllRoutines": "All routines",
-  "@homeAllRoutines": {
-    "description": "Link to the routines screen."
-  },
-  "homeNoRoutines": "Nothing scheduled. Ask {bot} to do something every morning, or remind you later.",
-  "@homeNoRoutines": {
-    "description": "Home, when there are no routines.",
-    "placeholders": {
-      "bot": {
-        "type": "String"
-      }
-    }
-  },
-  "homeLatest": "Latest",
-  "@homeLatest": {
-    "description": "Home section heading for the last message of the chat."
-  },
-  "homeNoMessages": "No messages yet. Say hi.",
-  "@homeNoMessages": {
-    "description": "Home, when the chat is empty."
-  },
-  "homeAsk": "Ask {bot} anything",
-  "@homeAsk": {
-    "description": "The big button on the home screen that opens the chat.",
-    "placeholders": {
-      "bot": {
-        "type": "String"
-      }
-    }
-  },
-  "routinesTitle": "Routines",
-  "@routinesTitle": {
-    "description": "Title of the routines screen."
-  },
   "onboardingSteps": "Connect · Notifications · Say hi",
   "@onboardingSteps": {
     "description": "Under the onboarding progress bar."
@@ -1061,114 +861,6 @@
   "pairingScanInstead": "Scan a code instead",
   "@pairingScanInstead": {
     "description": "Button switching pairing from typing to the camera."
-  },
-  "routineDaily": "Every day · {time}",
-  "@routineDaily": {
-    "description": "A routine that runs daily at a time.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineWeekdays": "Weekdays · {time}",
-  "@routineWeekdays": {
-    "description": "A routine that runs Monday to Friday.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineWeekends": "Weekends · {time}",
-  "@routineWeekends": {
-    "description": "A routine that runs on Saturday and Sunday.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineWeekly": "{days} · {time}",
-  "@routineWeekly": {
-    "description": "A routine on some weekdays; days is a short list like \"Mon, Thu\".",
-    "placeholders": {
-      "days": {
-        "type": "String"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineMonthly": "Day {day} of each month · {time}",
-  "@routineMonthly": {
-    "description": "A monthly routine.",
-    "placeholders": {
-      "day": {
-        "type": "int"
-      },
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineHourly": "Every hour",
-  "@routineHourly": {
-    "description": "A routine that runs hourly."
-  },
-  "routineEveryMinutes": "{count, plural, =1{Every minute} other{Every {count} minutes}}",
-  "@routineEveryMinutes": {
-    "description": "A routine on a minute interval.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "routineEveryHours": "{count, plural, =1{Every hour} other{Every {count} hours}}",
-  "@routineEveryHours": {
-    "description": "A routine on an hour interval.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "routineEveryDays": "{count, plural, =1{Every day} other{Every {count} days}}",
-  "@routineEveryDays": {
-    "description": "A routine on a day interval.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "routineToday": "Today {time}",
-  "@routineToday": {
-    "description": "A next run time later today.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "routineTomorrow": "Tomorrow {time}",
-  "@routineTomorrow": {
-    "description": "A next run time tomorrow.",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "homeSettings": "Settings",
-  "@homeSettings": {
-    "description": "Tooltip of the settings button on home."
-  },
-  "homeOpenChat": "Open chat",
-  "@homeOpenChat": {
-    "description": "Accessibility label of the latest-message card on home."
   },
   "stateManagementOffTitle": "Management is off on this machine",
   "@stateManagementOffTitle": {
@@ -2833,5 +2525,817 @@
   "controlConfigDiscard": "Discard",
   "@controlConfigDiscard": {
     "description": "Button: drops the unsaved changes and leaves."
+  },
+  "chatsTitle": "Chats",
+  "@chatsTitle": {
+    "description": "Title of the Chats tab."
+  },
+  "chatsMachine": "Machine",
+  "@chatsMachine": {
+    "description": "Machine pill on Chats before the machine's name is known."
+  },
+  "chatsMachineOnline": "online",
+  "@chatsMachineOnline": {
+    "description": "Machine pill on Chats: the machine answers."
+  },
+  "chatsMachineOffline": "offline",
+  "@chatsMachineOffline": {
+    "description": "Machine pill on Chats: the machine does not answer."
+  },
+  "chatsSearchHint": "Search bots and rooms",
+  "@chatsSearchHint": {
+    "description": "Hint of the search field on Chats."
+  },
+  "chatsSearchClear": "Clear search",
+  "@chatsSearchClear": {
+    "description": "Tooltip of the button that clears the Chats search."
+  },
+  "chatsFilterAll": "All",
+  "@chatsFilterAll": {
+    "description": "Chats filter: every bot and room."
+  },
+  "chatsFilterRunning": "Running {count}",
+  "@chatsFilterRunning": {
+    "description": "Chats filter: bots running a task now, with how many.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsFilterNeedsYou": "Needs you {count}",
+  "@chatsFilterNeedsYou": {
+    "description": "Chats filter: bots waiting on an approval or answer, with how many.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsFilterRooms": "Rooms",
+  "@chatsFilterRooms": {
+    "description": "Chats filter: rooms only."
+  },
+  "chatsLoading": "Loading your bots…",
+  "@chatsLoading": {
+    "description": "Loading state of Chats."
+  },
+  "chatsLoadingShort": "Loading…",
+  "@chatsLoadingShort": {
+    "description": "Generic loading state of a Chats-group screen."
+  },
+  "chatsRunning": "Running: {task}",
+  "@chatsRunning": {
+    "description": "Row preview on Chats: the bot runs a task.",
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsRunningStep": "Running: {task}, step {step} of {steps}",
+  "@chatsRunningStep": {
+    "description": "Row preview on Chats: the bot runs a task, with its progress.",
+    "placeholders": {
+      "task": {
+        "type": "String"
+      },
+      "step": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsNeedsYou": "Needs you",
+  "@chatsNeedsYou": {
+    "description": "Tag on a Chats row: the bot waits on an approval or answer."
+  },
+  "chatsYouSaid": "You: {text}",
+  "@chatsYouSaid": {
+    "description": "Preview of the user's own last message.",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsAuthorSaid": "{author}: {text}",
+  "@chatsAuthorSaid": {
+    "description": "Preview of a room's last message, by a bot.",
+    "placeholders": {
+      "author": {
+        "type": "String"
+      },
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsSayHi": "Say hi",
+  "@chatsSayHi": {
+    "description": "Row preview on Chats for a bot with no messages and no role."
+  },
+  "chatsRoomEmpty": "No messages yet",
+  "@chatsRoomEmpty": {
+    "description": "Preview of a room with no messages; title of an empty room."
+  },
+  "chatsNewBot": "New bot",
+  "@chatsNewBot": {
+    "description": "Button on Chats that makes a bot."
+  },
+  "chatsNewRoom": "New room",
+  "@chatsNewRoom": {
+    "description": "Button that makes a room (a group chat of bots); title of that screen."
+  },
+  "chatsNoRoomsTitle": "No rooms yet",
+  "@chatsNoRoomsTitle": {
+    "description": "Empty state of the Rooms filter."
+  },
+  "chatsNoRoomsMessage": "A room is a group chat of two to six bots and you.",
+  "@chatsNoRoomsMessage": {
+    "description": "Under chatsNoRoomsTitle."
+  },
+  "chatsNoMatch": "Nothing matches “{query}”",
+  "@chatsNoMatch": {
+    "description": "Chats search found nothing.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsNoneRunning": "Nothing is running right now",
+  "@chatsNoneRunning": {
+    "description": "Empty state of the Running filter."
+  },
+  "chatsNoneWaiting": "Nothing needs you right now",
+  "@chatsNoneWaiting": {
+    "description": "Empty state of the Needs you filter."
+  },
+  "chatsNoBotsTitle": "No bots on this machine",
+  "@chatsNoBotsTitle": {
+    "description": "Empty state of Chats with no bots."
+  },
+  "chatsNoBotsMessage": "Make one to get started.",
+  "@chatsNoBotsMessage": {
+    "description": "Under chatsNoBotsTitle."
+  },
+  "chatsTimeNow": "now",
+  "@chatsTimeNow": {
+    "description": "Time of a row on a chat list: within the last minute."
+  },
+  "chatsTimeYesterday": "Yesterday",
+  "@chatsTimeYesterday": {
+    "description": "Time of a row on a chat list: yesterday."
+  },
+  "chatsClose": "Close",
+  "@chatsClose": {
+    "description": "Tooltip of a close button."
+  },
+  "chatsCreate": "Create",
+  "@chatsCreate": {
+    "description": "Button that creates a bot or room."
+  },
+  "chatsNewBotTitle": "New bot",
+  "@chatsNewBotTitle": {
+    "description": "Title of the New bot screen."
+  },
+  "chatsNewBotCreating": "Setting up {name}. This takes a few seconds.",
+  "@chatsNewBotCreating": {
+    "description": "Shown while a bot is created.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsNewBotFailed": "Couldn't make the bot. Try again.",
+  "@chatsNewBotFailed": {
+    "description": "A bot could not be created (no detail from the server)."
+  },
+  "chatsNewBotFootnote": "Each bot is its own Hermes profile, with separate memory, skills and keys.",
+  "@chatsNewBotFootnote": {
+    "description": "Footnote of New bot. Hermes is a product name."
+  },
+  "chatsBotName": "Name",
+  "@chatsBotName": {
+    "description": "Label of a bot's name field."
+  },
+  "chatsBotNameMissing": "Give it a name.",
+  "@chatsBotNameMissing": {
+    "description": "Error under an empty bot name."
+  },
+  "chatsBotRole": "Role",
+  "@chatsBotRole": {
+    "description": "Label of a bot's role field."
+  },
+  "chatsBotRoleHint": "Research analyst",
+  "@chatsBotRoleHint": {
+    "description": "Example role in the role field."
+  },
+  "chatsBotId": "ID",
+  "@chatsBotId": {
+    "description": "Label of a bot's ID (its Hermes profile name)."
+  },
+  "chatsBotIdHelp": "Letters, digits, - and _. It can't be changed later.",
+  "@chatsBotIdHelp": {
+    "description": "Help under the bot ID field."
+  },
+  "chatsBotIdMissing": "Give it an ID.",
+  "@chatsBotIdMissing": {
+    "description": "Error under an empty bot ID."
+  },
+  "chatsBotIdInvalid": "Start with a letter or digit; then letters, digits, - and _ (up to 64).",
+  "@chatsBotIdInvalid": {
+    "description": "Error under an invalid bot ID."
+  },
+  "chatsBotIdTaken": "That ID belongs to the main bot.",
+  "@chatsBotIdTaken": {
+    "description": "Error: the ID 'default' is reserved."
+  },
+  "chatsBotWhat": "What it does",
+  "@chatsBotWhat": {
+    "description": "Label of a bot's description field."
+  },
+  "chatsBotWhatHint": "Tracks competitors and reports back with sources.",
+  "@chatsBotWhatHint": {
+    "description": "Example description of a bot."
+  },
+  "chatsStartFrom": "Start from",
+  "@chatsStartFrom": {
+    "description": "Label of the fresh / copy choice on New bot."
+  },
+  "chatsStartFresh": "Fresh",
+  "@chatsStartFresh": {
+    "description": "New bot starts empty."
+  },
+  "chatsStartClone": "Copy a bot",
+  "@chatsStartClone": {
+    "description": "New bot starts as a copy of another bot."
+  },
+  "chatsStartCloneNote": "The copy gets that bot's persona, skills, memory, keys and tools.",
+  "@chatsStartCloneNote": {
+    "description": "Under the bot picker when copying a bot."
+  },
+  "chatsBotTools": "Tools it can use",
+  "@chatsBotTools": {
+    "description": "Label of the tool chips on New bot."
+  },
+  "chatsToolWeb": "Web search",
+  "@chatsToolWeb": {
+    "description": "Tool: web search."
+  },
+  "chatsToolBrowser": "Browser",
+  "@chatsToolBrowser": {
+    "description": "Tool: a web browser."
+  },
+  "chatsToolMemory": "Memory",
+  "@chatsToolMemory": {
+    "description": "Tool: memory."
+  },
+  "chatsToolFiles": "Files",
+  "@chatsToolFiles": {
+    "description": "Tool: reading and writing files."
+  },
+  "chatsToolTerminal": "Terminal",
+  "@chatsToolTerminal": {
+    "description": "Tool: running commands."
+  },
+  "chatsToolOtherBots": "Message other bots",
+  "@chatsToolOtherBots": {
+    "description": "Tool: messaging other bots."
+  },
+  "chatsShuffleFace": "Shuffle face",
+  "@chatsShuffleFace": {
+    "description": "Button that picks another face for a bot."
+  },
+  "chatsColorYellow": "Yellow",
+  "@chatsColorYellow": {
+    "description": "Colour swatch name, for screen readers."
+  },
+  "chatsColorBlue": "Blue",
+  "@chatsColorBlue": {
+    "description": "Colour swatch name, for screen readers."
+  },
+  "chatsColorOrange": "Orange",
+  "@chatsColorOrange": {
+    "description": "Colour swatch name, for screen readers."
+  },
+  "chatsColorPurple": "Purple",
+  "@chatsColorPurple": {
+    "description": "Colour swatch name, for screen readers."
+  },
+  "chatsColorGreen": "Green",
+  "@chatsColorGreen": {
+    "description": "Colour swatch name, for screen readers."
+  },
+  "chatsBackToChats": "Back to chats",
+  "@chatsBackToChats": {
+    "description": "Tooltip of the back button of a bot's chat."
+  },
+  "chatsAllThreads": "All threads",
+  "@chatsAllThreads": {
+    "description": "Tooltip of the threads button of a bot's chat."
+  },
+  "chatsTasksRunning": "{count, plural, =1{1 task running} other{{count} tasks running}}",
+  "@chatsTasksRunning": {
+    "description": "Under a bot's name in its chat.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsBotChat": "Bot Chat",
+  "@chatsBotChat": {
+    "description": "A bot's always-on conversation."
+  },
+  "chatsBotChatAbout": "The always-on conversation. Pinned, never forks.",
+  "@chatsBotChatAbout": {
+    "description": "Under Bot Chat on the threads screen."
+  },
+  "chatsSideChat": "Side chat",
+  "@chatsSideChat": {
+    "description": "Chip of an open side chat (a separate conversation with the bot)."
+  },
+  "chatsComposerChat": "Chat",
+  "@chatsComposerChat": {
+    "description": "Composer mode: send as a chat message."
+  },
+  "chatsComposerTask": "Task",
+  "@chatsComposerTask": {
+    "description": "Composer mode: make a task from the text."
+  },
+  "chatsComposerTaskHint": "Describe the task",
+  "@chatsComposerTaskHint": {
+    "description": "Composer hint in Task mode."
+  },
+  "chatsComposerMakeTask": "Make a task",
+  "@chatsComposerMakeTask": {
+    "description": "Tooltip of the send button in Task mode."
+  },
+  "chatsThreadsTitle": "{bot}'s threads",
+  "@chatsThreadsTitle": {
+    "description": "Title of a bot's threads screen.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsTaskThreads": "Task threads · {count}",
+  "@chatsTaskThreads": {
+    "description": "Section of the threads screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsSideChats": "Side chats · {count}",
+  "@chatsSideChats": {
+    "description": "Section of the threads screen.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsNoTaskThreads": "No tasks yet. Switch the composer to Task to make one.",
+  "@chatsNoTaskThreads": {
+    "description": "Empty task threads section."
+  },
+  "chatsNoSideChats": "No side chats.",
+  "@chatsNoSideChats": {
+    "description": "Empty side chats section."
+  },
+  "chatsUntitledChat": "Untitled chat",
+  "@chatsUntitledChat": {
+    "description": "A side chat without a title."
+  },
+  "chatsLoadFailed": "Couldn't load this.",
+  "@chatsLoadFailed": {
+    "description": "A section failed to load."
+  },
+  "chatsNewChat": "New chat",
+  "@chatsNewChat": {
+    "description": "Button that opens a new side chat."
+  },
+  "chatsNewChatFailed": "Couldn't open a new chat.",
+  "@chatsNewChatFailed": {
+    "description": "A side chat could not be made."
+  },
+  "chatsNewTask": "New task",
+  "@chatsNewTask": {
+    "description": "Button that makes a task."
+  },
+  "chatsTaskRunning": "Running now",
+  "@chatsTaskRunning": {
+    "description": "State of a task thread."
+  },
+  "chatsTaskRunningStep": "Running now · step {step} of {steps}",
+  "@chatsTaskRunningStep": {
+    "description": "State of a task thread with progress.",
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "steps": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsTaskPaused": "paused",
+  "@chatsTaskPaused": {
+    "description": "State of a paused task."
+  },
+  "chatsTaskLastOk": "last run OK",
+  "@chatsTaskLastOk": {
+    "description": "State of a task whose last run worked."
+  },
+  "chatsTaskLastFailed": "last run failed",
+  "@chatsTaskLastFailed": {
+    "description": "State of a task whose last run failed."
+  },
+  "chatsTaskNotRun": "not run yet",
+  "@chatsTaskNotRun": {
+    "description": "State of a task that never ran."
+  },
+  "chatsProfileLoading": "Loading the bot…",
+  "@chatsProfileLoading": {
+    "description": "Loading state of a bot's profile."
+  },
+  "chatsEdit": "Edit",
+  "@chatsEdit": {
+    "description": "Button that edits something."
+  },
+  "chatsEditBotTitle": "Edit bot",
+  "@chatsEditBotTitle": {
+    "description": "Title of the sheet that edits a bot's look, name and role."
+  },
+  "chatsSave": "Save",
+  "@chatsSave": {
+    "description": "Button that saves a change."
+  },
+  "chatsCancel": "Cancel",
+  "@chatsCancel": {
+    "description": "Button that cancels."
+  },
+  "chatsChangeFailed": "Couldn't save that. Try again.",
+  "@chatsChangeFailed": {
+    "description": "A change was refused (no detail from the server)."
+  },
+  "chatsRunningTask": "Running a task",
+  "@chatsRunningTask": {
+    "description": "Tag on a bot's profile."
+  },
+  "chatsRunningOn": "Running a task on",
+  "@chatsRunningOn": {
+    "description": "Tag on a bot's profile, followed by the machine name."
+  },
+  "chatsStatTasks": "Tasks",
+  "@chatsStatTasks": {
+    "description": "Count tile on a bot's profile."
+  },
+  "chatsStatThreads": "Threads",
+  "@chatsStatThreads": {
+    "description": "Count tile on a bot's profile."
+  },
+  "chatsStatMemories": "Memories",
+  "@chatsStatMemories": {
+    "description": "Count tile on a bot's profile."
+  },
+  "chatsSectionTasks": "Tasks",
+  "@chatsSectionTasks": {
+    "description": "Section of a bot's profile."
+  },
+  "chatsSectionSetup": "Setup",
+  "@chatsSectionSetup": {
+    "description": "Section of a bot's profile."
+  },
+  "chatsSectionTools": "Tools",
+  "@chatsSectionTools": {
+    "description": "Section of a bot's profile: the tools it may use."
+  },
+  "chatsTaskPausedSchedule": "{schedule} · paused",
+  "@chatsTaskPausedSchedule": {
+    "description": "A paused task's schedule.",
+    "placeholders": {
+      "schedule": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsTaskEnabled": "{task} enabled",
+  "@chatsTaskEnabled": {
+    "description": "Screen-reader label of a task's on/off switch.",
+    "placeholders": {
+      "task": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsSetupModel": "Model",
+  "@chatsSetupModel": {
+    "description": "Row of a bot's setup."
+  },
+  "chatsModelSameAsHermes": "Same as Hermes ({model})",
+  "@chatsModelSameAsHermes": {
+    "description": "The bot uses the main bot's model. Hermes is a product name.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsSetupPersona": "Persona",
+  "@chatsSetupPersona": {
+    "description": "Row of a bot's setup; title of the persona editor."
+  },
+  "chatsSetupSkills": "Skills and tools",
+  "@chatsSetupSkills": {
+    "description": "Row of a bot's setup."
+  },
+  "chatsSkillsSummary": "{skills} on · {mcp} MCP",
+  "@chatsSkillsSummary": {
+    "description": "How many skills are on and MCP servers set up.",
+    "placeholders": {
+      "skills": {
+        "type": "int"
+      },
+      "mcp": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsSetupMemory": "Memory",
+  "@chatsSetupMemory": {
+    "description": "Row of a bot's setup."
+  },
+  "chatsMemoryViewEdit": "View and edit",
+  "@chatsMemoryViewEdit": {
+    "description": "Value of the Memory row."
+  },
+  "chatsDuplicate": "Duplicate",
+  "@chatsDuplicate": {
+    "description": "Button that copies a bot."
+  },
+  "chatsDuplicateTitle": "Duplicate {bot}",
+  "@chatsDuplicateTitle": {
+    "description": "Title of the duplicate dialog.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsCopyName": "{bot} copy",
+  "@chatsCopyName": {
+    "description": "Default name of a copied bot.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsDuplicated": "Made {bot}",
+  "@chatsDuplicated": {
+    "description": "A bot was copied.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsHide": "Hide from chats",
+  "@chatsHide": {
+    "description": "Button that hides a bot from Chats."
+  },
+  "chatsHidden": "Hidden from Chats",
+  "@chatsHidden": {
+    "description": "A bot was hidden."
+  },
+  "chatsDeleteBot": "Delete bot",
+  "@chatsDeleteBot": {
+    "description": "Button that deletes a bot."
+  },
+  "chatsDeleteBotTitle": "Delete {bot}?",
+  "@chatsDeleteBotTitle": {
+    "description": "Title of the delete-bot confirmation.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsDeleteBotMessage": "Its memory, skills, keys and tasks are deleted too. This can't be undone.",
+  "@chatsDeleteBotMessage": {
+    "description": "Body of the delete-bot confirmation."
+  },
+  "chatsDeleted": "Deleted {bot}",
+  "@chatsDeleted": {
+    "description": "A bot was deleted.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsMainBotNote": "The main bot can't be hidden or deleted.",
+  "@chatsMainBotNote": {
+    "description": "Note on the main bot's profile."
+  },
+  "chatsPersonaHelp": "Who the bot is and how it talks (its SOUL.md).",
+  "@chatsPersonaHelp": {
+    "description": "Help on the persona editor. SOUL.md is a file name."
+  },
+  "chatsPersonaSaved": "Persona saved",
+  "@chatsPersonaSaved": {
+    "description": "The persona was saved."
+  },
+  "chatsMemoriesTitle": "What {bot} remembers",
+  "@chatsMemoriesTitle": {
+    "description": "Title of a bot's memories.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsMemoriesAboutBot": "Its notes",
+  "@chatsMemoriesAboutBot": {
+    "description": "Memories the bot keeps for itself."
+  },
+  "chatsMemoriesAboutYou": "About you",
+  "@chatsMemoriesAboutYou": {
+    "description": "Memories the bot keeps about the user."
+  },
+  "chatsNoMemoriesTitle": "Nothing remembered yet",
+  "@chatsNoMemoriesTitle": {
+    "description": "Empty memories."
+  },
+  "chatsNoMemoriesMessage": "{bot} saves what it learns here as you talk.",
+  "@chatsNoMemoriesMessage": {
+    "description": "Under chatsNoMemoriesTitle.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsEditMemoryTitle": "Edit memory",
+  "@chatsEditMemoryTitle": {
+    "description": "Title of the edit-memory dialog."
+  },
+  "chatsForget": "Forget",
+  "@chatsForget": {
+    "description": "Button that deletes a memory."
+  },
+  "chatsForgetTitle": "Forget this?",
+  "@chatsForgetTitle": {
+    "description": "Title of the forget-memory confirmation."
+  },
+  "chatsMore": "More",
+  "@chatsMore": {
+    "description": "Tooltip of a more-actions menu."
+  },
+  "chatsRoomName": "Name",
+  "@chatsRoomName": {
+    "description": "Label of a room's name field."
+  },
+  "chatsRoomNameHint": "Launch room",
+  "@chatsRoomNameHint": {
+    "description": "Example room name."
+  },
+  "chatsRoomPick": "Bots · {count} picked ({min} to {max})",
+  "@chatsRoomPick": {
+    "description": "Section of New room: how many bots are picked, and the allowed range.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chatsNewRoomFailed": "Couldn't make the room. Try again.",
+  "@chatsNewRoomFailed": {
+    "description": "A room could not be made."
+  },
+  "chatsRoomStart": "Say something to start. @name talks to one bot.",
+  "@chatsRoomStart": {
+    "description": "Under an empty room's title."
+  },
+  "chatsRoomThinking": "{bot} is thinking…",
+  "@chatsRoomThinking": {
+    "description": "A bot is answering in a room.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsRoomComposerHint": "Message the room",
+  "@chatsRoomComposerHint": {
+    "description": "Composer hint in a room."
+  },
+  "chatsRoomSendFailed": "Couldn't send that. Try again.",
+  "@chatsRoomSendFailed": {
+    "description": "A room message was refused."
+  },
+  "chatsRoomReconnecting": "Can't reach the room. Trying again…",
+  "@chatsRoomReconnecting": {
+    "description": "Banner in a room while reads fail."
+  },
+  "chatsDeleteRoom": "Delete room",
+  "@chatsDeleteRoom": {
+    "description": "Menu item that deletes a room."
+  },
+  "chatsDeleteRoomTitle": "Delete {room}?",
+  "@chatsDeleteRoomTitle": {
+    "description": "Title of the delete-room confirmation.",
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsDeleteRoomMessage": "Its messages are deleted and its bots stop.",
+  "@chatsDeleteRoomMessage": {
+    "description": "Body of the delete-room confirmation."
+  },
+  "chatsImageUnavailable": "Image unavailable",
+  "@chatsImageUnavailable": {
+    "description": "An image in a message could not be shown."
+  },
+  "chatsOpenImage": "Open image",
+  "@chatsOpenImage": {
+    "description": "Screen-reader label of an image in a message."
+  },
+  "chatsCopyPath": "Copy path",
+  "@chatsCopyPath": {
+    "description": "Tooltip of the button that copies a file's path."
+  },
+  "chatsPathCopied": "Path copied",
+  "@chatsPathCopied": {
+    "description": "A file's path was copied."
+  },
+  "chatsCopyCode": "Copy code",
+  "@chatsCopyCode": {
+    "description": "Tooltip of the copy button of a code block."
+  },
+  "chatsCopyAsText": "Copy as text",
+  "@chatsCopyAsText": {
+    "description": "Message menu: copy without markdown."
+  },
+  "chatsSelectText": "Select text",
+  "@chatsSelectText": {
+    "description": "Message menu: show the text to select part of it."
+  },
+  "chatsDone": "Done",
+  "@chatsDone": {
+    "description": "Button that closes a dialog."
+  },
+  "chatsFileFailed": "Couldn't open the file.",
+  "@chatsFileFailed": {
+    "description": "A file could not be fetched."
+  },
+  "chatsFileOnMachine": "On the machine",
+  "@chatsFileOnMachine": {
+    "description": "A file the app can't fetch; only its path can be copied."
+  },
+  "chatsFileImage": "Image",
+  "@chatsFileImage": {
+    "description": "Kind of an attached file."
+  },
+  "chatsFileAudio": "Audio",
+  "@chatsFileAudio": {
+    "description": "Kind of an attached file."
+  },
+  "chatsFileVideo": "Video",
+  "@chatsFileVideo": {
+    "description": "Kind of an attached file."
+  },
+  "chatsFilePdf": "PDF",
+  "@chatsFilePdf": {
+    "description": "Kind of an attached file."
+  },
+  "chatsFileText": "Text",
+  "@chatsFileText": {
+    "description": "Kind of an attached file."
+  },
+  "chatsFileArchive": "Archive",
+  "@chatsFileArchive": {
+    "description": "Kind of an attached file."
+  },
+  "chatsFileOther": "File",
+  "@chatsFileOther": {
+    "description": "Kind of an attached file."
   }
 }

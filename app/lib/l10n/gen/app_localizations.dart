@@ -892,161 +892,11 @@ abstract class AppLocalizations {
   /// **'Details'**
   String get approvalInputDescription;
 
-  /// Title of the screen listing a bot's tasks (runs).
-  ///
-  /// In en, this message translates to:
-  /// **'Tasks'**
-  String get runsTitle;
-
-  /// Empty state of the tasks list.
-  ///
-  /// In en, this message translates to:
-  /// **'No tasks yet'**
-  String get runsEmptyTitle;
-
-  /// Empty state of the tasks list, under runsEmptyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Start a task and your bot works on it in the background.'**
-  String get runsEmptyMessage;
-
-  /// Shown while the tasks list loads.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading tasks…'**
-  String get runsLoading;
-
-  /// Error state of the tasks list.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load tasks'**
-  String get runsErrorTitle;
-
-  /// Shown when the server does not offer tasks (capabilities say runs are off).
-  ///
-  /// In en, this message translates to:
-  /// **'Tasks are not available'**
-  String get runsUnavailableTitle;
-
-  /// Explains runsUnavailableTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'This server cannot run tasks.'**
-  String get runsUnavailableMessage;
-
-  /// Banner on the tasks list while the server cannot be reached.
-  ///
-  /// In en, this message translates to:
-  /// **'You are offline. Tasks you start are sent when you are back online.'**
-  String get runsOffline;
-
-  /// Button that starts a task.
-  ///
-  /// In en, this message translates to:
-  /// **'Run as task'**
-  String get runsStart;
-
-  /// Hint in the field where the user types a task.
-  ///
-  /// In en, this message translates to:
-  /// **'What should your bot do?'**
-  String get runsStartHint;
-
-  /// Button that sends the task.
-  ///
-  /// In en, this message translates to:
-  /// **'Start'**
-  String get runsStartSend;
-
-  /// Status of a task in progress.
-  ///
-  /// In en, this message translates to:
-  /// **'Running'**
-  String get runStatusRunning;
-
-  /// Status of a task waiting for an approval or an answer.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for you'**
-  String get runStatusWaiting;
-
-  /// Status of a finished task.
-  ///
-  /// In en, this message translates to:
-  /// **'Done'**
-  String get runStatusCompleted;
-
-  /// Status of a task that failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed'**
-  String get runStatusFailed;
-
-  /// Status of a task the user stopped.
-  ///
-  /// In en, this message translates to:
-  /// **'Stopped'**
-  String get runStatusStopped;
-
-  /// Status of a task the server no longer knows.
-  ///
-  /// In en, this message translates to:
-  /// **'Lost'**
-  String get runStatusLost;
-
-  /// Status of a task the server could not take yet because it is busy; it is sent again automatically.
-  ///
-  /// In en, this message translates to:
-  /// **'Busy, queued'**
-  String get runStatusBusyQueued;
-
-  /// Status of a task not yet sent to the server (for example offline).
-  ///
-  /// In en, this message translates to:
-  /// **'Queued'**
-  String get runStatusQueued;
-
-  /// Shown on a task after Stop was pressed, until the server confirms.
-  ///
-  /// In en, this message translates to:
-  /// **'Stopping…'**
-  String get runStopping;
-
-  /// Button that stops a running task.
-  ///
-  /// In en, this message translates to:
-  /// **'Stop'**
-  String get runStop;
-
-  /// Shown on a task card before its first step.
-  ///
-  /// In en, this message translates to:
-  /// **'No steps yet'**
-  String get runStepsEmpty;
-
-  /// Shown above a task's steps after the app caught up with a summary instead of every step.
-  ///
-  /// In en, this message translates to:
-  /// **'Some steps happened while you were away'**
-  String get runStepsMissed;
-
   /// Chat screen, while the bot and its main thread load.
   ///
   /// In en, this message translates to:
   /// **'Opening your chat…'**
   String get chatLoading;
-
-  /// Chat screen, when the server cannot be reached and nothing is stored yet.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re offline'**
-  String get chatOfflineTitle;
-
-  /// Chat offline state, under chatOfflineTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Check your connection. Messages you write wait here until you are back online.'**
-  String get chatOfflineMessage;
 
   /// Chat screen, when loading the bot or thread failed.
   ///
@@ -1089,18 +939,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Send'**
   String get chatSend;
-
-  /// Button that sends the typed message as a long-running task instead of a chat turn.
-  ///
-  /// In en, this message translates to:
-  /// **'Run as task'**
-  String get chatRunAsTask;
-
-  /// Snackbar after Run as task was used.
-  ///
-  /// In en, this message translates to:
-  /// **'Started as a task'**
-  String get chatTaskStarted;
 
   /// The bots first message in a new thread. bot is the bot name.
   ///
@@ -1174,18 +1012,6 @@ abstract class AppLocalizations {
   /// **'Working…'**
   String get chatWorking;
 
-  /// Under the bot name in the chat header: where the bot runs.
-  ///
-  /// In en, this message translates to:
-  /// **'On your server'**
-  String get chatHeaderStatus;
-
-  /// Tooltip of the chat header back button, which goes to the home screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Home'**
-  String get chatBackHome;
-
   /// The collapsed activity row while the bot is thinking.
   ///
   /// In en, this message translates to:
@@ -1252,18 +1078,6 @@ abstract class AppLocalizations {
   /// **'Sent on its own · {time}'**
   String chatScheduledLabel(String time);
 
-  /// Inline row in chat for a pending approval.
-  ///
-  /// In en, this message translates to:
-  /// **'Wants to run a command'**
-  String get chatRequestApproval;
-
-  /// Inline row in chat for a pending clarify question.
-  ///
-  /// In en, this message translates to:
-  /// **'Has a question for you'**
-  String get chatRequestClarify;
-
   /// Small label above a pending request row.
   ///
   /// In en, this message translates to:
@@ -1318,90 +1132,6 @@ abstract class AppLocalizations {
   /// **'Runs on your server, in {bot}\'s sandbox.'**
   String approvalSheetWhere(String bot);
 
-  /// Home greeting before noon.
-  ///
-  /// In en, this message translates to:
-  /// **'Good morning'**
-  String get homeGreetingMorning;
-
-  /// Home greeting from noon to 6 pm.
-  ///
-  /// In en, this message translates to:
-  /// **'Good afternoon'**
-  String get homeGreetingAfternoon;
-
-  /// Home greeting from 6 pm.
-  ///
-  /// In en, this message translates to:
-  /// **'Good evening'**
-  String get homeGreetingEvening;
-
-  /// Status pill on the home screen.
-  ///
-  /// In en, this message translates to:
-  /// **'{bot} is online'**
-  String homeOnline(String bot);
-
-  /// Status pill on the home screen when offline.
-  ///
-  /// In en, this message translates to:
-  /// **'Can\'t reach your server'**
-  String get homeOffline;
-
-  /// Label of the home card for pending requests.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting on you'**
-  String get homeWaitingLabel;
-
-  /// After the first pending request on the home card.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 more} other{{count} more}}'**
-  String homeWaitingMore(int count);
-
-  /// Home section heading for upcoming routines.
-  ///
-  /// In en, this message translates to:
-  /// **'Coming up'**
-  String get homeComingUp;
-
-  /// Link to the routines screen.
-  ///
-  /// In en, this message translates to:
-  /// **'All routines'**
-  String get homeAllRoutines;
-
-  /// Home, when there are no routines.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing scheduled. Ask {bot} to do something every morning, or remind you later.'**
-  String homeNoRoutines(String bot);
-
-  /// Home section heading for the last message of the chat.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest'**
-  String get homeLatest;
-
-  /// Home, when the chat is empty.
-  ///
-  /// In en, this message translates to:
-  /// **'No messages yet. Say hi.'**
-  String get homeNoMessages;
-
-  /// The big button on the home screen that opens the chat.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask {bot} anything'**
-  String homeAsk(String bot);
-
-  /// Title of the routines screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Routines'**
-  String get routinesTitle;
-
   /// Under the onboarding progress bar.
   ///
   /// In en, this message translates to:
@@ -1449,84 +1179,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan a code instead'**
   String get pairingScanInstead;
-
-  /// A routine that runs daily at a time.
-  ///
-  /// In en, this message translates to:
-  /// **'Every day · {time}'**
-  String routineDaily(String time);
-
-  /// A routine that runs Monday to Friday.
-  ///
-  /// In en, this message translates to:
-  /// **'Weekdays · {time}'**
-  String routineWeekdays(String time);
-
-  /// A routine that runs on Saturday and Sunday.
-  ///
-  /// In en, this message translates to:
-  /// **'Weekends · {time}'**
-  String routineWeekends(String time);
-
-  /// A routine on some weekdays; days is a short list like "Mon, Thu".
-  ///
-  /// In en, this message translates to:
-  /// **'{days} · {time}'**
-  String routineWeekly(String days, String time);
-
-  /// A monthly routine.
-  ///
-  /// In en, this message translates to:
-  /// **'Day {day} of each month · {time}'**
-  String routineMonthly(int day, String time);
-
-  /// A routine that runs hourly.
-  ///
-  /// In en, this message translates to:
-  /// **'Every hour'**
-  String get routineHourly;
-
-  /// A routine on a minute interval.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every minute} other{Every {count} minutes}}'**
-  String routineEveryMinutes(int count);
-
-  /// A routine on an hour interval.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every hour} other{Every {count} hours}}'**
-  String routineEveryHours(int count);
-
-  /// A routine on a day interval.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{Every day} other{Every {count} days}}'**
-  String routineEveryDays(int count);
-
-  /// A next run time later today.
-  ///
-  /// In en, this message translates to:
-  /// **'Today {time}'**
-  String routineToday(String time);
-
-  /// A next run time tomorrow.
-  ///
-  /// In en, this message translates to:
-  /// **'Tomorrow {time}'**
-  String routineTomorrow(String time);
-
-  /// Tooltip of the settings button on home.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get homeSettings;
-
-  /// Accessibility label of the latest-message card on home.
-  ///
-  /// In en, this message translates to:
-  /// **'Open chat'**
-  String get homeOpenChat;
 
   /// Error state when the companion has no Hermes management (HERMES_DASHBOARD_TOKEN unset).
   ///
@@ -3381,6 +3033,990 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discard'**
   String get controlConfigDiscard;
+
+  /// Title of the Chats tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get chatsTitle;
+
+  /// Machine pill on Chats before the machine's name is known.
+  ///
+  /// In en, this message translates to:
+  /// **'Machine'**
+  String get chatsMachine;
+
+  /// Machine pill on Chats: the machine answers.
+  ///
+  /// In en, this message translates to:
+  /// **'online'**
+  String get chatsMachineOnline;
+
+  /// Machine pill on Chats: the machine does not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'offline'**
+  String get chatsMachineOffline;
+
+  /// Hint of the search field on Chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Search bots and rooms'**
+  String get chatsSearchHint;
+
+  /// Tooltip of the button that clears the Chats search.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get chatsSearchClear;
+
+  /// Chats filter: every bot and room.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get chatsFilterAll;
+
+  /// Chats filter: bots running a task now, with how many.
+  ///
+  /// In en, this message translates to:
+  /// **'Running {count}'**
+  String chatsFilterRunning(int count);
+
+  /// Chats filter: bots waiting on an approval or answer, with how many.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs you {count}'**
+  String chatsFilterNeedsYou(int count);
+
+  /// Chats filter: rooms only.
+  ///
+  /// In en, this message translates to:
+  /// **'Rooms'**
+  String get chatsFilterRooms;
+
+  /// Loading state of Chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your bots…'**
+  String get chatsLoading;
+
+  /// Generic loading state of a Chats-group screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get chatsLoadingShort;
+
+  /// Row preview on Chats: the bot runs a task.
+  ///
+  /// In en, this message translates to:
+  /// **'Running: {task}'**
+  String chatsRunning(String task);
+
+  /// Row preview on Chats: the bot runs a task, with its progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Running: {task}, step {step} of {steps}'**
+  String chatsRunningStep(String task, int step, int steps);
+
+  /// Tag on a Chats row: the bot waits on an approval or answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs you'**
+  String get chatsNeedsYou;
+
+  /// Preview of the user's own last message.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {text}'**
+  String chatsYouSaid(String text);
+
+  /// Preview of a room's last message, by a bot.
+  ///
+  /// In en, this message translates to:
+  /// **'{author}: {text}'**
+  String chatsAuthorSaid(String author, String text);
+
+  /// Row preview on Chats for a bot with no messages and no role.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hi'**
+  String get chatsSayHi;
+
+  /// Preview of a room with no messages; title of an empty room.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet'**
+  String get chatsRoomEmpty;
+
+  /// Button on Chats that makes a bot.
+  ///
+  /// In en, this message translates to:
+  /// **'New bot'**
+  String get chatsNewBot;
+
+  /// Button that makes a room (a group chat of bots); title of that screen.
+  ///
+  /// In en, this message translates to:
+  /// **'New room'**
+  String get chatsNewRoom;
+
+  /// Empty state of the Rooms filter.
+  ///
+  /// In en, this message translates to:
+  /// **'No rooms yet'**
+  String get chatsNoRoomsTitle;
+
+  /// Under chatsNoRoomsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A room is a group chat of two to six bots and you.'**
+  String get chatsNoRoomsMessage;
+
+  /// Chats search found nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches “{query}”'**
+  String chatsNoMatch(String query);
+
+  /// Empty state of the Running filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is running right now'**
+  String get chatsNoneRunning;
+
+  /// Empty state of the Needs you filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing needs you right now'**
+  String get chatsNoneWaiting;
+
+  /// Empty state of Chats with no bots.
+  ///
+  /// In en, this message translates to:
+  /// **'No bots on this machine'**
+  String get chatsNoBotsTitle;
+
+  /// Under chatsNoBotsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Make one to get started.'**
+  String get chatsNoBotsMessage;
+
+  /// Time of a row on a chat list: within the last minute.
+  ///
+  /// In en, this message translates to:
+  /// **'now'**
+  String get chatsTimeNow;
+
+  /// Time of a row on a chat list: yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get chatsTimeYesterday;
+
+  /// Tooltip of a close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get chatsClose;
+
+  /// Button that creates a bot or room.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get chatsCreate;
+
+  /// Title of the New bot screen.
+  ///
+  /// In en, this message translates to:
+  /// **'New bot'**
+  String get chatsNewBotTitle;
+
+  /// Shown while a bot is created.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up {name}. This takes a few seconds.'**
+  String chatsNewBotCreating(String name);
+
+  /// A bot could not be created (no detail from the server).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make the bot. Try again.'**
+  String get chatsNewBotFailed;
+
+  /// Footnote of New bot. Hermes is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'Each bot is its own Hermes profile, with separate memory, skills and keys.'**
+  String get chatsNewBotFootnote;
+
+  /// Label of a bot's name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get chatsBotName;
+
+  /// Error under an empty bot name.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it a name.'**
+  String get chatsBotNameMissing;
+
+  /// Label of a bot's role field.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get chatsBotRole;
+
+  /// Example role in the role field.
+  ///
+  /// In en, this message translates to:
+  /// **'Research analyst'**
+  String get chatsBotRoleHint;
+
+  /// Label of a bot's ID (its Hermes profile name).
+  ///
+  /// In en, this message translates to:
+  /// **'ID'**
+  String get chatsBotId;
+
+  /// Help under the bot ID field.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters, digits, - and _. It can\'t be changed later.'**
+  String get chatsBotIdHelp;
+
+  /// Error under an empty bot ID.
+  ///
+  /// In en, this message translates to:
+  /// **'Give it an ID.'**
+  String get chatsBotIdMissing;
+
+  /// Error under an invalid bot ID.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a letter or digit; then letters, digits, - and _ (up to 64).'**
+  String get chatsBotIdInvalid;
+
+  /// Error: the ID 'default' is reserved.
+  ///
+  /// In en, this message translates to:
+  /// **'That ID belongs to the main bot.'**
+  String get chatsBotIdTaken;
+
+  /// Label of a bot's description field.
+  ///
+  /// In en, this message translates to:
+  /// **'What it does'**
+  String get chatsBotWhat;
+
+  /// Example description of a bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Tracks competitors and reports back with sources.'**
+  String get chatsBotWhatHint;
+
+  /// Label of the fresh / copy choice on New bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from'**
+  String get chatsStartFrom;
+
+  /// New bot starts empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh'**
+  String get chatsStartFresh;
+
+  /// New bot starts as a copy of another bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy a bot'**
+  String get chatsStartClone;
+
+  /// Under the bot picker when copying a bot.
+  ///
+  /// In en, this message translates to:
+  /// **'The copy gets that bot\'s persona, skills, memory, keys and tools.'**
+  String get chatsStartCloneNote;
+
+  /// Label of the tool chips on New bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools it can use'**
+  String get chatsBotTools;
+
+  /// Tool: web search.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search'**
+  String get chatsToolWeb;
+
+  /// Tool: a web browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser'**
+  String get chatsToolBrowser;
+
+  /// Tool: memory.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get chatsToolMemory;
+
+  /// Tool: reading and writing files.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get chatsToolFiles;
+
+  /// Tool: running commands.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminal'**
+  String get chatsToolTerminal;
+
+  /// Tool: messaging other bots.
+  ///
+  /// In en, this message translates to:
+  /// **'Message other bots'**
+  String get chatsToolOtherBots;
+
+  /// Button that picks another face for a bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle face'**
+  String get chatsShuffleFace;
+
+  /// Colour swatch name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Yellow'**
+  String get chatsColorYellow;
+
+  /// Colour swatch name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get chatsColorBlue;
+
+  /// Colour swatch name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get chatsColorOrange;
+
+  /// Colour swatch name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get chatsColorPurple;
+
+  /// Colour swatch name, for screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get chatsColorGreen;
+
+  /// Tooltip of the back button of a bot's chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to chats'**
+  String get chatsBackToChats;
+
+  /// Tooltip of the threads button of a bot's chat.
+  ///
+  /// In en, this message translates to:
+  /// **'All threads'**
+  String get chatsAllThreads;
+
+  /// Under a bot's name in its chat.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 task running} other{{count} tasks running}}'**
+  String chatsTasksRunning(int count);
+
+  /// A bot's always-on conversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot Chat'**
+  String get chatsBotChat;
+
+  /// Under Bot Chat on the threads screen.
+  ///
+  /// In en, this message translates to:
+  /// **'The always-on conversation. Pinned, never forks.'**
+  String get chatsBotChatAbout;
+
+  /// Chip of an open side chat (a separate conversation with the bot).
+  ///
+  /// In en, this message translates to:
+  /// **'Side chat'**
+  String get chatsSideChat;
+
+  /// Composer mode: send as a chat message.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get chatsComposerChat;
+
+  /// Composer mode: make a task from the text.
+  ///
+  /// In en, this message translates to:
+  /// **'Task'**
+  String get chatsComposerTask;
+
+  /// Composer hint in Task mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the task'**
+  String get chatsComposerTaskHint;
+
+  /// Tooltip of the send button in Task mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a task'**
+  String get chatsComposerMakeTask;
+
+  /// Title of a bot's threads screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot}\'s threads'**
+  String chatsThreadsTitle(String bot);
+
+  /// Section of the threads screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Task threads · {count}'**
+  String chatsTaskThreads(int count);
+
+  /// Section of the threads screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Side chats · {count}'**
+  String chatsSideChats(int count);
+
+  /// Empty task threads section.
+  ///
+  /// In en, this message translates to:
+  /// **'No tasks yet. Switch the composer to Task to make one.'**
+  String get chatsNoTaskThreads;
+
+  /// Empty side chats section.
+  ///
+  /// In en, this message translates to:
+  /// **'No side chats.'**
+  String get chatsNoSideChats;
+
+  /// A side chat without a title.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled chat'**
+  String get chatsUntitledChat;
+
+  /// A section failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this.'**
+  String get chatsLoadFailed;
+
+  /// Button that opens a new side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat'**
+  String get chatsNewChat;
+
+  /// A side chat could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open a new chat.'**
+  String get chatsNewChatFailed;
+
+  /// Button that makes a task.
+  ///
+  /// In en, this message translates to:
+  /// **'New task'**
+  String get chatsNewTask;
+
+  /// State of a task thread.
+  ///
+  /// In en, this message translates to:
+  /// **'Running now'**
+  String get chatsTaskRunning;
+
+  /// State of a task thread with progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Running now · step {step} of {steps}'**
+  String chatsTaskRunningStep(int step, int steps);
+
+  /// State of a paused task.
+  ///
+  /// In en, this message translates to:
+  /// **'paused'**
+  String get chatsTaskPaused;
+
+  /// State of a task whose last run worked.
+  ///
+  /// In en, this message translates to:
+  /// **'last run OK'**
+  String get chatsTaskLastOk;
+
+  /// State of a task whose last run failed.
+  ///
+  /// In en, this message translates to:
+  /// **'last run failed'**
+  String get chatsTaskLastFailed;
+
+  /// State of a task that never ran.
+  ///
+  /// In en, this message translates to:
+  /// **'not run yet'**
+  String get chatsTaskNotRun;
+
+  /// Loading state of a bot's profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the bot…'**
+  String get chatsProfileLoading;
+
+  /// Button that edits something.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get chatsEdit;
+
+  /// Title of the sheet that edits a bot's look, name and role.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit bot'**
+  String get chatsEditBotTitle;
+
+  /// Button that saves a change.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get chatsSave;
+
+  /// Button that cancels.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get chatsCancel;
+
+  /// A change was refused (no detail from the server).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save that. Try again.'**
+  String get chatsChangeFailed;
+
+  /// Tag on a bot's profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Running a task'**
+  String get chatsRunningTask;
+
+  /// Tag on a bot's profile, followed by the machine name.
+  ///
+  /// In en, this message translates to:
+  /// **'Running a task on'**
+  String get chatsRunningOn;
+
+  /// Count tile on a bot's profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get chatsStatTasks;
+
+  /// Count tile on a bot's profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Threads'**
+  String get chatsStatThreads;
+
+  /// Count tile on a bot's profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Memories'**
+  String get chatsStatMemories;
+
+  /// Section of a bot's profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get chatsSectionTasks;
+
+  /// Section of a bot's profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup'**
+  String get chatsSectionSetup;
+
+  /// Section of a bot's profile: the tools it may use.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get chatsSectionTools;
+
+  /// A paused task's schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'{schedule} · paused'**
+  String chatsTaskPausedSchedule(String schedule);
+
+  /// Screen-reader label of a task's on/off switch.
+  ///
+  /// In en, this message translates to:
+  /// **'{task} enabled'**
+  String chatsTaskEnabled(String task);
+
+  /// Row of a bot's setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get chatsSetupModel;
+
+  /// The bot uses the main bot's model. Hermes is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as Hermes ({model})'**
+  String chatsModelSameAsHermes(String model);
+
+  /// Row of a bot's setup; title of the persona editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Persona'**
+  String get chatsSetupPersona;
+
+  /// Row of a bot's setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills and tools'**
+  String get chatsSetupSkills;
+
+  /// How many skills are on and MCP servers set up.
+  ///
+  /// In en, this message translates to:
+  /// **'{skills} on · {mcp} MCP'**
+  String chatsSkillsSummary(int skills, int mcp);
+
+  /// Row of a bot's setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get chatsSetupMemory;
+
+  /// Value of the Memory row.
+  ///
+  /// In en, this message translates to:
+  /// **'View and edit'**
+  String get chatsMemoryViewEdit;
+
+  /// Button that copies a bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get chatsDuplicate;
+
+  /// Title of the duplicate dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate {bot}'**
+  String chatsDuplicateTitle(String bot);
+
+  /// Default name of a copied bot.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot} copy'**
+  String chatsCopyName(String bot);
+
+  /// A bot was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Made {bot}'**
+  String chatsDuplicated(String bot);
+
+  /// Button that hides a bot from Chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide from chats'**
+  String get chatsHide;
+
+  /// A bot was hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from Chats'**
+  String get chatsHidden;
+
+  /// Button that deletes a bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete bot'**
+  String get chatsDeleteBot;
+
+  /// Title of the delete-bot confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {bot}?'**
+  String chatsDeleteBotTitle(String bot);
+
+  /// Body of the delete-bot confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Its memory, skills, keys and tasks are deleted too. This can\'t be undone.'**
+  String get chatsDeleteBotMessage;
+
+  /// A bot was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {bot}'**
+  String chatsDeleted(String bot);
+
+  /// Note on the main bot's profile.
+  ///
+  /// In en, this message translates to:
+  /// **'The main bot can\'t be hidden or deleted.'**
+  String get chatsMainBotNote;
+
+  /// Help on the persona editor. SOUL.md is a file name.
+  ///
+  /// In en, this message translates to:
+  /// **'Who the bot is and how it talks (its SOUL.md).'**
+  String get chatsPersonaHelp;
+
+  /// The persona was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Persona saved'**
+  String get chatsPersonaSaved;
+
+  /// Title of a bot's memories.
+  ///
+  /// In en, this message translates to:
+  /// **'What {bot} remembers'**
+  String chatsMemoriesTitle(String bot);
+
+  /// Memories the bot keeps for itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Its notes'**
+  String get chatsMemoriesAboutBot;
+
+  /// Memories the bot keeps about the user.
+  ///
+  /// In en, this message translates to:
+  /// **'About you'**
+  String get chatsMemoriesAboutYou;
+
+  /// Empty memories.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing remembered yet'**
+  String get chatsNoMemoriesTitle;
+
+  /// Under chatsNoMemoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot} saves what it learns here as you talk.'**
+  String chatsNoMemoriesMessage(String bot);
+
+  /// Title of the edit-memory dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit memory'**
+  String get chatsEditMemoryTitle;
+
+  /// Button that deletes a memory.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get chatsForget;
+
+  /// Title of the forget-memory confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget this?'**
+  String get chatsForgetTitle;
+
+  /// Tooltip of a more-actions menu.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get chatsMore;
+
+  /// Label of a room's name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get chatsRoomName;
+
+  /// Example room name.
+  ///
+  /// In en, this message translates to:
+  /// **'Launch room'**
+  String get chatsRoomNameHint;
+
+  /// Section of New room: how many bots are picked, and the allowed range.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots · {count} picked ({min} to {max})'**
+  String chatsRoomPick(int count, int min, int max);
+
+  /// A room could not be made.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make the room. Try again.'**
+  String get chatsNewRoomFailed;
+
+  /// Under an empty room's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Say something to start. @name talks to one bot.'**
+  String get chatsRoomStart;
+
+  /// A bot is answering in a room.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot} is thinking…'**
+  String chatsRoomThinking(String bot);
+
+  /// Composer hint in a room.
+  ///
+  /// In en, this message translates to:
+  /// **'Message the room'**
+  String get chatsRoomComposerHint;
+
+  /// A room message was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send that. Try again.'**
+  String get chatsRoomSendFailed;
+
+  /// Banner in a room while reads fail.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the room. Trying again…'**
+  String get chatsRoomReconnecting;
+
+  /// Menu item that deletes a room.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete room'**
+  String get chatsDeleteRoom;
+
+  /// Title of the delete-room confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {room}?'**
+  String chatsDeleteRoomTitle(String room);
+
+  /// Body of the delete-room confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Its messages are deleted and its bots stop.'**
+  String get chatsDeleteRoomMessage;
+
+  /// An image in a message could not be shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Image unavailable'**
+  String get chatsImageUnavailable;
+
+  /// Screen-reader label of an image in a message.
+  ///
+  /// In en, this message translates to:
+  /// **'Open image'**
+  String get chatsOpenImage;
+
+  /// Tooltip of the button that copies a file's path.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy path'**
+  String get chatsCopyPath;
+
+  /// A file's path was copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Path copied'**
+  String get chatsPathCopied;
+
+  /// Tooltip of the copy button of a code block.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get chatsCopyCode;
+
+  /// Message menu: copy without markdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy as text'**
+  String get chatsCopyAsText;
+
+  /// Message menu: show the text to select part of it.
+  ///
+  /// In en, this message translates to:
+  /// **'Select text'**
+  String get chatsSelectText;
+
+  /// Button that closes a dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get chatsDone;
+
+  /// A file could not be fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the file.'**
+  String get chatsFileFailed;
+
+  /// A file the app can't fetch; only its path can be copied.
+  ///
+  /// In en, this message translates to:
+  /// **'On the machine'**
+  String get chatsFileOnMachine;
+
+  /// Kind of an attached file.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get chatsFileImage;
+
+  /// Kind of an attached file.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get chatsFileAudio;
+
+  /// Kind of an attached file.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get chatsFileVideo;
+
+  /// Kind of an attached file.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get chatsFilePdf;
+
+  /// Kind of an attached file.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get chatsFileText;
+
+  /// Kind of an attached file.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get chatsFileArchive;
+
+  /// Kind of an attached file.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get chatsFileOther;
 }
 
 class _AppLocalizationsDelegate
