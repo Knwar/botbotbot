@@ -64,6 +64,12 @@ class SyncEngine {
   /// (`appearance.changed`): the bot list must be fetched again.
   Stream<String> get appearanceChanges => _appearance.stream;
 
+  final _pairing = StreamController<String>.broadcast();
+
+  /// Bots someone asked to message on a platform, or whose requests were
+  /// answered (`pairing.changed`): Needs you must be fetched again.
+  Stream<String> get pairingChanges => _pairing.stream;
+
   /// Whether the outbox may be drained. [connect] sets it; tests may too.
   bool online = false;
 
@@ -679,6 +685,8 @@ class SyncEngine {
             await refreshBotMessages();
           case 'appearance.changed':
             _appearance.add(payload['botId'] as String? ?? '');
+          case 'pairing.changed':
+            _pairing.add(payload['botId'] as String? ?? '');
           case 'device.revoked':
             online = false;
             _onAuthLost?.call();

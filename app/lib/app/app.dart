@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/flavor/flavor.dart';
 import '../data/providers.dart';
 import '../features/bots/application/appearance_providers.dart';
+import '../features/messaging/application/messaging_providers.dart';
 import '../features/settings/application/appearance.dart';
 import '../features/settings/presentation/app_lock_gate.dart';
 import '../l10n/gen/app_localizations.dart';
@@ -20,6 +21,7 @@ class BotbotbotApp extends ConsumerWidget {
     final flavor = ref.watch(flavorProvider);
     ref.watch(syncStartProvider);
     ref.watch(appearanceSyncProvider);
+    ref.watch(pairingSyncProvider);
     final look = ref.watch(appearanceProvider).value ?? const Appearance();
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,

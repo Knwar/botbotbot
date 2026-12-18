@@ -11,6 +11,8 @@ import '../../../data/db/app_database.dart';
 import '../../inbox/application/inbox_providers.dart';
 import '../../inbox/application/inbox_source.dart';
 import '../../inbox/presentation/inbox_card.dart';
+import '../../messaging/application/messaging_providers.dart';
+import '../../messaging/presentation/pairing_card.dart';
 import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
 import '../../tasks/presentation/task_format.dart';
@@ -23,7 +25,9 @@ class ActivityScreen extends ConsumerWidget {
 
   Future<void> _refresh(WidgetRef ref) async {
     ref.invalidate(allBotsProvider);
-    ref.invalidate(activityProvider);
+    ref
+      ..invalidate(activityProvider)
+      ..invalidate(pairingRequestsProvider);
     await ref.read(activityProvider.future);
   }
 
@@ -32,6 +36,11 @@ class ActivityScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final activity = ref.watch(activityProvider);
     final needsYou = ref.watch(openInboxProvider).value ?? const [];
+    // People asking to message a bot on a platform (DM pairing).
+    final asking =
+        ref.watch(pairingRequestsProvider).value ??
+        const <api.PairingRequest>[];
+    final waiting = needsYou.length + asking.length;
     final bots = {
       for (final b in ref.watch(botsProvider).value ?? const <api.Bot>[])
         b.id: b,
@@ -55,7 +64,7 @@ class ActivityScreen extends ConsumerWidget {
                 ),
                 data: (a) {
                   final empty =
-                      needsYou.isEmpty &&
+                      waiting == 0 &&
                       a.running.isEmpty &&
                       a.upNext.isEmpty &&
                       a.recent.isEmpty;
@@ -79,9 +88,9 @@ class ActivityScreen extends ConsumerWidget {
                             physics: const AlwaysScrollableScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
                             children: [
-                              if (needsYou.isNotEmpty) ...[
+                              if (waiting > 0) ...[
                                 _Label(
-                                  l10n.tasksActivityNeedsYou(needsYou.length),
+                                  l10n.tasksActivityNeedsYou(waiting),
                                   tone: DsTone.warn,
                                   first: true,
                                 ),
@@ -105,12 +114,24 @@ class ActivityScreen extends ConsumerWidget {
                                       ],
                                     ),
                                   ),
+                                for (final r in asking)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 10),
+                                    child: PairingRequestCard(
+                                      key: ValueKey(
+                                        'needs-you-pairing-${r.requestId}',
+                                      ),
+                                      request: r,
+                                      botName:
+                                          bots[r.botId]?.displayName ?? r.botId,
+                                    ),
+                                  ),
                               ],
                               if (a.running.isNotEmpty) ...[
                                 _Label(
                                   l10n.tasksActivityRunning(a.running.length),
                                   tone: DsTone.ok,
-                                  first: needsYou.isEmpty,
+                                  first: waiting == 0,
                                 ),
                                 for (final r in a.running)
                                   _RunningRow(run: r, bot: bots[r.botId]),

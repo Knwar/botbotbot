@@ -188,6 +188,8 @@ void main() {
       messageBody: 'Tap to read it.',
       taskTitle: 'A task has news',
       taskBody: 'Tap to see the result.',
+      pairingTitle: 'Someone wants to talk to your bot',
+      pairingBody: 'Tap to approve or deny.',
     );
 
     test('shows nothing from the push, whatever it carries', () {
@@ -274,6 +276,32 @@ void main() {
       expect(target.taskId, 'j 1');
       expect(target.route, '/bots/b1/tasks/j%201');
       expect(target.withoutTokens().route, '/bots/b1/tasks/j%201');
+    });
+
+    test('a pairing request shows only the app\'s words, with no buttons, and opens Activity', () {
+      final push = PushPayload.tryParse(
+        _push(
+          kind: 'pairing',
+          extra: {
+            'inboxItemId': null,
+            'runId': null,
+            'expiresAt': null,
+            'preview': 'Someone asked to talk to your bot',
+            'userName': 'Ann',
+          },
+        ),
+      )!;
+      expect(push.kind, PushKind.pairing);
+      expect(push.actions, isEmpty);
+      final n = describeItemNotification(strings, push);
+      expect(n.title, strings.pairingTitle);
+      expect(n.body, strings.pairingBody);
+      expect(n.title + n.body, isNot(contains('Ann')));
+      expect(n.android.actions, isEmpty);
+      final target = NotificationPayload.tryDecode(n.payload)!;
+      expect(target.pairing, isTrue);
+      expect(target.route, '/activity');
+      expect(target.withoutTokens().route, '/activity');
     });
 
     test('a task\'s failure opens its thread', () {

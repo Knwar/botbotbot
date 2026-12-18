@@ -9,6 +9,7 @@ import '../../../data/remote/companion_gateway.dart' show RemoteError;
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../chats/presentation/chats_format.dart';
+import '../../messaging/presentation/messaging_widgets.dart';
 import '../../models/application/models_providers.dart';
 import '../../models/presentation/model_picker.dart';
 import '../../shared/bot_avatar.dart';
@@ -470,6 +471,7 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
                   divider: false,
                   onTap: () => showBackgroundSheet(context, _botId),
                 ),
+                MessagingSection(botId: _botId),
                 DsSectionLabel(l10n.chatsSectionTools),
                 for (final t in setup.toolsets)
                   DsNavRow(

@@ -2700,4 +2700,422 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appearancePreviewBot =>
       'Three things changed overnight. Here they are.';
+
+  @override
+  String get messagingSection => 'Messaging';
+
+  @override
+  String get messagingLoadFailed => 'Could not load this bot’s platforms.';
+
+  @override
+  String get messagingRetry => 'Retry';
+
+  @override
+  String get messagingLoading => 'Loading…';
+
+  @override
+  String get messagingNoneYet =>
+      'Let people message this bot on Telegram, WhatsApp, Discord and more.';
+
+  @override
+  String get messagingAdd => 'Add a platform';
+
+  @override
+  String get messagingWhoCanMessage => 'Who can message';
+
+  @override
+  String messagingAskingCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count asking',
+      one: '1 asking',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messagingRestartNeeded =>
+      'Some changes apply when the gateway restarts.';
+
+  @override
+  String get messagingRestartButton => 'Restart to apply';
+
+  @override
+  String get messagingStatusConnected => 'Connected';
+
+  @override
+  String get messagingStatusConnecting => 'Connecting';
+
+  @override
+  String get messagingStatusRestart => 'Restart to apply';
+
+  @override
+  String get messagingStatusSetup => 'Needs setup';
+
+  @override
+  String get messagingStatusOff => 'Off';
+
+  @override
+  String get messagingStatusStopped => 'Gateway stopped';
+
+  @override
+  String get messagingStatusError => 'Error';
+
+  @override
+  String get messagingHelpTelegram =>
+      'Talk to the bot in Telegram. Let Telegram make a new bot for you, or paste a token from @BotFather.';
+
+  @override
+  String get messagingHelpDiscord =>
+      'Talk to the bot in Discord. Make an application at discord.com/developers, add a bot to it, and paste its token.';
+
+  @override
+  String get messagingHelpSlack =>
+      'Talk to the bot in your Slack workspace. Make a Slack app with Socket Mode, then paste its bot and app tokens.';
+
+  @override
+  String get messagingHelpWhatsapp =>
+      'Talk to the bot in WhatsApp. Link a WhatsApp number by scanning a QR code, like WhatsApp on a computer.';
+
+  @override
+  String get messagingHelpWhatsappCloud =>
+      'WhatsApp through Meta’s Business Cloud API, for a business number. Needs a Meta developer app.';
+
+  @override
+  String get messagingHelpSignal =>
+      'Talk to the bot in Signal. Needs a signal-cli bridge running with the bot’s own number.';
+
+  @override
+  String get messagingHelpMatrix =>
+      'Talk to the bot on Matrix. Make an account for the bot on your homeserver and paste its access token.';
+
+  @override
+  String get messagingHelpMattermost =>
+      'Talk to the bot on your Mattermost server. Make a bot account there and paste its token.';
+
+  @override
+  String get messagingHelpEmail =>
+      'Email the bot. Give it a mailbox of its own: its address, an app password, and the mail servers.';
+
+  @override
+  String get messagingHelpSms =>
+      'Text the bot. Needs a Twilio account and phone number.';
+
+  @override
+  String get messagingHelpBluebubbles =>
+      'iMessage through a BlueBubbles server running on a Mac.';
+
+  @override
+  String get messagingAddTitle => 'Add a platform';
+
+  @override
+  String get messagingAddIntro =>
+      'Where should people be able to message this bot? Each bot has its own connections.';
+
+  @override
+  String get messagingCatalog => 'More from Hermes';
+
+  @override
+  String get messagingCatalogIntro =>
+      'These are installed on your machine first; it takes a minute.';
+
+  @override
+  String get messagingInstall => 'Install';
+
+  @override
+  String get messagingInstallFailed => 'Hermes could not install it.';
+
+  @override
+  String messagingInstalledRestart(String name) {
+    return '$name is installed. Restart the gateway to set it up.';
+  }
+
+  @override
+  String get messagingPlatformGone =>
+      'This platform is not available any more.';
+
+  @override
+  String get messagingTest => 'Test';
+
+  @override
+  String get messagingOn => 'On';
+
+  @override
+  String get messagingTelegramGuided => 'Make a new Telegram bot for me';
+
+  @override
+  String get messagingWhatsappLink => 'Link WhatsApp with a QR code';
+
+  @override
+  String get messagingWhatsappRelink => 'Link a different number';
+
+  @override
+  String get messagingSettings => 'Settings';
+
+  @override
+  String get messagingMoreSettings => 'More settings';
+
+  @override
+  String get messagingSave => 'Save';
+
+  @override
+  String get messagingDocs => 'How to set it up';
+
+  @override
+  String get messagingRemove => 'Remove';
+
+  @override
+  String messagingRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get messagingRemoveMessage =>
+      'The bot stops answering there, and its saved tokens and settings for it are deleted from the machine.';
+
+  @override
+  String messagingRemoved(String name) {
+    return '$name removed';
+  }
+
+  @override
+  String get messagingSaved => 'Saved';
+
+  @override
+  String get messagingSavedRestart => 'Saved. Restart the gateway to apply it.';
+
+  @override
+  String get messagingSavedNeedsSetup =>
+      'Saved. It still needs its required settings.';
+
+  @override
+  String get messagingSecretSaved => 'Saved — type to replace it';
+
+  @override
+  String get messagingValueSaved => 'Saved — type to change it';
+
+  @override
+  String get messagingShow => 'Show';
+
+  @override
+  String get messagingHide => 'Hide';
+
+  @override
+  String messagingRequiredLabel(String label) {
+    return '$label (required)';
+  }
+
+  @override
+  String get messagingWhereToGet => 'Where do I get this?';
+
+  @override
+  String get messagingAllowlistHelp =>
+      'Only these people can message the bot here. Leave it empty and strangers are asked to pair instead; you approve them in Needs you.';
+
+  @override
+  String get messagingAllowlistEmpty => 'No one listed.';
+
+  @override
+  String get messagingAllowlistAdd => 'Add';
+
+  @override
+  String get messagingAllowlistAddHint => 'User or chat ID';
+
+  @override
+  String messagingAllowlistRemove(String entry) {
+    return 'Remove $entry';
+  }
+
+  @override
+  String get messagingTelegramTitle => 'New Telegram bot';
+
+  @override
+  String get messagingTelegramIntro =>
+      'Telegram makes the bot for you: no token to copy. You confirm in Telegram, then choose who may message it.';
+
+  @override
+  String get messagingTelegramBotName => 'Name in Telegram';
+
+  @override
+  String get messagingTelegramStart => 'Start';
+
+  @override
+  String get messagingTelegramOpenHelp =>
+      'Open Telegram and confirm the new bot there.';
+
+  @override
+  String get messagingTelegramOpen => 'Open Telegram';
+
+  @override
+  String get messagingTelegramScanHelp =>
+      'Telegram on another device? Scan this code with it.';
+
+  @override
+  String get messagingTelegramWaiting => 'Waiting for Telegram…';
+
+  @override
+  String messagingTelegramReady(String username) {
+    return 'Telegram made @$username.';
+  }
+
+  @override
+  String get messagingTelegramAllowedHelp =>
+      'Telegram user IDs that may message the bot. Yours is filled in; add more any time.';
+
+  @override
+  String messagingTelegramDone(String username) {
+    return 'Telegram is connected (@$username).';
+  }
+
+  @override
+  String get messagingSetupExpired => 'This setup expired';
+
+  @override
+  String get messagingSetupExpiredMessage =>
+      'Start again; it only takes a minute.';
+
+  @override
+  String get messagingStartAgain => 'Start again';
+
+  @override
+  String get messagingWhatsappTitle => 'Link WhatsApp';
+
+  @override
+  String get messagingWhatsappIntro =>
+      'Hermes links to WhatsApp the way WhatsApp on a computer does: you scan a code with the phone whose number the bot will use.';
+
+  @override
+  String get messagingWhatsappModeBot => 'Its own number';
+
+  @override
+  String get messagingWhatsappModeSelf => 'My number';
+
+  @override
+  String get messagingWhatsappModeBotHelp =>
+      'Best: a spare phone or second number just for the bot. Anyone can message it; strangers ask to pair first.';
+
+  @override
+  String get messagingWhatsappModeSelfHelp =>
+      'You talk to the bot in your own “Message yourself” chat. Other people’s chats are left alone.';
+
+  @override
+  String get messagingWhatsappShowQr => 'Show QR code';
+
+  @override
+  String get messagingWhatsappStarting => 'Starting WhatsApp on your machine…';
+
+  @override
+  String get messagingWhatsappScanHelp =>
+      'On the phone with the bot’s number, open WhatsApp, go to Settings, Linked devices, Link a device, and scan this code.';
+
+  @override
+  String get messagingWhatsappSecondScreen =>
+      'WhatsApp scans with the camera, so the phone that scans cannot be the one showing this code.';
+
+  @override
+  String messagingWhatsappLinked(String account) {
+    return 'Linked: $account';
+  }
+
+  @override
+  String get messagingWhatsappSaveHelp =>
+      'Save to turn WhatsApp on for this bot.';
+
+  @override
+  String get messagingWhatsappDone => 'WhatsApp is connected.';
+
+  @override
+  String get messagingWhatsappFailed => 'WhatsApp could not link';
+
+  @override
+  String messagingPairingAsks(String who, String platform) {
+    return '$who wants to message on $platform';
+  }
+
+  @override
+  String messagingPairingAsksBot(String who, String bot, String platform) {
+    return '$who wants to message $bot on $platform';
+  }
+
+  @override
+  String messagingPairingDetail(String id) {
+    return 'ID $id. They got a pairing code when they messaged the bot.';
+  }
+
+  @override
+  String get messagingPairingApprove => 'Approve';
+
+  @override
+  String get messagingPairingDeny => 'Deny';
+
+  @override
+  String messagingPairingApproved(String who) {
+    return '$who can message the bot now';
+  }
+
+  @override
+  String messagingPairingDenied(String who) {
+    return '$who was not let in';
+  }
+
+  @override
+  String get messagingPairingExpired =>
+      'That request expired. They can message the bot again for a new one.';
+
+  @override
+  String get messagingAccessIntro =>
+      'When someone the bot doesn’t know messages it, they get a pairing code and wait here. Approve to let them talk to the bot. Allowlists are in each platform’s settings.';
+
+  @override
+  String messagingAccessWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Waiting ($count)',
+      zero: 'Waiting',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messagingAccessNoneWaiting => 'No one is waiting.';
+
+  @override
+  String messagingAccessPaired(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Paired ($count)',
+      zero: 'Paired',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get messagingAccessNonePaired => 'No one is paired yet.';
+
+  @override
+  String get messagingRevoke => 'Revoke';
+
+  @override
+  String messagingRevokeTitle(String who) {
+    return 'Revoke $who?';
+  }
+
+  @override
+  String get messagingRevokeMessage =>
+      'They can no longer message the bot, unless an allowlist still names them.';
+
+  @override
+  String messagingRevoked(String who) {
+    return '$who can no longer message the bot';
+  }
+
+  @override
+  String get messagingNotificationPairingTitle =>
+      'Someone wants to talk to your bot';
+
+  @override
+  String get messagingNotificationPairingBody => 'Tap to approve or deny.';
 }

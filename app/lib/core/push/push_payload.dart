@@ -29,6 +29,10 @@ enum PushKind {
 
   /// A task's run has news: a tap opens the task's thread ([taskId]).
   task,
+
+  /// Someone asked to message a bot on a platform (DM pairing): a tap opens
+  /// Activity, where Needs you has Approve and Deny.
+  pairing,
   test;
 
   static PushKind? parse(Object? v) {
@@ -141,10 +145,14 @@ class NotificationPayload {
     this.denyToken,
     this.messageId,
     this.taskId,
+    this.pairing = false,
   });
 
   final String? botId;
   final String? itemId;
+
+  /// Someone asked to message the bot: a tap opens Needs you.
+  final bool pairing;
 
   /// Set for a task's news (or failure): a tap opens the task's thread.
   final String? taskId;
@@ -161,6 +169,7 @@ class NotificationPayload {
     denyToken: p.tokenFor(ActionChoice.deny),
     messageId: p.kind == PushKind.message ? p.messageId : null,
     taskId: p.taskId,
+    pairing: p.kind == PushKind.pairing,
   );
 
   /// The same link with no tokens: what an outcome notification keeps, so a
@@ -170,6 +179,7 @@ class NotificationPayload {
     itemId: itemId,
     messageId: messageId,
     taskId: taskId,
+    pairing: pairing,
   );
 
   bool get hasButtons => onceToken != null || denyToken != null;
@@ -182,6 +192,7 @@ class NotificationPayload {
   /// The go_router location a tap opens: the card of an item, the thread
   /// of a task, the chat for a message; null when there is none.
   String? get route {
+    if (pairing) return '/activity';
     if (botId != null && itemId != null) {
       return '/bots/${Uri.encodeComponent(botId!)}/inbox/${Uri.encodeComponent(itemId!)}';
     }
@@ -200,6 +211,7 @@ class NotificationPayload {
     if (denyToken != null) 'd': denyToken,
     if (messageId != null) 'm': messageId,
     if (taskId != null) 't': taskId,
+    if (pairing) 'p': 1,
   });
 
   static NotificationPayload? tryDecode(String? s) {
@@ -214,6 +226,7 @@ class NotificationPayload {
         denyToken: j['d'] as String?,
         messageId: j['m'] as int?,
         taskId: j['t'] as String?,
+        pairing: j['p'] == 1,
       );
     } on FormatException {
       return null;

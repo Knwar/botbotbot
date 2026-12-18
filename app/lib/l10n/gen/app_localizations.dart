@@ -4245,6 +4245,666 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Three things changed overnight. Here they are.'**
   String get appearancePreviewBot;
+
+  /// Bot profile: section heading for the platforms the bot is on (Telegram, Discord, ...).
+  ///
+  /// In en, this message translates to:
+  /// **'Messaging'**
+  String get messagingSection;
+
+  /// Bot profile, Messaging: the platforms could not be fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load this bot’s platforms.'**
+  String get messagingLoadFailed;
+
+  /// Button: fetch the messaging platforms again.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get messagingRetry;
+
+  /// Messaging screens: loading state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get messagingLoading;
+
+  /// Bot profile, Messaging: shown when the bot is on no platform yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Let people message this bot on Telegram, WhatsApp, Discord and more.'**
+  String get messagingNoneYet;
+
+  /// Bot profile, Messaging: row that opens the list of platforms to connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a platform'**
+  String get messagingAdd;
+
+  /// Row and screen title: the people who may talk to the bot on its platforms.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can message'**
+  String get messagingWhoCanMessage;
+
+  /// Bot profile, Who can message row: how many people wait to be let in.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 asking} other{{count} asking}}'**
+  String messagingAskingCount(int count);
+
+  /// Messaging: banner when a saved change needs a Hermes gateway restart.
+  ///
+  /// In en, this message translates to:
+  /// **'Some changes apply when the gateway restarts.'**
+  String get messagingRestartNeeded;
+
+  /// Messaging banner button: restart the Hermes gateway so saved changes apply.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart to apply'**
+  String get messagingRestartButton;
+
+  /// Platform status: connected and working.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get messagingStatusConnected;
+
+  /// Platform status: starting or reconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting'**
+  String get messagingStatusConnecting;
+
+  /// Platform status: saved, applies when the gateway restarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart to apply'**
+  String get messagingStatusRestart;
+
+  /// Platform status: something required (a token) is missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs setup'**
+  String get messagingStatusSetup;
+
+  /// Platform status: turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get messagingStatusOff;
+
+  /// Platform status: the Hermes gateway is not running.
+  ///
+  /// In en, this message translates to:
+  /// **'Gateway stopped'**
+  String get messagingStatusStopped;
+
+  /// Platform status: it failed to connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get messagingStatusError;
+
+  /// Plain-language help for Telegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to the bot in Telegram. Let Telegram make a new bot for you, or paste a token from @BotFather.'**
+  String get messagingHelpTelegram;
+
+  /// Plain-language help for Discord.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to the bot in Discord. Make an application at discord.com/developers, add a bot to it, and paste its token.'**
+  String get messagingHelpDiscord;
+
+  /// Plain-language help for Slack.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to the bot in your Slack workspace. Make a Slack app with Socket Mode, then paste its bot and app tokens.'**
+  String get messagingHelpSlack;
+
+  /// Plain-language help for WhatsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to the bot in WhatsApp. Link a WhatsApp number by scanning a QR code, like WhatsApp on a computer.'**
+  String get messagingHelpWhatsapp;
+
+  /// Plain-language help for WhatsApp Cloud.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp through Meta’s Business Cloud API, for a business number. Needs a Meta developer app.'**
+  String get messagingHelpWhatsappCloud;
+
+  /// Plain-language help for Signal.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to the bot in Signal. Needs a signal-cli bridge running with the bot’s own number.'**
+  String get messagingHelpSignal;
+
+  /// Plain-language help for Matrix.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to the bot on Matrix. Make an account for the bot on your homeserver and paste its access token.'**
+  String get messagingHelpMatrix;
+
+  /// Plain-language help for Mattermost.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to the bot on your Mattermost server. Make a bot account there and paste its token.'**
+  String get messagingHelpMattermost;
+
+  /// Plain-language help for email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email the bot. Give it a mailbox of its own: its address, an app password, and the mail servers.'**
+  String get messagingHelpEmail;
+
+  /// Plain-language help for SMS.
+  ///
+  /// In en, this message translates to:
+  /// **'Text the bot. Needs a Twilio account and phone number.'**
+  String get messagingHelpSms;
+
+  /// Plain-language help for BlueBubbles.
+  ///
+  /// In en, this message translates to:
+  /// **'iMessage through a BlueBubbles server running on a Mac.'**
+  String get messagingHelpBluebubbles;
+
+  /// Add platform sheet: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a platform'**
+  String get messagingAddTitle;
+
+  /// Add platform sheet: intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should people be able to message this bot? Each bot has its own connections.'**
+  String get messagingAddIntro;
+
+  /// Add platform sheet: heading for platforms that must be installed first.
+  ///
+  /// In en, this message translates to:
+  /// **'More from Hermes'**
+  String get messagingCatalog;
+
+  /// Add platform sheet: what installing a catalog platform means.
+  ///
+  /// In en, this message translates to:
+  /// **'These are installed on your machine first; it takes a minute.'**
+  String get messagingCatalogIntro;
+
+  /// Add platform sheet: install a catalog platform.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get messagingInstall;
+
+  /// Snackbar: installing a catalog platform failed without a reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes could not install it.'**
+  String get messagingInstallFailed;
+
+  /// Snackbar: a catalog platform was installed but shows only after a restart.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is installed. Restart the gateway to set it up.'**
+  String messagingInstalledRestart(String name);
+
+  /// Platform screen: Hermes no longer lists it.
+  ///
+  /// In en, this message translates to:
+  /// **'This platform is not available any more.'**
+  String get messagingPlatformGone;
+
+  /// Platform screen: check the connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get messagingTest;
+
+  /// Platform screen: the switch that turns the platform on or off.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get messagingOn;
+
+  /// Platform screen (Telegram): start the guided setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a new Telegram bot for me'**
+  String get messagingTelegramGuided;
+
+  /// Platform screen (WhatsApp): start linking.
+  ///
+  /// In en, this message translates to:
+  /// **'Link WhatsApp with a QR code'**
+  String get messagingWhatsappLink;
+
+  /// Platform screen (WhatsApp): link again, replacing the linked number.
+  ///
+  /// In en, this message translates to:
+  /// **'Link a different number'**
+  String get messagingWhatsappRelink;
+
+  /// Platform screen: heading over the platform’s settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get messagingSettings;
+
+  /// Platform screen: expandable section with advanced settings.
+  ///
+  /// In en, this message translates to:
+  /// **'More settings'**
+  String get messagingMoreSettings;
+
+  /// Messaging: save button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get messagingSave;
+
+  /// Platform screen: link to Hermes’s setup guide.
+  ///
+  /// In en, this message translates to:
+  /// **'How to set it up'**
+  String get messagingDocs;
+
+  /// Platform screen: disconnect the platform.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get messagingRemove;
+
+  /// Confirm dialog title: disconnect a platform.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String messagingRemoveTitle(String name);
+
+  /// Confirm dialog: what removing a platform does.
+  ///
+  /// In en, this message translates to:
+  /// **'The bot stops answering there, and its saved tokens and settings for it are deleted from the machine.'**
+  String get messagingRemoveMessage;
+
+  /// Snackbar: a platform was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed'**
+  String messagingRemoved(String name);
+
+  /// Snackbar: platform settings saved and applied.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get messagingSaved;
+
+  /// Snackbar: saved, but a gateway restart is needed.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Restart the gateway to apply it.'**
+  String get messagingSavedRestart;
+
+  /// Snackbar: saved, but required settings are missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. It still needs its required settings.'**
+  String get messagingSavedNeedsSetup;
+
+  /// Hint in a secret field that has a saved value (never shown).
+  ///
+  /// In en, this message translates to:
+  /// **'Saved — type to replace it'**
+  String get messagingSecretSaved;
+
+  /// Hint in a field that has a saved value the phone is not sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved — type to change it'**
+  String get messagingValueSaved;
+
+  /// Tooltip: show what was typed in a secret field.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get messagingShow;
+
+  /// Tooltip: hide what was typed in a secret field.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get messagingHide;
+
+  /// A setting’s label when it is required.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} (required)'**
+  String messagingRequiredLabel(String label);
+
+  /// Link to where a setting’s value comes from.
+  ///
+  /// In en, this message translates to:
+  /// **'Where do I get this?'**
+  String get messagingWhereToGet;
+
+  /// Help under an allowlist setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Only these people can message the bot here. Leave it empty and strangers are asked to pair instead; you approve them in Needs you.'**
+  String get messagingAllowlistHelp;
+
+  /// Allowlist field: empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No one listed.'**
+  String get messagingAllowlistEmpty;
+
+  /// Allowlist field: add the typed IDs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get messagingAllowlistAdd;
+
+  /// Allowlist field: hint for a new entry.
+  ///
+  /// In en, this message translates to:
+  /// **'User or chat ID'**
+  String get messagingAllowlistAddHint;
+
+  /// Allowlist field: tooltip to remove an entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {entry}'**
+  String messagingAllowlistRemove(String entry);
+
+  /// Telegram guided setup: title.
+  ///
+  /// In en, this message translates to:
+  /// **'New Telegram bot'**
+  String get messagingTelegramTitle;
+
+  /// Telegram guided setup: intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram makes the bot for you: no token to copy. You confirm in Telegram, then choose who may message it.'**
+  String get messagingTelegramIntro;
+
+  /// Telegram guided setup: the new Telegram bot’s display name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name in Telegram'**
+  String get messagingTelegramBotName;
+
+  /// Telegram guided setup: begin.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get messagingTelegramStart;
+
+  /// Telegram guided setup: what to do next.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Telegram and confirm the new bot there.'**
+  String get messagingTelegramOpenHelp;
+
+  /// Telegram guided setup: open the link in Telegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Telegram'**
+  String get messagingTelegramOpen;
+
+  /// Telegram guided setup: the QR code is for another device.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram on another device? Scan this code with it.'**
+  String get messagingTelegramScanHelp;
+
+  /// Telegram guided setup: polling until Telegram confirms.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for Telegram…'**
+  String get messagingTelegramWaiting;
+
+  /// Telegram guided setup: the bot exists.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram made @{username}.'**
+  String messagingTelegramReady(String username);
+
+  /// Telegram guided setup: the allowed user IDs.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram user IDs that may message the bot. Yours is filled in; add more any time.'**
+  String get messagingTelegramAllowedHelp;
+
+  /// Snackbar: the Telegram guided setup was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram is connected (@{username}).'**
+  String messagingTelegramDone(String username);
+
+  /// Guided setup: it took too long or was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'This setup expired'**
+  String get messagingSetupExpired;
+
+  /// Guided setup: expired, what to do.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again; it only takes a minute.'**
+  String get messagingSetupExpiredMessage;
+
+  /// Guided setup: start over.
+  ///
+  /// In en, this message translates to:
+  /// **'Start again'**
+  String get messagingStartAgain;
+
+  /// WhatsApp setup: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Link WhatsApp'**
+  String get messagingWhatsappTitle;
+
+  /// WhatsApp setup: intro.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes links to WhatsApp the way WhatsApp on a computer does: you scan a code with the phone whose number the bot will use.'**
+  String get messagingWhatsappIntro;
+
+  /// WhatsApp setup: the bot uses a separate number.
+  ///
+  /// In en, this message translates to:
+  /// **'Its own number'**
+  String get messagingWhatsappModeBot;
+
+  /// WhatsApp setup: the bot uses your own number.
+  ///
+  /// In en, this message translates to:
+  /// **'My number'**
+  String get messagingWhatsappModeSelf;
+
+  /// WhatsApp setup: what bot mode means.
+  ///
+  /// In en, this message translates to:
+  /// **'Best: a spare phone or second number just for the bot. Anyone can message it; strangers ask to pair first.'**
+  String get messagingWhatsappModeBotHelp;
+
+  /// WhatsApp setup: what self-chat mode means.
+  ///
+  /// In en, this message translates to:
+  /// **'You talk to the bot in your own “Message yourself” chat. Other people’s chats are left alone.'**
+  String get messagingWhatsappModeSelfHelp;
+
+  /// WhatsApp setup: start linking.
+  ///
+  /// In en, this message translates to:
+  /// **'Show QR code'**
+  String get messagingWhatsappShowQr;
+
+  /// WhatsApp setup: waiting for the QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting WhatsApp on your machine…'**
+  String get messagingWhatsappStarting;
+
+  /// WhatsApp setup: how to scan the code.
+  ///
+  /// In en, this message translates to:
+  /// **'On the phone with the bot’s number, open WhatsApp, go to Settings, Linked devices, Link a device, and scan this code.'**
+  String get messagingWhatsappScanHelp;
+
+  /// WhatsApp setup: scanning needs two devices.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp scans with the camera, so the phone that scans cannot be the one showing this code.'**
+  String get messagingWhatsappSecondScreen;
+
+  /// WhatsApp setup: which account was linked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked: {account}'**
+  String messagingWhatsappLinked(String account);
+
+  /// WhatsApp setup: what Save does.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to turn WhatsApp on for this bot.'**
+  String get messagingWhatsappSaveHelp;
+
+  /// Snackbar: WhatsApp setup saved.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp is connected.'**
+  String get messagingWhatsappDone;
+
+  /// WhatsApp setup: linking failed.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp could not link'**
+  String get messagingWhatsappFailed;
+
+  /// Pairing request card on the bot’s screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} wants to message on {platform}'**
+  String messagingPairingAsks(String who, String platform);
+
+  /// Pairing request card in Needs you.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} wants to message {bot} on {platform}'**
+  String messagingPairingAsksBot(String who, String bot, String platform);
+
+  /// Pairing request card: who it is and why it is here.
+  ///
+  /// In en, this message translates to:
+  /// **'ID {id}. They got a pairing code when they messaged the bot.'**
+  String messagingPairingDetail(String id);
+
+  /// Pairing request: let them talk to the bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get messagingPairingApprove;
+
+  /// Pairing request: do not let them in.
+  ///
+  /// In en, this message translates to:
+  /// **'Deny'**
+  String get messagingPairingDeny;
+
+  /// Snackbar: a pairing request was approved.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} can message the bot now'**
+  String messagingPairingApproved(String who);
+
+  /// Snackbar: a pairing request was denied.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} was not let in'**
+  String messagingPairingDenied(String who);
+
+  /// Snackbar: approving a request Hermes no longer has.
+  ///
+  /// In en, this message translates to:
+  /// **'That request expired. They can message the bot again for a new one.'**
+  String get messagingPairingExpired;
+
+  /// Who can message screen: intro.
+  ///
+  /// In en, this message translates to:
+  /// **'When someone the bot doesn’t know messages it, they get a pairing code and wait here. Approve to let them talk to the bot. Allowlists are in each platform’s settings.'**
+  String get messagingAccessIntro;
+
+  /// Who can message screen: heading for pending requests.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Waiting} other{Waiting ({count})}}'**
+  String messagingAccessWaiting(int count);
+
+  /// Who can message screen: no pending requests.
+  ///
+  /// In en, this message translates to:
+  /// **'No one is waiting.'**
+  String get messagingAccessNoneWaiting;
+
+  /// Who can message screen: heading for approved people.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Paired} other{Paired ({count})}}'**
+  String messagingAccessPaired(int count);
+
+  /// Who can message screen: no approved people.
+  ///
+  /// In en, this message translates to:
+  /// **'No one is paired yet.'**
+  String get messagingAccessNonePaired;
+
+  /// Who can message screen: take a paired person’s access away.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get messagingRevoke;
+
+  /// Confirm dialog title: revoke access.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke {who}?'**
+  String messagingRevokeTitle(String who);
+
+  /// Confirm dialog: what revoking does.
+  ///
+  /// In en, this message translates to:
+  /// **'They can no longer message the bot, unless an allowlist still names them.'**
+  String get messagingRevokeMessage;
+
+  /// Snackbar: access revoked.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} can no longer message the bot'**
+  String messagingRevoked(String who);
+
+  /// Notification title: a pairing request (lock screen: nothing about who).
+  ///
+  /// In en, this message translates to:
+  /// **'Someone wants to talk to your bot'**
+  String get messagingNotificationPairingTitle;
+
+  /// Notification body: a pairing request.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to approve or deny.'**
+  String get messagingNotificationPairingBody;
 }
 
 class _AppLocalizationsDelegate

@@ -35,6 +35,8 @@ class PushNotificationStrings {
     required this.messageBody,
     required this.taskTitle,
     required this.taskBody,
+    required this.pairingTitle,
+    required this.pairingBody,
   });
 
   final String channelName;
@@ -56,6 +58,8 @@ class PushNotificationStrings {
   final String messageBody;
   final String taskTitle;
   final String taskBody;
+  final String pairingTitle;
+  final String pairingBody;
 
   factory PushNotificationStrings.fromL10n(AppLocalizations l) =>
       PushNotificationStrings(
@@ -78,6 +82,8 @@ class PushNotificationStrings {
         messageBody: l.notificationMessageBody,
         taskTitle: l.tasksNotificationTitle,
         taskBody: l.tasksNotificationBody,
+        pairingTitle: l.messagingNotificationPairingTitle,
+        pairingBody: l.messagingNotificationPairingBody,
       );
 
   /// The phone's own language, for the background isolate (no widget tree).
@@ -164,6 +170,17 @@ ItemNotification describeItemNotification(
       title: strings.taskTitle,
       body: strings.taskBody,
       android: messageDetails(strings),
+      payload: target.encode(),
+    );
+  }
+  if (push.kind == PushKind.pairing) {
+    // Someone waits to be let in: the approvals channel, no buttons (who it
+    // is shows only in the app); a tap opens Needs you.
+    return ItemNotification(
+      id: notificationIdFor('pairing:${push.botId ?? ''}'),
+      title: strings.pairingTitle,
+      body: strings.pairingBody,
+      android: androidDetails(strings),
       payload: target.encode(),
     );
   }

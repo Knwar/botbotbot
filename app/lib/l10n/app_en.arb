@@ -3537,5 +3537,544 @@
   "appearancePreviewBot": "Three things changed overnight. Here they are.",
   "@appearancePreviewBot": {
     "description": "Sample reply of the bot in the background preview."
+  },
+  "messagingSection": "Messaging",
+  "@messagingSection": {
+    "description": "Bot profile: section heading for the platforms the bot is on (Telegram, Discord, ...)."
+  },
+  "messagingLoadFailed": "Could not load this bot’s platforms.",
+  "@messagingLoadFailed": {
+    "description": "Bot profile, Messaging: the platforms could not be fetched."
+  },
+  "messagingRetry": "Retry",
+  "@messagingRetry": {
+    "description": "Button: fetch the messaging platforms again."
+  },
+  "messagingLoading": "Loading…",
+  "@messagingLoading": {
+    "description": "Messaging screens: loading state title."
+  },
+  "messagingNoneYet": "Let people message this bot on Telegram, WhatsApp, Discord and more.",
+  "@messagingNoneYet": {
+    "description": "Bot profile, Messaging: shown when the bot is on no platform yet."
+  },
+  "messagingAdd": "Add a platform",
+  "@messagingAdd": {
+    "description": "Bot profile, Messaging: row that opens the list of platforms to connect."
+  },
+  "messagingWhoCanMessage": "Who can message",
+  "@messagingWhoCanMessage": {
+    "description": "Row and screen title: the people who may talk to the bot on its platforms."
+  },
+  "messagingAskingCount": "{count, plural, =1{1 asking} other{{count} asking}}",
+  "@messagingAskingCount": {
+    "description": "Bot profile, Who can message row: how many people wait to be let in.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messagingRestartNeeded": "Some changes apply when the gateway restarts.",
+  "@messagingRestartNeeded": {
+    "description": "Messaging: banner when a saved change needs a Hermes gateway restart."
+  },
+  "messagingRestartButton": "Restart to apply",
+  "@messagingRestartButton": {
+    "description": "Messaging banner button: restart the Hermes gateway so saved changes apply."
+  },
+  "messagingStatusConnected": "Connected",
+  "@messagingStatusConnected": {
+    "description": "Platform status: connected and working."
+  },
+  "messagingStatusConnecting": "Connecting",
+  "@messagingStatusConnecting": {
+    "description": "Platform status: starting or reconnecting."
+  },
+  "messagingStatusRestart": "Restart to apply",
+  "@messagingStatusRestart": {
+    "description": "Platform status: saved, applies when the gateway restarts."
+  },
+  "messagingStatusSetup": "Needs setup",
+  "@messagingStatusSetup": {
+    "description": "Platform status: something required (a token) is missing."
+  },
+  "messagingStatusOff": "Off",
+  "@messagingStatusOff": {
+    "description": "Platform status: turned off."
+  },
+  "messagingStatusStopped": "Gateway stopped",
+  "@messagingStatusStopped": {
+    "description": "Platform status: the Hermes gateway is not running."
+  },
+  "messagingStatusError": "Error",
+  "@messagingStatusError": {
+    "description": "Platform status: it failed to connect."
+  },
+  "messagingHelpTelegram": "Talk to the bot in Telegram. Let Telegram make a new bot for you, or paste a token from @BotFather.",
+  "@messagingHelpTelegram": {
+    "description": "Plain-language help for Telegram."
+  },
+  "messagingHelpDiscord": "Talk to the bot in Discord. Make an application at discord.com/developers, add a bot to it, and paste its token.",
+  "@messagingHelpDiscord": {
+    "description": "Plain-language help for Discord."
+  },
+  "messagingHelpSlack": "Talk to the bot in your Slack workspace. Make a Slack app with Socket Mode, then paste its bot and app tokens.",
+  "@messagingHelpSlack": {
+    "description": "Plain-language help for Slack."
+  },
+  "messagingHelpWhatsapp": "Talk to the bot in WhatsApp. Link a WhatsApp number by scanning a QR code, like WhatsApp on a computer.",
+  "@messagingHelpWhatsapp": {
+    "description": "Plain-language help for WhatsApp."
+  },
+  "messagingHelpWhatsappCloud": "WhatsApp through Meta’s Business Cloud API, for a business number. Needs a Meta developer app.",
+  "@messagingHelpWhatsappCloud": {
+    "description": "Plain-language help for WhatsApp Cloud."
+  },
+  "messagingHelpSignal": "Talk to the bot in Signal. Needs a signal-cli bridge running with the bot’s own number.",
+  "@messagingHelpSignal": {
+    "description": "Plain-language help for Signal."
+  },
+  "messagingHelpMatrix": "Talk to the bot on Matrix. Make an account for the bot on your homeserver and paste its access token.",
+  "@messagingHelpMatrix": {
+    "description": "Plain-language help for Matrix."
+  },
+  "messagingHelpMattermost": "Talk to the bot on your Mattermost server. Make a bot account there and paste its token.",
+  "@messagingHelpMattermost": {
+    "description": "Plain-language help for Mattermost."
+  },
+  "messagingHelpEmail": "Email the bot. Give it a mailbox of its own: its address, an app password, and the mail servers.",
+  "@messagingHelpEmail": {
+    "description": "Plain-language help for email."
+  },
+  "messagingHelpSms": "Text the bot. Needs a Twilio account and phone number.",
+  "@messagingHelpSms": {
+    "description": "Plain-language help for SMS."
+  },
+  "messagingHelpBluebubbles": "iMessage through a BlueBubbles server running on a Mac.",
+  "@messagingHelpBluebubbles": {
+    "description": "Plain-language help for BlueBubbles."
+  },
+  "messagingAddTitle": "Add a platform",
+  "@messagingAddTitle": {
+    "description": "Add platform sheet: title."
+  },
+  "messagingAddIntro": "Where should people be able to message this bot? Each bot has its own connections.",
+  "@messagingAddIntro": {
+    "description": "Add platform sheet: intro."
+  },
+  "messagingCatalog": "More from Hermes",
+  "@messagingCatalog": {
+    "description": "Add platform sheet: heading for platforms that must be installed first."
+  },
+  "messagingCatalogIntro": "These are installed on your machine first; it takes a minute.",
+  "@messagingCatalogIntro": {
+    "description": "Add platform sheet: what installing a catalog platform means."
+  },
+  "messagingInstall": "Install",
+  "@messagingInstall": {
+    "description": "Add platform sheet: install a catalog platform."
+  },
+  "messagingInstallFailed": "Hermes could not install it.",
+  "@messagingInstallFailed": {
+    "description": "Snackbar: installing a catalog platform failed without a reason."
+  },
+  "messagingInstalledRestart": "{name} is installed. Restart the gateway to set it up.",
+  "@messagingInstalledRestart": {
+    "description": "Snackbar: a catalog platform was installed but shows only after a restart.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingPlatformGone": "This platform is not available any more.",
+  "@messagingPlatformGone": {
+    "description": "Platform screen: Hermes no longer lists it."
+  },
+  "messagingTest": "Test",
+  "@messagingTest": {
+    "description": "Platform screen: check the connection."
+  },
+  "messagingOn": "On",
+  "@messagingOn": {
+    "description": "Platform screen: the switch that turns the platform on or off."
+  },
+  "messagingTelegramGuided": "Make a new Telegram bot for me",
+  "@messagingTelegramGuided": {
+    "description": "Platform screen (Telegram): start the guided setup."
+  },
+  "messagingWhatsappLink": "Link WhatsApp with a QR code",
+  "@messagingWhatsappLink": {
+    "description": "Platform screen (WhatsApp): start linking."
+  },
+  "messagingWhatsappRelink": "Link a different number",
+  "@messagingWhatsappRelink": {
+    "description": "Platform screen (WhatsApp): link again, replacing the linked number."
+  },
+  "messagingSettings": "Settings",
+  "@messagingSettings": {
+    "description": "Platform screen: heading over the platform’s settings."
+  },
+  "messagingMoreSettings": "More settings",
+  "@messagingMoreSettings": {
+    "description": "Platform screen: expandable section with advanced settings."
+  },
+  "messagingSave": "Save",
+  "@messagingSave": {
+    "description": "Messaging: save button."
+  },
+  "messagingDocs": "How to set it up",
+  "@messagingDocs": {
+    "description": "Platform screen: link to Hermes’s setup guide."
+  },
+  "messagingRemove": "Remove",
+  "@messagingRemove": {
+    "description": "Platform screen: disconnect the platform."
+  },
+  "messagingRemoveTitle": "Remove {name}?",
+  "@messagingRemoveTitle": {
+    "description": "Confirm dialog title: disconnect a platform.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingRemoveMessage": "The bot stops answering there, and its saved tokens and settings for it are deleted from the machine.",
+  "@messagingRemoveMessage": {
+    "description": "Confirm dialog: what removing a platform does."
+  },
+  "messagingRemoved": "{name} removed",
+  "@messagingRemoved": {
+    "description": "Snackbar: a platform was removed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingSaved": "Saved",
+  "@messagingSaved": {
+    "description": "Snackbar: platform settings saved and applied."
+  },
+  "messagingSavedRestart": "Saved. Restart the gateway to apply it.",
+  "@messagingSavedRestart": {
+    "description": "Snackbar: saved, but a gateway restart is needed."
+  },
+  "messagingSavedNeedsSetup": "Saved. It still needs its required settings.",
+  "@messagingSavedNeedsSetup": {
+    "description": "Snackbar: saved, but required settings are missing."
+  },
+  "messagingSecretSaved": "Saved — type to replace it",
+  "@messagingSecretSaved": {
+    "description": "Hint in a secret field that has a saved value (never shown)."
+  },
+  "messagingValueSaved": "Saved — type to change it",
+  "@messagingValueSaved": {
+    "description": "Hint in a field that has a saved value the phone is not sent."
+  },
+  "messagingShow": "Show",
+  "@messagingShow": {
+    "description": "Tooltip: show what was typed in a secret field."
+  },
+  "messagingHide": "Hide",
+  "@messagingHide": {
+    "description": "Tooltip: hide what was typed in a secret field."
+  },
+  "messagingRequiredLabel": "{label} (required)",
+  "@messagingRequiredLabel": {
+    "description": "A setting’s label when it is required.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingWhereToGet": "Where do I get this?",
+  "@messagingWhereToGet": {
+    "description": "Link to where a setting’s value comes from."
+  },
+  "messagingAllowlistHelp": "Only these people can message the bot here. Leave it empty and strangers are asked to pair instead; you approve them in Needs you.",
+  "@messagingAllowlistHelp": {
+    "description": "Help under an allowlist setting."
+  },
+  "messagingAllowlistEmpty": "No one listed.",
+  "@messagingAllowlistEmpty": {
+    "description": "Allowlist field: empty."
+  },
+  "messagingAllowlistAdd": "Add",
+  "@messagingAllowlistAdd": {
+    "description": "Allowlist field: add the typed IDs."
+  },
+  "messagingAllowlistAddHint": "User or chat ID",
+  "@messagingAllowlistAddHint": {
+    "description": "Allowlist field: hint for a new entry."
+  },
+  "messagingAllowlistRemove": "Remove {entry}",
+  "@messagingAllowlistRemove": {
+    "description": "Allowlist field: tooltip to remove an entry.",
+    "placeholders": {
+      "entry": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingTelegramTitle": "New Telegram bot",
+  "@messagingTelegramTitle": {
+    "description": "Telegram guided setup: title."
+  },
+  "messagingTelegramIntro": "Telegram makes the bot for you: no token to copy. You confirm in Telegram, then choose who may message it.",
+  "@messagingTelegramIntro": {
+    "description": "Telegram guided setup: intro."
+  },
+  "messagingTelegramBotName": "Name in Telegram",
+  "@messagingTelegramBotName": {
+    "description": "Telegram guided setup: the new Telegram bot’s display name."
+  },
+  "messagingTelegramStart": "Start",
+  "@messagingTelegramStart": {
+    "description": "Telegram guided setup: begin."
+  },
+  "messagingTelegramOpenHelp": "Open Telegram and confirm the new bot there.",
+  "@messagingTelegramOpenHelp": {
+    "description": "Telegram guided setup: what to do next."
+  },
+  "messagingTelegramOpen": "Open Telegram",
+  "@messagingTelegramOpen": {
+    "description": "Telegram guided setup: open the link in Telegram."
+  },
+  "messagingTelegramScanHelp": "Telegram on another device? Scan this code with it.",
+  "@messagingTelegramScanHelp": {
+    "description": "Telegram guided setup: the QR code is for another device."
+  },
+  "messagingTelegramWaiting": "Waiting for Telegram…",
+  "@messagingTelegramWaiting": {
+    "description": "Telegram guided setup: polling until Telegram confirms."
+  },
+  "messagingTelegramReady": "Telegram made @{username}.",
+  "@messagingTelegramReady": {
+    "description": "Telegram guided setup: the bot exists.",
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingTelegramAllowedHelp": "Telegram user IDs that may message the bot. Yours is filled in; add more any time.",
+  "@messagingTelegramAllowedHelp": {
+    "description": "Telegram guided setup: the allowed user IDs."
+  },
+  "messagingTelegramDone": "Telegram is connected (@{username}).",
+  "@messagingTelegramDone": {
+    "description": "Snackbar: the Telegram guided setup was saved.",
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingSetupExpired": "This setup expired",
+  "@messagingSetupExpired": {
+    "description": "Guided setup: it took too long or was cancelled."
+  },
+  "messagingSetupExpiredMessage": "Start again; it only takes a minute.",
+  "@messagingSetupExpiredMessage": {
+    "description": "Guided setup: expired, what to do."
+  },
+  "messagingStartAgain": "Start again",
+  "@messagingStartAgain": {
+    "description": "Guided setup: start over."
+  },
+  "messagingWhatsappTitle": "Link WhatsApp",
+  "@messagingWhatsappTitle": {
+    "description": "WhatsApp setup: title."
+  },
+  "messagingWhatsappIntro": "Hermes links to WhatsApp the way WhatsApp on a computer does: you scan a code with the phone whose number the bot will use.",
+  "@messagingWhatsappIntro": {
+    "description": "WhatsApp setup: intro."
+  },
+  "messagingWhatsappModeBot": "Its own number",
+  "@messagingWhatsappModeBot": {
+    "description": "WhatsApp setup: the bot uses a separate number."
+  },
+  "messagingWhatsappModeSelf": "My number",
+  "@messagingWhatsappModeSelf": {
+    "description": "WhatsApp setup: the bot uses your own number."
+  },
+  "messagingWhatsappModeBotHelp": "Best: a spare phone or second number just for the bot. Anyone can message it; strangers ask to pair first.",
+  "@messagingWhatsappModeBotHelp": {
+    "description": "WhatsApp setup: what bot mode means."
+  },
+  "messagingWhatsappModeSelfHelp": "You talk to the bot in your own “Message yourself” chat. Other people’s chats are left alone.",
+  "@messagingWhatsappModeSelfHelp": {
+    "description": "WhatsApp setup: what self-chat mode means."
+  },
+  "messagingWhatsappShowQr": "Show QR code",
+  "@messagingWhatsappShowQr": {
+    "description": "WhatsApp setup: start linking."
+  },
+  "messagingWhatsappStarting": "Starting WhatsApp on your machine…",
+  "@messagingWhatsappStarting": {
+    "description": "WhatsApp setup: waiting for the QR code."
+  },
+  "messagingWhatsappScanHelp": "On the phone with the bot’s number, open WhatsApp, go to Settings, Linked devices, Link a device, and scan this code.",
+  "@messagingWhatsappScanHelp": {
+    "description": "WhatsApp setup: how to scan the code."
+  },
+  "messagingWhatsappSecondScreen": "WhatsApp scans with the camera, so the phone that scans cannot be the one showing this code.",
+  "@messagingWhatsappSecondScreen": {
+    "description": "WhatsApp setup: scanning needs two devices."
+  },
+  "messagingWhatsappLinked": "Linked: {account}",
+  "@messagingWhatsappLinked": {
+    "description": "WhatsApp setup: which account was linked.",
+    "placeholders": {
+      "account": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingWhatsappSaveHelp": "Save to turn WhatsApp on for this bot.",
+  "@messagingWhatsappSaveHelp": {
+    "description": "WhatsApp setup: what Save does."
+  },
+  "messagingWhatsappDone": "WhatsApp is connected.",
+  "@messagingWhatsappDone": {
+    "description": "Snackbar: WhatsApp setup saved."
+  },
+  "messagingWhatsappFailed": "WhatsApp could not link",
+  "@messagingWhatsappFailed": {
+    "description": "WhatsApp setup: linking failed."
+  },
+  "messagingPairingAsks": "{who} wants to message on {platform}",
+  "@messagingPairingAsks": {
+    "description": "Pairing request card on the bot’s screen.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingPairingAsksBot": "{who} wants to message {bot} on {platform}",
+  "@messagingPairingAsksBot": {
+    "description": "Pairing request card in Needs you.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "bot": {
+        "type": "String"
+      },
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingPairingDetail": "ID {id}. They got a pairing code when they messaged the bot.",
+  "@messagingPairingDetail": {
+    "description": "Pairing request card: who it is and why it is here.",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingPairingApprove": "Approve",
+  "@messagingPairingApprove": {
+    "description": "Pairing request: let them talk to the bot."
+  },
+  "messagingPairingDeny": "Deny",
+  "@messagingPairingDeny": {
+    "description": "Pairing request: do not let them in."
+  },
+  "messagingPairingApproved": "{who} can message the bot now",
+  "@messagingPairingApproved": {
+    "description": "Snackbar: a pairing request was approved.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingPairingDenied": "{who} was not let in",
+  "@messagingPairingDenied": {
+    "description": "Snackbar: a pairing request was denied.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingPairingExpired": "That request expired. They can message the bot again for a new one.",
+  "@messagingPairingExpired": {
+    "description": "Snackbar: approving a request Hermes no longer has."
+  },
+  "messagingAccessIntro": "When someone the bot doesn’t know messages it, they get a pairing code and wait here. Approve to let them talk to the bot. Allowlists are in each platform’s settings.",
+  "@messagingAccessIntro": {
+    "description": "Who can message screen: intro."
+  },
+  "messagingAccessWaiting": "{count, plural, =0{Waiting} other{Waiting ({count})}}",
+  "@messagingAccessWaiting": {
+    "description": "Who can message screen: heading for pending requests.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messagingAccessNoneWaiting": "No one is waiting.",
+  "@messagingAccessNoneWaiting": {
+    "description": "Who can message screen: no pending requests."
+  },
+  "messagingAccessPaired": "{count, plural, =0{Paired} other{Paired ({count})}}",
+  "@messagingAccessPaired": {
+    "description": "Who can message screen: heading for approved people.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "messagingAccessNonePaired": "No one is paired yet.",
+  "@messagingAccessNonePaired": {
+    "description": "Who can message screen: no approved people."
+  },
+  "messagingRevoke": "Revoke",
+  "@messagingRevoke": {
+    "description": "Who can message screen: take a paired person’s access away."
+  },
+  "messagingRevokeTitle": "Revoke {who}?",
+  "@messagingRevokeTitle": {
+    "description": "Confirm dialog title: revoke access.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingRevokeMessage": "They can no longer message the bot, unless an allowlist still names them.",
+  "@messagingRevokeMessage": {
+    "description": "Confirm dialog: what revoking does."
+  },
+  "messagingRevoked": "{who} can no longer message the bot",
+  "@messagingRevoked": {
+    "description": "Snackbar: access revoked.",
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "messagingNotificationPairingTitle": "Someone wants to talk to your bot",
+  "@messagingNotificationPairingTitle": {
+    "description": "Notification title: a pairing request (lock screen: nothing about who)."
+  },
+  "messagingNotificationPairingBody": "Tap to approve or deny.",
+  "@messagingNotificationPairingBody": {
+    "description": "Notification body: a pairing request."
   }
 }
