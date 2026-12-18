@@ -4083,6 +4083,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.'**
   String get chatsPersonaHint;
+
+  /// Models screen: section of OpenAI-compatible model servers the user runs (oMLX, Ollama, LM Studio...).
+  ///
+  /// In en, this message translates to:
+  /// **'Local model servers'**
+  String get controlServersSection;
+
+  /// Models screen: note under the local model servers.
+  ///
+  /// In en, this message translates to:
+  /// **'Models you run yourself (oMLX, Ollama, LM Studio, llama.cpp, vLLM…). Every bot can use them.'**
+  String get controlServersNote;
+
+  /// Models screen: button that opens the form for a new local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add local model server'**
+  String get controlServersAdd;
+
+  /// Models screen: a local model server row: its address and how many models it serves.
+  ///
+  /// In en, this message translates to:
+  /// **'{url} · {count, plural, =0{no models} =1{1 model} other{{count} models}}'**
+  String controlServerLine(String url, int count);
+
+  /// Models screen: a local model server row whose model is the default model.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model runs here'**
+  String get controlServerIsDefault;
+
+  /// Models screen: the server set by the deploy file, which the app cannot edit. deploy/.env and MODEL_BASE_URL are names, keep them.
+  ///
+  /// In en, this message translates to:
+  /// **'Set in deploy/.env (MODEL_BASE_URL)'**
+  String get controlServerFromDeploy;
+
+  /// Models screen: pill on a local model server row that picks one of its models as the default model.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get controlServerUse;
+
+  /// Title of the model picker opened from a local model server row.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model from {name}'**
+  String controlServerPickDefault(String name);
+
+  /// Title of the form for a new local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add local model server'**
+  String get controlServerNewTitle;
+
+  /// Title of the form for an existing local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model server'**
+  String get controlServerEditTitle;
+
+  /// Local model server form: label of the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get controlServerName;
+
+  /// Local model server form: hint in the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. oMLX on my Mac'**
+  String get controlServerNameHint;
+
+  /// Local model server form: label of the address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get controlServerUrl;
+
+  /// Local model server form: help under the address field, with examples. Keep the URLs as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to /v1. On the computer that runs Hermes: http://host.docker.internal:8000/v1. On another one: its LAN or Tailscale address, e.g. http://192.168.1.20:11434/v1'**
+  String get controlServerUrlHelp;
+
+  /// Local model server form: the address is not a URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a full address starting with http:// or https://'**
+  String get controlServerUrlInvalid;
+
+  /// Local model server form: warning title when the address is localhost or 127.0.0.1.
+  ///
+  /// In en, this message translates to:
+  /// **'localhost won\'t reach your computer'**
+  String get controlServerLoopbackTitle;
+
+  /// Local model server form: why localhost does not work and what to use instead. Keep host names and IPs as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes runs in Docker, so localhost and 127.0.0.1 mean the Hermes container, not your computer. If the server runs on the same computer, use host.docker.internal (Docker Desktop on Mac and Windows; this stack sets it up on Linux too). Otherwise use the computer\'s LAN or Tailscale IP. Either way, the server must listen on 0.0.0.0, not 127.0.0.1.'**
+  String get controlServerLoopbackBody;
+
+  /// Local model server form: button that replaces localhost in the address with host.docker.internal.
+  ///
+  /// In en, this message translates to:
+  /// **'Use host.docker.internal'**
+  String get controlServerUseHostDocker;
+
+  /// Local model server form: label of the key field.
+  ///
+  /// In en, this message translates to:
+  /// **'API key (optional)'**
+  String get controlServerKey;
+
+  /// Local model server form: hint in the key field.
+  ///
+  /// In en, this message translates to:
+  /// **'Only if the server asks for one'**
+  String get controlServerKeyHint;
+
+  /// Local model server form: help under the key field when a key is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'A key is saved. Leave this empty to keep it.'**
+  String get controlServerKeySaved;
+
+  /// Local model server form: checkbox that removes the saved key on save.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the saved key'**
+  String get controlServerKeyRemove;
+
+  /// Local model server form: label of the API type choice.
+  ///
+  /// In en, this message translates to:
+  /// **'API type'**
+  String get controlServerApiMode;
+
+  /// Local model server form: API type that Hermes detects.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect (usually Chat Completions)'**
+  String get controlServerApiAuto;
+
+  /// Local model server form: API type name (OpenAI Chat Completions).
+  ///
+  /// In en, this message translates to:
+  /// **'Chat Completions'**
+  String get controlServerApiChat;
+
+  /// Local model server form: API type name (OpenAI Responses).
+  ///
+  /// In en, this message translates to:
+  /// **'Responses API'**
+  String get controlServerApiResponses;
+
+  /// Local model server form: API type name.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic Messages'**
+  String get controlServerApiAnthropic;
+
+  /// Local model server form: button that asks Hermes to reach the server and list its models.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get controlServerTest;
+
+  /// Local model server form: while the test runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing from Hermes…'**
+  String get controlServerTesting;
+
+  /// Local model server form: the test reached the server.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Connected: 1 model found} other{Connected: {count} models found}}'**
+  String controlServerTestOk(int count);
+
+  /// Local model server form: the server answered at a slightly different address (with /v1 added or removed).
+  ///
+  /// In en, this message translates to:
+  /// **'It answered at {url}; that address will be saved.'**
+  String controlServerTestUrlChanged(String url);
+
+  /// Local model server form: the test request itself failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not run the test'**
+  String get controlServerTestFailed;
+
+  /// Local model server form: the raw message from Hermes under a test problem.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes said: {message}'**
+  String controlServerHermesSaid(String message);
+
+  /// Test problem: the address is localhost.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answered at localhost. That is the Hermes container, not your computer: use host.docker.internal or the computer\'s IP.'**
+  String get controlServerProblemLoopback;
+
+  /// Test problem: connection refused or no such host.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answered at that address. Check that the server is running, the address and port are right, and that it listens on 0.0.0.0 (not 127.0.0.1). A firewall can block it too.'**
+  String get controlServerProblemUnreachable;
+
+  /// Test problem: timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer in time. Check that the Hermes machine can reach it (same network or tailnet) and that no firewall is in the way.'**
+  String get controlServerProblemTimeout;
+
+  /// Test problem: 401/403.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the API key. Check the key, or leave it empty if the server needs none.'**
+  String get controlServerProblemAuth;
+
+  /// Test problem: 404 on /models.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answered, but has no model list there. The base URL usually ends in /v1, e.g. http://192.168.1.20:11434/v1'**
+  String get controlServerProblemNotFound;
+
+  /// Test problem: another HTTP error.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answered with an error. Check the address, and the server\'s own log.'**
+  String get controlServerProblemHttp;
+
+  /// Test problem: the answer is not a model list (an HTML page, for example).
+  ///
+  /// In en, this message translates to:
+  /// **'Something answered, but it is not an OpenAI-compatible API. Check the port and the path (usually /v1).'**
+  String get controlServerProblemNotOpenai;
+
+  /// Test problem: the model list is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but no models are loaded. Load or download a model on the server, then test again.'**
+  String get controlServerProblemNoModels;
+
+  /// Test problem: the chat route is missing for the chosen API type.
+  ///
+  /// In en, this message translates to:
+  /// **'The server lists models but does not chat over this API type. Pick another API type below and test again.'**
+  String get controlServerProblemWrongApi;
+
+  /// Local model server form: label of the field with the model the server uses by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get controlServerModel;
+
+  /// Local model server form: hint in the model field.
+  ///
+  /// In en, this message translates to:
+  /// **'Test the connection to pick one, or type its id'**
+  String get controlServerModelHint;
+
+  /// Local model server form: label above the discovered models.
+  ///
+  /// In en, this message translates to:
+  /// **'Models it serves'**
+  String get controlServerModels;
+
+  /// Local model server form: switch that makes the chosen model the default model.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it the default model for all bots'**
+  String get controlServerMakeDefault;
+
+  /// Local model server form: save button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get controlServerSave;
+
+  /// Snackbar after saving a local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} saved'**
+  String controlServerSaved(String name);
+
+  /// Local model server form: saving failed without a reason from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the server'**
+  String get controlServerSaveFailed;
+
+  /// Local model server form: remove button tooltip and confirm label.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get controlServerRemove;
+
+  /// Confirm title before removing a local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String controlServerRemoveTitle(String name);
+
+  /// Confirm message before removing a local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots can no longer use its models. Nothing changes on the server itself.'**
+  String get controlServerRemoveMessage;
+
+  /// Snackbar after removing a local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed'**
+  String controlServerRemoved(String name);
+
+  /// Local model server form: the server is missing from some bots.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on every bot yet. Save to add it to all of them.'**
+  String get controlServerNotOnAllBots;
+
+  /// Local model server form: the server to edit was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'This server is no longer on the machine.'**
+  String get controlServerGone;
 }
 
 class _AppLocalizationsDelegate

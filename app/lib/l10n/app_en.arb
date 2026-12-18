@@ -3404,5 +3404,268 @@
   "chatsPersonaHint": "Who the bot is and how it talks (SOUL.md). Leave empty for Hermes's default.",
   "@chatsPersonaHint": {
     "description": "Hint of the Persona field on New Bot"
+  },
+  "controlServersSection": "Local model servers",
+  "@controlServersSection": {
+    "description": "Models screen: section of OpenAI-compatible model servers the user runs (oMLX, Ollama, LM Studio...)."
+  },
+  "controlServersNote": "Models you run yourself (oMLX, Ollama, LM Studio, llama.cpp, vLLM…). Every bot can use them.",
+  "@controlServersNote": {
+    "description": "Models screen: note under the local model servers."
+  },
+  "controlServersAdd": "Add local model server",
+  "@controlServersAdd": {
+    "description": "Models screen: button that opens the form for a new local model server."
+  },
+  "controlServerLine": "{url} · {count, plural, =0{no models} =1{1 model} other{{count} models}}",
+  "@controlServerLine": {
+    "description": "Models screen: a local model server row: its address and how many models it serves.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlServerIsDefault": "Default model runs here",
+  "@controlServerIsDefault": {
+    "description": "Models screen: a local model server row whose model is the default model."
+  },
+  "controlServerFromDeploy": "Set in deploy/.env (MODEL_BASE_URL)",
+  "@controlServerFromDeploy": {
+    "description": "Models screen: the server set by the deploy file, which the app cannot edit. deploy/.env and MODEL_BASE_URL are names, keep them."
+  },
+  "controlServerUse": "Use",
+  "@controlServerUse": {
+    "description": "Models screen: pill on a local model server row that picks one of its models as the default model."
+  },
+  "controlServerPickDefault": "Default model from {name}",
+  "@controlServerPickDefault": {
+    "description": "Title of the model picker opened from a local model server row.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlServerNewTitle": "Add local model server",
+  "@controlServerNewTitle": {
+    "description": "Title of the form for a new local model server."
+  },
+  "controlServerEditTitle": "Local model server",
+  "@controlServerEditTitle": {
+    "description": "Title of the form for an existing local model server."
+  },
+  "controlServerName": "Name",
+  "@controlServerName": {
+    "description": "Local model server form: label of the name field."
+  },
+  "controlServerNameHint": "e.g. oMLX on my Mac",
+  "@controlServerNameHint": {
+    "description": "Local model server form: hint in the name field."
+  },
+  "controlServerUrl": "Base URL",
+  "@controlServerUrl": {
+    "description": "Local model server form: label of the address field."
+  },
+  "controlServerUrlHelp": "Up to /v1. On the computer that runs Hermes: http://host.docker.internal:8000/v1. On another one: its LAN or Tailscale address, e.g. http://192.168.1.20:11434/v1",
+  "@controlServerUrlHelp": {
+    "description": "Local model server form: help under the address field, with examples. Keep the URLs as they are."
+  },
+  "controlServerUrlInvalid": "Enter a full address starting with http:// or https://",
+  "@controlServerUrlInvalid": {
+    "description": "Local model server form: the address is not a URL."
+  },
+  "controlServerLoopbackTitle": "localhost won't reach your computer",
+  "@controlServerLoopbackTitle": {
+    "description": "Local model server form: warning title when the address is localhost or 127.0.0.1."
+  },
+  "controlServerLoopbackBody": "Hermes runs in Docker, so localhost and 127.0.0.1 mean the Hermes container, not your computer. If the server runs on the same computer, use host.docker.internal (Docker Desktop on Mac and Windows; this stack sets it up on Linux too). Otherwise use the computer's LAN or Tailscale IP. Either way, the server must listen on 0.0.0.0, not 127.0.0.1.",
+  "@controlServerLoopbackBody": {
+    "description": "Local model server form: why localhost does not work and what to use instead. Keep host names and IPs as they are."
+  },
+  "controlServerUseHostDocker": "Use host.docker.internal",
+  "@controlServerUseHostDocker": {
+    "description": "Local model server form: button that replaces localhost in the address with host.docker.internal."
+  },
+  "controlServerKey": "API key (optional)",
+  "@controlServerKey": {
+    "description": "Local model server form: label of the key field."
+  },
+  "controlServerKeyHint": "Only if the server asks for one",
+  "@controlServerKeyHint": {
+    "description": "Local model server form: hint in the key field."
+  },
+  "controlServerKeySaved": "A key is saved. Leave this empty to keep it.",
+  "@controlServerKeySaved": {
+    "description": "Local model server form: help under the key field when a key is saved."
+  },
+  "controlServerKeyRemove": "Remove the saved key",
+  "@controlServerKeyRemove": {
+    "description": "Local model server form: checkbox that removes the saved key on save."
+  },
+  "controlServerApiMode": "API type",
+  "@controlServerApiMode": {
+    "description": "Local model server form: label of the API type choice."
+  },
+  "controlServerApiAuto": "Detect (usually Chat Completions)",
+  "@controlServerApiAuto": {
+    "description": "Local model server form: API type that Hermes detects."
+  },
+  "controlServerApiChat": "Chat Completions",
+  "@controlServerApiChat": {
+    "description": "Local model server form: API type name (OpenAI Chat Completions)."
+  },
+  "controlServerApiResponses": "Responses API",
+  "@controlServerApiResponses": {
+    "description": "Local model server form: API type name (OpenAI Responses)."
+  },
+  "controlServerApiAnthropic": "Anthropic Messages",
+  "@controlServerApiAnthropic": {
+    "description": "Local model server form: API type name."
+  },
+  "controlServerTest": "Test connection",
+  "@controlServerTest": {
+    "description": "Local model server form: button that asks Hermes to reach the server and list its models."
+  },
+  "controlServerTesting": "Testing from Hermes…",
+  "@controlServerTesting": {
+    "description": "Local model server form: while the test runs."
+  },
+  "controlServerTestOk": "{count, plural, =1{Connected: 1 model found} other{Connected: {count} models found}}",
+  "@controlServerTestOk": {
+    "description": "Local model server form: the test reached the server.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlServerTestUrlChanged": "It answered at {url}; that address will be saved.",
+  "@controlServerTestUrlChanged": {
+    "description": "Local model server form: the server answered at a slightly different address (with /v1 added or removed).",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "controlServerTestFailed": "Could not run the test",
+  "@controlServerTestFailed": {
+    "description": "Local model server form: the test request itself failed."
+  },
+  "controlServerHermesSaid": "Hermes said: {message}",
+  "@controlServerHermesSaid": {
+    "description": "Local model server form: the raw message from Hermes under a test problem.",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "controlServerProblemLoopback": "Nothing answered at localhost. That is the Hermes container, not your computer: use host.docker.internal or the computer's IP.",
+  "@controlServerProblemLoopback": {
+    "description": "Test problem: the address is localhost."
+  },
+  "controlServerProblemUnreachable": "Nothing answered at that address. Check that the server is running, the address and port are right, and that it listens on 0.0.0.0 (not 127.0.0.1). A firewall can block it too.",
+  "@controlServerProblemUnreachable": {
+    "description": "Test problem: connection refused or no such host."
+  },
+  "controlServerProblemTimeout": "The server did not answer in time. Check that the Hermes machine can reach it (same network or tailnet) and that no firewall is in the way.",
+  "@controlServerProblemTimeout": {
+    "description": "Test problem: timeout."
+  },
+  "controlServerProblemAuth": "The server refused the API key. Check the key, or leave it empty if the server needs none.",
+  "@controlServerProblemAuth": {
+    "description": "Test problem: 401/403."
+  },
+  "controlServerProblemNotFound": "The server answered, but has no model list there. The base URL usually ends in /v1, e.g. http://192.168.1.20:11434/v1",
+  "@controlServerProblemNotFound": {
+    "description": "Test problem: 404 on /models."
+  },
+  "controlServerProblemHttp": "The server answered with an error. Check the address, and the server's own log.",
+  "@controlServerProblemHttp": {
+    "description": "Test problem: another HTTP error."
+  },
+  "controlServerProblemNotOpenai": "Something answered, but it is not an OpenAI-compatible API. Check the port and the path (usually /v1).",
+  "@controlServerProblemNotOpenai": {
+    "description": "Test problem: the answer is not a model list (an HTML page, for example)."
+  },
+  "controlServerProblemNoModels": "Connected, but no models are loaded. Load or download a model on the server, then test again.",
+  "@controlServerProblemNoModels": {
+    "description": "Test problem: the model list is empty."
+  },
+  "controlServerProblemWrongApi": "The server lists models but does not chat over this API type. Pick another API type below and test again.",
+  "@controlServerProblemWrongApi": {
+    "description": "Test problem: the chat route is missing for the chosen API type."
+  },
+  "controlServerModel": "Default model",
+  "@controlServerModel": {
+    "description": "Local model server form: label of the field with the model the server uses by default."
+  },
+  "controlServerModelHint": "Test the connection to pick one, or type its id",
+  "@controlServerModelHint": {
+    "description": "Local model server form: hint in the model field."
+  },
+  "controlServerModels": "Models it serves",
+  "@controlServerModels": {
+    "description": "Local model server form: label above the discovered models."
+  },
+  "controlServerMakeDefault": "Make it the default model for all bots",
+  "@controlServerMakeDefault": {
+    "description": "Local model server form: switch that makes the chosen model the default model."
+  },
+  "controlServerSave": "Save",
+  "@controlServerSave": {
+    "description": "Local model server form: save button."
+  },
+  "controlServerSaved": "{name} saved",
+  "@controlServerSaved": {
+    "description": "Snackbar after saving a local model server.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlServerSaveFailed": "Could not save the server",
+  "@controlServerSaveFailed": {
+    "description": "Local model server form: saving failed without a reason from the server."
+  },
+  "controlServerRemove": "Remove",
+  "@controlServerRemove": {
+    "description": "Local model server form: remove button tooltip and confirm label."
+  },
+  "controlServerRemoveTitle": "Remove {name}?",
+  "@controlServerRemoveTitle": {
+    "description": "Confirm title before removing a local model server.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlServerRemoveMessage": "Bots can no longer use its models. Nothing changes on the server itself.",
+  "@controlServerRemoveMessage": {
+    "description": "Confirm message before removing a local model server."
+  },
+  "controlServerRemoved": "{name} removed",
+  "@controlServerRemoved": {
+    "description": "Snackbar after removing a local model server.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlServerNotOnAllBots": "Not on every bot yet. Save to add it to all of them.",
+  "@controlServerNotOnAllBots": {
+    "description": "Local model server form: the server is missing from some bots."
+  },
+  "controlServerGone": "This server is no longer on the machine.",
+  "@controlServerGone": {
+    "description": "Local model server form: the server to edit was removed."
   }
 }

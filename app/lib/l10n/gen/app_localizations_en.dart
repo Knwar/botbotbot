@@ -2586,4 +2586,217 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatsPersonaHint =>
       'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.';
+
+  @override
+  String get controlServersSection => 'Local model servers';
+
+  @override
+  String get controlServersNote =>
+      'Models you run yourself (oMLX, Ollama, LM Studio, llama.cpp, vLLM…). Every bot can use them.';
+
+  @override
+  String get controlServersAdd => 'Add local model server';
+
+  @override
+  String controlServerLine(String url, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count models',
+      one: '1 model',
+      zero: 'no models',
+    );
+    return '$url · $_temp0';
+  }
+
+  @override
+  String get controlServerIsDefault => 'Default model runs here';
+
+  @override
+  String get controlServerFromDeploy => 'Set in deploy/.env (MODEL_BASE_URL)';
+
+  @override
+  String get controlServerUse => 'Use';
+
+  @override
+  String controlServerPickDefault(String name) {
+    return 'Default model from $name';
+  }
+
+  @override
+  String get controlServerNewTitle => 'Add local model server';
+
+  @override
+  String get controlServerEditTitle => 'Local model server';
+
+  @override
+  String get controlServerName => 'Name';
+
+  @override
+  String get controlServerNameHint => 'e.g. oMLX on my Mac';
+
+  @override
+  String get controlServerUrl => 'Base URL';
+
+  @override
+  String get controlServerUrlHelp =>
+      'Up to /v1. On the computer that runs Hermes: http://host.docker.internal:8000/v1. On another one: its LAN or Tailscale address, e.g. http://192.168.1.20:11434/v1';
+
+  @override
+  String get controlServerUrlInvalid =>
+      'Enter a full address starting with http:// or https://';
+
+  @override
+  String get controlServerLoopbackTitle =>
+      'localhost won\'t reach your computer';
+
+  @override
+  String get controlServerLoopbackBody =>
+      'Hermes runs in Docker, so localhost and 127.0.0.1 mean the Hermes container, not your computer. If the server runs on the same computer, use host.docker.internal (Docker Desktop on Mac and Windows; this stack sets it up on Linux too). Otherwise use the computer\'s LAN or Tailscale IP. Either way, the server must listen on 0.0.0.0, not 127.0.0.1.';
+
+  @override
+  String get controlServerUseHostDocker => 'Use host.docker.internal';
+
+  @override
+  String get controlServerKey => 'API key (optional)';
+
+  @override
+  String get controlServerKeyHint => 'Only if the server asks for one';
+
+  @override
+  String get controlServerKeySaved =>
+      'A key is saved. Leave this empty to keep it.';
+
+  @override
+  String get controlServerKeyRemove => 'Remove the saved key';
+
+  @override
+  String get controlServerApiMode => 'API type';
+
+  @override
+  String get controlServerApiAuto => 'Detect (usually Chat Completions)';
+
+  @override
+  String get controlServerApiChat => 'Chat Completions';
+
+  @override
+  String get controlServerApiResponses => 'Responses API';
+
+  @override
+  String get controlServerApiAnthropic => 'Anthropic Messages';
+
+  @override
+  String get controlServerTest => 'Test connection';
+
+  @override
+  String get controlServerTesting => 'Testing from Hermes…';
+
+  @override
+  String controlServerTestOk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Connected: $count models found',
+      one: 'Connected: 1 model found',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String controlServerTestUrlChanged(String url) {
+    return 'It answered at $url; that address will be saved.';
+  }
+
+  @override
+  String get controlServerTestFailed => 'Could not run the test';
+
+  @override
+  String controlServerHermesSaid(String message) {
+    return 'Hermes said: $message';
+  }
+
+  @override
+  String get controlServerProblemLoopback =>
+      'Nothing answered at localhost. That is the Hermes container, not your computer: use host.docker.internal or the computer\'s IP.';
+
+  @override
+  String get controlServerProblemUnreachable =>
+      'Nothing answered at that address. Check that the server is running, the address and port are right, and that it listens on 0.0.0.0 (not 127.0.0.1). A firewall can block it too.';
+
+  @override
+  String get controlServerProblemTimeout =>
+      'The server did not answer in time. Check that the Hermes machine can reach it (same network or tailnet) and that no firewall is in the way.';
+
+  @override
+  String get controlServerProblemAuth =>
+      'The server refused the API key. Check the key, or leave it empty if the server needs none.';
+
+  @override
+  String get controlServerProblemNotFound =>
+      'The server answered, but has no model list there. The base URL usually ends in /v1, e.g. http://192.168.1.20:11434/v1';
+
+  @override
+  String get controlServerProblemHttp =>
+      'The server answered with an error. Check the address, and the server\'s own log.';
+
+  @override
+  String get controlServerProblemNotOpenai =>
+      'Something answered, but it is not an OpenAI-compatible API. Check the port and the path (usually /v1).';
+
+  @override
+  String get controlServerProblemNoModels =>
+      'Connected, but no models are loaded. Load or download a model on the server, then test again.';
+
+  @override
+  String get controlServerProblemWrongApi =>
+      'The server lists models but does not chat over this API type. Pick another API type below and test again.';
+
+  @override
+  String get controlServerModel => 'Default model';
+
+  @override
+  String get controlServerModelHint =>
+      'Test the connection to pick one, or type its id';
+
+  @override
+  String get controlServerModels => 'Models it serves';
+
+  @override
+  String get controlServerMakeDefault =>
+      'Make it the default model for all bots';
+
+  @override
+  String get controlServerSave => 'Save';
+
+  @override
+  String controlServerSaved(String name) {
+    return '$name saved';
+  }
+
+  @override
+  String get controlServerSaveFailed => 'Could not save the server';
+
+  @override
+  String get controlServerRemove => 'Remove';
+
+  @override
+  String controlServerRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get controlServerRemoveMessage =>
+      'Bots can no longer use its models. Nothing changes on the server itself.';
+
+  @override
+  String controlServerRemoved(String name) {
+    return '$name removed';
+  }
+
+  @override
+  String get controlServerNotOnAllBots =>
+      'Not on every bot yet. Save to add it to all of them.';
+
+  @override
+  String get controlServerGone => 'This server is no longer on the machine.';
 }

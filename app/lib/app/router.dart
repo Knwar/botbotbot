@@ -12,6 +12,7 @@ import '../features/chats/presentation/chats_screen.dart';
 import '../features/config/presentation/config_screen.dart';
 import '../features/machine/presentation/logs_screen.dart';
 import '../features/machine/presentation/machine_screen.dart';
+import '../features/models/presentation/model_server_screen.dart';
 import '../features/models/presentation/models_screen.dart';
 import '../features/rooms/presentation/new_room_screen.dart';
 import '../features/rooms/presentation/room_screen.dart';
@@ -78,6 +79,11 @@ abstract final class Routes {
 
   /// Models, scrolled to the API keys.
   static const modelsKeys = '/settings/models?section=keys';
+
+  /// A new local model server, and an existing one.
+  static const newModelServer = '/settings/models/servers/new';
+  static String modelServer(String id) =>
+      '/settings/models/servers/${Uri.encodeComponent(id)}';
   static String capabilities({String? botId}) => Uri(
     path: '/settings/capabilities',
     queryParameters: botId == null ? null : {'bot': botId},
@@ -225,6 +231,15 @@ GoRouter router(Ref ref) {
         builder: (context, state) => ModelsScreen(
           showKeys: state.uri.queryParameters['section'] == 'keys',
         ),
+      ),
+      GoRoute(
+        path: Routes.newModelServer,
+        builder: (context, state) => const ModelServerScreen(),
+      ),
+      GoRoute(
+        path: '/settings/models/servers/:id',
+        builder: (context, state) =>
+            ModelServerScreen(endpointId: state.pathParameters['id']),
       ),
       GoRoute(
         path: '/settings/capabilities',
