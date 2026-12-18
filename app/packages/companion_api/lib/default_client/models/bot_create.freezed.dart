@@ -27,20 +27,20 @@ $BotCreateCopyWith<BotCreate> get copyWith => _$BotCreateCopyWithImpl<BotCreate>
 @override
 bool operator ==(Object other) {
   final _this = this as BotCreate;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BotCreate&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.avatar, _this.avatar) || other.avatar == _this.avatar)&&(identical(other.soul, _this.soul) || other.soul == _this.soul)&&(identical(other.cloneFrom, _this.cloneFrom) || other.cloneFrom == _this.cloneFrom)&&(identical(other.model, _this.model) || other.model == _this.model)&&(identical(other.modelProvider, _this.modelProvider) || other.modelProvider == _this.modelProvider)&&const DeepCollectionEquality().equals(other.toolsets, _this.toolsets)&&(identical(other.messageOtherBots, _this.messageOtherBots) || other.messageOtherBots == _this.messageOtherBots));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BotCreate&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.avatar, _this.avatar) || other.avatar == _this.avatar)&&(identical(other.avatarSeed, _this.avatarSeed) || other.avatarSeed == _this.avatarSeed)&&(identical(other.soul, _this.soul) || other.soul == _this.soul)&&(identical(other.cloneFrom, _this.cloneFrom) || other.cloneFrom == _this.cloneFrom)&&(identical(other.model, _this.model) || other.model == _this.model)&&(identical(other.modelProvider, _this.modelProvider) || other.modelProvider == _this.modelProvider)&&const DeepCollectionEquality().equals(other.toolsets, _this.toolsets)&&(identical(other.messageOtherBots, _this.messageOtherBots) || other.messageOtherBots == _this.messageOtherBots));
 }
 
 
 @override
 int get hashCode {
   final _this = this as BotCreate;
-  return Object.hash(runtimeType,_this.id,_this.displayName,_this.role,_this.description,_this.color,_this.avatar,_this.soul,_this.cloneFrom,_this.model,_this.modelProvider,const DeepCollectionEquality().hash(_this.toolsets),_this.messageOtherBots);
+  return Object.hash(runtimeType,_this.id,_this.displayName,_this.role,_this.description,_this.color,_this.avatar,_this.avatarSeed,_this.soul,_this.cloneFrom,_this.model,_this.modelProvider,const DeepCollectionEquality().hash(_this.toolsets),_this.messageOtherBots);
 }
 
 @override
 String toString() {
   final _this = this as BotCreate;
-  return 'BotCreate(id: ${_this.id}, displayName: ${_this.displayName}, role: ${_this.role}, description: ${_this.description}, color: ${_this.color}, avatar: ${_this.avatar}, soul: ${_this.soul}, cloneFrom: ${_this.cloneFrom}, model: ${_this.model}, modelProvider: ${_this.modelProvider}, toolsets: ${_this.toolsets}, messageOtherBots: ${_this.messageOtherBots})';
+  return 'BotCreate(id: ${_this.id}, displayName: ${_this.displayName}, role: ${_this.role}, description: ${_this.description}, color: ${_this.color}, avatar: ${_this.avatar}, avatarSeed: ${_this.avatarSeed}, soul: ${_this.soul}, cloneFrom: ${_this.cloneFrom}, model: ${_this.model}, modelProvider: ${_this.modelProvider}, toolsets: ${_this.toolsets}, messageOtherBots: ${_this.messageOtherBots})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $BotCreateCopyWith<$Res>  {
   factory $BotCreateCopyWith(BotCreate value, $Res Function(BotCreate) _then) = _$BotCreateCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String displayName,@JsonKey(includeIfNull: false) String? role,@JsonKey(includeIfNull: false) String? description,@JsonKey(includeIfNull: false) String? color,@JsonKey(includeIfNull: false) String? avatar,@JsonKey(includeIfNull: false) String? soul,@JsonKey(includeIfNull: false) String? cloneFrom,@JsonKey(includeIfNull: false) String? model,@JsonKey(includeIfNull: false) String? modelProvider,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: BotCreate._read_toolsets, toJson: BotCreate._write_toolsets) List<BotCreateToolsetsItem>? toolsets,@JsonKey(disallowNullValue: true, includeIfNull: false) bool? messageOtherBots
+@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String displayName,@JsonKey(includeIfNull: false) String? role,@JsonKey(includeIfNull: false) String? description,@JsonKey(includeIfNull: false) String? color,@JsonKey(includeIfNull: false) String? avatar,@JsonKey(includeIfNull: false) String? avatarSeed,@JsonKey(includeIfNull: false) String? soul,@JsonKey(includeIfNull: false) String? cloneFrom,@JsonKey(includeIfNull: false) String? model,@JsonKey(includeIfNull: false) String? modelProvider,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: BotCreate._read_toolsets, toJson: BotCreate._write_toolsets) List<BotCreateToolsetsItem>? toolsets,@JsonKey(disallowNullValue: true, includeIfNull: false) bool? messageOtherBots
 });
 
 
@@ -68,7 +68,7 @@ class _$BotCreateCopyWithImpl<$Res>
 
 /// Create a copy of BotCreate
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? role = freezed,Object? description = freezed,Object? color = freezed,Object? avatar = freezed,Object? soul = freezed,Object? cloneFrom = freezed,Object? model = freezed,Object? modelProvider = freezed,Object? toolsets = freezed,Object? messageOtherBots = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? displayName = null,Object? role = freezed,Object? description = freezed,Object? color = freezed,Object? avatar = freezed,Object? avatarSeed = freezed,Object? soul = freezed,Object? cloneFrom = freezed,Object? model = freezed,Object? modelProvider = freezed,Object? toolsets = freezed,Object? messageOtherBots = freezed,}) {
   return _then(BotCreate(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
@@ -76,6 +76,7 @@ as String,role: freezed == role ? _self.role : role // ignore: cast_nullable_to_
 as String?,description: freezed == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String?,color: freezed == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
 as String?,avatar: freezed == avatar ? _self.avatar : avatar // ignore: cast_nullable_to_non_nullable
+as String?,avatarSeed: freezed == avatarSeed ? _self.avatarSeed : avatarSeed // ignore: cast_nullable_to_non_nullable
 as String?,soul: freezed == soul ? _self.soul : soul // ignore: cast_nullable_to_non_nullable
 as String?,cloneFrom: freezed == cloneFrom ? _self.cloneFrom : cloneFrom // ignore: cast_nullable_to_non_nullable
 as String?,model: freezed == model ? _self.model : model // ignore: cast_nullable_to_non_nullable

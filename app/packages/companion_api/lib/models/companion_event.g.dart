@@ -200,3 +200,36 @@ Map<String, dynamic> _$CompanionRoomEventToJson(CompanionRoomEvent instance) =>
       'at': ?CompanionRoomEvent._write_at(instance.at),
       'roomId': instance.roomId,
     };
+
+CompanionAppearanceEvent _$CompanionAppearanceEventFromJson(
+  Map<String, dynamic> json,
+) {
+  $checkKeys(
+    json,
+    requiredKeys: const ['seq', 'botId', 'runId', 'at', 'sessionId'],
+    disallowNullValues: const ['seq', 'at'],
+  );
+  return CompanionAppearanceEvent(
+    seq: CompanionAppearanceEvent._read_seq(json['seq']),
+    botId: json['botId'] as String?,
+    runId: json['runId'] as String?,
+    at: CompanionAppearanceEvent._read_at(json['at']),
+    sessionId: json['sessionId'] as String?,
+    additionalProperties:
+        CompanionAppearanceEvent._extras(json, 'additionalProperties') == null
+        ? const {}
+        : CompanionAppearanceEvent._readExtras(
+            CompanionAppearanceEvent._extras(json, 'additionalProperties'),
+          ),
+  );
+}
+
+Map<String, dynamic> _$CompanionAppearanceEventToJson(
+  CompanionAppearanceEvent instance,
+) => <String, dynamic>{
+  'seq': ?CompanionAppearanceEvent._write_seq(instance.seq),
+  'botId': instance.botId,
+  'runId': instance.runId,
+  'at': ?CompanionAppearanceEvent._write_at(instance.at),
+  'sessionId': instance.sessionId,
+};

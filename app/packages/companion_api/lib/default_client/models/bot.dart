@@ -2,6 +2,8 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'bot_appearance.dart';
+
 part 'bot.freezed.dart';
 part 'bot.g.dart';
 
@@ -30,6 +32,9 @@ class const Bot({
   @JsonKey(required: true, disallowNullValue: true)
   required final String profile,
 
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final BotAppearance? appearance,
+
   @JsonKey(
     readValue: Bot._extras,
     fromJson: Bot._readExtras,
@@ -45,6 +50,7 @@ class const Bot({
     "color",
     "avatar",
     "profile",
+    "appearance",
   };
 
   factory Bot.fromJson(Map<String, Object?> json) => _$BotFromJson(json);

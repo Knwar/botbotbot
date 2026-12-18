@@ -2,6 +2,7 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'companion_appearance_event_kind.dart';
 import 'companion_device_event_kind.dart';
 import 'companion_inbox_event_kind.dart';
 import 'companion_message_event_kind.dart';
@@ -81,6 +82,17 @@ sealed class CompanionEvent with _$CompanionEvent {
     required String? roomId,
   }) = CompanionRoomEvent;
 
+  @FreezedUnionValue("appearance.changed")
+  const factory CompanionEvent.asCompanionAppearanceEvent({
+    required int seq,
+    required String? botId,
+    required String? runId,
+    required DateTime at,
+
+    /// The side chat whose background changed; null = the bot's own picture or background.
+    required String? sessionId,
+  }) = CompanionAppearanceEvent;
+
   factory CompanionEvent.fromJson(Map<String, Object?> json) {
     switch (json["kind"]) {
       case "CompanionRunEvent":
@@ -95,6 +107,8 @@ sealed class CompanionEvent with _$CompanionEvent {
         return CompanionTaskEvent.fromJson(json);
       case "CompanionRoomEvent":
         return CompanionRoomEvent.fromJson(json);
+      case "CompanionAppearanceEvent":
+        return CompanionAppearanceEvent.fromJson(json);
       case "run.started":
         return CompanionRunEvent.fromJson(json);
       case "run.completed":
@@ -661,5 +675,85 @@ class const CompanionRoomEvent({
       ..._$CompanionRoomEventToJson(this),
     },
     "kind": "room.changed",
+  };
+}
+
+@Freezed(fromJson: false, toJson: false)
+@JsonSerializable(
+  explicitToJson: true,
+  includeIfNull: true,
+  disallowUnrecognizedKeys: false,
+)
+class const CompanionAppearanceEvent({
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionAppearanceEvent._read_seq,
+    toJson: CompanionAppearanceEvent._write_seq,
+  )
+  required final int seq,
+
+  @JsonKey(required: true) required final String? botId,
+
+  @JsonKey(required: true) required final String? runId,
+
+  @JsonKey(
+    required: true,
+    disallowNullValue: true,
+    fromJson: CompanionAppearanceEvent._read_at,
+    toJson: CompanionAppearanceEvent._write_at,
+  )
+  required final DateTime at,
+
+  /// The side chat whose background changed; null = the bot's own picture or background.
+  @JsonKey(required: true) required final String? sessionId,
+
+  @JsonKey(
+    readValue: CompanionAppearanceEvent._extras,
+    fromJson: CompanionAppearanceEvent._readExtras,
+    includeToJson: false,
+  )
+  final Map<String, Object?> additionalProperties = const {},
+}) with _$CompanionAppearanceEvent implements CompanionEvent {
+  static const _knownKeys = <String>{
+    "seq",
+    "kind",
+    "botId",
+    "runId",
+    "at",
+    "sessionId",
+  };
+
+  factory CompanionAppearanceEvent.fromJson(Map<String, Object?> json) {
+    if (!json.containsKey("kind") || json["kind"] != "appearance.changed") {
+      throw ArgumentError("Invalid discriminator: kind");
+    }
+    return _$CompanionAppearanceEventFromJson({
+      for (final entry in json.entries)
+        if (!const <String>{"kind"}.contains(entry.key)) entry.key: entry.value,
+    });
+  }
+
+  static int _read_seq(Object? value) => value as int;
+  static Object? _write_seq(int value) => value;
+  @JsonKey(includeFromJson: false, includeToJson: false)
+  CompanionAppearanceEventKind get kind =>
+      CompanionAppearanceEventKind.appearanceChanged;
+  static DateTime _read_at(Object? value) =>
+      DateTime.parse(value as String).toUtc();
+  static Object? _write_at(DateTime value) => value.toUtc().toIso8601String();
+  static Object? _extras(Map map, String _) => {
+    for (final entry in map.entries)
+      if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,
+  };
+  static Map<String, Object?> _readExtras(Object? value) =>
+      (value as Map<String, Object?>).map((key, item) => MapEntry(key, item));
+  Map<String, Object?> toJson() => {
+    ...{
+      for (final entry in additionalProperties.entries)
+        if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
+      ..._$CompanionAppearanceEventToJson(this),
+    },
+    "kind": "appearance.changed",
   };
 }

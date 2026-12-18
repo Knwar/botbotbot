@@ -30,6 +30,9 @@ class const BotCreate({
   /// `face:<name>` (the app draws it) or an https URL.
   @JsonKey(includeIfNull: false) final String? avatar,
 
+  /// The seed of its generated picture (`BotAvatar`); absent = a random one.
+  @JsonKey(includeIfNull: false) final String? avatarSeed,
+
   /// The persona (SOUL.md).
   @JsonKey(includeIfNull: false) final String? soul,
 

@@ -24,6 +24,7 @@ Bot _$BotFromJson(Map<String, dynamic> json) {
       'displayName',
       'color',
       'profile',
+      'appearance',
     ],
   );
   return Bot(
@@ -34,6 +35,9 @@ Bot _$BotFromJson(Map<String, dynamic> json) {
     color: json['color'] as String,
     avatar: json['avatar'] as String?,
     profile: json['profile'] as String,
+    appearance: json['appearance'] == null
+        ? null
+        : BotAppearance.fromJson(json['appearance'] as Map<String, dynamic>),
     additionalProperties: Bot._extras(json, 'additionalProperties') == null
         ? const {}
         : Bot._readExtras(Bot._extras(json, 'additionalProperties')),
@@ -48,4 +52,5 @@ Map<String, dynamic> _$BotToJson(Bot instance) => <String, dynamic>{
   'color': instance.color,
   'avatar': instance.avatar,
   'profile': instance.profile,
+  'appearance': ?instance.appearance?.toJson(),
 };

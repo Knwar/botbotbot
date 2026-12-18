@@ -27,20 +27,20 @@ $BotCopyWith<Bot> get copyWith => _$BotCopyWithImpl<Bot>(this as Bot, _$identity
 @override
 bool operator ==(Object other) {
   final _this = this as Bot;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Bot&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.hidden, _this.hidden) || other.hidden == _this.hidden)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.avatar, _this.avatar) || other.avatar == _this.avatar)&&(identical(other.profile, _this.profile) || other.profile == _this.profile)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Bot&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.hidden, _this.hidden) || other.hidden == _this.hidden)&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.color, _this.color) || other.color == _this.color)&&(identical(other.avatar, _this.avatar) || other.avatar == _this.avatar)&&(identical(other.profile, _this.profile) || other.profile == _this.profile)&&(identical(other.appearance, _this.appearance) || other.appearance == _this.appearance)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as Bot;
-  return Object.hash(runtimeType,_this.role,_this.hidden,_this.id,_this.displayName,_this.color,_this.avatar,_this.profile,const DeepCollectionEquality().hash(_this.additionalProperties));
+  return Object.hash(runtimeType,_this.role,_this.hidden,_this.id,_this.displayName,_this.color,_this.avatar,_this.profile,_this.appearance,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as Bot;
-  return 'Bot(role: ${_this.role}, hidden: ${_this.hidden}, id: ${_this.id}, displayName: ${_this.displayName}, color: ${_this.color}, avatar: ${_this.avatar}, profile: ${_this.profile}, additionalProperties: ${_this.additionalProperties})';
+  return 'Bot(role: ${_this.role}, hidden: ${_this.hidden}, id: ${_this.id}, displayName: ${_this.displayName}, color: ${_this.color}, avatar: ${_this.avatar}, profile: ${_this.profile}, appearance: ${_this.appearance}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,11 +51,11 @@ abstract mixin class $BotCopyWith<$Res>  {
   factory $BotCopyWith(Bot value, $Res Function(Bot) _then) = _$BotCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true) String? role,@JsonKey(required: true, disallowNullValue: true) bool hidden,@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String displayName,@JsonKey(required: true, disallowNullValue: true) String color,@JsonKey(required: true) String? avatar,@JsonKey(required: true, disallowNullValue: true) String profile,@JsonKey(readValue: Bot._extras, fromJson: Bot._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true) String? role,@JsonKey(required: true, disallowNullValue: true) bool hidden,@JsonKey(required: true, disallowNullValue: true) String id,@JsonKey(required: true, disallowNullValue: true) String displayName,@JsonKey(required: true, disallowNullValue: true) String color,@JsonKey(required: true) String? avatar,@JsonKey(required: true, disallowNullValue: true) String profile,@JsonKey(disallowNullValue: true, includeIfNull: false) BotAppearance? appearance,@JsonKey(readValue: Bot._extras, fromJson: Bot._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
-
+$BotAppearanceCopyWith<$Res>? get appearance;
 
 }
 /// @nodoc
@@ -68,7 +68,7 @@ class _$BotCopyWithImpl<$Res>
 
 /// Create a copy of Bot
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? role = freezed,Object? hidden = null,Object? id = null,Object? displayName = null,Object? color = null,Object? avatar = freezed,Object? profile = null,Object? additionalProperties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? role = freezed,Object? hidden = null,Object? id = null,Object? displayName = null,Object? color = null,Object? avatar = freezed,Object? profile = null,Object? appearance = freezed,Object? additionalProperties = null,}) {
   return _then(Bot(
 role: freezed == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as String?,hidden: null == hidden ? _self.hidden : hidden // ignore: cast_nullable_to_non_nullable
@@ -77,11 +77,24 @@ as String,displayName: null == displayName ? _self.displayName : displayName // 
 as String,color: null == color ? _self.color : color // ignore: cast_nullable_to_non_nullable
 as String,avatar: freezed == avatar ? _self.avatar : avatar // ignore: cast_nullable_to_non_nullable
 as String?,profile: null == profile ? _self.profile : profile // ignore: cast_nullable_to_non_nullable
-as String,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as String,appearance: freezed == appearance ? _self.appearance : appearance // ignore: cast_nullable_to_non_nullable
+as BotAppearance?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
 }
+/// Create a copy of Bot
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$BotAppearanceCopyWith<$Res>? get appearance {
+    if (_self.appearance == null) {
+    return null;
+  }
 
+  return $BotAppearanceCopyWith<$Res>(_self.appearance!, (value) {
+    return _then(_self.copyWith(appearance: value));
+  });
+}
 }
 
 

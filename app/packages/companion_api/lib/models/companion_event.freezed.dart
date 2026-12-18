@@ -40,6 +40,10 @@ CompanionEvent _$CompanionEventFromJson(
           return CompanionRoomEvent.fromJson(
             json
           );
+                case 'appearance.changed':
+          return CompanionAppearanceEvent.fromJson(
+            json
+          );
         
           default:
             throw CheckedFromJsonException(
@@ -135,7 +139,7 @@ extension CompanionEventPatterns on CompanionEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CompanionRunEvent value)?  asCompanionRunEvent,TResult Function( CompanionInboxEvent value)?  asCompanionInboxEvent,TResult Function( CompanionMessageEvent value)?  asCompanionMessageEvent,TResult Function( CompanionDeviceEvent value)?  asCompanionDeviceEvent,TResult Function( CompanionTaskEvent value)?  asCompanionTaskEvent,TResult Function( CompanionRoomEvent value)?  asCompanionRoomEvent,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CompanionRunEvent value)?  asCompanionRunEvent,TResult Function( CompanionInboxEvent value)?  asCompanionInboxEvent,TResult Function( CompanionMessageEvent value)?  asCompanionMessageEvent,TResult Function( CompanionDeviceEvent value)?  asCompanionDeviceEvent,TResult Function( CompanionTaskEvent value)?  asCompanionTaskEvent,TResult Function( CompanionRoomEvent value)?  asCompanionRoomEvent,TResult Function( CompanionAppearanceEvent value)?  asCompanionAppearanceEvent,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case CompanionRunEvent() when asCompanionRunEvent != null:
@@ -144,7 +148,8 @@ return asCompanionInboxEvent(_that);case CompanionMessageEvent() when asCompanio
 return asCompanionMessageEvent(_that);case CompanionDeviceEvent() when asCompanionDeviceEvent != null:
 return asCompanionDeviceEvent(_that);case CompanionTaskEvent() when asCompanionTaskEvent != null:
 return asCompanionTaskEvent(_that);case CompanionRoomEvent() when asCompanionRoomEvent != null:
-return asCompanionRoomEvent(_that);case _:
+return asCompanionRoomEvent(_that);case CompanionAppearanceEvent() when asCompanionAppearanceEvent != null:
+return asCompanionAppearanceEvent(_that);case _:
   return orElse();
 
 }
@@ -162,7 +167,7 @@ return asCompanionRoomEvent(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CompanionRunEvent value)  asCompanionRunEvent,required TResult Function( CompanionInboxEvent value)  asCompanionInboxEvent,required TResult Function( CompanionMessageEvent value)  asCompanionMessageEvent,required TResult Function( CompanionDeviceEvent value)  asCompanionDeviceEvent,required TResult Function( CompanionTaskEvent value)  asCompanionTaskEvent,required TResult Function( CompanionRoomEvent value)  asCompanionRoomEvent,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CompanionRunEvent value)  asCompanionRunEvent,required TResult Function( CompanionInboxEvent value)  asCompanionInboxEvent,required TResult Function( CompanionMessageEvent value)  asCompanionMessageEvent,required TResult Function( CompanionDeviceEvent value)  asCompanionDeviceEvent,required TResult Function( CompanionTaskEvent value)  asCompanionTaskEvent,required TResult Function( CompanionRoomEvent value)  asCompanionRoomEvent,required TResult Function( CompanionAppearanceEvent value)  asCompanionAppearanceEvent,}){
 final _that = this;
 switch (_that) {
 case CompanionRunEvent():
@@ -171,7 +176,8 @@ return asCompanionInboxEvent(_that);case CompanionMessageEvent():
 return asCompanionMessageEvent(_that);case CompanionDeviceEvent():
 return asCompanionDeviceEvent(_that);case CompanionTaskEvent():
 return asCompanionTaskEvent(_that);case CompanionRoomEvent():
-return asCompanionRoomEvent(_that);}
+return asCompanionRoomEvent(_that);case CompanionAppearanceEvent():
+return asCompanionAppearanceEvent(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -185,7 +191,7 @@ return asCompanionRoomEvent(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CompanionRunEvent value)?  asCompanionRunEvent,TResult? Function( CompanionInboxEvent value)?  asCompanionInboxEvent,TResult? Function( CompanionMessageEvent value)?  asCompanionMessageEvent,TResult? Function( CompanionDeviceEvent value)?  asCompanionDeviceEvent,TResult? Function( CompanionTaskEvent value)?  asCompanionTaskEvent,TResult? Function( CompanionRoomEvent value)?  asCompanionRoomEvent,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CompanionRunEvent value)?  asCompanionRunEvent,TResult? Function( CompanionInboxEvent value)?  asCompanionInboxEvent,TResult? Function( CompanionMessageEvent value)?  asCompanionMessageEvent,TResult? Function( CompanionDeviceEvent value)?  asCompanionDeviceEvent,TResult? Function( CompanionTaskEvent value)?  asCompanionTaskEvent,TResult? Function( CompanionRoomEvent value)?  asCompanionRoomEvent,TResult? Function( CompanionAppearanceEvent value)?  asCompanionAppearanceEvent,}){
 final _that = this;
 switch (_that) {
 case CompanionRunEvent() when asCompanionRunEvent != null:
@@ -194,7 +200,8 @@ return asCompanionInboxEvent(_that);case CompanionMessageEvent() when asCompanio
 return asCompanionMessageEvent(_that);case CompanionDeviceEvent() when asCompanionDeviceEvent != null:
 return asCompanionDeviceEvent(_that);case CompanionTaskEvent() when asCompanionTaskEvent != null:
 return asCompanionTaskEvent(_that);case CompanionRoomEvent() when asCompanionRoomEvent != null:
-return asCompanionRoomEvent(_that);case _:
+return asCompanionRoomEvent(_that);case CompanionAppearanceEvent() when asCompanionAppearanceEvent != null:
+return asCompanionAppearanceEvent(_that);case _:
   return null;
 
 }
@@ -211,7 +218,7 @@ return asCompanionRoomEvent(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int seq,  CompanionRunEventKind kind,  String? botId,  String? runId,  DateTime at,  String? reason)?  asCompanionRunEvent,TResult Function( int seq,  CompanionInboxEventKind kind,  String? botId,  String? runId,  DateTime at,  String itemId,  String? status)?  asCompanionInboxEvent,TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  int messageId)?  asCompanionMessageEvent,TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String deviceId)?  asCompanionDeviceEvent,TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String taskId,  CompanionTaskEventStatus status,  String? sessionId)?  asCompanionTaskEvent,TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String? roomId)?  asCompanionRoomEvent,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int seq,  CompanionRunEventKind kind,  String? botId,  String? runId,  DateTime at,  String? reason)?  asCompanionRunEvent,TResult Function( int seq,  CompanionInboxEventKind kind,  String? botId,  String? runId,  DateTime at,  String itemId,  String? status)?  asCompanionInboxEvent,TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  int messageId)?  asCompanionMessageEvent,TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String deviceId)?  asCompanionDeviceEvent,TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String taskId,  CompanionTaskEventStatus status,  String? sessionId)?  asCompanionTaskEvent,TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String? roomId)?  asCompanionRoomEvent,TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String? sessionId)?  asCompanionAppearanceEvent,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CompanionRunEvent() when asCompanionRunEvent != null:
 return asCompanionRunEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.at,_that.reason);case CompanionInboxEvent() when asCompanionInboxEvent != null:
@@ -219,7 +226,8 @@ return asCompanionInboxEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.
 return asCompanionMessageEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.messageId);case CompanionDeviceEvent() when asCompanionDeviceEvent != null:
 return asCompanionDeviceEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.deviceId);case CompanionTaskEvent() when asCompanionTaskEvent != null:
 return asCompanionTaskEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.taskId,_that.status,_that.sessionId);case CompanionRoomEvent() when asCompanionRoomEvent != null:
-return asCompanionRoomEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.roomId);case _:
+return asCompanionRoomEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.roomId);case CompanionAppearanceEvent() when asCompanionAppearanceEvent != null:
+return asCompanionAppearanceEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.sessionId);case _:
   return orElse();
 
 }
@@ -237,7 +245,7 @@ return asCompanionRoomEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.roo
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int seq,  CompanionRunEventKind kind,  String? botId,  String? runId,  DateTime at,  String? reason)  asCompanionRunEvent,required TResult Function( int seq,  CompanionInboxEventKind kind,  String? botId,  String? runId,  DateTime at,  String itemId,  String? status)  asCompanionInboxEvent,required TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  int messageId)  asCompanionMessageEvent,required TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String deviceId)  asCompanionDeviceEvent,required TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String taskId,  CompanionTaskEventStatus status,  String? sessionId)  asCompanionTaskEvent,required TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String? roomId)  asCompanionRoomEvent,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int seq,  CompanionRunEventKind kind,  String? botId,  String? runId,  DateTime at,  String? reason)  asCompanionRunEvent,required TResult Function( int seq,  CompanionInboxEventKind kind,  String? botId,  String? runId,  DateTime at,  String itemId,  String? status)  asCompanionInboxEvent,required TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  int messageId)  asCompanionMessageEvent,required TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String deviceId)  asCompanionDeviceEvent,required TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String taskId,  CompanionTaskEventStatus status,  String? sessionId)  asCompanionTaskEvent,required TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String? roomId)  asCompanionRoomEvent,required TResult Function( int seq,  String? botId,  String? runId,  DateTime at,  String? sessionId)  asCompanionAppearanceEvent,}) {final _that = this;
 switch (_that) {
 case CompanionRunEvent():
 return asCompanionRunEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.at,_that.reason);case CompanionInboxEvent():
@@ -245,7 +253,8 @@ return asCompanionInboxEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.
 return asCompanionMessageEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.messageId);case CompanionDeviceEvent():
 return asCompanionDeviceEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.deviceId);case CompanionTaskEvent():
 return asCompanionTaskEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.taskId,_that.status,_that.sessionId);case CompanionRoomEvent():
-return asCompanionRoomEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.roomId);}
+return asCompanionRoomEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.roomId);case CompanionAppearanceEvent():
+return asCompanionAppearanceEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.sessionId);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -259,7 +268,7 @@ return asCompanionRoomEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.roo
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int seq,  CompanionRunEventKind kind,  String? botId,  String? runId,  DateTime at,  String? reason)?  asCompanionRunEvent,TResult? Function( int seq,  CompanionInboxEventKind kind,  String? botId,  String? runId,  DateTime at,  String itemId,  String? status)?  asCompanionInboxEvent,TResult? Function( int seq,  String? botId,  String? runId,  DateTime at,  int messageId)?  asCompanionMessageEvent,TResult? Function( int seq,  String? botId,  String? runId,  DateTime at,  String deviceId)?  asCompanionDeviceEvent,TResult? Function( int seq,  String? botId,  String? runId,  DateTime at,  String taskId,  CompanionTaskEventStatus status,  String? sessionId)?  asCompanionTaskEvent,TResult? Function( int seq,  String? botId,  String? runId,  DateTime at,  String? roomId)?  asCompanionRoomEvent,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int seq,  CompanionRunEventKind kind,  String? botId,  String? runId,  DateTime at,  String? reason)?  asCompanionRunEvent,TResult? Function( int seq,  CompanionInboxEventKind kind,  String? botId,  String? runId,  DateTime at,  String itemId,  String? status)?  asCompanionInboxEvent,TResult? Function( int seq,  String? botId,  String? runId,  DateTime at,  int messageId)?  asCompanionMessageEvent,TResult? Function( int seq,  String? botId,  String? runId,  DateTime at,  String deviceId)?  asCompanionDeviceEvent,TResult? Function( int seq,  String? botId,  String? runId,  DateTime at,  String taskId,  CompanionTaskEventStatus status,  String? sessionId)?  asCompanionTaskEvent,TResult? Function( int seq,  String? botId,  String? runId,  DateTime at,  String? roomId)?  asCompanionRoomEvent,TResult? Function( int seq,  String? botId,  String? runId,  DateTime at,  String? sessionId)?  asCompanionAppearanceEvent,}) {final _that = this;
 switch (_that) {
 case CompanionRunEvent() when asCompanionRunEvent != null:
 return asCompanionRunEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.at,_that.reason);case CompanionInboxEvent() when asCompanionInboxEvent != null:
@@ -267,13 +276,15 @@ return asCompanionInboxEvent(_that.seq,_that.kind,_that.botId,_that.runId,_that.
 return asCompanionMessageEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.messageId);case CompanionDeviceEvent() when asCompanionDeviceEvent != null:
 return asCompanionDeviceEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.deviceId);case CompanionTaskEvent() when asCompanionTaskEvent != null:
 return asCompanionTaskEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.taskId,_that.status,_that.sessionId);case CompanionRoomEvent() when asCompanionRoomEvent != null:
-return asCompanionRoomEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.roomId);case _:
+return asCompanionRoomEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.roomId);case CompanionAppearanceEvent() when asCompanionAppearanceEvent != null:
+return asCompanionAppearanceEvent(_that.seq,_that.botId,_that.runId,_that.at,_that.sessionId);case _:
   return null;
 
 }
 }
 
 }
+
 
 
 
@@ -1334,6 +1345,201 @@ as Map<String, Object?>,
 
 /// Adds pattern-matching-related methods to [CompanionRoomEvent].
 extension CompanionRoomEventPatterns on CompanionRoomEvent {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(){
+final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>() {final _that = this;
+switch (_that) {
+case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+mixin _$CompanionAppearanceEvent {
+
+
+/// Create a copy of CompanionAppearanceEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompanionAppearanceEventCopyWith<CompanionAppearanceEvent> get copyWith => _$CompanionAppearanceEventCopyWithImpl<CompanionAppearanceEvent>(this as CompanionAppearanceEvent, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CompanionAppearanceEvent;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompanionAppearanceEvent&&(identical(other.seq, _this.seq) || other.seq == _this.seq)&&(identical(other.botId, _this.botId) || other.botId == _this.botId)&&(identical(other.runId, _this.runId) || other.runId == _this.runId)&&(identical(other.at, _this.at) || other.at == _this.at)&&(identical(other.sessionId, _this.sessionId) || other.sessionId == _this.sessionId)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as CompanionAppearanceEvent;
+  return Object.hash(runtimeType,_this.seq,_this.botId,_this.runId,_this.at,_this.sessionId,const DeepCollectionEquality().hash(_this.additionalProperties));
+}
+
+@override
+String toString() {
+  final _this = this as CompanionAppearanceEvent;
+  return 'CompanionAppearanceEvent(seq: ${_this.seq}, botId: ${_this.botId}, runId: ${_this.runId}, at: ${_this.at}, sessionId: ${_this.sessionId}, additionalProperties: ${_this.additionalProperties})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompanionAppearanceEventCopyWith<$Res> implements $CompanionEventCopyWith<$Res> {
+  factory $CompanionAppearanceEventCopyWith(CompanionAppearanceEvent value, $Res Function(CompanionAppearanceEvent) _then) = _$CompanionAppearanceEventCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(required: true, disallowNullValue: true, fromJson: CompanionAppearanceEvent._read_seq, toJson: CompanionAppearanceEvent._write_seq) int seq,@JsonKey(required: true) String? botId,@JsonKey(required: true) String? runId,@JsonKey(required: true, disallowNullValue: true, fromJson: CompanionAppearanceEvent._read_at, toJson: CompanionAppearanceEvent._write_at) DateTime at,@JsonKey(required: true) String? sessionId,@JsonKey(readValue: CompanionAppearanceEvent._extras, fromJson: CompanionAppearanceEvent._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompanionAppearanceEventCopyWithImpl<$Res>
+    implements $CompanionAppearanceEventCopyWith<$Res> {
+  _$CompanionAppearanceEventCopyWithImpl(this._self, this._then);
+
+  final CompanionAppearanceEvent _self;
+  final $Res Function(CompanionAppearanceEvent) _then;
+
+/// Create a copy of CompanionAppearanceEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? seq = null,Object? botId = freezed,Object? runId = freezed,Object? at = null,Object? sessionId = freezed,Object? additionalProperties = null,}) {
+  return _then(CompanionAppearanceEvent(
+seq: null == seq ? _self.seq : seq // ignore: cast_nullable_to_non_nullable
+as int,botId: freezed == botId ? _self.botId : botId // ignore: cast_nullable_to_non_nullable
+as String?,runId: freezed == runId ? _self.runId : runId // ignore: cast_nullable_to_non_nullable
+as String?,at: null == at ? _self.at : at // ignore: cast_nullable_to_non_nullable
+as DateTime,sessionId: freezed == sessionId ? _self.sessionId : sessionId // ignore: cast_nullable_to_non_nullable
+as String?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CompanionAppearanceEvent].
+extension CompanionAppearanceEventPatterns on CompanionAppearanceEvent {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:
