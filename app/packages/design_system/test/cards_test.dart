@@ -286,8 +286,8 @@ void main() {
           ),
         );
       }
-      final heading = tester.getSemantics(find.text('Approval needed'));
-      expect(heading.label, contains('Approval needed'));
+      final heading = tester.getSemantics(find.text('APPROVAL NEEDED'));
+      expect(heading.label, contains('APPROVAL NEEDED'));
       expect(heading.flagsCollection.isHeader, isTrue);
       // The warning is text, not only a colour.
       expect(find.bySemanticsLabel(RegExp('High risk')), findsWidgets);

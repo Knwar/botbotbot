@@ -52,14 +52,15 @@ Future<void> loadTestFonts() async {
   // The bundled families, under the names a package font is registered as.
   for (final (family, files) in [
     ('Inter', ['Inter-Regular', 'Inter-Medium', 'Inter-SemiBold']),
-    ('InstrumentSerif', ['InstrumentSerif-Regular']),
-    ('JetBrainsMono', ['JetBrainsMono-Regular']),
+    (
+      'SpaceGrotesk',
+      ['SpaceGrotesk-Medium', 'SpaceGrotesk-SemiBold', 'SpaceGrotesk-Bold'],
+    ),
+    ('JetBrainsMono', ['JetBrainsMono-Regular', 'JetBrainsMono-Medium']),
   ]) {
     final l = FontLoader('packages/design_system/$family');
     for (final f in files) {
-      l.addFont(
-        File('fonts/$f.ttf').readAsBytes().then(ByteData.sublistView),
-      );
+      l.addFont(File('fonts/$f.ttf').readAsBytes().then(ByteData.sublistView));
     }
     await l.load();
   }

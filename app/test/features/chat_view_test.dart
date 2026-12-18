@@ -212,7 +212,7 @@ void main() {
     await insertThread(tester);
     await pump(tester);
 
-    expect(find.text('Approval needed'), findsOneWidget);
+    expect(find.text('APPROVAL NEEDED'), findsOneWidget);
     expect(find.text('rm -rf build/'), findsWidgets);
     expect(find.text('Always allow'), findsOneWidget);
 
@@ -270,7 +270,7 @@ void main() {
     );
     await pump(tester);
 
-    expect(find.text('Question from your bot'), findsOneWidget);
+    expect(find.text('QUESTION FROM YOUR BOT'), findsOneWidget);
     await tester.tap(find.text('dev'));
     await settleUi(tester);
 
@@ -366,7 +366,7 @@ void main() {
     await insertThread(tester);
     await pump(tester, approvals: false);
 
-    expect(find.text('Approval needed'), findsNothing);
+    expect(find.text('APPROVAL NEEDED'), findsNothing);
   });
 
   testWidgets('a task started from the runs screen carries the main session', (

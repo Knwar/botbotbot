@@ -205,7 +205,6 @@ class _DsApprovalCardState extends State<DsApprovalCard> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final l = widget.labels;
     final state = _effective;
     final high = widget.highRisk;
@@ -224,22 +223,21 @@ class _DsApprovalCardState extends State<DsApprovalCard> {
     }
 
     final p = DsPalette.of(context);
-    final warn = high && state == DsCardState.pending;
-    final border = warn
-        ? BorderSide(color: p.warnBorder)
-        : BorderSide(color: scheme.outlineVariant);
+    // Anything that waits on the user is amber; a high-risk one also says why.
+    final warn = state == DsCardState.pending;
+    final headColor = warn ? p.warn : p.textMuted;
 
     return Semantics(
       container: true,
       explicitChildNodes: true,
       child: Card(
-        color: warn ? p.warnSurface : p.surface,
+        color: warn ? p.warnSurface : p.chrome,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DsRadius.card),
-          side: border,
+          side: BorderSide(color: warn ? p.warnBorder : p.border),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(DsSpacing.m),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -248,39 +246,39 @@ class _DsApprovalCardState extends State<DsApprovalCard> {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.terminal_rounded,
-                      size: 18,
-                      color: warn ? p.warn : p.textMuted,
+                      Icons.warning_amber_rounded,
+                      size: 15,
+                      color: headColor,
                     ),
                     const SizedBox(width: DsSpacing.s),
                     Expanded(
                       child: Text(
-                        l.approvalHeading,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: warn ? p.warn : p.textMuted,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        l.approvalHeading.toUpperCase(),
+                        style: DsTheme.sectionLabel(context)
+                            .copyWith(color: headColor),
                       ),
                     ),
                   ],
                 ),
               ),
               if (high && state != DsCardState.resolved) ...[
-                const SizedBox(height: DsSpacing.s),
+                const SizedBox(height: 10),
                 _RiskBanner(title: l.highRiskTitle, message: l.highRiskMessage),
               ],
-              const SizedBox(height: DsSpacing.s),
+              const SizedBox(height: 10),
               Text(
                 widget.summary,
-                style: theme.textTheme.titleMedium?.copyWith(
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontSize: 15,
                   fontWeight: FontWeight.w500,
                 ),
               ),
               if (widget.inputs.isNotEmpty) ...[
-                const SizedBox(height: DsSpacing.s),
-                for (final i in widget.inputs) _InputRow(input: i),
+                const SizedBox(height: 10),
+                for (final i in widget.inputs)
+                  _InputRow(input: i, showLabel: widget.inputs.length > 1),
               ],
-              const SizedBox(height: DsSpacing.m),
+              const SizedBox(height: 10),
               _footer(context, state, remaining),
             ],
           ),
@@ -309,36 +307,39 @@ class _DsApprovalCardState extends State<DsApprovalCard> {
               ),
               const SizedBox(height: DsSpacing.s),
             ],
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: enabled ? widget.onAllowOnce : null,
-                child: Text(l.allowOnce),
-              ),
-            ),
-            const SizedBox(height: DsSpacing.s),
             Row(
               children: [
                 Expanded(
-                  child: OutlinedButton(
-                    onPressed: enabled && widget.onAlwaysAllow != null
-                        ? _confirmAlways
-                        : null,
-                    child: Text(l.alwaysAllow),
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: DsPalette.of(context).text,
+                      foregroundColor: DsPalette.of(context).background,
+                    ),
+                    onPressed: enabled ? widget.onAllowOnce : null,
+                    child: Text(l.allowOnce),
                   ),
                 ),
                 const SizedBox(width: DsSpacing.s),
                 Expanded(
                   child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: theme.colorScheme.error,
-                    ),
                     onPressed: enabled ? widget.onDeny : null,
                     child: Text(l.deny),
                   ),
                 ),
               ],
             ),
+            if (widget.onAlwaysAllow != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: DsPalette.of(context).textMuted,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  ),
+                  onPressed: enabled ? _confirmAlways : null,
+                  child: Text(l.alwaysAllow),
+                ),
+              ),
           ],
         );
       case DsCardState.expired:
@@ -442,8 +443,9 @@ class _RiskBanner extends StatelessWidget {
 }
 
 class _InputRow extends StatelessWidget {
-  const _InputRow({required this.input});
+  const _InputRow({required this.input, this.showLabel = true});
   final DsApprovalInput input;
+  final bool showLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -453,18 +455,16 @@ class _InputRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(input.label, style: theme.textTheme.labelSmall),
-          const SizedBox(height: DsSpacing.xs),
+          if (showLabel) ...[
+            Text(input.label, style: theme.textTheme.labelSmall),
+            const SizedBox(height: DsSpacing.xs),
+          ],
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: DsSpacing.s + 2,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
               color: DsPalette.of(context).background,
-              borderRadius: BorderRadius.circular(DsRadius.chip),
-              border: Border.all(color: DsPalette.of(context).border),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(input.value, style: DsTheme.mono(context)),
           ),

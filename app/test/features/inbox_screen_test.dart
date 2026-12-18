@@ -186,7 +186,7 @@ void main() {
   ) async {
     await seed(tester, [approval('a1', risk: 'high')]);
     await pumpScreen(tester, const InboxScreen());
-    expect(find.text('Approval needed'), findsOneWidget);
+    expect(find.text('APPROVAL NEEDED'), findsOneWidget);
     expect(find.text('High risk'), findsOneWidget);
     expect(find.text('rm -rf build/'), findsOneWidget);
     expect(find.text('Allow once'), findsOneWidget);

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'approval_card.dart';
+import 'theme.dart';
 import 'tokens.dart';
 
 /// One choice of a clarify request.
@@ -86,13 +87,19 @@ class _DsClarifyCardState extends State<DsClarifyCard> {
     return Semantics(
       container: true,
       explicitChildNodes: true,
+      // Shaped like the bot's own message: the question is its turn.
       child: Card(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DsRadius.card),
-          side: BorderSide(color: theme.colorScheme.outlineVariant),
+        color: DsPalette.of(context).surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(DsRadius.bubble),
+            topRight: Radius.circular(DsRadius.bubble),
+            bottomRight: Radius.circular(DsRadius.bubble),
+            bottomLeft: Radius.circular(4),
+          ),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(DsSpacing.m),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -102,19 +109,25 @@ class _DsClarifyCardState extends State<DsClarifyCard> {
                   children: [
                     Icon(
                       Icons.help_outline,
-                      size: 20,
-                      color: theme.colorScheme.primary,
+                      size: 15,
+                      color: DsPalette.of(context).textMuted,
                     ),
                     const SizedBox(width: DsSpacing.s),
                     Expanded(
-                      child: Text(l.heading, style: theme.textTheme.titleSmall),
+                      child: Text(
+                        l.heading.toUpperCase(),
+                        style: DsTheme.sectionLabel(context),
+                      ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: DsSpacing.s),
-              Text(widget.question, style: theme.textTheme.titleMedium),
-              const SizedBox(height: DsSpacing.m),
+              Text(
+                widget.question,
+                style: theme.textTheme.bodyMedium?.copyWith(fontSize: 15),
+              ),
+              const SizedBox(height: 10),
               _body(context),
             ],
           ),
@@ -137,13 +150,30 @@ class _DsClarifyCardState extends State<DsClarifyCard> {
                 spacing: DsSpacing.s,
                 runSpacing: DsSpacing.s,
                 children: [
-                  for (final c in widget.choices)
-                    ActionChip(
-                      label: Text(c.label),
-                      onPressed: enabled && widget.onChoice != null
-                          ? () => widget.onChoice!(c.id)
-                          : null,
-                    ),
+                  for (final (i, c) in widget.choices.indexed)
+                    if (i == widget.choices.length - 1 &&
+                        widget.choices.length > 1)
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(44, 40),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        onPressed: enabled && widget.onChoice != null
+                            ? () => widget.onChoice!(c.id)
+                            : null,
+                        child: Text(c.label),
+                      )
+                    else
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(44, 40),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        onPressed: enabled && widget.onChoice != null
+                            ? () => widget.onChoice!(c.id)
+                            : null,
+                        child: Text(c.label),
+                      ),
                 ],
               )
             else ...[
@@ -154,10 +184,7 @@ class _DsClarifyCardState extends State<DsClarifyCard> {
                 maxLines: 4,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _send(),
-                decoration: InputDecoration(
-                  labelText: l.replyHint,
-                  border: const OutlineInputBorder(),
-                ),
+                decoration: InputDecoration(labelText: l.replyHint),
               ),
               const SizedBox(height: DsSpacing.s),
               FilledButton(

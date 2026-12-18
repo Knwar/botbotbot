@@ -35,7 +35,7 @@ abstract final class DsTheme {
     LicenseRegistry.addLicense(() async* {
       for (final (family, file) in [
         ('Inter', 'OFL-Inter.txt'),
-        ('Instrument Serif', 'OFL-InstrumentSerif.txt'),
+        ('Space Grotesk', 'OFL-SpaceGrotesk.txt'),
         ('JetBrains Mono', 'OFL-JetBrainsMono.txt'),
       ]) {
         final text = await rootBundle.loadString(
@@ -46,24 +46,44 @@ abstract final class DsTheme {
     });
   }
 
-  /// A display heading in the serif (greetings, screen titles).
-  static TextStyle display(BuildContext context, {double size = 40}) =>
-      TextStyle(
-        fontFamily: DsFonts.serif,
-        package: DsFonts.package,
-        fontSize: size,
-        height: 1.1,
-        fontWeight: FontWeight.w400,
-        letterSpacing: -0.2,
-        color: DsPalette.of(context).text,
-      );
+  /// A display heading in Space Grotesk: screen titles (30), bot names,
+  /// stat numbers.
+  static TextStyle display(
+    BuildContext context, {
+    double size = 30,
+    FontWeight weight = FontWeight.w700,
+  }) => TextStyle(
+    fontFamily: DsFonts.display,
+    package: DsFonts.package,
+    fontSize: size,
+    height: 1.15,
+    fontWeight: weight,
+    letterSpacing: size >= 24 ? -0.5 : -0.1,
+    color: DsPalette.of(context).text,
+  );
+
+  /// A section label: small, upper case, spaced ("TASKS", "SETUP").
+  static TextStyle sectionLabel(BuildContext context) => TextStyle(
+    fontFamily: DsFonts.sans,
+    package: DsFonts.package,
+    fontSize: 12,
+    height: 1.3,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.6,
+    color: DsPalette.of(context).textMuted,
+  );
 
   /// Commands and code.
-  static TextStyle mono(BuildContext context, {double size = 13}) => TextStyle(
+  static TextStyle mono(
+    BuildContext context, {
+    double size = 13,
+    FontWeight weight = FontWeight.w400,
+  }) => TextStyle(
     fontFamily: DsFonts.mono,
     package: DsFonts.package,
     fontSize: size,
     height: 1.55,
+    fontWeight: weight,
     color: DsPalette.of(context).text,
   );
 
@@ -170,9 +190,9 @@ abstract final class DsTheme {
         backgroundColor: p.background,
         foregroundColor: p.text,
         titleTextStyle: TextStyle(
-          fontFamily: DsFonts.sans,
+          fontFamily: DsFonts.display,
           package: DsFonts.package,
-          fontSize: 17,
+          fontSize: 20,
           fontWeight: FontWeight.w600,
           color: p.text,
         ),
@@ -181,12 +201,13 @@ abstract final class DsTheme {
         style: FilledButton.styleFrom(
           backgroundColor: p.accent,
           foregroundColor: p.onAccent,
-          minimumSize: const Size(64, 52),
+          minimumSize: const Size(64, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
           shape: pill,
           textStyle: const TextStyle(
             fontFamily: DsFonts.sans,
             package: DsFonts.package,
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -194,42 +215,64 @@ abstract final class DsTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: p.text,
-          minimumSize: const Size(64, 52),
-          side: BorderSide(color: p.borderStrong),
+          minimumSize: const Size(64, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          side: BorderSide(color: p.border),
           shape: pill,
           textStyle: const TextStyle(
             fontFamily: DsFonts.sans,
             package: DsFonts.package,
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w500,
           ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: p.textMuted,
+          foregroundColor: p.accent,
           minimumSize: const Size(44, 44),
+          textStyle: const TextStyle(
+            fontFamily: DsFonts.sans,
+            package: DsFonts.package,
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: p.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 13,
+        ),
+        labelStyle: TextStyle(
+          fontFamily: DsFonts.sans,
+          package: DsFonts.package,
+          color: p.textMuted,
+          fontSize: 13,
+          fontWeight: FontWeight.w500,
+        ),
         hintStyle: TextStyle(
           fontFamily: DsFonts.sans,
           package: DsFonts.package,
           color: p.textFaint,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(DsRadius.field),
           borderSide: BorderSide(color: p.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(DsRadius.field),
           borderSide: BorderSide(color: p.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: p.borderStrong),
+          borderRadius: BorderRadius.circular(DsRadius.field),
+          borderSide: BorderSide(color: p.accent),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(DsRadius.field),
+          borderSide: BorderSide(color: p.danger),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
@@ -245,10 +288,10 @@ abstract final class DsTheme {
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? p.onAccent : p.textFaint,
+          (s) => s.contains(WidgetState.selected) ? p.onAccent : p.text,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? p.accent : p.surfaceRaised,
+          (s) => s.contains(WidgetState.selected) ? p.accent : p.borderStrong,
         ),
         trackOutlineColor: WidgetStateProperty.all(const Color(0x00000000)),
       ),
@@ -266,7 +309,34 @@ abstract final class DsTheme {
         iconColor: p.textMuted,
         textColor: p.text,
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: p.accent),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: p.accent,
+        linearTrackColor: p.surfaceRaised,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: p.chrome,
+        surfaceTintColor: const Color(0x00000000),
+        indicatorColor: const Color(0x00000000),
+        elevation: 0,
+        height: 64,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (s) => TextStyle(
+            fontFamily: DsFonts.sans,
+            package: DsFonts.package,
+            fontSize: 12,
+            fontWeight: s.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
+            color: s.contains(WidgetState.selected) ? p.accent : p.textMuted,
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith(
+          (s) => IconThemeData(
+            size: 22,
+            color: s.contains(WidgetState.selected) ? p.accent : p.textMuted,
+          ),
+        ),
+      ),
     );
   }
 }

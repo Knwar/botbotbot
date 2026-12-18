@@ -40,3 +40,4 @@ GoogleService-Info.plist
 
 # Path packages inside the app resolve through the app's lockfile
 app/packages/*/pubspec.lock
+app/packages/design_system/test/failures/

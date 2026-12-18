@@ -9,33 +9,47 @@ class DsPaletteData {
     required this.background,
     required this.surface,
     required this.surfaceRaised,
+    required this.chrome,
     required this.userBubble,
     required this.border,
+    required this.divider,
     required this.borderStrong,
     required this.text,
     required this.textMuted,
     required this.textFaint,
     required this.accent,
     required this.onAccent,
+    required this.accentSurface,
     required this.warn,
     required this.warnSurface,
     required this.warnBorder,
     required this.ok,
+    required this.okSurface,
     required this.danger,
+    required this.dangerSurface,
+    required this.dangerBorder,
   });
 
   /// The screen.
   final Color background;
 
-  /// Cards, the composer, sheets.
+  /// Cards, search fields, list tiles, stat tiles.
   final Color surface;
 
-  /// Avatars, code, pressed states.
+  /// Avatars of rooms, segmented tracks, pressed states.
   final Color surfaceRaised;
+
+  /// The tab bar and the composer: a step above the screen.
+  final Color chrome;
 
   /// The user's own messages.
   final Color userBubble;
   final Color border;
+
+  /// Hairlines between rows of a list.
+  final Color divider;
+
+  /// The off track of a switch; borders that must stand out.
   final Color borderStrong;
   final Color text;
 
@@ -45,64 +59,97 @@ class DsPaletteData {
   /// Labels and timestamps (≥ 4.5:1 on [background]).
   final Color textFaint;
 
-  /// The one accent: send, primary buttons, routine labels.
+  /// The one accent: send, primary buttons, selected tabs, unread times.
   final Color accent;
   final Color onAccent;
+
+  /// Behind accent text: a selected chip.
+  final Color accentSurface;
 
   /// Something waits on the user (approvals) or can't be undone.
   final Color warn;
   final Color warnSurface;
   final Color warnBorder;
 
-  /// Online, done.
+  /// Online, running, done.
   final Color ok;
+  final Color okSurface;
 
-  /// Errors and failed sends.
+  /// Errors, failed runs, deleting.
   final Color danger;
+  final Color dangerSurface;
+  final Color dangerBorder;
 
   static const dark = DsPaletteData(
-    background: Color(0xFF0E0E10),
-    surface: Color(0xFF17171A),
-    surfaceRaised: Color(0xFF1F1F23),
-    userBubble: Color(0xFF232328),
-    border: Color(0xFF26262B),
-    borderStrong: Color(0xFF34343B),
-    text: Color(0xFFEDEDEF),
-    textMuted: Color(0xFFB4B4BC),
-    textFaint: Color(0xFF8C8C95),
-    accent: Color(0xFFE8C07A),
-    onAccent: Color(0xFF0E0E10),
-    warn: Color(0xFFFF9F5A),
-    warnSurface: Color(0xFF1E1813),
-    warnBorder: Color(0xFF3A2A1C),
-    ok: Color(0xFF7FD69A),
-    danger: Color(0xFFFF6B6B),
+    background: Color(0xFF111312),
+    surface: Color(0xFF1A1D1B),
+    surfaceRaised: Color(0xFF232724),
+    chrome: Color(0xFF151816),
+    userBubble: Color(0xFF2C312D),
+    border: Color(0xFF2C312D),
+    divider: Color(0xFF232724),
+    borderStrong: Color(0xFF3A403B),
+    text: Color(0xFFEDEEE9),
+    textMuted: Color(0xFFA9ADA3),
+    textFaint: Color(0xFF8B9086),
+    accent: Color(0xFFE6D04A),
+    onAccent: Color(0xFF15170F),
+    accentSurface: Color(0xFF2A2812),
+    warn: Color(0xFFF0A04B),
+    warnSurface: Color(0xFF1F1A12),
+    warnBorder: Color(0xFFF0A04B),
+    ok: Color(0xFF6FCF8E),
+    okSurface: Color(0xFF16261C),
+    danger: Color(0xFFF0766A),
+    dangerSurface: Color(0xFF1F1514),
+    dangerBorder: Color(0xFF5A2F2B),
   );
 
   static const light = DsPaletteData(
-    background: Color(0xFFFAFAF7),
+    background: Color(0xFFF6F6F2),
     surface: Color(0xFFFFFFFF),
-    surfaceRaised: Color(0xFFF1F0EC),
-    userBubble: Color(0xFFEDECE7),
-    border: Color(0xFFE4E2DC),
-    borderStrong: Color(0xFFD2CFC7),
-    text: Color(0xFF141416),
-    textMuted: Color(0xFF4A4A52),
-    textFaint: Color(0xFF66666E),
-    accent: Color(0xFF8A5A0B),
+    surfaceRaised: Color(0xFFECEDE7),
+    chrome: Color(0xFFEFF0EA),
+    userBubble: Color(0xFFE4E6DF),
+    border: Color(0xFFDCDED6),
+    divider: Color(0xFFE7E8E2),
+    borderStrong: Color(0xFFC3C7BC),
+    text: Color(0xFF161816),
+    textMuted: Color(0xFF4C5049),
+    textFaint: Color(0xFF5F635B),
+    accent: Color(0xFF6E5F00),
     onAccent: Color(0xFFFFFFFF),
-    warn: Color(0xFFB4530F),
-    warnSurface: Color(0xFFFFF4EA),
-    warnBorder: Color(0xFFF2D3B6),
-    ok: Color(0xFF1F7A3E),
-    danger: Color(0xFFC62828),
+    accentSurface: Color(0xFFF4EDC2),
+    warn: Color(0xFFA2520A),
+    warnSurface: Color(0xFFFFF3E6),
+    warnBorder: Color(0xFFE3A15E),
+    ok: Color(0xFF1C7340),
+    okSurface: Color(0xFFE3F3E8),
+    danger: Color(0xFFB3261E),
+    dangerSurface: Color(0xFFFCEDEB),
+    dangerBorder: Color(0xFFE8B3AD),
   );
+}
+
+/// The colours a bot can wear (New bot's swatches). A bot's own colour is
+/// the face's fill; its features are drawn in [DsBotColors.ink].
+abstract final class DsBotColors {
+  static const yellow = Color(0xFFE6D04A);
+  static const blue = Color(0xFF7FB2F0);
+  static const orange = Color(0xFFF0A04B);
+  static const purple = Color(0xFFB79CF2);
+  static const green = Color(0xFF6FCF8E);
+
+  static const swatches = [yellow, blue, orange, purple, green];
+
+  /// Eyes and mouth on every fill above.
+  static const ink = Color(0xFF111312);
 }
 
 /// Brand and semantic colours kept for components that predate the palette.
 abstract final class DsColors {
   /// The accent of the dark palette.
-  static const Color seed = Color(0xFFE8C07A);
+  static const Color seed = Color(0xFFE6D04A);
 
   /// Warning accent for high-risk approvals (spec §8, `risk=high`).
   static const Color riskHigh = Color(0xFFD32F2F);
@@ -113,8 +160,8 @@ abstract final class DsFonts {
   static const package = 'design_system';
   static const sans = 'Inter';
 
-  /// Display headings only (greetings, screen titles).
-  static const serif = 'InstrumentSerif';
+  /// Headings: screen titles, bot names, numbers.
+  static const display = 'SpaceGrotesk';
   static const mono = 'JetBrainsMono';
 }
 
@@ -132,10 +179,16 @@ abstract final class DsSpacing {
 
 /// Corner radii.
 abstract final class DsRadius {
-  static const double card = 20;
-  static const double chip = 14;
-  static const double bubble = 20;
-  static const double sheet = 32;
+  static const double card = 16;
+  static const double chip = 17;
+  static const double bubble = 18;
+  static const double sheet = 28;
+
+  /// Inputs, list cards, segmented controls.
+  static const double field = 12;
+
+  /// A bot's face, per 44 px of its size.
+  static const double face = 14;
 
   /// Pills: buttons, the composer.
   static const double pill = 28;
