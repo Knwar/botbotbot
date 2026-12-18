@@ -48,6 +48,21 @@ export interface Config {
   hermesDeliveryToken: string | null;
   /** The delivery port, on `backend` only (never published). */
   deliveryPort: number;
+  /**
+   * Hermes's dashboard API (same container as the gateway, `HERMES_DASHBOARD=1`), for the
+   * management routes (bots, tasks, models, config); null when unset, and then they answer 503.
+   */
+  hermesDashboardUrl: string | null;
+  /** HERMES_DASHBOARD_SESSION_TOKEN, sent as a bearer token; null when unset. */
+  hermesDashboardToken: string | null;
+  /**
+   * The model settings Hermes gets from Compose (MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY).
+   * config.yaml refers to them as `${VAR}`, and a profile expands those only from its own
+   * .env, so each new bot gets them there. Only the ones that are set.
+   */
+  hermesEnv: Record<string, string>;
+  /** The machine's name in the app (MACHINE_NAME; Compose passes the tailnet host name). */
+  machineName: string;
 }
 
 export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
@@ -174,5 +189,11 @@ export function loadConfig(env: Env = process.env): Config {
     modelBaseUrl: optionalUrl(env, 'MODEL_BASE_URL'),
     hermesDeliveryToken: secret(env, 'HERMES_DELIVERY_TOKEN', 32),
     deliveryPort: int(env, 'DELIVERY_PORT', 8090, 0, 65535),
+    hermesDashboardUrl: optionalUrl(env, 'HERMES_DASHBOARD_URL'),
+    hermesDashboardToken: secret(env, 'HERMES_DASHBOARD_TOKEN', 32),
+    hermesEnv: Object.fromEntries(
+      ['MODEL_BASE_URL', 'MODEL_NAME', 'MODEL_API_KEY'].map((k) => [k, str(env, k, '')] as const).filter(([, v]) => v !== ''),
+    ),
+    machineName: str(env, 'MACHINE_NAME', 'hermes').slice(0, 64),
   };
 }

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: botbotbot companion
-  version: 1.0.0
+  version: 1.1.0
   description: >
     THE contract for the companion service (hand-written, OpenAPI 3.1).
     Routes are registered from this file and the Dart client is generated
@@ -196,6 +196,13 @@ paths:
       operationId: listBots
       summary: The bots (Hermes profiles) with display metadata
       x-scope: chat
+      parameters:
+        - name: includeHidden
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ['true', 'false']
       responses:
         '200':
           description: "`default` first, then by id; hidden bots are left out."
@@ -208,6 +215,30 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Bot'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createBot
+      summary: Make a bot (a new Hermes profile with its own memory, skills and keys)
+      description: >
+        Creates the profile, gives it its own gateway key and the machine's
+        provider keys, sets its tools, and opens its Bot Chat. 409 `bot_exists`
+        when the ID is taken. 503 `dashboard_not_configured` without Hermes
+        management.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotCreate'
+      responses:
+        '201':
+          description: The bot.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bot'
         default:
           $ref: '#/components/responses/Problem'
   # ── Hermes proxy (spec §5) ──────────────────────────────────────────────
@@ -1108,8 +1139,1002 @@ paths:
           $ref: '#/components/responses/Problem'
         default:
           $ref: '#/components/responses/Problem'
+  # ── Management (the chat-first redesign) ────────────────────────────────
+  # These routes drive Hermes's management side (its dashboard API, running in
+  # the hermes container with HERMES_DASHBOARD=1). They answer 503
+  # `dashboard_not_configured` when the companion has no HERMES_DASHBOARD_URL
+  # and HERMES_DASHBOARD_TOKEN; 502 `hermes_unavailable` when Hermes cannot be
+  # reached; 400 `hermes_rejected` with Hermes's reason when it refuses. No
+  # secret ever comes back: keys are reported as set or not.
+  /bots/{id}:
+    patch:
+      operationId: updateBot
+      summary: Change a bot's name, role, colour, face or visibility
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotUpdate'
+      responses:
+        '200':
+          description: The bot.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bot'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteBot
+      summary: Delete a bot (its Hermes profile, with its memory, skills and keys)
+      description: 409 `bot_is_default` for the main bot.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/duplicate:
+    post:
+      operationId: duplicateBot
+      summary: A new bot cloned from this one (persona, skills, memory, keys)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotDuplicate'
+      responses:
+        '201':
+          description: The new bot.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bot'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/setup:
+    get:
+      operationId: getBotSetup
+      summary: The bot's model, tools and counts (the Bot profile screen)
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: The setup.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotSetup'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateBotSetup
+      summary: Change the bot's description, model or tools
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotSetupUpdate'
+      responses:
+        '200':
+          description: The setup.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotSetup'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/persona:
+    get:
+      operationId: getBotPersona
+      summary: The bot's persona (its SOUL.md)
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: The persona.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Persona'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putBotPersona
+      summary: Replace the bot's persona
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Persona'
+      responses:
+        '200':
+          description: The persona.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Persona'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/memories:
+    get:
+      operationId: listBotMemories
+      summary: The bot's memory entries (about itself and about you)
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: The entries, the bot's notes first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Memory'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updateBotMemory
+      summary: Rewrite one memory entry
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryEdit'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteBotMemory
+      summary: Forget one memory entry
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - name: memoryId
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 300
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/bot-chat:
+    post:
+      operationId: openBotChat
+      summary: The bot's always-on conversation ("Bot Chat"), created on first use
+      description: >
+        A Hermes session titled exactly "Bot Chat": the one where the bot can
+        message other bots. Chat in it through the session routes.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: Its session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotChatRef'
+        default:
+          $ref: '#/components/responses/Problem'
+  /tasks:
+    get:
+      operationId: listTasks
+      summary: Every task on the machine, or one bot's
+      x-scope: chat
+      parameters:
+        - name: bot
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+      responses:
+        '200':
+          description: The tasks.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tasks:
+    post:
+      operationId: createTask
+      summary: Give the bot a task (a scheduled Hermes job)
+      description: >
+        `schedule` uses Hermes's grammar: a cron expression (`0 8 * * *`),
+        `every 2h`, `weekdays at 9am`, `in 30m` or an ISO time (once). With
+        `notify: changes` the bot is asked to answer `[SILENT]` when nothing
+        changed, and such runs are not pushed.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: The task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tasks/{jid}:
+    get:
+      operationId: getTask
+      summary: One task
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: The task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          $ref: '#/components/responses/Problem'
+    patch:
+      operationId: updateTask
+      summary: Change, pause or resume a task
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/JobId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: The task.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteTask
+      summary: Delete a task
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '204':
+          description: Deleted.
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tasks/{jid}/run:
+    post:
+      operationId: runTask
+      summary: Run the task now (on the scheduler's next tick, within a minute)
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '202':
+          description: Queued; the task as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tasks/{jid}/runs:
+    get:
+      operationId: listTaskRuns
+      summary: The task's runs, newest first (its thread)
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/JobId'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: The runs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TaskRun'
+        default:
+          $ref: '#/components/responses/Problem'
+  /activity:
+    get:
+      operationId: getActivity
+      summary: What runs now, what runs next and what ran (the Activity tab)
+      description: What needs you is the inbox (`GET /inbox`).
+      x-scope: chat
+      responses:
+        '200':
+          description: The activity.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /machine:
+    get:
+      operationId: getMachine
+      summary: The machine's gateway, scheduler and health
+      x-scope: chat
+      responses:
+        '200':
+          description: The machine.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Machine'
+        default:
+          $ref: '#/components/responses/Problem'
+  /machine/gateway/restart:
+    post:
+      operationId: restartGateway
+      summary: Restart the Hermes gateway (running turns finish first)
+      x-scope: admin
+      responses:
+        '202':
+          description: Restarting.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Accepted'
+        default:
+          $ref: '#/components/responses/Problem'
+  /machine/scheduler:
+    put:
+      operationId: setScheduler
+      summary: Turn the scheduler off (pause every running task) or back on
+      description: On resumes only the tasks that turning it off paused.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchedulerUpdate'
+      responses:
+        '200':
+          description: The scheduler.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Scheduler'
+        default:
+          $ref: '#/components/responses/Problem'
+  /machine/health-check:
+    post:
+      operationId: runHealthCheck
+      summary: Start `hermes doctor`; the result shows on GET /machine
+      x-scope: admin
+      responses:
+        '202':
+          description: Started (or already running).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthCheck'
+        default:
+          $ref: '#/components/responses/Problem'
+  /machine/logs:
+    get:
+      operationId: getLogs
+      summary: The last lines of a Hermes log, with secrets blanked out
+      x-scope: admin
+      parameters:
+        - name: file
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [agent, errors, gateway]
+        - name: lines
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+        - name: bot
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: The lines, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Logs'
+        default:
+          $ref: '#/components/responses/Problem'
+  /models:
+    get:
+      operationId: getModels
+      summary: The default model, what scheduled tasks use, and the providers
+      x-scope: chat
+      responses:
+        '200':
+          description: Models and providers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Models'
+        default:
+          $ref: '#/components/responses/Problem'
+  /models/default:
+    put:
+      operationId: setDefaultModel
+      summary: Change the default model (bots that follow it move with it)
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelChoice'
+      responses:
+        '200':
+          description: Models and providers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Models'
+        default:
+          $ref: '#/components/responses/Problem'
+  /models/scheduled:
+    put:
+      operationId: setScheduledModel
+      summary: What scheduled tasks use when a task pins no model
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduledModel'
+      responses:
+        '200':
+          description: Models and providers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Models'
+        default:
+          $ref: '#/components/responses/Problem'
+  /models/providers/{provider}/sign-in:
+    post:
+      operationId: startProviderSignIn
+      summary: Start signing in to a provider (device code; open the link on the phone)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/ProviderId'
+      responses:
+        '201':
+          description: Open `verificationUrl` (and enter `userCode` when given), then poll.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignIn'
+        default:
+          $ref: '#/components/responses/Problem'
+  /models/providers/{provider}/sign-in/{sessionId}:
+    get:
+      operationId: pollProviderSignIn
+      summary: Whether the sign-in finished
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/ProviderId'
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]{4,200}$'
+      responses:
+        '200':
+          description: The sign-in's state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInStatus'
+        default:
+          $ref: '#/components/responses/Problem'
+  /keys:
+    get:
+      operationId: listKeys
+      summary: The machine's API keys, set or not (never a value)
+      x-scope: admin
+      responses:
+        '200':
+          description: The keys, set ones first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KeyStatus'
+        default:
+          $ref: '#/components/responses/Problem'
+  /keys/{name}:
+    put:
+      operationId: setKey
+      summary: Save a key in every bot's .env on the machine
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/KeyName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeyValue'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeySet'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deleteKey
+      summary: Remove a key from every bot
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/KeyName'
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /skills:
+    get:
+      operationId: listSkills
+      summary: Skills on the machine, with the bots each is on for
+      x-scope: chat
+      responses:
+        '200':
+          description: Your own skills first, then the bundled ones.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+        default:
+          $ref: '#/components/responses/Problem'
+  /skills/{name}:
+    put:
+      operationId: setSkill
+      summary: Turn a skill on or off, for some bots or all
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapabilityToggle'
+      responses:
+        '204':
+          description: Saved.
+        default:
+          $ref: '#/components/responses/Problem'
+  /skills-hub:
+    get:
+      operationId: searchSkillsHub
+      summary: Search the skills hub (featured skills when `q` is empty)
+      x-scope: admin
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        '200':
+          description: Matching skills.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/HubSkill'
+        default:
+          $ref: '#/components/responses/Problem'
+  /skills-hub/install:
+    post:
+      operationId: installHubSkill
+      summary: Install a hub skill for some bots or all (runs in the background)
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HubInstall'
+      responses:
+        '202':
+          description: Started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HubInstallStarted'
+        default:
+          $ref: '#/components/responses/Problem'
+  /plugins:
+    get:
+      operationId: listPlugins
+      summary: Plugins on the machine, with the bots each is on for
+      x-scope: chat
+      responses:
+        '200':
+          description: The plugins.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Plugin'
+        default:
+          $ref: '#/components/responses/Problem'
+  /plugins/{name}:
+    put:
+      operationId: setPlugin
+      summary: Turn a plugin on or off, for some bots or all (takes a gateway restart)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapabilityToggle'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestartRequired'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mcp-servers:
+    get:
+      operationId: listMcpServers
+      summary: MCP servers on the machine, with the bots each is on for
+      x-scope: chat
+      responses:
+        '200':
+          description: The servers.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/McpServer'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mcp-servers/{name}:
+    put:
+      operationId: setMcpServer
+      summary: Turn an MCP server on or off, for some bots or all (takes a gateway restart)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CapabilityToggle'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestartRequired'
+        default:
+          $ref: '#/components/responses/Problem'
+  /mcp-servers/{name}/test:
+    post:
+      operationId: testMcpServer
+      summary: Connect to the server and list its tools
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/CapabilityName'
+        - name: bot
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpTest'
+        default:
+          $ref: '#/components/responses/Problem'
+  /config-file:
+    get:
+      operationId: getConfigFile
+      summary: A bot's config.yaml, secrets masked
+      x-scope: admin
+      parameters:
+        - name: bot
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+      responses:
+        '200':
+          description: The file and Hermes's warnings about it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigFile'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putConfigFile
+      summary: Save a bot's config.yaml (masked secrets are kept), then optionally restart the gateway
+      description: >
+        400 `invalid_yaml` when the text does not parse; 400
+        `secret_placeholder_moved` when a masked value was moved. The file as
+        it was is kept as a revision.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigFileSave'
+      responses:
+        '200':
+          description: The saved file and Hermes's warnings about it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigFileSaved'
+        default:
+          $ref: '#/components/responses/Problem'
+  /config-file/revisions:
+    get:
+      operationId: listConfigRevisions
+      summary: Earlier versions of a bot's config.yaml (before each save from the app)
+      x-scope: admin
+      parameters:
+        - name: bot
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+      responses:
+        '200':
+          description: Newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConfigRevisionInfo'
+        default:
+          $ref: '#/components/responses/Problem'
+  /config-file/revisions/{rid}:
+    get:
+      operationId: getConfigRevision
+      summary: One earlier version (secrets masked)
+      x-scope: admin
+      parameters:
+        - name: rid
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: The revision.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigRevision'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rooms:
+    get:
+      operationId: listRooms
+      summary: Rooms (group chats of 2 to 6 bots and you)
+      x-scope: chat
+      responses:
+        '200':
+          description: Most recently changed first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Room'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createRoom
+      summary: Make a room
+      x-scope: chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomCreate'
+      responses:
+        '201':
+          description: The room.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Room'
+        default:
+          $ref: '#/components/responses/Problem'
+  /rooms/{rid}:
+    delete:
+      operationId: deleteRoom
+      summary: Close a room (stops its work first)
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/RoomId'
+      responses:
+        '204':
+          description: Closed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /rooms/{rid}/messages:
+    get:
+      operationId: listRoomMessages
+      summary: Messages after `since` (a `seq`), and who is replying now
+      description: A `room.changed` event on `GET /events` says when to read again.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/RoomId'
+        - name: since
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: The messages, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomMessages'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: sendRoomMessage
+      summary: Say something in the room (`@handle` addresses one bot; none addresses all)
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/RoomId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoomSend'
+      responses:
+        '201':
+          description: The message.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomMessage'
+        default:
+          $ref: '#/components/responses/Problem'
 components:
   parameters:
+    ProviderId:
+      name: provider
+      in: path
+      required: true
+      description: A provider with sign-in from the app.
+      schema:
+        type: string
+        enum: [nous, openai-codex]
+    KeyName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Z][A-Z0-9_]{1,63}$'
+    CapabilityName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9._:@-]{0,199}$'
+    RoomId:
+      name: rid
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$'
     BotId:
       name: id
       in: path
@@ -1273,8 +2298,13 @@ components:
               description: The ntfy server as phones reach it, for push setup; null when not configured.
     Bot:
       type: object
-      required: [id, displayName, color, avatar, profile]
+      required: [id, displayName, color, avatar, profile, role, hidden]
       properties:
+        role:
+          type: [string, 'null']
+          description: The short line under the name ("Research analyst").
+        hidden:
+          type: boolean
         id:
           type: string
         displayName:
@@ -1380,12 +2410,15 @@ components:
           type: string
         kind:
           type: string
-          enum: [approval, clarify, failure, message, test]
+          enum: [approval, clarify, failure, message, task, test]
         botId:
           type: string
         messageId:
           type: integer
           description: On `message`, the message to fetch with `GET /messages`.
+        taskId:
+          type: string
+          description: On `task` and task `failure`, the task whose thread to open.
         inboxItemId:
           type: [string, 'null']
         runId:
@@ -1395,7 +2428,7 @@ components:
           format: date-time
         preview:
           type: string
-          enum: [Needs your approval, Has a question for you, A task did not finish, Sent you a message, Test notification]
+          enum: [Needs your approval, Has a question for you, A task did not finish, Sent you a message, A task has news, Test notification]
         actions:
           type: array
           maxItems: 2
@@ -1653,6 +2686,8 @@ components:
         - $ref: '#/components/schemas/CompanionInboxEvent'
         - $ref: '#/components/schemas/CompanionMessageEvent'
         - $ref: '#/components/schemas/CompanionDeviceEvent'
+        - $ref: '#/components/schemas/CompanionTaskEvent'
+        - $ref: '#/components/schemas/CompanionRoomEvent'
       discriminator:
         propertyName: kind
         mapping:
@@ -1668,6 +2703,8 @@ components:
           inbox.changed: '#/components/schemas/CompanionInboxEvent'
           message.created: '#/components/schemas/CompanionMessageEvent'
           device.revoked: '#/components/schemas/CompanionDeviceEvent'
+          task.run: '#/components/schemas/CompanionTaskEvent'
+          room.changed: '#/components/schemas/CompanionRoomEvent'
     # ── Proxied Hermes subset (x-proxied paths). Provisional: phase 0 copies
     # the real shapes from the pinned Hermes and the contract test checks
     # them. Until then they name the fields the app relies on and allow more.
@@ -1755,3 +2792,1028 @@ components:
         role:
           type: string
         content: {}
+    # ── Management (the chat-first redesign) ──────────────────────────────
+    BotCreate:
+      type: object
+      additionalProperties: false
+      required: [id, displayName]
+      properties:
+        id:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+          description: The Hermes profile name (not `default`).
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        role:
+          type: [string, 'null']
+          maxLength: 80
+        description:
+          type: [string, 'null']
+          maxLength: 500
+          description: What it does (the profile's description).
+        color:
+          type: [string, 'null']
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        avatar:
+          type: [string, 'null']
+          maxLength: 520
+          description: '`face:<name>` (the app draws it) or an https URL.'
+        soul:
+          type: [string, 'null']
+          maxLength: 50000
+          description: The persona (SOUL.md).
+        cloneFrom:
+          type: [string, 'null']
+          description: Start from this bot (copies persona, skills, memory and keys).
+        model:
+          type: [string, 'null']
+          description: Absent or null = the same model as Hermes.
+        modelProvider:
+          type: [string, 'null']
+        toolsets:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            enum: [web, browser, memory, file, terminal]
+          description: The tools it may use; absent = all.
+        messageOtherBots:
+          type: boolean
+    BotUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        role:
+          type: [string, 'null']
+          maxLength: 80
+        color:
+          type: string
+          pattern: '^#[0-9A-Fa-f]{6}$'
+        avatar:
+          type: [string, 'null']
+          maxLength: 520
+        hidden:
+          type: boolean
+          description: Hidden bots are left out of the chats list (`GET /bots`).
+    BotDuplicate:
+      type: object
+      additionalProperties: false
+      required: [id, displayName]
+      properties:
+        id:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 80
+    BotModelInfo:
+      type: object
+      required: [provider, model, followsDefault]
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+        followsDefault:
+          type: boolean
+          description: Uses the same model as Hermes ("Same as Hermes").
+    BotTool:
+      type: object
+      required: [name, label, enabled]
+      properties:
+        name:
+          type: string
+        label:
+          type: string
+        enabled:
+          type: boolean
+    BotCounts:
+      type: object
+      required: [tasks, threads, memories]
+      properties:
+        tasks:
+          type: integer
+        threads:
+          type: integer
+        memories:
+          type: integer
+    BotSetup:
+      type: object
+      required: [bot, description, model, toolsets, messageOtherBots, counts, skillsOn, mcpServers]
+      properties:
+        bot:
+          $ref: '#/components/schemas/Bot'
+        description:
+          type: string
+        model:
+          $ref: '#/components/schemas/BotModelInfo'
+        toolsets:
+          type: array
+          items:
+            $ref: '#/components/schemas/BotTool'
+        messageOtherBots:
+          type: boolean
+        counts:
+          $ref: '#/components/schemas/BotCounts'
+        skillsOn:
+          type: integer
+        mcpServers:
+          type: integer
+    BotSetupUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        description:
+          type: string
+          maxLength: 500
+        model:
+          type: [string, 'null']
+          description: null = back to the same model as Hermes.
+        modelProvider:
+          type: [string, 'null']
+        toolsets:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+            enum: [web, browser, memory, file, terminal]
+        messageOtherBots:
+          type: boolean
+    Persona:
+      type: object
+      additionalProperties: false
+      required: [content]
+      properties:
+        content:
+          type: string
+          maxLength: 50000
+    Memory:
+      type: object
+      required: [id, about, title, body, updatedAt]
+      properties:
+        id:
+          type: string
+        about:
+          type: string
+          enum: [bot, user]
+          description: The bot's own notes (MEMORY.md) or what it knows about you (USER.md).
+        title:
+          type: string
+        body:
+          type: string
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+    MemoryEdit:
+      type: object
+      additionalProperties: false
+      required: [id, content]
+      properties:
+        id:
+          type: string
+          maxLength: 300
+        content:
+          type: string
+          minLength: 1
+          maxLength: 5000
+    BotChatRef:
+      type: object
+      required: [sessionId]
+      properties:
+        sessionId:
+          type: string
+    TaskSchedule:
+      type: object
+      required: [kind, display, expr, minutes, runAt]
+      properties:
+        kind:
+          type: string
+          enum: [once, interval, cron]
+        display:
+          type: string
+          description: Hermes's wording, e.g. `every 120m` or `0 8 * * *`.
+        expr:
+          type: [string, 'null']
+          description: The cron expression (kind cron).
+        minutes:
+          type: [number, 'null']
+          description: The interval (kind interval).
+        runAt:
+          type: [string, 'null']
+          format: date-time
+          description: When (kind once).
+    Task:
+      type: object
+      required: [id, botId, name, prompt, schedule, timezone, enabled, state, nextRunAt, lastRunAt, lastStatus, lastError, model, modelProvider, reportTo, notify, chatSessionId, runCount, runningSince]
+      properties:
+        id:
+          type: string
+        botId:
+          type: string
+        name:
+          type: string
+        prompt:
+          type: string
+          description: Your words (without the companion's notify suffix).
+        schedule:
+          $ref: '#/components/schemas/TaskSchedule'
+        timezone:
+          type: [string, 'null']
+        enabled:
+          type: boolean
+          description: False when paused.
+        state:
+          type: string
+          description: Hermes's state (scheduled, paused, completed, ...).
+        nextRunAt:
+          type: [string, 'null']
+          format: date-time
+        lastRunAt:
+          type: [string, 'null']
+          format: date-time
+        lastStatus:
+          type: [string, 'null']
+          description: '`ok`, `failed`, or null before the first run.'
+        lastError:
+          type: [string, 'null']
+        model:
+          type: [string, 'null']
+          description: A model pinned for this task; null = follows the bot.
+        modelProvider:
+          type: [string, 'null']
+        reportTo:
+          type: string
+          enum: [thread, chat]
+          description: Results in the task's own thread, or in the bot's chat.
+        notify:
+          type: string
+          enum: [changes, always, never]
+        chatSessionId:
+          type: [string, 'null']
+          description: The follow-up conversation in the task's thread.
+        runCount:
+          type: integer
+        runningSince:
+          type: [string, 'null']
+          format: date-time
+    TaskCreate:
+      type: object
+      additionalProperties: false
+      required: [name, prompt, schedule]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 4800
+          description: Each run starts fresh, so it should stand alone.
+        schedule:
+          type: string
+          minLength: 1
+          maxLength: 200
+        timezone:
+          type: [string, 'null']
+          maxLength: 64
+          description: An IANA zone for cron schedules (e.g. Europe/Paris).
+        reportTo:
+          type: string
+          enum: [thread, chat]
+        notify:
+          type: string
+          enum: [changes, always, never]
+        model:
+          type: [string, 'null']
+        modelProvider:
+          type: [string, 'null']
+        runNow:
+          type: boolean
+    TaskUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 4800
+        schedule:
+          type: string
+          minLength: 1
+          maxLength: 200
+        timezone:
+          type: [string, 'null']
+          maxLength: 64
+        reportTo:
+          type: string
+          enum: [thread, chat]
+        notify:
+          type: string
+          enum: [changes, always, never]
+        model:
+          type: [string, 'null']
+          description: null = back to following the bot.
+        modelProvider:
+          type: [string, 'null']
+        enabled:
+          type: boolean
+          description: false pauses, true resumes.
+        chatSessionId:
+          type: [string, 'null']
+          maxLength: 256
+    TaskRun:
+      type: object
+      required: [sessionId, taskId, botId, status, startedAt, endedAt, durationSec, summary, error]
+      properties:
+        sessionId:
+          type: string
+          description: The run's Hermes session (read it through the session routes).
+        taskId:
+          type: string
+        botId:
+          type: string
+        status:
+          type: string
+          enum: [running, done, failed, silent]
+          description: '`silent`: the bot found nothing new, so nobody was told.'
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: [string, 'null']
+          format: date-time
+        durationSec:
+          type: [integer, 'null']
+        summary:
+          type: [string, 'null']
+          description: The run's answer.
+        error:
+          type: [string, 'null']
+    ActivityRunning:
+      type: object
+      required: [botId, taskId, name, startedAt, sessionId, step, steps]
+      properties:
+        botId:
+          type: string
+        taskId:
+          type: string
+        name:
+          type: string
+        startedAt:
+          type: [string, 'null']
+          format: date-time
+        sessionId:
+          type: [string, 'null']
+        step:
+          type: [integer, 'null']
+          description: Its todo progress ("step 4 of 9"), when it keeps a todo list.
+        steps:
+          type: [integer, 'null']
+    ActivityUpNext:
+      type: object
+      required: [botId, taskId, name, at]
+      properties:
+        botId:
+          type: string
+        taskId:
+          type: string
+        name:
+          type: string
+        at:
+          type: [string, 'null']
+          format: date-time
+    ActivityRecent:
+      type: object
+      required: [sessionId, taskId, botId, status, startedAt, endedAt, durationSec, summary, error, name]
+      properties:
+        sessionId:
+          type: string
+        taskId:
+          type: string
+        botId:
+          type: string
+        status:
+          type: string
+          enum: [running, done, failed, silent]
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: [string, 'null']
+          format: date-time
+        durationSec:
+          type: [integer, 'null']
+        summary:
+          type: [string, 'null']
+        error:
+          type: [string, 'null']
+        name:
+          type: string
+    Activity:
+      type: object
+      required: [running, upNext, recent]
+      properties:
+        running:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityRunning'
+        upNext:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityUpNext'
+        recent:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityRecent'
+    Platform:
+      type: object
+      required: [name, state]
+      properties:
+        name:
+          type: string
+        state:
+          type: string
+    GatewayState:
+      type: object
+      required: [state, running, activeSessions, platforms]
+      properties:
+        state:
+          type: string
+        running:
+          type: boolean
+        activeSessions:
+          type: integer
+        platforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/Platform'
+    Scheduler:
+      type: object
+      required: [enabled, jobs, activeJobs, heartbeatAgeSec, tickSeconds]
+      properties:
+        enabled:
+          type: boolean
+          description: False after "scheduler off" paused the tasks.
+        jobs:
+          type: integer
+        activeJobs:
+          type: integer
+        heartbeatAgeSec:
+          type: [number, 'null']
+        tickSeconds:
+          type: integer
+    SchedulerUpdate:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+    HealthCheck:
+      type: object
+      required: [running, checkedAt, passed, issues]
+      properties:
+        running:
+          type: boolean
+        checkedAt:
+          type: [string, 'null']
+          format: date-time
+        passed:
+          type: [boolean, 'null']
+        issues:
+          type: array
+          items:
+            type: string
+    Machine:
+      type: object
+      required: [name, hermesVersion, overall, gateway, scheduler, health, memoryPressure, diskPressure, bots]
+      properties:
+        name:
+          type: string
+        hermesVersion:
+          type: string
+        overall:
+          type: string
+        gateway:
+          $ref: '#/components/schemas/GatewayState'
+        scheduler:
+          $ref: '#/components/schemas/Scheduler'
+        health:
+          $ref: '#/components/schemas/HealthCheck'
+        memoryPressure:
+          type: [string, 'null']
+        diskPressure:
+          type: [string, 'null']
+        bots:
+          type: integer
+    Accepted:
+      type: object
+      required: [accepted]
+      properties:
+        accepted:
+          type: boolean
+    Logs:
+      type: object
+      required: [file, lines]
+      properties:
+        file:
+          type: string
+        lines:
+          type: array
+          items:
+            type: string
+    DefaultModel:
+      type: object
+      required: [provider, model, providerName, bots]
+      properties:
+        provider:
+          type: string
+        model:
+          type: string
+        providerName:
+          type: string
+        bots:
+          type: array
+          description: The bots that use it.
+          items:
+            type: string
+    ScheduledModel:
+      type: object
+      additionalProperties: false
+      required: [mode]
+      properties:
+        mode:
+          type: string
+          enum: [default, pinned]
+        provider:
+          type: [string, 'null']
+        model:
+          type: [string, 'null']
+    Provider:
+      type: object
+      required: [id, name, kind, status, keyName, models, isDefault]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [endpoint, key, signin]
+        status:
+          type: string
+          enum: [connected, unreachable, key_saved, not_set_up, signed_in, not_signed_in]
+        keyName:
+          type: [string, 'null']
+          description: The .env key to set (kind key).
+        models:
+          type: array
+          items:
+            type: string
+        isDefault:
+          type: boolean
+    BotModel:
+      type: object
+      required: [botId, provider, model]
+      properties:
+        botId:
+          type: string
+        provider:
+          type: string
+        model:
+          type: string
+    Models:
+      type: object
+      required: [default, scheduled, providers, botsOnOtherModel]
+      properties:
+        default:
+          $ref: '#/components/schemas/DefaultModel'
+        scheduled:
+          $ref: '#/components/schemas/ScheduledModel'
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Provider'
+        botsOnOtherModel:
+          type: array
+          items:
+            $ref: '#/components/schemas/BotModel'
+    ModelChoice:
+      type: object
+      additionalProperties: false
+      required: [provider, model]
+      properties:
+        provider:
+          type: string
+          minLength: 1
+          maxLength: 100
+        model:
+          type: string
+          minLength: 1
+          maxLength: 200
+    SignIn:
+      type: object
+      required: [sessionId, userCode, verificationUrl, expiresIn, pollInterval]
+      properties:
+        sessionId:
+          type: string
+        userCode:
+          type: [string, 'null']
+        verificationUrl:
+          type: string
+        expiresIn:
+          type: number
+        pollInterval:
+          type: number
+    SignInStatus:
+      type: object
+      required: [status, error]
+      properties:
+        status:
+          type: string
+          enum: [pending, approved, expired, error, cancelled]
+        error:
+          type: [string, 'null']
+    KeyStatus:
+      type: object
+      required: [name, isSet, description, provider, url, advanced]
+      properties:
+        name:
+          type: string
+        isSet:
+          type: boolean
+        description:
+          type: string
+        provider:
+          type: [string, 'null']
+        url:
+          type: [string, 'null']
+        advanced:
+          type: boolean
+    KeyValue:
+      type: object
+      additionalProperties: false
+      required: [value]
+      properties:
+        value:
+          type: string
+          minLength: 1
+          maxLength: 4096
+    KeySet:
+      type: object
+      required: [name, isSet]
+      properties:
+        name:
+          type: string
+        isSet:
+          type: boolean
+    Skill:
+      type: object
+      required: [name, description, category, provenance, enabledFor, installedFor]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          type: [string, 'null']
+        provenance:
+          type: [string, 'null']
+          description: '`bundled`, `hub`, `agent` (learned), ...'
+        enabledFor:
+          type: array
+          items:
+            type: string
+        installedFor:
+          type: array
+          items:
+            type: string
+    CapabilityToggle:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled:
+          type: boolean
+        bots:
+          type: array
+          maxItems: 64
+          description: Absent or empty = every bot.
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+    HubSkill:
+      type: object
+      required: [name, description, identifier, source, trustLevel, tags]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        identifier:
+          type: string
+        source:
+          type: [string, 'null']
+        trustLevel:
+          type: [string, 'null']
+        tags:
+          type: array
+          items:
+            type: string
+    HubInstall:
+      type: object
+      additionalProperties: false
+      required: [identifier]
+      properties:
+        identifier:
+          type: string
+          minLength: 1
+          maxLength: 300
+        bots:
+          type: array
+          maxItems: 64
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+    HubInstallStarted:
+      type: object
+      required: [started]
+      properties:
+        started:
+          type: array
+          items:
+            type: string
+    Plugin:
+      type: object
+      required: [name, description, version, source, enabledFor, needsAuth]
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        version:
+          type: [string, 'null']
+        source:
+          type: [string, 'null']
+        enabledFor:
+          type: array
+          items:
+            type: string
+        needsAuth:
+          type: boolean
+    RestartRequired:
+      type: object
+      required: [restartRequired]
+      properties:
+        restartRequired:
+          type: boolean
+    McpServer:
+      type: object
+      required: [name, transport, description, enabledFor, installedFor, tools]
+      properties:
+        name:
+          type: string
+        transport:
+          type: [string, 'null']
+        description:
+          type: [string, 'null']
+        enabledFor:
+          type: array
+          items:
+            type: string
+        installedFor:
+          type: array
+          items:
+            type: string
+        tools:
+          type: [integer, 'null']
+    McpTest:
+      type: object
+      required: [ok, error, tools]
+      properties:
+        ok:
+          type: boolean
+        error:
+          type: [string, 'null']
+        tools:
+          type: array
+          items:
+            type: string
+    ConfigIssue:
+      type: object
+      required: [severity, message, hint]
+      properties:
+        severity:
+          type: string
+        message:
+          type: string
+        hint:
+          type: [string, 'null']
+    ConfigFile:
+      type: object
+      required: [bot, yaml, maskedSecrets, issues]
+      properties:
+        bot:
+          type: string
+        yaml:
+          type: string
+          description: The file, each secret written into it replaced by `<kept on the machine>`.
+        maskedSecrets:
+          type: integer
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConfigIssue'
+    ConfigFileSave:
+      type: object
+      additionalProperties: false
+      required: [yaml]
+      properties:
+        bot:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+        yaml:
+          type: string
+          maxLength: 262144
+          description: Leave `<kept on the machine>` where it was to keep that secret. Hermes re-writes the file from the parsed YAML, so comments and formatting are not kept.
+        restartGateway:
+          type: boolean
+    ConfigFileSaved:
+      type: object
+      required: [bot, yaml, maskedSecrets, issues, restarted]
+      properties:
+        bot:
+          type: string
+        yaml:
+          type: string
+        maskedSecrets:
+          type: integer
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConfigIssue'
+        restarted:
+          type: boolean
+    ConfigRevisionInfo:
+      type: object
+      required: [id, savedAt, size]
+      properties:
+        id:
+          type: integer
+        savedAt:
+          type: string
+          format: date-time
+        size:
+          type: integer
+    ConfigRevision:
+      type: object
+      required: [id, bot, yaml, savedAt]
+      properties:
+        id:
+          type: integer
+        bot:
+          type: string
+        yaml:
+          type: string
+        savedAt:
+          type: string
+          format: date-time
+    Room:
+      type: object
+      required: [id, name, bots, createdAt, updatedAt, latestSeq, lastText, lastAuthor, lastAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        bots:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: [string, 'null']
+          format: date-time
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+        latestSeq:
+          type: integer
+        lastText:
+          type: [string, 'null']
+        lastAuthor:
+          type: [string, 'null']
+          description: A bot ID, or null for you.
+        lastAt:
+          type: [string, 'null']
+          format: date-time
+    RoomCreate:
+      type: object
+      additionalProperties: false
+      required: [name, bots]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        bots:
+          type: array
+          minItems: 2
+          maxItems: 6
+          items:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'
+    RoomMessage:
+      type: object
+      required: [seq, author, text, at]
+      properties:
+        seq:
+          type: integer
+        author:
+          type: [string, 'null']
+          description: A bot ID, or null for you.
+        text:
+          type: string
+        at:
+          type: [string, 'null']
+          format: date-time
+    RoomMessages:
+      type: object
+      required: [messages, thinking, latestSeq]
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomMessage'
+        thinking:
+          type: array
+          description: Bots replying now.
+          items:
+            type: string
+        latestSeq:
+          type: integer
+          description: Pass as `since` next time.
+    RoomSend:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 16000
+    CompanionTaskEvent:
+      type: object
+      required: [seq, kind, botId, runId, at, taskId, status]
+      additionalProperties: true
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          const: task.run
+        botId:
+          type: [string, 'null']
+        runId:
+          type: [string, 'null']
+        at:
+          type: string
+          format: date-time
+        taskId:
+          type: string
+        status:
+          type: string
+          enum: [running, done, failed, silent]
+        sessionId:
+          type: string
+    CompanionRoomEvent:
+      type: object
+      required: [seq, kind, botId, runId, at, roomId]
+      additionalProperties: true
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          const: room.changed
+        botId:
+          type: [string, 'null']
+        runId:
+          type: [string, 'null']
+        at:
+          type: string
+          format: date-time
+        roomId:
+          type: [string, 'null']
+          description: null = every room may have changed.

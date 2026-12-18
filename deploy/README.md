@@ -26,6 +26,26 @@ file. To re-apply the baseline config, stop the stack and delete
 No service publishes a host port. Hermes (8642) is reachable only by the
 companion, on the `backend` network.
 
+## Managing Hermes from the app
+
+Set `HERMES_DASHBOARD_TOKEN` in `.env` to let the app make bots, schedule
+tasks, switch models, save keys, edit `config.yaml` and open rooms. Hermes then
+runs its management API (port 9119) next to the gateway, on the `backend`
+network only, and the companion calls it with that token. Leave it empty and
+those screens show "not set up"; chat, approvals and push still work.
+
+What to know:
+
+- New bots copy `MODEL_BASE_URL`, `MODEL_NAME` and `MODEL_API_KEY` from the
+  companion's environment into their own `.env`, because a Hermes profile
+  reads `${VAR}`s only from its own `.env`.
+- Task results reach the app through the companion's run collector (every
+  30 s), whatever Hermes's own delivery did.
+- Saving `config.yaml` from the app goes through Hermes, which writes the file
+  back from parsed YAML: comments and formatting are not kept. The companion
+  keeps the last 30 saves (secrets masked) as history.
+- The app never sees a key's value, only whether it is set.
+
 ## Tailscale front (how your phone reaches the server)
 
 1. Create an auth key at <https://login.tailscale.com/admin/settings/keys>.

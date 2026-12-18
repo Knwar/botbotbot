@@ -140,6 +140,27 @@ export class PushService {
     return ids;
   }
 
+  /**
+   * A task's run has news (a result worth a look, or a failure): one push to
+   * each device that may chat, like a message. `failed` uses the failure line.
+   */
+  async notifyTask(botId: string, taskId: string, failed: boolean): Promise<string[]> {
+    const ids = decideMessage(this.devicesFor({ kind: 'message.created', inboxItemId: null, botId, runId: null, answerable: false, expiresAt: null }));
+    await Promise.all(
+      ids.map(async (deviceId) => {
+        const reg = this.registrationOf(deviceId);
+        if (reg === null) return;
+        const payload = { ...this.payload({ kind: failed ? 'failure' : 'task', botId, inboxItemId: null, runId: null, expiresAt: null }), taskId };
+        try {
+          await this.deliver(reg, payload, 'default', null);
+        } catch (err) {
+          this.deps.log?.warn({ deviceId, taskId, err: err instanceof Error ? err.message : String(err) }, 'push failed');
+        }
+      }),
+    );
+    return ids;
+  }
+
   private async send(intent: PushIntent, event: PolicyEvent): Promise<void> {
     const reg = this.registrationOf(intent.deviceId);
     if (reg === null) return;

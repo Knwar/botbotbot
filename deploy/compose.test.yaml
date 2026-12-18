@@ -54,6 +54,7 @@ services:
       # The nightly contract test runs a Hermes newer than tested.json's max
       # (COMPANION_ALLOW_UNTESTED_HERMES=1: the companion assumes max's facts).
       COMPANION_ALLOW_UNTESTED_HERMES: ${COMPANION_ALLOW_UNTESTED_HERMES:-0}
+      MODEL_API_KEY: fake-model-needs-no-key
     volumes: !override
       - ./data/test/hermes:/hermes:ro
       - companion-db:/var/lib/companion

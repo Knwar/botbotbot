@@ -19,7 +19,8 @@ describe('bots', () => {
     db.prepare("INSERT INTO bots (id, display_name, color, hidden) VALUES ('zeta', 'Z', 'not-a-colour', 0), ('secret', NULL, NULL, 1)").run();
     const bots = listBots([p('zeta'), p('default'), p('alpha'), p('secret')], db);
     expect(bots.map((b) => b.id)).toEqual(['default', 'alpha', 'zeta']);
-    expect(bots[2]).toEqual({ id: 'zeta', displayName: 'Z', color: defaultColor('zeta'), avatar: null, profile: 'zeta' });
+    expect(bots[2]).toEqual({ id: 'zeta', displayName: 'Z', color: defaultColor('zeta'), avatar: null, profile: 'zeta', role: null, hidden: false });
+    expect(listBots([p('default'), p('secret')], db, { includeHidden: true }).map((b) => [b.id, b.hidden])).toEqual([['default', false], ['secret', true]]);
     db.close();
   });
 });

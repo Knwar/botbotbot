@@ -22,6 +22,8 @@ export type CompanionKind =
   | 'clarify.resolved'
   | 'inbox.changed'
   | 'message.created'
+  | 'task.run'
+  | 'room.changed'
   | 'device.revoked';
 
 export interface StoredEvent {

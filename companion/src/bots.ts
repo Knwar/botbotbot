@@ -9,10 +9,13 @@ export interface Bot {
   color: string;
   avatar: string | null;
   profile: string;
+  /** The short line under the name ("Research analyst"); null when unset. */
+  role: string | null;
+  hidden: boolean;
 }
 
-/** Default bot colours (Material 600 tones); `default` takes the first. */
-export const BOT_COLORS = ['#1E88E5', '#43A047', '#8E24AA', '#F4511E', '#00897B', '#FDD835', '#6D4C41', '#D81B60'] as const;
+/** Default bot colours (the app's bot swatches); `default` takes the first. */
+export const BOT_COLORS = ['#E6D04A', '#7FB2F0', '#F0A04B', '#B79CF2', '#6FCF8E'] as const;
 
 export function defaultDisplayName(botId: string): string {
   if (botId === DEFAULT_BOT_ID) return 'Hermes';
@@ -33,6 +36,7 @@ interface BotRow {
   color: string | null;
   avatar: string | null;
   hidden: number;
+  role: string | null;
 }
 
 /**
@@ -40,11 +44,11 @@ interface BotRow {
  * `bots` table for display metadata (§3). Rows for profiles that no longer
  * exist are ignored; hidden bots are left out. `default` first, then by id.
  */
-export function listBots(profiles: readonly Profile[], db: Db): Bot[] {
-  const rows = new Map((db.prepare('SELECT id, display_name, color, avatar, hidden FROM bots').all() as BotRow[]).map((r) => [r.id, r]));
+export function listBots(profiles: readonly Profile[], db: Db, opts: { includeHidden?: boolean } = {}): Bot[] {
+  const rows = new Map((db.prepare('SELECT id, display_name, color, avatar, hidden, role FROM bots').all() as BotRow[]).map((r) => [r.id, r]));
   return profiles
     .map((p): [Profile, BotRow | undefined] => [p, rows.get(p.botId)])
-    .filter(([, row]) => row?.hidden !== 1)
+    .filter(([, row]) => opts.includeHidden === true || row?.hidden !== 1)
     .sort(([a], [b]) => (a.botId === DEFAULT_BOT_ID ? -1 : b.botId === DEFAULT_BOT_ID ? 1 : a.botId.localeCompare(b.botId)))
     .map(([p, row]) => ({
       id: p.botId,
@@ -52,5 +56,7 @@ export function listBots(profiles: readonly Profile[], db: Db): Bot[] {
       color: row?.color != null && /^#[0-9A-Fa-f]{6}$/.test(row.color) ? row.color : defaultColor(p.botId),
       avatar: row?.avatar ?? null,
       profile: p.botId,
+      role: row?.role ?? null,
+      hidden: row?.hidden === 1,
     }));
 }

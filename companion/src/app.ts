@@ -28,6 +28,12 @@ import { PushService } from './push/service.ts';
 import { ActionTokenStore } from './push/tokens.ts';
 import { MessageStore, type BotMessage } from './messages/store.ts';
 import { COMPANION_VERSION } from './version.ts';
+import { RunCollector } from './control/collector.ts';
+import { DashboardClient } from './control/dashboard.ts';
+import type { ControlDeps } from './control/deps.ts';
+import { makeControlHandlers } from './control/handlers.ts';
+import { watchRooms } from './control/rooms.ts';
+import { DashboardSocket } from './control/socket.ts';
 
 export const CORRELATION_HEADER = 'x-correlation-id';
 const CORRELATION_ID = /^[A-Za-z0-9._:-]{1,128}$/;
@@ -65,6 +71,9 @@ export interface AppCore extends HandlerDeps {
   actionTokens: ActionTokenStore;
   /** A message Hermes sent on its own was stored: the event and the push. The delivery port calls it. */
   onBotMessage: (m: BotMessage) => void;
+  /** What the management routes share (Hermes's dashboard, its socket). */
+  controlDeps: ControlDeps;
+  collector: RunCollector;
 }
 
 declare module 'fastify' {
@@ -95,6 +104,12 @@ export interface AppDeps {
   pushProvider?: PushProvider;
   /** Tests only: how long a chat turn waits for its first event before sending headers. */
   chatHeadWaitMs?: number;
+  /** Tests only: fetch for the dashboard and gateway management calls. */
+  controlFetch?: typeof fetch;
+  /** Tests only: a WebSocket class for the dashboard socket. */
+  WebSocketImpl?: typeof WebSocket;
+  /** The run collector's poll interval (default 30 s); 0 = do not start it (tests drive `core.collector.tick()`). */
+  collectorIntervalMs?: number;
   /** Tests only: another contract and its handlers (or a function of the core). */
   contract?: OpenApiDoc;
   handlers?: Handlers | ((core: AppCore) => Handlers);
@@ -188,6 +203,28 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   pruneMessages();
   const pruneTimer = setInterval(pruneMessages, 6 * 60 * 60 * 1000);
   pruneTimer.unref();
+  const dashboard = new DashboardClient({ url: config.hermesDashboardUrl, token: config.hermesDashboardToken, ...(deps.controlFetch === undefined ? {} : { fetch: deps.controlFetch }) });
+  const socket = new DashboardSocket(dashboard, { log, ...(deps.WebSocketImpl === undefined ? {} : { WebSocketImpl: deps.WebSocketImpl }) });
+  const controlDeps: ControlDeps = {
+    db,
+    dashboard,
+    socket,
+    profiles: hermes.profiles,
+    hermesUrl: config.hermesUrl,
+    hermesDataDir: config.hermesDataDir,
+    hermesEnv: config.hermesEnv,
+    machineName: config.machineName,
+    messages,
+    onBotMessage,
+    push,
+    bus: inbox.bus,
+    now,
+    log,
+    ...(deps.controlFetch === undefined ? {} : { fetch: deps.controlFetch }),
+  };
+  const collector = new RunCollector(controlDeps, deps.collectorIntervalMs || 30_000);
+  if (deps.collectorIntervalMs !== 0) collector.start();
+  const unwatchRooms = dashboard.configured && deps.collectorIntervalMs !== 0 ? watchRooms(controlDeps) : () => undefined;
   const pushRoutes = makePushHandlers({
     push,
     actions: new ActionService(actionTokens, deps.actionResolver ?? inboxActionResolver(inbox.resolver)),
@@ -199,6 +236,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     messages,
     onBotMessage,
     pushRoutes,
+    controlDeps,
+    collector,
+    control: makeControlHandlers(controlDeps),
     db,
     devices,
     streams,
@@ -219,6 +259,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   });
   app.addHook('onClose', (_instance, done) => {
     clearInterval(pruneTimer);
+    collector.stop();
+    unwatchRooms();
+    socket.close();
     streams.unwatch();
     proxies.stop();
     if (deps.runs === undefined) runs.close();
