@@ -360,13 +360,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get inboxTitle => 'Inbox';
 
   @override
-  String get inboxEmptyTitle => 'Nothing waiting';
-
-  @override
-  String get inboxEmptyMessage =>
-      'Approvals and questions from your bots show up here.';
-
-  @override
   String get inboxErrorTitle => 'Could not load the inbox';
 
   @override
@@ -629,8 +622,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'skill_view': 'Checked a skill',
       'skills_list': 'Checked skills',
       'skill_manage': 'Updated a skill',
-      'cronjob_manage': 'Updated a routine',
-      'cronjob': 'Updated a routine',
+      'cronjob_manage': 'Updated a task',
+      'cronjob': 'Updated a task',
       'send_message': 'Sent a message',
       'delegate_task': 'Asked a helper',
       'vision_analyze': 'Looked at an image',
@@ -658,8 +651,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'skill_view': 'Checking a skill',
       'skills_list': 'Checking skills',
       'skill_manage': 'Updating a skill',
-      'cronjob_manage': 'Updating a routine',
-      'cronjob': 'Updating a routine',
+      'cronjob_manage': 'Updating a task',
+      'cronjob': 'Updating a task',
       'send_message': 'Sending a message',
       'delegate_task': 'Asking a helper',
       'vision_analyze': 'Looking at an image',
@@ -736,9 +729,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navSettings => 'Settings';
-
-  @override
-  String get screenComingSoon => 'Not built yet';
 
   @override
   String get tasksLoading => 'Loading…';

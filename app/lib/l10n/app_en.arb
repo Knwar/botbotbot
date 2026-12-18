@@ -428,14 +428,6 @@
   "@inboxTitle": {
     "description": "Title of the inbox screen: approvals, questions and failures waiting for the user."
   },
-  "inboxEmptyTitle": "Nothing waiting",
-  "@inboxEmptyTitle": {
-    "description": "Inbox empty state title."
-  },
-  "inboxEmptyMessage": "Approvals and questions from your bots show up here.",
-  "@inboxEmptyMessage": {
-    "description": "Inbox empty state message."
-  },
   "inboxErrorTitle": "Could not load the inbox",
   "@inboxErrorTitle": {
     "description": "Inbox error state title."
@@ -758,7 +750,7 @@
   "@chatRequestOpen": {
     "description": "Accessibility hint of a pending request row: opens it."
   },
-  "toolLabel": "{tool, select, terminal{Ran a command} web_search{Searched the web} web_extract{Read a web page} browser{Browsed the web} read_file{Read a file} write_file{Wrote a file} patch{Edited a file} search_files{Searched files} execute_code{Ran code} memory{Updated memory} todo{Updated the plan} skill_view{Checked a skill} skills_list{Checked skills} skill_manage{Updated a skill} cronjob_manage{Updated a routine} cronjob{Updated a routine} send_message{Sent a message} delegate_task{Asked a helper} vision_analyze{Looked at an image} clarify{Asked you} tool_describe{Looked up a tool} other{{fallback}}}",
+  "toolLabel": "{tool, select, terminal{Ran a command} web_search{Searched the web} web_extract{Read a web page} browser{Browsed the web} read_file{Read a file} write_file{Wrote a file} patch{Edited a file} search_files{Searched files} execute_code{Ran code} memory{Updated memory} todo{Updated the plan} skill_view{Checked a skill} skills_list{Checked skills} skill_manage{Updated a skill} cronjob_manage{Updated a task} cronjob{Updated a task} send_message{Sent a message} delegate_task{Asked a helper} vision_analyze{Looked at an image} clarify{Asked you} tool_describe{Looked up a tool} other{{fallback}}}",
   "@toolLabel": {
     "description": "A finished tool step, by Hermes tool name; fallback is the tool name made readable.",
     "placeholders": {
@@ -770,7 +762,7 @@
       }
     }
   },
-  "toolLabelLive": "{tool, select, terminal{Running a command} web_search{Searching the web} web_extract{Reading a web page} browser{Browsing the web} read_file{Reading a file} write_file{Writing a file} patch{Editing a file} search_files{Searching files} execute_code{Running code} memory{Updating memory} todo{Planning} skill_view{Checking a skill} skills_list{Checking skills} skill_manage{Updating a skill} cronjob_manage{Updating a routine} cronjob{Updating a routine} send_message{Sending a message} delegate_task{Asking a helper} vision_analyze{Looking at an image} clarify{Asking you} tool_describe{Looking up a tool} other{Using {fallback}}}",
+  "toolLabelLive": "{tool, select, terminal{Running a command} web_search{Searching the web} web_extract{Reading a web page} browser{Browsing the web} read_file{Reading a file} write_file{Writing a file} patch{Editing a file} search_files{Searching files} execute_code{Running code} memory{Updating memory} todo{Planning} skill_view{Checking a skill} skills_list{Checking skills} skill_manage{Updating a skill} cronjob_manage{Updating a task} cronjob{Updating a task} send_message{Sending a message} delegate_task{Asking a helper} vision_analyze{Looking at an image} clarify{Asking you} tool_describe{Looking up a tool} other{Using {fallback}}}",
   "@toolLabelLive": {
     "description": "A tool step in progress, by Hermes tool name.",
     "placeholders": {
@@ -881,10 +873,6 @@
   "navSettings": "Settings",
   "@navSettings": {
     "description": "Bottom navigation tab: settings and machine control."
-  },
-  "screenComingSoon": "Not built yet",
-  "@screenComingSoon": {
-    "description": "Placeholder body of a screen under construction (development only)."
   },
   "tasksLoading": "Loading…",
   "@tasksLoading": {

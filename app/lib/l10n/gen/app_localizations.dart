@@ -670,18 +670,6 @@ abstract class AppLocalizations {
   /// **'Inbox'**
   String get inboxTitle;
 
-  /// Inbox empty state title.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing waiting'**
-  String get inboxEmptyTitle;
-
-  /// Inbox empty state message.
-  ///
-  /// In en, this message translates to:
-  /// **'Approvals and questions from your bots show up here.'**
-  String get inboxEmptyMessage;
-
   /// Inbox error state title.
   ///
   /// In en, this message translates to:
@@ -1093,13 +1081,13 @@ abstract class AppLocalizations {
   /// A finished tool step, by Hermes tool name; fallback is the tool name made readable.
   ///
   /// In en, this message translates to:
-  /// **'{tool, select, terminal{Ran a command} web_search{Searched the web} web_extract{Read a web page} browser{Browsed the web} read_file{Read a file} write_file{Wrote a file} patch{Edited a file} search_files{Searched files} execute_code{Ran code} memory{Updated memory} todo{Updated the plan} skill_view{Checked a skill} skills_list{Checked skills} skill_manage{Updated a skill} cronjob_manage{Updated a routine} cronjob{Updated a routine} send_message{Sent a message} delegate_task{Asked a helper} vision_analyze{Looked at an image} clarify{Asked you} tool_describe{Looked up a tool} other{{fallback}}}'**
+  /// **'{tool, select, terminal{Ran a command} web_search{Searched the web} web_extract{Read a web page} browser{Browsed the web} read_file{Read a file} write_file{Wrote a file} patch{Edited a file} search_files{Searched files} execute_code{Ran code} memory{Updated memory} todo{Updated the plan} skill_view{Checked a skill} skills_list{Checked skills} skill_manage{Updated a skill} cronjob_manage{Updated a task} cronjob{Updated a task} send_message{Sent a message} delegate_task{Asked a helper} vision_analyze{Looked at an image} clarify{Asked you} tool_describe{Looked up a tool} other{{fallback}}}'**
   String toolLabel(String tool, String fallback);
 
   /// A tool step in progress, by Hermes tool name.
   ///
   /// In en, this message translates to:
-  /// **'{tool, select, terminal{Running a command} web_search{Searching the web} web_extract{Reading a web page} browser{Browsing the web} read_file{Reading a file} write_file{Writing a file} patch{Editing a file} search_files{Searching files} execute_code{Running code} memory{Updating memory} todo{Planning} skill_view{Checking a skill} skills_list{Checking skills} skill_manage{Updating a skill} cronjob_manage{Updating a routine} cronjob{Updating a routine} send_message{Sending a message} delegate_task{Asking a helper} vision_analyze{Looking at an image} clarify{Asking you} tool_describe{Looking up a tool} other{Using {fallback}}}'**
+  /// **'{tool, select, terminal{Running a command} web_search{Searching the web} web_extract{Reading a web page} browser{Browsing the web} read_file{Reading a file} write_file{Writing a file} patch{Editing a file} search_files{Searching files} execute_code{Running code} memory{Updating memory} todo{Planning} skill_view{Checking a skill} skills_list{Checking skills} skill_manage{Updating a skill} cronjob_manage{Updating a task} cronjob{Updating a task} send_message{Sending a message} delegate_task{Asking a helper} vision_analyze{Looking at an image} clarify{Asking you} tool_describe{Looking up a tool} other{Using {fallback}}}'**
   String toolLabelLive(String tool, String fallback);
 
   /// Title of the approval sheet.
@@ -1209,12 +1197,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings'**
   String get navSettings;
-
-  /// Placeholder body of a screen under construction (development only).
-  ///
-  /// In en, this message translates to:
-  /// **'Not built yet'**
-  String get screenComingSoon;
 
   /// Loading state of the task screens.
   ///

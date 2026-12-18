@@ -38,14 +38,9 @@ abstract final class Routes {
 
   /// Connect: pairing with a machine.
   static const pair = '/pair';
-  static const inbox = '/inbox';
 
   /// The main bot's Bot Chat. A message notification opens it.
   static const chat = '/chat';
-
-  /// The main bot's chat, with [text] in the composer.
-  static String chatDraft(String text) =>
-      Uri(path: chat, queryParameters: {'draft': text}).toString();
 
   /// The old Routines screen: tasks replaced it, so it opens Activity.
   static const routines = '/routines';
@@ -156,10 +151,6 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: Routes.routines,
         redirect: (context, state) => Routes.activity,
-      ),
-      GoRoute(
-        path: Routes.inbox,
-        builder: (context, state) => const InboxScreen(),
       ),
       GoRoute(
         path: Routes.newBot,

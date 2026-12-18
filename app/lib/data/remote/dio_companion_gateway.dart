@@ -132,35 +132,6 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
     return TranscriptRow.listFromJson(r.data);
   });
 
-  // Routines: Hermes's scheduled jobs at api/jobs (shapes in routine_dto.dart).
-  @override
-  Future<List<RoutineDto>> listRoutines(String botId) => _guard(() async {
-    final r = await _dio.get<Object?>(
-      _hermes(botId, 'api/jobs'),
-      queryParameters: const {'include_disabled': 'true'},
-    );
-    return RoutineDto.listFromJson(r.data);
-  });
-
-  @override
-  Future<RoutineDto> pauseRoutine(String botId, String id) =>
-      _routineAction(botId, id, 'pause');
-
-  @override
-  Future<RoutineDto> resumeRoutine(String botId, String id) =>
-      _routineAction(botId, id, 'resume');
-
-  Future<RoutineDto> _routineAction(String botId, String id, String action) =>
-      _guard(() async {
-        final r = await _dio.post<Object?>(
-          _hermes(botId, 'api/jobs/${Uri.encodeComponent(id)}/$action'),
-          data: const <String, Object?>{},
-        );
-        final job = RoutineDto.fromJobResponse(r.data);
-        if (job == null) throw const RejectedError('bad_routine_response');
-        return job;
-      });
-
   // PROVISIONAL: Hermes passes sessions through, in a shape the contract test
   // has not recorded yet. A list, or an object holding one under `sessions`,
   // `items` or `data`; each with `id` (or `session_id`) and `title`.

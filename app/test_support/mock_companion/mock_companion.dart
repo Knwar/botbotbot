@@ -72,40 +72,7 @@ class MockCompanion {
   /// The sessions `GET .../api/sessions` lists (ids).
   final sessions = <String>['s1'];
 
-  /// Hermes jobs `GET .../api/jobs` lists (wire shape, snake_case); pause and
-  /// resume set `state` and `enabled`. A `completed` job refuses resume (500).
-  final jobs = <Map<String, Object?>>[];
-
   final _eventStreams = <StreamController<List<int>>>[];
-
-  Response _jobs(Request req, List<String> rest) {
-    if (rest.isEmpty && req.method == 'GET') {
-      final all = req.url.queryParameters['include_disabled'] == 'true';
-      return _json(200, {
-        'jobs': [
-          for (final j in jobs)
-            if (all || j['state'] == 'scheduled') j,
-        ],
-      });
-    }
-    if (rest.length == 2 &&
-        req.method == 'POST' &&
-        (rest[1] == 'pause' || rest[1] == 'resume')) {
-      final i = jobs.indexWhere((j) => j['id'] == rest[0]);
-      if (i < 0) return _json(404, {'error': 'Job not found'});
-      if (rest[1] == 'resume' && jobs[i]['state'] == 'completed') {
-        return _json(500, {'error': 'Cannot activate terminal cron job'});
-      }
-      final paused = rest[1] == 'pause';
-      jobs[i] = {
-        ...jobs[i],
-        'state': paused ? 'paused' : 'scheduled',
-        'enabled': !paused,
-      };
-      return _json(200, {'job': jobs[i]});
-    }
-    return _json(404, {'code': 'not_found'});
-  }
 
   /// The `runId` that `POST /inbox/{id}/retry` answers with.
   String? retryRunId = 'r_retry';
@@ -308,9 +275,6 @@ class MockCompanion {
         final rest = seg.sublist(3);
         if (rest[0] == 'v1' && rest.length >= 2 && rest[1] == 'runs') {
           return await _runs(req, rest.sublist(2), body);
-        }
-        if (rest[0] == 'api' && rest.length >= 2 && rest[1] == 'jobs') {
-          return _jobs(req, rest.sublist(2));
         }
         if (rest[0] == 'api' && rest.length == 2 && rest[1] == 'sessions') {
           if (req.method == 'POST') {

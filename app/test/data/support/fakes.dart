@@ -105,37 +105,6 @@ class FakeGateway implements CompanionGateway {
     () => List.of(transcripts[sessionId] ?? const <TranscriptRow>[]),
   );
 
-  /// What `listRoutines` serves; pause and resume change [RoutineDto.state].
-  List<RoutineDto> routines = [];
-
-  @override
-  Future<List<RoutineDto>> listRoutines(String botId) =>
-      _call('routines', botId, () => List.of(routines));
-
-  @override
-  Future<RoutineDto> pauseRoutine(String botId, String id) =>
-      _call('pauseRoutine', id, () => _setRoutineState(id, 'paused'));
-
-  @override
-  Future<RoutineDto> resumeRoutine(String botId, String id) =>
-      _call('resumeRoutine', id, () => _setRoutineState(id, 'scheduled'));
-
-  RoutineDto _setRoutineState(String id, String state) {
-    final i = routines.indexWhere((r) => r.id == id);
-    if (i < 0) throw const RejectedError('not_found', status: 404);
-    final r = routines[i];
-    return routines[i] = RoutineDto(
-      id: r.id,
-      name: r.name,
-      schedule: r.schedule,
-      state: state,
-      enabled: state == 'scheduled',
-      nextRunAt: r.nextRunAt,
-      lastRunAt: r.lastRunAt,
-      lastStatus: r.lastStatus,
-    );
-  }
-
   /// What `openBotChat` answers, by bot; a bot not listed gets `<bot>-chat`.
   final botChats = <String, String>{};
 

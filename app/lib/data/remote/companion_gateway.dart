@@ -8,10 +8,8 @@
 // Capabilities, InboxItem, Run or CompanionEvent yet. When the generated
 // models exist, the gateway can convert from them (or these can be replaced).
 
-import 'routine_dto.dart';
 import 'transcript_dto.dart';
 
-export 'routine_dto.dart';
 export 'transcript_dto.dart';
 
 /// What went wrong with a call, as far as the outbox and sync engine care.
@@ -301,19 +299,8 @@ abstract interface class CompanionGateway {
   /// made if it has none yet.
   Future<String> openBotChat(String botId);
 
-  /// `GET .../hermes/api/jobs?include_disabled=true`: the bot's scheduled
-  /// jobs (Routines), paused and finished ones included.
-  Future<List<RoutineDto>> listRoutines(String botId);
-
-  /// `POST .../hermes/api/jobs/{id}/pause`: the job, now paused.
-  Future<RoutineDto> pauseRoutine(String botId, String id);
-
-  /// `POST .../hermes/api/jobs/{id}/resume`: the job, scheduled again. A
-  /// finished one-shot cannot be resumed ([RoutineDto.canToggle]).
-  Future<RoutineDto> resumeRoutine(String botId, String id);
-
-  /// `GET /bots/{botId}/hermes/v1/runs/{runId}`.
-  /// The latest [limit] rows of a session's transcript in Hermes, oldest
+  /// `GET /bots/{botId}/hermes/api/sessions/{id}/messages`: the latest
+  /// [limit] rows of a session's transcript in Hermes, oldest
   /// first: how a reply whose stream was lost is finished.
   Future<List<TranscriptRow>> listSessionTranscript(
     String botId,

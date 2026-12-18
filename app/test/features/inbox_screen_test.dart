@@ -6,7 +6,8 @@ import 'package:botbotbot/data/sync/outbox.dart';
 import 'package:botbotbot/features/inbox/application/inbox_actions.dart';
 import 'package:botbotbot/features/inbox/application/inbox_providers.dart';
 import 'package:botbotbot/features/inbox/presentation/inbox_card.dart';
-import 'package:botbotbot/features/inbox/presentation/inbox_screen.dart';
+import 'package:botbotbot/features/inbox/presentation/inbox_screen.dart'
+    show InboxItemScreen;
 import 'package:botbotbot/l10n/gen/app_localizations.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -116,7 +117,7 @@ void main() {
     tester,
   ) async {
     await seed(tester, [hermesApproval('a1')]);
-    await pumpScreen(tester, const InboxScreen());
+    await pumpScreen(tester, const _OpenCards());
     expect(
       find.text('Execute_code script execution. The script can mutate files'),
       findsOneWidget,
@@ -158,34 +159,11 @@ void main() {
     expect(find.textContaining("print('hi')"), findsOneWidget);
   });
 
-  inboxTest('empty inbox', (tester) async {
-    await pumpScreen(tester, const InboxScreen());
-    expect(find.text('Nothing waiting'), findsOneWidget);
-  });
-
-  inboxTest('without wiring the screen shows its error state', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          localizationsDelegates: const [
-            AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-          ],
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const InboxScreen(),
-        ),
-      ),
-    );
-    await tester.pump();
-    expect(find.text('Could not load the inbox'), findsOneWidget);
-  });
-
   inboxTest('a high-risk approval shows the warning and its input', (
     tester,
   ) async {
     await seed(tester, [approval('a1', risk: 'high')]);
-    await pumpScreen(tester, const InboxScreen());
+    await pumpScreen(tester, const _OpenCards());
     expect(find.text('APPROVAL NEEDED'), findsOneWidget);
     expect(find.text('High risk'), findsOneWidget);
     expect(find.text('rm -rf build/'), findsOneWidget);
@@ -196,13 +174,13 @@ void main() {
     tester,
   ) async {
     await seed(tester, [approval('a1')]);
-    await pumpScreen(tester, const InboxScreen());
+    await pumpScreen(tester, const _OpenCards());
 
     await tester.tap(find.text('Allow once'));
     await tester.runAsync(() => Future<void>.delayed(settle30));
     await tester.pump();
 
-    expect(find.text('Nothing waiting'), findsOneWidget);
+    expect(find.byType(InboxCard), findsNothing);
     final row = (await tester.runAsync(() => repo.item('a1')))!;
     expect(row.status, InboxStatus.resolved);
     expect(row.resolution, '{"choice":"once"}');
@@ -214,7 +192,7 @@ void main() {
 
   inboxTest('Always allow confirms before it sends', (tester) async {
     await seed(tester, [approval('a1')]);
-    await pumpScreen(tester, const InboxScreen());
+    await pumpScreen(tester, const _OpenCards());
 
     await tester.tap(find.text('Always allow'));
     await tester.pumpAndSettle();
@@ -241,7 +219,7 @@ void main() {
     tester,
   ) async {
     await seed(tester, [approval('u1', ok: false)]);
-    await pumpScreen(tester, const InboxScreen());
+    await pumpScreen(tester, const _OpenCards());
 
     expect(find.text('Allow once'), findsNothing);
     expect(find.textContaining('cannot be answered'), findsOneWidget);
@@ -267,7 +245,7 @@ void main() {
         },
       ),
     ]);
-    await pumpScreen(tester, const InboxScreen());
+    await pumpScreen(tester, const _OpenCards());
     await tester.tap(find.text('Docs'));
     await tester.runAsync(() => Future<void>.delayed(settle30));
     expect(
@@ -327,3 +305,23 @@ void main() {
 }
 
 const settle30 = Duration(milliseconds: 30);
+
+/// The open items as cards, as Activity shows them under Needs you.
+class _OpenCards extends ConsumerWidget {
+  const _OpenCards();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        for (final InboxItem item
+            in ref.watch(openInboxProvider).value ?? const [])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: InboxCard(key: ValueKey(item.id), item: item),
+          ),
+      ],
+    ),
+  );
+}

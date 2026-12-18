@@ -107,17 +107,3 @@ class DsTabBar extends StatelessWidget {
     );
   }
 }
-
-/// A screen not built yet (development only).
-class PlaceholderScreen extends StatelessWidget {
-  const PlaceholderScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(),
-    body: DsStateView(
-      icon: Icons.construction_rounded,
-      title: AppLocalizations.of(context).screenComingSoon,
-    ),
-  );
-}
