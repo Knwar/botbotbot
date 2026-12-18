@@ -41,6 +41,18 @@ export class DashboardSocket {
     return () => { this.listeners.delete(fn); };
   }
 
+  /** Opens the socket again with the current credential (after a sign-in or sign-out). */
+  reconnect(): void {
+    if (this.closed) return;
+    const old = this.ws;
+    this.ws = null;
+    if (this.ping !== null) clearInterval(this.ping);
+    this.ping = null;
+    old?.close();
+    this.failAll(new HttpProblem(502, 'hermes_unavailable', 'the sign-in to Hermes changed', { retryAfter: 1 }));
+    if (this.listeners.size > 0 && this.dashboard.configured) void this.connect().catch(() => { this.scheduleRetry(); });
+  }
+
   async call<T = unknown>(method: string, params: Record<string, unknown> = {}): Promise<T> {
     const ws = await this.connect().catch((err: unknown) => {
       throw err instanceof HttpProblem ? err : new HttpProblem(502, 'hermes_unavailable', 'Hermes cannot be reached', { cause: err, retryAfter: 10 });

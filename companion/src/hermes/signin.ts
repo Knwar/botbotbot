@@ -113,11 +113,23 @@ export class HermesSignIn implements TokenSource {
   private cached: { row: Row; stored: Stored } | null | undefined;
   private renewing: Promise<boolean> | null = null;
   private readonly pending = new Map<string, Pending>();
+  private readonly listeners = new Set<() => void>();
 
   constructor(opts: HermesSignInOptions) {
     this.o = opts;
     this.fetchImpl = opts.fetch ?? fetch;
     this.now = opts.now ?? Date.now;
+  }
+
+  /** Also called after every sign-in and sign-out (not renewals); returns the remover. */
+  onChange(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => { this.listeners.delete(fn); };
+  }
+
+  private changed(): void {
+    this.o.onChange?.();
+    for (const fn of this.listeners) fn();
   }
 
   get kind(): HermesAuthKind {
@@ -150,7 +162,7 @@ export class HermesSignIn implements TokenSource {
       )
       .run(kind, this.o.box.seal(JSON.stringify(stored)), meta.user ?? null, meta.provider ?? null, meta.expiresAt ?? null, this.now());
     this.cached = undefined;
-    if (!renewed) this.o.onChange?.();
+    if (!renewed) this.changed();
   }
 
   current(): string | null {
@@ -292,7 +304,7 @@ export class HermesSignIn implements TokenSource {
   private forget(): void {
     this.o.db.prepare('DELETE FROM hermes_auth').run();
     this.cached = undefined;
-    this.o.onChange?.();
+    this.changed();
   }
 
   private async redeem(code: string, verifier: string, user: string | null): Promise<void> {

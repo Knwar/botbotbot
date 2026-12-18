@@ -283,7 +283,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   const collector = new RunCollector(controlDeps, deps.collectorIntervalMs || 30_000);
   if (deps.collectorIntervalMs !== 0) collector.start();
-  const unwatchRooms = dashboard.configured && deps.collectorIntervalMs !== 0 ? watchRooms(controlDeps) : () => undefined;
+  const watching = deps.collectorIntervalMs !== 0 && (dashboard.configured || hermes.remote !== undefined);
+  const unwatchRooms = watching ? watchRooms(controlDeps) : () => undefined;
+  // An existing Hermes: the socket follows the sign-in.
+  const unwatchSignIn = hermes.remote?.signIn.onChange(() => { socket.reconnect(); }) ?? (() => undefined);
   const pushRoutes = makePushHandlers({
     push,
     actions: new ActionService(actionTokens, deps.actionResolver ?? inboxActionResolver(inbox.resolver)),
@@ -321,6 +324,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     clearInterval(pruneTimer);
     collector.stop();
     unwatchRooms();
+    unwatchSignIn();
     socket.close();
     streams.unwatch();
     proxies.stop();

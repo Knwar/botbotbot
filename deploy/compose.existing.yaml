@@ -1,0 +1,153 @@
+# botbotbot for a Hermes you already run (HERMES_MODE=remote).
+#
+#   cp .env.existing.example .env.existing    # then fill it in
+#   docker compose -f compose.existing.yaml --env-file .env.existing up -d --wait
+#
+# The companion, ntfy and the Tailscale front, without a Hermes of their own.
+# The companion talks to your Hermes over the network only: its API server
+# (chat, approvals) and its Web Access listener (bots, tasks, models, keys,
+# files), signed in like Hermes's own desktop app. It never reads or mounts
+# Hermes's folder and changes none of its settings unless you confirm it in
+# the app (Settings → Your Hermes). See README.md "Use your existing Hermes".
+#
+# No service publishes a host port: the phone reaches the companion (443) and
+# ntfy (8443) through the Tailscale front only.
+
+name: botbotbot-existing
+
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+
+x-ntfy-image: &ntfy-image binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
+
+services:
+  companion:
+    <<: *hardening
+    build:
+      context: ../companion
+    image: botbotbot/companion:dev
+    user: "10000:10000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      HERMES_MODE: remote
+      # Hermes's API server and Web Access listener, as this container reaches
+      # them. Hermes on this computer: http://host.docker.internal:<port>.
+      HERMES_URL: ${HERMES_URL:?set HERMES_URL in .env.existing}
+      HERMES_WEB_URL: ${HERMES_WEB_URL:?set HERMES_WEB_URL in .env.existing}
+      # Web Access as your phone reaches it (browser sign-in only).
+      HERMES_WEB_PUBLIC_URL: ${HERMES_WEB_PUBLIC_URL:-}
+      # token, password or browser; empty picks token when HERMES_WEB_TOKEN is set.
+      HERMES_AUTH: ${HERMES_AUTH:-}
+      HERMES_WEB_TOKEN: ${HERMES_WEB_TOKEN:-}
+      HERMES_API_KEY: ${HERMES_API_KEY:-}
+      TRUST_PROXY: tailscale
+      NTFY_URL: http://ntfy:80
+      PUBLIC_URL: ${PUBLIC_URL:-https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}}
+      NTFY_PUBLIC_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
+      NTFY_COMPANION_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
+      MACHINE_NAME: ${TS_HOSTNAME:-botbotbot}
+    volumes:
+      # The database and secret.key (the key that seals the sign-in to Hermes).
+      - companion-db:/var/lib/companion
+    networks: [backend]
+    # Hermes on this computer, from inside the container (Linux needs this line;
+    # Docker Desktop has the name already).
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    expose: ["8080"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: 256m
+
+  ntfy-init:
+    image: *ntfy-image
+    entrypoint: ["/bin/sh", "/init/init.sh"]
+    network_mode: none
+    restart: "no"
+    environment:
+      NTFY_COMPANION_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
+      NTFY_BASE_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
+    volumes:
+      - ./ntfy/server.yml:/etc/ntfy/server.yml:ro
+      - ./ntfy/init.sh:/init/init.sh:ro
+      - ntfy-auth:/var/lib/ntfy
+
+  ntfy:
+    <<: *hardening
+    image: *ntfy-image
+    command: ["serve"]
+    depends_on:
+      ntfy-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    environment:
+      NTFY_BASE_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
+    volumes:
+      - ./ntfy/server.yml:/etc/ntfy/server.yml:ro
+      - ntfy-cache:/var/cache/ntfy
+      - ntfy-auth:/var/lib/ntfy
+    networks: [backend]
+    expose: ["80"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 -O- http://127.0.0.1:80/v1/health | grep -q '\"healthy\":true'"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128m
+
+  # The TLS front, as in compose.yaml: :443 → companion, :8443 → ntfy.
+  tailscale:
+    <<: *hardening
+    image: tailscale/tailscale:v1.106.5@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387
+    hostname: ${TS_HOSTNAME:-botbotbot}
+    restart: unless-stopped
+    depends_on: [companion, ntfy]
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_HOSTNAME: ${TS_HOSTNAME:-botbotbot}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_USERSPACE: "true"
+      TS_ENABLE_HEALTH_CHECK: "true"
+      TS_LOCAL_ADDR_PORT: 127.0.0.1:9002
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale/serve.json:/config/serve.json:ro
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 -O /dev/null http://127.0.0.1:9002/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256m
+
+networks:
+  backend: {}
+
+volumes:
+  companion-db: {}
+  ntfy-cache: {}
+  ntfy-auth: {}
+  tailscale-state: {}

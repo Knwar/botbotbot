@@ -135,3 +135,47 @@ describe('tailscale serve config', () => {
     expect(env.TS_USERSPACE).toBe('true');
   });
 });
+
+describe('compose.existing.yaml (an existing Hermes)', () => {
+  interface Full extends Service {
+    user?: string;
+    read_only?: boolean;
+    volumes?: string[];
+    healthcheck?: unknown;
+    deploy?: { resources?: { limits?: { cpus?: string; memory?: string } } };
+  }
+  const existing = parse(read('compose.existing.yaml'), { merge: true }) as { services: Record<string, Full> };
+
+  it('runs no Hermes and never mounts Hermes\'s folder', () => {
+    expect(Object.keys(existing.services).sort()).toEqual(['companion', 'ntfy', 'ntfy-init', 'tailscale']);
+    const co = existing.services.companion;
+    expect(co?.environment?.HERMES_MODE).toBe('remote');
+    expect(co?.volumes).toEqual(['companion-db:/var/lib/companion']);
+    for (const bundledOnly of ['HERMES_DATA_DIR', 'HERMES_DASHBOARD_URL', 'HERMES_DASHBOARD_TOKEN', 'HERMES_DELIVERY_TOKEN']) {
+      expect(co?.environment?.[bundledOnly], bundledOnly).toBeUndefined();
+    }
+  });
+
+  it('is hardened like the bundled stack: no host port, pinned images, limits and healthchecks', () => {
+    for (const [name, svc] of Object.entries(existing.services)) {
+      expect(svc.ports, name).toBeUndefined();
+      if (name !== 'companion') expect(svc.image, name).toMatch(/^[\w./-]+:[\w.-]+@sha256:[0-9a-f]{64}$/);
+      if (name === 'ntfy-init') continue;
+      expect(svc.networks, name).toEqual(['backend']);
+      expect(svc.healthcheck, name).toBeDefined();
+      expect(svc.deploy?.resources?.limits?.memory, name).toBeDefined();
+    }
+    expect(existing.services.companion).toMatchObject({ user: '10000:10000', read_only: true, expose: ['8080'] });
+    // The same pins as the bundled stack.
+    for (const name of ['ntfy', 'tailscale']) expect(existing.services[name]?.image).toBe(compose.services[name]?.image);
+  });
+
+  it('documents every variable it reads in .env.existing.example', () => {
+    const example = read('.env.existing.example');
+    const used = new Set([...read('compose.existing.yaml').matchAll(/\$\{([A-Z_]+)[:}?-]/g)].map((m) => m[1]));
+    for (const name of used) {
+      if (name === 'PUBLIC_URL') continue;
+      expect(example, name).toMatch(new RegExp(`^${String(name)}=`, 'm'));
+    }
+  });
+});
