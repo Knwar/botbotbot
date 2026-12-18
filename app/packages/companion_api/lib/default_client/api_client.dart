@@ -6781,7 +6781,7 @@ abstract class ApiClient {
 
   /// Allow or stop a change the companion makes to an existing Hermes
   ///
-  /// `share_endpoints`: write local model servers (and their keys) to every bot, and give new bots the servers of the bot they come from.
+  /// `share_endpoints`: write local model servers (and their keys) to every bot, and give new bots the servers of the bot they come from. `mcp_sign_in_redirect`: point an MCP server's `oauth.redirect_uri` at the companion so a sign-in started on the phone comes back to it.
   Future<models.SetHermesConsentResponse200> setHermesConsent({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -7052,7 +7052,7 @@ abstract class ApiClient {
 
   /// Start signing in to a server that uses OAuth
   ///
-  /// Open `authorizationUrl` in the phone's browser, then poll `GET .../sign-in/{flowId}` until `approved` or `error`. The browser comes back to the companion (`oauth-callback`) when it has a public URL. Sign-ins are kept per bot (each bot is its own Hermes profile).
+  /// Open `authorizationUrl` in the phone's browser, then poll `GET .../sign-in/{flowId}` until `approved` or `error`. The browser comes back to the companion (`oauth-callback`) when it has a public URL. Sign-ins are kept per bot (each bot is its own Hermes profile). For that the companion points the server's `oauth.redirect_uri` at itself; on an existing Hermes (remote mode) it changes that setting only once the user allowed `mcp_sign_in_redirect` in Your Hermes, else 409 `consent_required`.
   @POST('/mcp-servers/{name}/sign-in')
   @Headers({'Content-Type': 'application/json'})
   Future<McpSignIn> startMcpSignIn({

@@ -13,4 +13,10 @@ const _$HermesFeatureIdEnumMap = {
   HermesFeatureId.tasks: 'tasks',
   HermesFeatureId.localModels: 'local_models',
   HermesFeatureId.files: 'files',
+  HermesFeatureId.library2: 'library',
+  HermesFeatureId.messaging: 'messaging',
+  HermesFeatureId.integrations: 'integrations',
+  HermesFeatureId.webhooks: 'webhooks',
+  HermesFeatureId.usage: 'usage',
+  HermesFeatureId.voice: 'voice',
 };

@@ -1,5 +1,5 @@
 import { HttpProblem } from '../http/errors.ts';
-import { requireBot, type ControlDeps } from './deps.ts';
+import { isDefault, requireBot, type ControlDeps } from './deps.ts';
 import { arr, isoOf, num, obj, str, type Obj } from './json.ts';
 import { INTERNAL_PLATFORMS } from './messaging.ts';
 
@@ -53,9 +53,14 @@ function pendingOf(res: Obj): { platform: string; requestId: string; userId: str
     .filter((p) => PLATFORM.test(p.platform) && !INTERNAL_PLATFORMS.has(p.platform) && REQUEST_ID.test(p.requestId));
 }
 
+/** How long a Hermes without a pairing store is left alone before asking again. */
+const NO_PAIRING_RETRY_MS = 30 * 60_000;
+
 export class PairingWatcher {
   private timer: NodeJS.Timeout | null = null;
   private running: Promise<void> | null = null;
+  /** Until when passes are skipped (a Hermes without a pairing store). */
+  private quietUntil = 0;
   private readonly d: ControlDeps;
   private readonly intervalMs: number;
 
@@ -65,7 +70,8 @@ export class PairingWatcher {
   }
 
   start(): void {
-    if (this.timer !== null || !this.d.dashboard.configured) return;
+    // Started whatever the sign-in: an existing Hermes (remote mode) is signed in to later, from the app.
+    if (this.timer !== null) return;
     this.timer = setInterval(() => { void this.tick(); }, this.intervalMs);
     this.timer.unref();
     void this.tick();
@@ -84,10 +90,17 @@ export class PairingWatcher {
   }
 
   private async pass(): Promise<void> {
+    if (this.d.now() < this.quietUntil) return;
     for (const p of this.d.profiles.profiles) {
       try {
         this.record(p.botId, obj(await this.d.dashboard.get('/api/pairing', { profile: p.botId })));
       } catch (err) {
+        if (err instanceof HttpProblem && err.status === 404 && err.code === 'hermes_not_found' && isDefault(p.botId)) {
+          // A Hermes without DM pairing: ask again in a while, without a warning every pass.
+          this.quietUntil = this.d.now() + NO_PAIRING_RETRY_MS;
+          this.d.log?.info({}, 'pairing watch: this Hermes has no pairing store; checking again later');
+          return;
+        }
         this.d.log?.warn({ botId: p.botId, err: err instanceof Error ? err.message : String(err) }, 'pairing watch: pass failed');
       }
     }

@@ -6,7 +6,8 @@ part 'set_hermes_consent_name.g.dart';
 
 @JsonEnum(alwaysCreate: true, valueField: 'value')
 enum SetHermesConsentName {
-  shareEndpoints("share_endpoints");
+  shareEndpoints("share_endpoints"),
+  mcpSignInRedirect("mcp_sign_in_redirect");
 
   const SetHermesConsentName(this.value);
 

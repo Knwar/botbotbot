@@ -8,4 +8,5 @@ part of 'set_hermes_consent_name.dart';
 
 const _$SetHermesConsentNameEnumMap = {
   SetHermesConsentName.shareEndpoints: 'share_endpoints',
+  SetHermesConsentName.mcpSignInRedirect: 'mcp_sign_in_redirect',
 };

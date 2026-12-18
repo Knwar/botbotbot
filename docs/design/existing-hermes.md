@@ -96,6 +96,7 @@ connection to the companion, and the user signs in once.
 | `bots.ts` `providerKeys`: root `.env` copied into a new bot | not needed: Hermes's own `POST /api/profiles` mirrors the launch profile's keys (`mirror_credentials`, default on, `profile_provision.py`), like the desktop app's "Share keys" default |
 | `endpoints.ts` `envOf`: a local model server's key, to copy it | `POST /api/env/reveal {key: <key_env>}?profile=<bot>` |
 | `media.ts`: `MEDIA:` files on the mount | `GET /api/files/download?path=…&profile=<bot>` (Hermes applies its sensitive-path guard; the companion keeps its own name/size checks) |
+| `library.ts`: each bot's media folders on the mount, sizes of files chats name | the bot's home is the profile's `path` from `/api/profiles`; folders are listed with `GET /api/files?path=…`, files opened through `/api/files/download` and deleted with `DELETE /api/files` (no hidden folders or key files, never another bot's) |
 | `cli/doctor.ts`: profile files | remote mode reports the connection check instead |
 
 The mount stays in bundled mode as it is (fast, tested, and it is the same
@@ -146,6 +147,15 @@ approval answers), the dashboard's answers (`/api/cron/jobs`,
 `/api/providers/custom-endpoints`, `/api/files/download`) and route presence (a
 404 means "this Hermes does not have it"). `/capabilities` reports them under
 `features.hermes`; the app hides a screen whose feature is off and says why.
+The screens added next to this work are probed the same way, each by its own
+read route: `messaging` (`/api/messaging/platforms/signature`), `integrations`
+(`/api/mcp/servers`), `webhooks` (`/api/webhooks`), `usage`
+(`/api/analytics/usage`), `voice` (`/api/audio/voice-config`) and, in remote
+mode, `library` (`/api/files`, and `files`). Without a sign-in (or, bundled,
+without a dashboard token) every feature that needs Hermes's management API is
+off with that reason. The pairing-request watcher starts whatever the sign-in
+and polls once one exists; a Hermes without a pairing store is asked again
+every 30 minutes, not every pass.
 
 ## Writes the companion would make to an existing install
 
@@ -159,6 +169,7 @@ Bundled mode owns its Hermes, so nothing changes there. In remote mode:
 | Local model servers (and their keys) written to **every** bot | only after the user allows "Share local model servers with every bot" in Your Hermes; otherwise only the bot the server was added from (the main bot) and bots that already have it |
 | A new bot gets the local model servers of the bot it came from | same permission |
 | Hermes's ntfy platform pointed at the companion | never |
+| An MCP server's `oauth.redirect_uri` pointed at the companion (so a sign-in started on the phone comes back) | only after the user allows "MCP sign-in from the phone" in Your Hermes; otherwise 409 `consent_required` and nothing is changed |
 | `approvals.mode` | never silently; Your Hermes offers "Ask before risky commands" (sets `manual`) with an explanation and a confirm |
 | Turning on the API server (`API_SERVER_KEY`, `API_SERVER_HOST=0.0.0.0`, gateway restart) | never silently; offered as a fix with an explanation and a confirm |
 

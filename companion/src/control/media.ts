@@ -40,7 +40,7 @@ const TYPES: Record<string, string> = {
 export const mediaType = (path: string): string => TYPES[extname(path).toLowerCase()] ?? 'application/octet-stream';
 
 /** Files that hold keys or private state: never served, wherever they are. */
-const SECRET_NAME = /^(\.env.*|auth.*\.json|.*\.(pem|key|p12|db|db-wal|db-shm|sqlite3?)|id_(rsa|ed25519|ecdsa).*|config\.ya?ml|.*\.token)$/i;
+export const SECRET_NAME = /^(\.env.*|auth.*\.json|.*\.(pem|key|p12|db|db-wal|db-shm|sqlite3?)|id_(rsa|ed25519|ecdsa).*|config\.ya?ml|.*\.token)$/i;
 
 const notFound = (): HttpProblem => new HttpProblem(404, 'media_not_found', 'This file is not available from the machine');
 

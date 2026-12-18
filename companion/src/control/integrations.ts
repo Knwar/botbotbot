@@ -170,7 +170,9 @@ function flowJson(res: Obj, bot: string): Record<string, unknown> {
  * browser back to its own address, which a phone cannot reach; so, when the
  * companion knows its public URL, it first points the server's
  * `oauth.redirect_uri` (a Hermes setting for a proxied callback) at the
- * companion's callback route, which passes the answer on.
+ * companion's callback route, which passes the answer on. On an existing
+ * Hermes that is a change to the user's own install: it needs the
+ * `mcp_sign_in_redirect` permission (Your Hermes), else 409 `consent_required`.
  */
 export async function startMcpSignIn(d: ControlDeps, name: string, bot: string | undefined): Promise<Record<string, unknown>> {
   checkName(name);
@@ -184,7 +186,17 @@ export async function startMcpSignIn(d: ControlDeps, name: string, bot: string |
     const current = str(obj(cfg.oauth).redirect_uri);
     const wanted = mcpCallbackUrl(publicUrl, name);
     if (current === null || current === '' || current === wanted || current.endsWith(`/mcp-servers/${encodeURIComponent(name)}/oauth-callback`)) {
-      if (current !== wanted) await d.dashboard.put('/api/config', { profile: b, body: { config: { mcp_servers: { [name]: { oauth: { redirect_uri: wanted } } } } } });
+      if (current !== wanted) {
+        // An existing Hermes (remote mode) is the user's own: its settings change only with their say-so.
+        if (!d.consents.granted('mcp_sign_in_redirect')) {
+          throw new HttpProblem(
+            409,
+            'consent_required',
+            'Signing in from the phone changes this server\'s sign-in return address in your Hermes. Allow it in Settings → Your Hermes, or sign in from Hermes itself.',
+          );
+        }
+        await d.dashboard.put('/api/config', { profile: b, body: { config: { mcp_servers: { [name]: { oauth: { redirect_uri: wanted } } } } } });
+      }
     }
   }
   const res = obj(await d.dashboard.post(`/api/mcp/servers/${encodeURIComponent(name)}/auth`, { profile: b, timeoutMs: 45_000 }));

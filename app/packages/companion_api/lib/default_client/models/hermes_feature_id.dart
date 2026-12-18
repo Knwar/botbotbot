@@ -11,7 +11,13 @@ enum HermesFeatureId {
   management("management"),
   tasks("tasks"),
   localModels("local_models"),
-  files("files");
+  files("files"),
+  library2("library"),
+  messaging("messaging"),
+  integrations("integrations"),
+  webhooks("webhooks"),
+  usage("usage"),
+  voice("voice");
 
   const HermesFeatureId(this.value);
 

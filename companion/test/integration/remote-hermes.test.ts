@@ -11,6 +11,7 @@ import { RemoteProfiles } from '../../src/hermes/remote-profiles.ts';
 import { SecretBox } from '../../src/hermes/secretbox.ts';
 import { HermesSignIn } from '../../src/hermes/signin.ts';
 import { DashboardClient } from '../../src/control/dashboard.ts';
+import { PairingWatcher } from '../../src/control/pairing.ts';
 import { pairedDevice } from '../support/devices.ts';
 import { createFakeHermesWeb, type FakeWeb, type FakeWebState } from '../support/fake-hermes-web.ts';
 import { createStubHermes, type StubHermes } from '../support/stub-hermes.ts';
@@ -177,7 +178,7 @@ describe('an existing Hermes, signed in with a session token (HERMES_WEB_TOKEN)'
     expect(r.web.state.endpoints.research).toBeUndefined();
 
     const allow = await r.app.inject({ method: 'PUT', url: '/hermes/connection/consents/share_endpoints', headers: r.auth, payload: { granted: true } });
-    expect(allow.json()).toEqual({ consents: [{ name: 'share_endpoints', granted: true }] });
+    expect(allow.json()).toEqual({ consents: [{ name: 'share_endpoints', granted: true }, { name: 'mcp_sign_in_redirect', granted: false }] });
     // The saved key is read back through reveal and copied to the bot that lacks it.
     const again = await r.app.inject({ method: 'POST', url: '/models/endpoints', headers: r.auth, payload: { id: 'omlx', name: 'oMLX', baseUrl: 'http://mac.local:8000/v1', model: 'qwen' } });
     expect(again.json()).toMatchObject({ bots: ['default', 'research'] });
@@ -195,6 +196,94 @@ describe('an existing Hermes, signed in with a session token (HERMES_WEB_TOKEN)'
     expect(r.web.state.env.scout).toMatchObject({ OPENROUTER_API_KEY: 'sk-or-1' });
     expect(r.hermes.profiles.keyFor('scout') ?? r.web.state.env.scout?.API_SERVER_KEY).toBe(r.web.state.env.scout?.API_SERVER_KEY);
   }, 20_000);
+});
+
+describe('the other features on an existing Hermes (nothing read from disk, nothing changed unasked)', () => {
+  const HOME = '/Users/ada/.hermes';
+
+  it('lists a bot\'s Library through Hermes\'s file listing, opens and deletes through its file API', async () => {
+    const r = await rig(
+      { HERMES_WEB_TOKEN: SESSION_TOKEN },
+      {
+        sessionToken: SESSION_TOKEN,
+        files: {
+          [`${HOME}/cache/images/cat.png`]: 'PNG',
+          [`${HOME}/cache/documents/report.pdf`]: 'PDF!',
+          [`${HOME}/cache/documents/.hidden/secret.txt`]: 'x',
+          [`${HOME}/cache/documents/keys.pem`]: 'x',
+          [`${HOME}/profiles/research/cache/images/chart.webp`]: 'WEBP',
+        },
+      },
+    );
+    const lib = await r.app.inject({ method: 'GET', url: '/library', headers: r.auth });
+    expect(lib.statusCode).toBe(200);
+    const items = lib.json<{ botId: string; path: string; kind: string; size: number; origin: string }[]>();
+    expect(items.map((i) => [i.botId, i.path, i.kind, i.size, i.origin]).sort()).toEqual([
+      ['default', `${HOME}/cache/documents/report.pdf`, 'document', 4, 'folder'],
+      ['default', `${HOME}/cache/images/cat.png`, 'image', 3, 'folder'],
+      ['research', `${HOME}/profiles/research/cache/images/chart.webp`, 'image', 4, 'folder'],
+    ]);
+    expect(r.web.seen).toContain('GET /api/files');
+
+    const open = await r.app.inject({ method: 'GET', url: `/bots/default/media?path=${encodeURIComponent(`${HOME}/cache/images/cat.png`)}`, headers: r.auth });
+    expect(open.body).toBe('PNG');
+
+    // Another bot's file, a key file, and a path outside the home stay where they are.
+    for (const [bot, path] of [['default', `${HOME}/profiles/research/cache/images/chart.webp`], ['default', `${HOME}/cache/documents/keys.pem`], ['default', '/etc/passwd']] as const) {
+      const res = await r.app.inject({ method: 'DELETE', url: `/bots/${bot}/library?path=${encodeURIComponent(path)}`, headers: r.auth });
+      expect(res.statusCode, path).toBe(404);
+    }
+    const del = await r.app.inject({ method: 'DELETE', url: `/bots/default/library?path=${encodeURIComponent(`${HOME}/cache/documents/report.pdf`)}`, headers: r.auth });
+    expect(del.statusCode).toBe(204);
+    expect(r.web.state.files[`${HOME}/cache/documents/report.pdf`]).toBeUndefined();
+    expect(r.web.state.files[`${HOME}/cache/documents/keys.pem`]).toBe('x');
+  });
+
+  it('reports the other lines\' features, and turns them all off until signed in', async () => {
+    const r = await rig({ HERMES_WEB_TOKEN: SESSION_TOKEN }, { sessionToken: SESSION_TOKEN, missing: ['/api/webhooks', '/api/files/download'] });
+    const byId = Object.fromEntries((await r.app.inject({ method: 'GET', url: '/hermes/connection', headers: r.auth })).json<Report>().features.map((f) => [f.id, f]));
+    for (const id of ['messaging', 'integrations', 'usage', 'voice']) expect(byId[id]?.available, id).toBe(true);
+    expect(byId.webhooks).toEqual({ id: 'webhooks', available: false, reason: 'this Hermes version does not have it' });
+    // The Library opens files through the file API it lacks.
+    expect(byId.library).toMatchObject({ available: false, reason: 'this Hermes version cannot send files' });
+
+    const out = await rig({ HERMES_AUTH: 'password' });
+    const off = (await out.app.inject({ method: 'GET', url: '/hermes/connection', headers: out.auth })).json<Report>().features;
+    for (const id of ['library', 'messaging', 'integrations', 'webhooks', 'usage', 'voice']) {
+      expect(off.find((f) => f.id === id), id).toEqual({ id, available: false, reason: 'not signed in to Hermes' });
+    }
+  });
+
+  it('watches for pairing requests once the user signs in, even when it started signed out', async () => {
+    const r = await rig({ HERMES_AUTH: 'password' }, { pairing: { default: [{ platform: 'telegram', request_id: 'req-0001', user_id: '42', user_name: 'Bo', age_minutes: 1 }] } });
+    const watcher = new PairingWatcher(r.app.core.controlDeps, 20);
+    watcher.start();
+    try {
+      await new Promise((res) => setTimeout(res, 60));
+      expect(r.web.seen).not.toContain('GET /api/pairing');
+      await r.app.inject({ method: 'POST', url: '/hermes/connection/sign-in', headers: r.auth, payload: { username: 'ada', password: 'correct horse' } });
+      await expect.poll(() => (r.db.prepare('SELECT request_id FROM pairing_requests').all() as { request_id: string }[]).map((x) => x.request_id), { timeout: 2000 }).toEqual(['req-0001']);
+    } finally {
+      watcher.stop();
+    }
+  });
+
+  it('changes an MCP server\'s sign-in return address only after the user allowed it', async () => {
+    const r = await rig(
+      { HERMES_WEB_TOKEN: SESSION_TOKEN, PUBLIC_URL: 'https://bbb.tail.ts.net' },
+      { sessionToken: SESSION_TOKEN, mcp: { default: [{ name: 'linear', url: 'https://mcp.linear.app/mcp', auth: 'oauth' }] } },
+    );
+    const refused = await r.app.inject({ method: 'POST', url: '/mcp-servers/linear/sign-in', headers: r.auth, payload: {} });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toMatchObject({ code: 'consent_required' });
+    expect(r.web.seen).not.toContain('PUT /api/config');
+    expect(r.web.seen).not.toContain('POST /api/mcp/servers/linear/auth');
+
+    await r.app.inject({ method: 'PUT', url: '/hermes/connection/consents/mcp_sign_in_redirect', headers: r.auth, payload: { granted: true } });
+    const ok = await r.app.inject({ method: 'POST', url: '/mcp-servers/linear/sign-in', headers: r.auth, payload: {} });
+    expect(ok.statusCode).toBe(201);
+    expect(r.web.state.config.default).toMatchObject({ mcp_servers: { linear: { oauth: { redirect_uri: 'https://bbb.tail.ts.net/mcp-servers/linear/oauth-callback' } } } });
+  });
 });
 
 describe('an existing Hermes, signed in with a username and password', () => {

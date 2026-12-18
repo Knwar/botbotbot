@@ -51,6 +51,8 @@ services:
       NTFY_PUBLIC_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
       NTFY_COMPANION_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
       MACHINE_NAME: ${TS_HOSTNAME:-botbotbot}
+      # Where outside services reach your Hermes's webhook listener, if you publish it (.env.existing.example).
+      WEBHOOK_PUBLIC_URL: ${WEBHOOK_PUBLIC_URL:-}
     volumes:
       # The database and secret.key (the key that seals the sign-in to Hermes).
       - companion-db:/var/lib/companion

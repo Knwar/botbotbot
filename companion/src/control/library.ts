@@ -3,7 +3,7 @@ import { basename, extname, isAbsolute, join, relative, sep } from 'node:path';
 import { HttpProblem } from '../http/errors.ts';
 import { gateway, isDefault, requireBot, type ControlDeps } from './deps.ts';
 import { arr, msOf, num, obj, str, type Obj } from './json.ts';
-import { MEDIA_MAX_BYTES, mediaType, resolveMedia } from './media.ts';
+import { MEDIA_MAX_BYTES, mediaType, resolveMedia, SECRET_NAME } from './media.ts';
 
 /**
  * The Library: files and images each bot made or received, in one place.
@@ -15,6 +15,11 @@ import { MEDIA_MAX_BYTES, mediaType, resolveMedia } from './media.ts';
  * the bot generated, screenshots, voice). Only files inside the bot's Hermes
  * home are listed (the main bot's home without the other bots' profiles),
  * and only those the media route would serve (no keys, no hidden folders).
+ *
+ * Bundled, the folders are read on the mount. With an existing Hermes
+ * (HERMES_MODE=remote) nothing is read from disk: the bot's home is the
+ * `path` Hermes reports for the profile, folders are listed through
+ * `GET /api/files`, and files are opened and deleted through Hermes's file API.
  */
 export type LibraryKind = 'image' | 'document' | 'audio' | 'video' | 'archive' | 'other';
 export const LIBRARY_KINDS: readonly LibraryKind[] = ['image', 'document', 'audio', 'video', 'archive', 'other'];
@@ -28,6 +33,8 @@ const MEDIA_DIRS = [
 const MAX_FILES_PER_DIR = 500;
 const SESSIONS_PER_BOT = 30;
 const MESSAGES_PER_SESSION = 200;
+/** Remote: at most this many folders are listed for the files chats name outside the media folders. */
+const REMOTE_REF_FOLDERS = 40;
 
 const KINDS: Record<LibraryKind, readonly string[]> = {
   image: ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.bmp', '.svg', '.heic', '.heif'],
@@ -106,17 +113,24 @@ export function pathsIn(message: Obj, home: string): string[] {
   return [...out].filter((p) => p.startsWith('/'));
 }
 
-/** The bot's Hermes home as Hermes writes it: `/opt/data` for the main bot, `/opt/data/profiles/<id>` for the others. */
-export function botHome(d: Pick<ControlDeps, 'hermesContainerHome'>, botId: string): string {
+/** The bot's Hermes home as Hermes writes paths: bundled, `/opt/data` for the main bot and `/opt/data/profiles/<id>` for the others; remote, the profile's `path` from Hermes (null until Hermes said). */
+export function botHome(d: Pick<ControlDeps, 'hermesContainerHome' | 'mode' | 'remote'>, botId: string): string | null {
+  if (d.mode === 'remote') return d.remote?.homeOf(botId) ?? null;
   const home = d.hermesContainerHome.replace(/\/+$/, '');
   return isDefault(botId) ? home : `${home}/profiles/${botId}`;
 }
 
-/** Whether a container path is inside the bot's home (the main bot's home leaves out the other bots). */
-export function inBotHome(d: Pick<ControlDeps, 'hermesContainerHome'>, botId: string, path: string): boolean {
+/** Whether a path is inside the bot's home (the main bot's home leaves out the other bots). */
+export function inBotHome(d: Pick<ControlDeps, 'hermesContainerHome' | 'mode' | 'remote'>, botId: string, path: string): boolean {
   const own = botHome(d, botId);
-  if (!path.startsWith(`${own}/`)) return false;
+  if (own === null || !path.startsWith(`${own}/`)) return false;
   return !isDefault(botId) || !path.startsWith(`${own}/profiles/`);
+}
+
+/** Remote: what the media route would refuse under the home (hidden folders, key files, `..`). */
+function privateInHome(home: string, path: string): boolean {
+  const parts = path.slice(home.length + 1).split('/');
+  return parts.some((p) => p === '' || p === '..' || p.startsWith('.')) || SECRET_NAME.test(basename(path));
 }
 
 /** The bot's home on this side of the mount, resolved. */
@@ -129,7 +143,7 @@ async function localHome(d: Pick<ControlDeps, 'hermesDataDir' | 'hermesContainer
   }
 }
 
-/** A library file of the bot: its real local path and size, or 404 `media_not_found`. */
+/** A library file of the bot (bundled): its real local path and size, or 404 `media_not_found`. */
 export async function libraryFile(d: ControlDeps, botId: string, path: string): Promise<{ local: string; size: number; mtimeMs: number }> {
   const notFound = new HttpProblem(404, 'media_not_found', 'This file is not in the bot\'s files');
   if (!inBotHome(d, botId, path)) throw notFound;
@@ -141,6 +155,47 @@ export async function libraryFile(d: ControlDeps, botId: string, path: string): 
   const st = await stat(real).catch(() => null);
   if (st === null || !st.isFile()) throw notFound;
   return { local: real, size: st.size, mtimeMs: st.mtimeMs };
+}
+
+interface Listed {
+  path: string;
+  size: number;
+  mtimeMs: number;
+}
+
+/**
+ * Remote: one folder through Hermes's file listing (`GET /api/files`), files
+ * and folders, with paths spelled under [dir] (Hermes answers resolved paths;
+ * a home that is a link keeps its own spelling here). A folder Hermes does not
+ * have, or refuses, is empty.
+ */
+async function listRemote(d: ControlDeps, botId: string, dir: string): Promise<{ files: Listed[]; dirs: string[] }> {
+  let res: Obj;
+  try {
+    res = obj(await d.dashboard.get('/api/files', { profile: botId, query: { path: dir } }));
+  } catch {
+    return { files: [], dirs: [] };
+  }
+  const files: Listed[] = [];
+  const dirs: string[] = [];
+  for (const e of arr(res.entries).map(obj)) {
+    const name = str(e.name);
+    if (name === null || name === '' || name.includes('/') || name.startsWith('.')) continue;
+    const path = `${dir}/${name}`;
+    if (e.is_directory === true) dirs.push(path);
+    else if (e.broken_link !== true) files.push({ path, size: num(e.size) ?? 0, mtimeMs: Math.round((num(e.mtime) ?? 0) * 1000) });
+  }
+  return { files, dirs };
+}
+
+async function filesInRemote(d: ControlDeps, botId: string, dir: string, depth: number, out: Listed[]): Promise<void> {
+  if (out.length >= MAX_FILES_PER_DIR) return;
+  const { files, dirs } = await listRemote(d, botId, dir);
+  for (const f of files) {
+    if (out.length >= MAX_FILES_PER_DIR) return;
+    out.push(f);
+  }
+  if (depth > 0) for (const sub of dirs) await filesInRemote(d, botId, sub, depth - 1, out);
 }
 
 async function filesIn(dir: string, depth: number, out: string[]): Promise<void> {
@@ -189,7 +244,8 @@ export class LibraryIndex {
   /** The files the bot's latest chats name. */
   private async refs(botId: string): Promise<Ref[]> {
     const d = this.d;
-    const home = d.hermesContainerHome.replace(/\/+$/, '');
+    const home = botHome(d, botId);
+    if (home === null) return [];
     let sessions: Obj[];
     try {
       sessions = arr(obj(await gateway(d, botId, 'GET', `/api/sessions?limit=${String(SESSIONS_PER_BOT)}`)).data).map(obj);
@@ -227,10 +283,14 @@ export class LibraryIndex {
 
   /** The bot's files, newest first. */
   async botItems(botId: string): Promise<Item[]> {
+    return this.d.mode === 'remote' ? this.remoteItems(botId) : this.localItems(botId);
+  }
+
+  private async localItems(botId: string): Promise<Item[]> {
     const d = this.d;
     const home = await localHome(d, botId);
-    if (home === null) return [];
     const containerHome = botHome(d, botId);
+    if (home === null || containerHome === null) return [];
     const found = new Map<string, Ref | null>();
     for (const ref of (await this.refs(botId)).sort((a, b) => b.at - a.at)) {
       if (inBotHome(d, botId, ref.path) && !found.has(ref.path)) found.set(ref.path, ref);
@@ -250,24 +310,57 @@ export class LibraryIndex {
       } catch {
         return null;
       }
-      const at = ref?.at ?? file.mtimeMs;
-      return {
-        botId,
-        path,
-        name: basename(path),
-        kind: kindOf(path),
-        mimeType: mediaType(path),
-        size: file.size,
-        modifiedAt: new Date(file.mtimeMs).toISOString(),
-        at: new Date(at).toISOString(),
-        sessionId: ref?.sessionId ?? null,
-        sessionTitle: ref?.sessionTitle ?? null,
-        origin: ref === null ? 'folder' : 'reply',
-        tooLarge: file.size > MEDIA_MAX_BYTES,
-      };
+      return itemOf(botId, path, ref, file.size, file.mtimeMs);
     });
     return items.filter((i): i is Item => i !== null);
   }
+
+  /** Remote: the same, through Hermes's file listing; files the chats name are found by listing their folders. */
+  private async remoteItems(botId: string): Promise<Item[]> {
+    const d = this.d;
+    const home = botHome(d, botId);
+    if (home === null) return [];
+    const ok = (path: string): boolean => inBotHome(d, botId, path) && !privateInHome(home, path);
+    const listed = new Map<string, Listed>();
+    await pool(MEDIA_DIRS, 4, async (dir) => {
+      const files: Listed[] = [];
+      await filesInRemote(d, botId, `${home}/${dir}`, 2, files);
+      for (const f of files) if (ok(f.path)) listed.set(f.path, f);
+    });
+    const refs = new Map<string, Ref>();
+    for (const ref of (await this.refs(botId)).sort((a, b) => b.at - a.at)) {
+      if (ok(ref.path) && !refs.has(ref.path)) refs.set(ref.path, ref);
+    }
+    // Sizes of files the chats name outside the media folders: one listing per folder.
+    const folders = [...new Set([...refs.keys()].filter((p) => !listed.has(p)).map((p) => p.slice(0, p.lastIndexOf('/'))))].slice(0, REMOTE_REF_FOLDERS);
+    await pool(folders, 4, async (dir) => {
+      for (const f of (await listRemote(d, botId, dir)).files) if (refs.has(f.path)) listed.set(f.path, f);
+    });
+    const items: Item[] = [];
+    for (const [path, ref] of refs) {
+      const f = listed.get(path);
+      if (f !== undefined) items.push(itemOf(botId, path, ref, f.size, f.mtimeMs));
+    }
+    for (const [path, f] of listed) if (!refs.has(path)) items.push(itemOf(botId, path, null, f.size, f.mtimeMs));
+    return items;
+  }
+}
+
+function itemOf(botId: string, path: string, ref: Ref | null, size: number, mtimeMs: number): Item {
+  return {
+    botId,
+    path,
+    name: basename(path),
+    kind: kindOf(path),
+    mimeType: mediaType(path),
+    size,
+    modifiedAt: new Date(mtimeMs).toISOString(),
+    at: new Date(ref?.at ?? mtimeMs).toISOString(),
+    sessionId: ref?.sessionId ?? null,
+    sessionTitle: ref?.sessionTitle ?? null,
+    origin: ref === null ? 'folder' : 'reply',
+    tooLarge: size > MEDIA_MAX_BYTES,
+  };
 }
 
 export async function listLibrary(d: ControlDeps, index: LibraryIndex, q: LibraryQuery): Promise<Item[]> {
@@ -286,6 +379,11 @@ export async function listLibrary(d: ControlDeps, index: LibraryIndex, q: Librar
 /** Deletes a library file through Hermes (the companion's view of the data is read-only). */
 export async function deleteLibraryFile(d: ControlDeps, botId: string, path: string): Promise<void> {
   requireBot(d, botId);
-  await libraryFile(d, botId, path);
+  if (d.mode === 'remote') {
+    const home = botHome(d, botId);
+    if (home === null || !inBotHome(d, botId, path) || privateInHome(home, path)) throw new HttpProblem(404, 'media_not_found', 'This file is not in the bot\'s files');
+  } else {
+    await libraryFile(d, botId, path);
+  }
   await d.dashboard.delete('/api/files', { profile: botId, body: { path, recursive: false } });
 }

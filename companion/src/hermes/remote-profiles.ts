@@ -61,6 +61,8 @@ export class RemoteProfiles implements RemoteProfileSource {
   private later: NodeJS.Timeout | null = null;
   private stopped = false;
   private facts: RemoteFacts = { multiplex: null, approvalsMode: null, unserved: [] };
+  /** Each bot's Hermes home as Hermes reports it (`path` in /api/profiles). */
+  private homes = new Map<string, string>();
 
   constructor(opts: RemoteProfilesOptions) {
     this.o = opts;
@@ -70,6 +72,11 @@ export class RemoteProfiles implements RemoteProfileSource {
 
   get remoteFacts(): RemoteFacts {
     return { ...this.facts, unserved: [...this.facts.unserved] };
+  }
+
+  /** The bot's home folder on Hermes's machine (`~/.hermes`, `~/.hermes/profiles/<name>`), or null before Hermes said. */
+  homeOf(botId: string): string | null {
+    return this.homes.get(botId) ?? null;
   }
 
   start(): void {
@@ -194,8 +201,14 @@ export class RemoteProfiles implements RemoteProfileSource {
       const t = approvals.timeout;
       if (typeof t === 'number' && Number.isInteger(t) && t > 0) approvalsTimeoutSec = t;
       const multiplex = obj(cfg.gateway).multiplex_profiles === true;
-      const names = (Array.isArray(obj(list).profiles) ? (obj(list).profiles as unknown[]) : [])
-        .map((p) => obj(p).name)
+      const listed = Array.isArray(obj(list).profiles) ? (obj(list).profiles as unknown[]).map(obj) : [];
+      const homes = new Map<string, string>();
+      for (const p of listed) {
+        if (typeof p.name === 'string' && typeof p.path === 'string' && p.path.startsWith('/')) homes.set(p.name, p.path.replace(/\/+$/, ''));
+      }
+      this.homes = homes;
+      const names = listed
+        .map((p) => p.name)
         .filter((n): n is string => typeof n === 'string')
         .sort((a, b) => (a === DEFAULT_BOT_ID ? -1 : b === DEFAULT_BOT_ID ? 1 : a.localeCompare(b)));
       if (!names.includes(DEFAULT_BOT_ID)) names.unshift(DEFAULT_BOT_ID);

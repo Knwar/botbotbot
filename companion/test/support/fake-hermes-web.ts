@@ -22,6 +22,12 @@ export interface FakeWebState {
   env: Record<string, Record<string, string>>;
   config: Record<string, Record<string, unknown>>;
   files: Record<string, string>;
+  /** Each profile's home (`path` in /api/profiles); files under it are listed by /api/files. */
+  homes: Record<string, string>;
+  /** MCP servers per profile (config.yaml `mcp_servers`). */
+  mcp: Record<string, Record<string, unknown>[]>;
+  /** Pending DM pairing requests per profile. */
+  pairing: Record<string, Record<string, unknown>[]>;
   endpoints: Record<string, Record<string, Record<string, unknown>>>;
   /** Routes this "Hermes version" does not have (answer 404). */
   missing: string[];
@@ -56,6 +62,9 @@ export async function createFakeHermesWeb(initial: Partial<FakeWebState> = {}): 
     env: { default: { API_SERVER_KEY: 'key-default' }, research: { API_SERVER_KEY: 'key-research' } },
     config: { default: { approvals: { mode: 'smart', timeout: 600 }, gateway: { multiplex_profiles: true } } },
     files: {},
+    homes: { default: '/Users/ada/.hermes', research: '/Users/ada/.hermes/profiles/research' },
+    mcp: {},
+    pairing: {},
     endpoints: {},
     missing: [],
     reveals: 0,
@@ -170,7 +179,7 @@ export async function createFakeHermesWeb(initial: Partial<FakeWebState> = {}): 
     // --- signed in ---
     if (!authed(req)) { json(res, 401, { error: 'unauthenticated', detail: 'Sign in' }); return; }
     if (route === 'GET /api/auth/me') { json(res, 200, { user_id: 'u', display_name: 'Ada', provider: 'basic' }); return; }
-    if (route === 'GET /api/profiles') { json(res, 200, { profiles: state.profiles.map((name) => ({ name, model: '', provider: '' })) }); return; }
+    if (route === 'GET /api/profiles') { json(res, 200, { profiles: state.profiles.map((name) => ({ name, path: state.homes[name] ?? `/Users/ada/.hermes/profiles/${name}`, model: '', provider: '' })) }); return; }
     if (route === 'GET /api/config') { json(res, 200, state.config[profile] ?? {}); return; }
     if (route === 'PUT /api/config') {
       const b = await body(req);
@@ -218,6 +227,39 @@ export async function createFakeHermesWeb(initial: Partial<FakeWebState> = {}): 
       res.end(content);
       return;
     }
+    if (route === 'GET /api/files') {
+      const dir = (u.searchParams.get('path') ?? '/Users/ada').replace(/\/+$/, '');
+      const names = new Map<string, { dir: boolean; size: number }>();
+      for (const [path, content] of Object.entries(state.files)) {
+        if (!path.startsWith(`${dir}/`)) continue;
+        const [first, ...rest] = path.slice(dir.length + 1).split('/');
+        if (first === undefined || first === '') continue;
+        names.set(first, rest.length > 0 ? { dir: true, size: 0 } : { dir: false, size: Buffer.byteLength(content) });
+      }
+      if (names.size === 0 && u.searchParams.has('path')) { json(res, 404, { detail: 'Path not found' }); return; }
+      json(res, 200, {
+        path: dir,
+        parent: null,
+        entries: [...names].map(([name, e]) => ({ name, path: `${dir}/${name}`, is_directory: e.dir, size: e.dir ? null : e.size, mtime: 1_700_000_000, mime_type: null })),
+        root: null,
+        locked_root: null,
+        can_change_path: true,
+      });
+      return;
+    }
+    if (route === 'DELETE /api/files') {
+      const b = await body(req);
+      if (state.files[String(b.path)] === undefined) { json(res, 404, { detail: 'Path not found' }); return; }
+      state.files = Object.fromEntries(Object.entries(state.files).filter(([k]) => k !== String(b.path)));
+      json(res, 200, { ok: true }); return;
+    }
+    if (route === 'GET /api/messaging/platforms/signature') { json(res, 200, { signature: 'sig' }); return; }
+    if (route === 'GET /api/mcp/servers') { json(res, 200, { servers: state.mcp[profile] ?? [] }); return; }
+    if (route === 'POST /api/mcp/servers/linear/auth') { json(res, 200, { flow_id: 'flow-0123456789', status: 'authorization_required', authorization_url: 'https://linear.app/oauth' }); return; }
+    if (route === 'GET /api/webhooks') { json(res, 200, { enabled: false, webhooks: [] }); return; }
+    if (route === 'GET /api/analytics/usage') { json(res, 200, { daily: [], by_model: [], totals: {} }); return; }
+    if (route === 'GET /api/audio/voice-config') { json(res, 200, { stt: { mode: 'relay', reason: 'stt disabled' }, tts: { mode: 'relay', reason: 'no credentials' } }); return; }
+    if (route === 'GET /api/pairing') { json(res, 200, { pending: state.pairing[profile] ?? [], approved: [] }); return; }
     if (route === 'GET /api/cron/jobs') { json(res, 200, []); return; }
     if (route === 'GET /api/providers/custom-endpoints') {
       json(res, 200, { endpoints: Object.entries(state.endpoints[profile] ?? {}).map(([id, e]) => ({ id, ...e })) }); return;

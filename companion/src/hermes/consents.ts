@@ -6,7 +6,7 @@ import type { Db } from '../db/db.ts';
  * say-so (docs/design/existing-hermes.md, "Writes"). The bundled Hermes is the
  * companion's own: everything is allowed there, as before.
  */
-export const CONSENTS = ['share_endpoints'] as const;
+export const CONSENTS = ['share_endpoints', 'mcp_sign_in_redirect'] as const;
 export type ConsentName = (typeof CONSENTS)[number];
 
 export function isConsent(name: string): name is ConsentName {

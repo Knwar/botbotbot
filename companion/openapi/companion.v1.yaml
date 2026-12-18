@@ -3073,6 +3073,8 @@ paths:
       description: >-
         `share_endpoints`: write local model servers (and their keys) to every bot,
         and give new bots the servers of the bot they come from.
+        `mcp_sign_in_redirect`: point an MCP server's `oauth.redirect_uri` at the
+        companion so a sign-in started on the phone comes back to it.
       x-scope: admin
       parameters:
         - name: name
@@ -3080,7 +3082,7 @@ paths:
           required: true
           schema:
             type: string
-            enum: [share_endpoints]
+            enum: [share_endpoints, mcp_sign_in_redirect]
       requestBody:
         required: true
         content:
@@ -3203,6 +3205,10 @@ paths:
         `GET .../sign-in/{flowId}` until `approved` or `error`. The browser
         comes back to the companion (`oauth-callback`) when it has a public
         URL. Sign-ins are kept per bot (each bot is its own Hermes profile).
+        For that the companion points the server's `oauth.redirect_uri` at
+        itself; on an existing Hermes (remote mode) it changes that setting
+        only once the user allowed `mcp_sign_in_redirect` in Your Hermes, else
+        409 `consent_required`.
       x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
@@ -4407,7 +4413,7 @@ components:
       properties:
         id:
           type: string
-          enum: [chat, approvals, management, tasks, local_models, files]
+          enum: [chat, approvals, management, tasks, local_models, files, library, messaging, integrations, webhooks, usage, voice]
         available:
           type: boolean
         reason:
@@ -4430,7 +4436,7 @@ components:
       properties:
         name:
           type: string
-          enum: [share_endpoints]
+          enum: [share_endpoints, mcp_sign_in_redirect]
         granted:
           type: boolean
     HermesSignIn:

@@ -30,7 +30,7 @@ export interface Check {
   detail: string | null;
 }
 
-export const FEATURE_IDS = ['chat', 'approvals', 'management', 'tasks', 'local_models', 'files'] as const;
+export const FEATURE_IDS = ['chat', 'approvals', 'management', 'tasks', 'local_models', 'files', 'library', 'messaging', 'integrations', 'webhooks', 'usage', 'voice'] as const;
 export type FeatureId = (typeof FEATURE_IDS)[number];
 
 export interface Feature {
@@ -51,6 +51,9 @@ export interface ConnectionDeps {
   fetch?: typeof fetch;
   now?: () => number;
 }
+
+/** Features that need Hermes's management API (the dashboard, or a signed-in Web Access). */
+const MANAGED: readonly FeatureId[] = ['management', 'tasks', 'local_models', 'files', 'library', 'messaging', 'integrations', 'webhooks', 'usage', 'voice'];
 
 const PROBE_TIMEOUT_MS = 4000;
 const FEATURES_TTL_MS = 5 * 60_000;
@@ -145,13 +148,22 @@ export class HermesConnection {
     }
     if (!this.d.dashboard.configured) {
       const why = this.d.config.hermesMode === 'remote' ? 'not signed in to Hermes' : 'Hermes management is not set up';
-      for (const id of ['management', 'tasks', 'local_models', 'files'] as const) set(id, false, why);
+      for (const id of MANAGED) set(id, false, why);
     } else {
+      // Each screen's own read route: present (2xx) or not (404 on a Hermes without it).
       const routes: [FeatureId, string][] = [
         ['management', '/api/profiles'],
         ['tasks', '/api/cron/jobs'],
         ['local_models', '/api/providers/custom-endpoints'],
+        ['messaging', '/api/messaging/platforms/signature'],
+        ['integrations', '/api/mcp/servers'],
+        ['webhooks', '/api/webhooks'],
+        ['usage', '/api/analytics/usage?days=1'],
+        ['voice', '/api/audio/voice-config'],
       ];
+      // The Library lists a bot's folders: from the mount (bundled) or Hermes's file listing (remote).
+      if (this.d.config.hermesMode === 'remote') routes.push(['library', '/api/files']);
+      else set('library', true, null);
       await Promise.all(
         routes.map(async ([id, path]) => {
           try {
@@ -171,6 +183,9 @@ export class HermesConnection {
         } catch (err) {
           set('files', false, `Hermes cannot be reached (${reasonOf(err)})`);
         }
+        // The Library opens its files the same way.
+        const files = out.get('files');
+        if (files?.available === false && out.get('library')?.available === true) set('library', false, files.reason);
       }
     }
     return FEATURE_IDS.map((id) => out.get(id) ?? { id, available: false, reason: 'not checked' });
