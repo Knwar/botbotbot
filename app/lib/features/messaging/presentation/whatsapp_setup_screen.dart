@@ -52,7 +52,7 @@ class _WhatsAppSetupScreenState extends ConsumerState<WhatsAppSetupScreen> {
   void dispose() {
     _poll?.cancel();
     final s = _setup;
-    if (s != null && !_done && s.status != 'connected') {
+    if (s != null && !_done && !_final(s.status)) {
       unawaited(
         _client
             .cancelWhatsAppSetup(id: widget.botId, setupId: s.setupId)

@@ -3,6 +3,7 @@ import 'package:botbotbot/data/sync/outbox.dart';
 import 'package:botbotbot/features/activity/presentation/activity_screen.dart';
 import 'package:botbotbot/features/inbox/application/inbox_actions.dart';
 import 'package:botbotbot/features/inbox/application/inbox_providers.dart';
+import 'package:dio/dio.dart' show ResponseBody;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -208,5 +209,37 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(milliseconds: 10));
+  });
+  testWidgets('someone asking to message a bot waits in Needs you', (
+    tester,
+  ) async {
+    var asking = [
+      {
+        'botId': 'scout',
+        'platform': 'telegram',
+        'requestId': 'r1',
+        'userId': '5550',
+        'userName': 'Ana',
+        'firstSeenAt': now.toUtc().toIso8601String(),
+      },
+    ];
+    server.routes['GET /pairing-requests'] = (_) => asking;
+    server.routes['POST /bots/scout/messaging/access/approve'] = (_) {
+      asking = [];
+      return ResponseBody.fromString('', 204);
+    };
+    await pump(tester);
+
+    expect(find.text('NEEDS YOU · 1'), findsOneWidget);
+    expect(find.text('Ana wants to message Scout on Telegram'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('pairing-approve-r1')));
+    await tester.pumpAndSettle();
+
+    final sent = server.sent('POST /bots/scout/messaging/access/approve');
+    expect(FakeCompanion.body(sent.single), {
+      'platform': 'telegram',
+      'requestId': 'r1',
+    });
+    expect(find.textContaining('NEEDS YOU'), findsNothing);
   });
 }

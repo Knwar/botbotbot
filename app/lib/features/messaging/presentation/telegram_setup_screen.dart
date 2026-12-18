@@ -39,9 +39,7 @@ class TelegramSetupScreen extends ConsumerStatefulWidget {
 }
 
 class _TelegramSetupScreenState extends ConsumerState<TelegramSetupScreen> {
-  late final _name = TextEditingController(
-    text: ref.read(botProvider(widget.botId)).value?.displayName ?? '',
-  );
+  final _name = TextEditingController();
   api.TelegramSetup? _setup;
   api.TelegramSetupStatus? _status;
   List<String> _allowed = const [];
@@ -56,6 +54,11 @@ class _TelegramSetupScreenState extends ConsumerState<TelegramSetupScreen> {
   void initState() {
     super.initState();
     _client = ref.read(apiClientProvider);
+    // The bot's own name, once known, unless something was typed already.
+    ref.listenManual(botProvider(widget.botId), (_, bot) {
+      final name = bot.value?.displayName;
+      if (name != null && _name.text.isEmpty) _name.text = name;
+    }, fireImmediately: true);
   }
 
   @override
