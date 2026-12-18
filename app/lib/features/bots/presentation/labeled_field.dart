@@ -17,6 +17,8 @@ class LabeledField extends StatelessWidget {
     this.minLines,
     this.mono = false,
     this.fieldKey,
+    this.obscureText = false,
+    this.keyboardType,
   });
 
   final String label;
@@ -32,6 +34,10 @@ class LabeledField extends StatelessWidget {
   /// The value in the monospace face (an ID).
   final bool mono;
   final Key? fieldKey;
+
+  /// A secret (an API key): hidden, never suggested.
+  final bool obscureText;
+  final TextInputType? keyboardType;
 
   @override
   Widget build(BuildContext context) {
@@ -55,10 +61,13 @@ class LabeledField extends StatelessWidget {
           onChanged: onChanged,
           maxLines: maxLines,
           minLines: minLines,
-          textCapitalization: mono
+          textCapitalization: mono || obscureText
               ? TextCapitalization.none
               : TextCapitalization.sentences,
-          autocorrect: !mono,
+          autocorrect: !mono && !obscureText,
+          enableSuggestions: !obscureText,
+          obscureText: obscureText,
+          keyboardType: keyboardType,
           style: mono
               ? DsTheme.mono(context, size: 15)
               : TextStyle(fontSize: 16, color: p.text),

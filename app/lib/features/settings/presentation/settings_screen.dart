@@ -12,6 +12,7 @@ import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
 import '../../capabilities/application/capabilities_providers.dart';
+import '../../hermes/application/hermes_providers.dart';
 import '../../machine/application/machine_providers.dart';
 import '../../models/application/models_providers.dart';
 import '../../shared/bot_avatar.dart';
@@ -36,6 +37,7 @@ class SettingsScreen extends ConsumerWidget {
     final keys = ref.watch(keysProvider).value;
     final theme = ref.watch(appearanceThemeProvider);
     final url = ref.watch(serverUrlProvider).value;
+    final hermes = ref.watch(hermesConnectionProvider).value;
 
     final connections = [
       ...?machine.value?.gateway.platforms.map((p) => p.name),
@@ -48,6 +50,7 @@ class SettingsScreen extends ConsumerWidget {
         child: RefreshIndicator(
           onRefresh: () async {
             ref
+              ..invalidate(hermesConnectionProvider)
               ..invalidate(machineProvider)
               ..invalidate(modelsProvider)
               ..invalidate(skillsProvider)
@@ -68,6 +71,23 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     _MachineCard(machine: machine, url: url),
                     DsSectionLabel(l10n.controlSettingsHermes),
+                    DsNavRow(
+                      label: l10n.hermesSettingsRow,
+                      value: hermes == null
+                          ? null
+                          : hermes.signIn?.signedIn == false
+                          ? l10n.hermesSettingsSignIn
+                          : missingChecks(hermes) > 0
+                          ? l10n.hermesSettingsToFix(missingChecks(hermes))
+                          : l10n.hermesSettingsAllSet,
+                      valueColor:
+                          hermes != null &&
+                              (hermes.signIn?.signedIn == false ||
+                                  missingChecks(hermes) > 0)
+                          ? DsPalette.of(context).warn
+                          : null,
+                      onTap: () => context.push(Routes.yourHermes),
+                    ),
                     DsNavRow(
                       label: l10n.controlSettingsModels,
                       value: models?.default2.model,

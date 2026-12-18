@@ -36,6 +36,8 @@ export interface HandlerDeps {
   messages: MessageStore;
   /** The management routes (control/handlers.ts). */
   control: Handlers;
+  /** What this Hermes has (probed; hermes/connection.ts); left out: nothing reported. */
+  hermesFeatures?: () => { id: string; available: boolean; reason: string | null }[];
 }
 
 const iso = (ms: number | null): string | null => (ms === null ? null : new Date(ms).toISOString());
@@ -141,6 +143,7 @@ export function makeHandlers(deps: HandlerDeps): Handlers {
           version: hermes.version ?? 'unknown',
           testedRange: { min: tested.min, max: tested.max, provisional: tested.provisional },
           inRange: hermes.inRange === true,
+          standing: hermes.standing ?? 'unknown',
         },
         features: {
           runs: true,
@@ -149,6 +152,7 @@ export function makeHandlers(deps: HandlerDeps): Handlers {
           chatTransport: chatTransport(tested),
           push: ['unifiedpush'],
           ntfyUrl: deps.ntfyPublicUrl,
+          hermes: deps.hermesFeatures?.() ?? [],
         },
       };
     },

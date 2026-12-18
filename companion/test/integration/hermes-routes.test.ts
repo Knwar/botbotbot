@@ -103,8 +103,8 @@ describe('/health, /capabilities and /bots against a stub Hermes', () => {
       apiVersion: 1,
       companionVersion: COMPANION_VERSION,
       minAppVersion: '0.1.0',
-      hermes: { version: '1.0.3', testedRange: { min: '1.0.3', max: '1.0.3', provisional: true }, inRange: true },
-      features: { runs: true, approvals: true, clarify: true, chatTransport: 'chat_stream', push: ['unifiedpush'], ntfyUrl: 'https://bbb.tail.ts.net:8443' },
+      hermes: { version: '1.0.3', testedRange: { min: '1.0.3', max: '1.0.3', provisional: true }, inRange: true, standing: 'tested' },
+      features: { runs: true, approvals: true, clarify: true, chatTransport: 'chat_stream', push: ['unifiedpush'], ntfyUrl: 'https://bbb.tail.ts.net:8443', hermes: [] },
     });
   });
 

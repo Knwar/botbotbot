@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-export const PINNED_FILES = ['deploy/compose.yaml', 'deploy/compose.test.yaml', 'deploy/test/prefix-images.txt', 'companion/Dockerfile'];
+export const PINNED_FILES = ['deploy/compose.yaml', 'deploy/compose.test.yaml', 'deploy/compose.existing.yaml', 'deploy/test/prefix-images.txt', 'companion/Dockerfile'];
 
 // repo:tag@sha256:<64 hex>, or a placeholder (`sha256:SOMETHING`) still to be filled.
 const PIN = /([a-z0-9][a-z0-9._/-]*):([\w][\w.-]*)@sha256:([0-9a-f]{64}|[A-Za-z_]+)/g;

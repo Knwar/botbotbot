@@ -71,7 +71,9 @@ export async function getModels(d: ControlDeps): Promise<Record<string, unknown>
   // Other providers Hermes already has working (a key in .env), so their models can be picked.
   for (const [slug, o] of optProviders) {
     if (KNOWN.some((k) => k.id === slug) || !bool(o.authenticated) || str(o.source) === 'canonical') continue;
-    rows.push({ id: slug, name: str(o.name) ?? slug, kind: 'key', status: 'key_saved', keyName: null, models: arr(o.models).filter((m): m is string => typeof m === 'string'), isDefault: slug === defaultProvider });
+    // A local model server (a `providers:` entry) is an endpoint; the app edits it under Local model servers.
+    const endpoint = bool(o.is_user_defined);
+    rows.push({ id: slug, name: str(o.name) ?? slug, kind: endpoint ? 'endpoint' : 'key', status: endpoint ? 'connected' : 'key_saved', keyName: null, models: arr(o.models).filter((m): m is string => typeof m === 'string'), isDefault: slug === defaultProvider });
   }
 
   const following: string[] = [];

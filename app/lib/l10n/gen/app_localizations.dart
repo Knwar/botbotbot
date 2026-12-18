@@ -4084,6 +4084,732 @@ abstract class AppLocalizations {
   /// **'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.'**
   String get chatsPersonaHint;
 
+  /// Models screen: section of OpenAI-compatible model servers the user runs (oMLX, Ollama, LM Studio...).
+  ///
+  /// In en, this message translates to:
+  /// **'Local model servers'**
+  String get controlServersSection;
+
+  /// Models screen: note under the local model servers.
+  ///
+  /// In en, this message translates to:
+  /// **'Models you run yourself (oMLX, Ollama, LM Studio, llama.cpp, vLLM…). Every bot can use them.'**
+  String get controlServersNote;
+
+  /// Models screen: button that opens the form for a new local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add local model server'**
+  String get controlServersAdd;
+
+  /// Models screen: a local model server row: its address and how many models it serves.
+  ///
+  /// In en, this message translates to:
+  /// **'{url} · {count, plural, =0{no models} =1{1 model} other{{count} models}}'**
+  String controlServerLine(String url, int count);
+
+  /// Models screen: a local model server row whose model is the default model.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model runs here'**
+  String get controlServerIsDefault;
+
+  /// Models screen: the server set by the deploy file, which the app cannot edit. deploy/.env and MODEL_BASE_URL are names, keep them.
+  ///
+  /// In en, this message translates to:
+  /// **'Set in deploy/.env (MODEL_BASE_URL)'**
+  String get controlServerFromDeploy;
+
+  /// Models screen: pill on a local model server row that picks one of its models as the default model.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get controlServerUse;
+
+  /// Title of the model picker opened from a local model server row.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model from {name}'**
+  String controlServerPickDefault(String name);
+
+  /// Title of the form for a new local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'Add local model server'**
+  String get controlServerNewTitle;
+
+  /// Title of the form for an existing local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model server'**
+  String get controlServerEditTitle;
+
+  /// Local model server form: label of the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get controlServerName;
+
+  /// Local model server form: hint in the name field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. oMLX on my Mac'**
+  String get controlServerNameHint;
+
+  /// Local model server form: label of the address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Base URL'**
+  String get controlServerUrl;
+
+  /// Local model server form: help under the address field, with examples. Keep the URLs as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to /v1. On the computer that runs Hermes: http://host.docker.internal:8000/v1. On another one: its LAN or Tailscale address, e.g. http://192.168.1.20:11434/v1'**
+  String get controlServerUrlHelp;
+
+  /// Local model server form: the address is not a URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a full address starting with http:// or https://'**
+  String get controlServerUrlInvalid;
+
+  /// Local model server form: warning title when the address is localhost or 127.0.0.1.
+  ///
+  /// In en, this message translates to:
+  /// **'localhost won\'t reach your computer'**
+  String get controlServerLoopbackTitle;
+
+  /// Local model server form: why localhost does not work and what to use instead. Keep host names and IPs as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes runs in Docker, so localhost and 127.0.0.1 mean the Hermes container, not your computer. If the server runs on the same computer, use host.docker.internal (Docker Desktop on Mac and Windows; this stack sets it up on Linux too). Otherwise use the computer\'s LAN or Tailscale IP. Either way, the server must listen on 0.0.0.0, not 127.0.0.1.'**
+  String get controlServerLoopbackBody;
+
+  /// Local model server form: button that replaces localhost in the address with host.docker.internal.
+  ///
+  /// In en, this message translates to:
+  /// **'Use host.docker.internal'**
+  String get controlServerUseHostDocker;
+
+  /// Local model server form: label of the key field.
+  ///
+  /// In en, this message translates to:
+  /// **'API key (optional)'**
+  String get controlServerKey;
+
+  /// Local model server form: hint in the key field.
+  ///
+  /// In en, this message translates to:
+  /// **'Only if the server asks for one'**
+  String get controlServerKeyHint;
+
+  /// Local model server form: help under the key field when a key is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'A key is saved. Leave this empty to keep it.'**
+  String get controlServerKeySaved;
+
+  /// Local model server form: checkbox that removes the saved key on save.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the saved key'**
+  String get controlServerKeyRemove;
+
+  /// Local model server form: label of the API type choice.
+  ///
+  /// In en, this message translates to:
+  /// **'API type'**
+  String get controlServerApiMode;
+
+  /// Local model server form: API type that Hermes detects.
+  ///
+  /// In en, this message translates to:
+  /// **'Detect (usually Chat Completions)'**
+  String get controlServerApiAuto;
+
+  /// Local model server form: API type name (OpenAI Chat Completions).
+  ///
+  /// In en, this message translates to:
+  /// **'Chat Completions'**
+  String get controlServerApiChat;
+
+  /// Local model server form: API type name (OpenAI Responses).
+  ///
+  /// In en, this message translates to:
+  /// **'Responses API'**
+  String get controlServerApiResponses;
+
+  /// Local model server form: API type name.
+  ///
+  /// In en, this message translates to:
+  /// **'Anthropic Messages'**
+  String get controlServerApiAnthropic;
+
+  /// Local model server form: button that asks Hermes to reach the server and list its models.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get controlServerTest;
+
+  /// Local model server form: while the test runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing from Hermes…'**
+  String get controlServerTesting;
+
+  /// Local model server form: the test reached the server.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Connected: 1 model found} other{Connected: {count} models found}}'**
+  String controlServerTestOk(int count);
+
+  /// Local model server form: the server answered at a slightly different address (with /v1 added or removed).
+  ///
+  /// In en, this message translates to:
+  /// **'It answered at {url}; that address will be saved.'**
+  String controlServerTestUrlChanged(String url);
+
+  /// Local model server form: the test request itself failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not run the test'**
+  String get controlServerTestFailed;
+
+  /// Local model server form: the raw message from Hermes under a test problem.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes said: {message}'**
+  String controlServerHermesSaid(String message);
+
+  /// Test problem: the address is localhost.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answered at localhost. That is the Hermes container, not your computer: use host.docker.internal or the computer\'s IP.'**
+  String get controlServerProblemLoopback;
+
+  /// Test problem: connection refused or no such host.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing answered at that address. Check that the server is running, the address and port are right, and that it listens on 0.0.0.0 (not 127.0.0.1). A firewall can block it too.'**
+  String get controlServerProblemUnreachable;
+
+  /// Test problem: timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer in time. Check that the Hermes machine can reach it (same network or tailnet) and that no firewall is in the way.'**
+  String get controlServerProblemTimeout;
+
+  /// Test problem: 401/403.
+  ///
+  /// In en, this message translates to:
+  /// **'The server refused the API key. Check the key, or leave it empty if the server needs none.'**
+  String get controlServerProblemAuth;
+
+  /// Test problem: 404 on /models.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answered, but has no model list there. The base URL usually ends in /v1, e.g. http://192.168.1.20:11434/v1'**
+  String get controlServerProblemNotFound;
+
+  /// Test problem: another HTTP error.
+  ///
+  /// In en, this message translates to:
+  /// **'The server answered with an error. Check the address, and the server\'s own log.'**
+  String get controlServerProblemHttp;
+
+  /// Test problem: the answer is not a model list (an HTML page, for example).
+  ///
+  /// In en, this message translates to:
+  /// **'Something answered, but it is not an OpenAI-compatible API. Check the port and the path (usually /v1).'**
+  String get controlServerProblemNotOpenai;
+
+  /// Test problem: the model list is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected, but no models are loaded. Load or download a model on the server, then test again.'**
+  String get controlServerProblemNoModels;
+
+  /// Test problem: the chat route is missing for the chosen API type.
+  ///
+  /// In en, this message translates to:
+  /// **'The server lists models but does not chat over this API type. Pick another API type below and test again.'**
+  String get controlServerProblemWrongApi;
+
+  /// Local model server form: label of the field with the model the server uses by default.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get controlServerModel;
+
+  /// Local model server form: hint in the model field.
+  ///
+  /// In en, this message translates to:
+  /// **'Test the connection to pick one, or type its id'**
+  String get controlServerModelHint;
+
+  /// Local model server form: label above the discovered models.
+  ///
+  /// In en, this message translates to:
+  /// **'Models it serves'**
+  String get controlServerModels;
+
+  /// Local model server form: switch that makes the chosen model the default model.
+  ///
+  /// In en, this message translates to:
+  /// **'Make it the default model for all bots'**
+  String get controlServerMakeDefault;
+
+  /// Local model server form: save button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get controlServerSave;
+
+  /// Snackbar after saving a local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} saved'**
+  String controlServerSaved(String name);
+
+  /// Local model server form: saving failed without a reason from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the server'**
+  String get controlServerSaveFailed;
+
+  /// Local model server form: remove button tooltip and confirm label.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get controlServerRemove;
+
+  /// Confirm title before removing a local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String controlServerRemoveTitle(String name);
+
+  /// Confirm message before removing a local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots can no longer use its models. Nothing changes on the server itself.'**
+  String get controlServerRemoveMessage;
+
+  /// Snackbar after removing a local model server.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} removed'**
+  String controlServerRemoved(String name);
+
+  /// Local model server form: the server is missing from some bots.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on every bot yet. Save to add it to all of them.'**
+  String get controlServerNotOnAllBots;
+
+  /// Local model server form: the server to edit was removed.
+  ///
+  /// In en, this message translates to:
+  /// **'This server is no longer on the machine.'**
+  String get controlServerGone;
+
+  /// Settings row that opens the Your Hermes screen (the Hermes the companion uses).
+  ///
+  /// In en, this message translates to:
+  /// **'Your Hermes'**
+  String get hermesSettingsRow;
+
+  /// Value of the Your Hermes settings row when every requirement is met.
+  ///
+  /// In en, this message translates to:
+  /// **'All set'**
+  String get hermesSettingsAllSet;
+
+  /// Value of the Your Hermes settings row: how many requirements are missing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 thing to fix} other{{count} things to fix}}'**
+  String hermesSettingsToFix(int count);
+
+  /// Value of the Your Hermes settings row when the companion is not signed in to Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in needed'**
+  String get hermesSettingsSignIn;
+
+  /// Title of the screen about the Hermes the companion uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Hermes'**
+  String get hermesTitle;
+
+  /// Intro of Your Hermes when the companion runs its own (bundled) Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'This machine runs its own Hermes, set up together with the companion. Its settings are in deploy/hermes on the machine.'**
+  String get hermesModeBundled;
+
+  /// Intro of Your Hermes when the companion uses an existing Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'The companion uses a Hermes you already run. It changes Hermes\'s settings only when you confirm it here.'**
+  String get hermesModeRemote;
+
+  /// Section label: the addresses of Hermes the companion uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses'**
+  String get hermesAddressesSection;
+
+  /// Row label: Hermes's Web Access address (management).
+  ///
+  /// In en, this message translates to:
+  /// **'Web Access'**
+  String get hermesWebAccess;
+
+  /// Row label: Hermes's API server address (chat).
+  ///
+  /// In en, this message translates to:
+  /// **'API server'**
+  String get hermesApiServer;
+
+  /// Row label: Hermes's version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get hermesVersion;
+
+  /// Hermes's version and how it compares with what the companion was tested with.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} ({standing, select, tested{tested} newer{newer than tested} untested_older{older than tested} older{too old} other{not compared}})'**
+  String hermesVersionValue(String version, String standing);
+
+  /// Value of a row whose value the companion has not found out yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not known yet'**
+  String get hermesNotKnown;
+
+  /// Section label: how the companion signs in to Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in'**
+  String get hermesSignInSection;
+
+  /// The companion is signed in to Hermes as this user.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in as {user}'**
+  String hermesSignedInAs(String user);
+
+  /// The companion is signed in to Hermes (user not known).
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get hermesSignedIn;
+
+  /// The companion signs in with a token from its own settings file.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in with the session token set on the machine (HERMES_WEB_TOKEN).'**
+  String get hermesSignedInFromEnv;
+
+  /// Shown when the companion is not signed in to Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in. Until you sign in, only the main bot can chat, and bots, tasks and models can\'t be managed.'**
+  String get hermesSignedOut;
+
+  /// Button: the companion forgets its sign-in to Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get hermesSignOut;
+
+  /// Title of the dialog that confirms signing out of Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of Hermes?'**
+  String get hermesSignOutTitle;
+
+  /// Message of the dialog that confirms signing out of Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'The companion forgets its sign-in. Other bots and management stop working until you sign in again.'**
+  String get hermesSignOutMessage;
+
+  /// Field label: Hermes's session token.
+  ///
+  /// In en, this message translates to:
+  /// **'Session token'**
+  String get hermesTokenLabel;
+
+  /// Help under the session token field: where to find it.
+  ///
+  /// In en, this message translates to:
+  /// **'HERMES_DASHBOARD_SESSION_TOKEN from your Hermes\'s .env file.'**
+  String get hermesTokenHelp;
+
+  /// Field label: username for Hermes's sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get hermesUsername;
+
+  /// Field label: password for Hermes's sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get hermesPassword;
+
+  /// Help under the username and password fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Hermes\'s own sign-in. The password is used once and not kept; the companion keeps Hermes\'s sign-in, encrypted.'**
+  String get hermesPasswordHelp;
+
+  /// Label of the choice of Hermes sign-in method.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with'**
+  String get hermesProvider;
+
+  /// Button that signs the companion in to Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get hermesSignInButton;
+
+  /// Button that opens Hermes's sign-in page in the browser for this provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with {provider}'**
+  String hermesBrowserButton(String provider);
+
+  /// Help next to the browser sign-in button.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens your Hermes\'s sign-in page in the browser. When it says you\'re done, come back here.'**
+  String get hermesBrowserHelp;
+
+  /// Shown while the app waits for the browser sign-in to finish.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the browser…'**
+  String get hermesBrowserWaiting;
+
+  /// Text of the page the browser shows when the Hermes sign-in has finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in. You can go back to the app.'**
+  String get hermesBrowserDonePage;
+
+  /// Shown when the browser sign-in did not come back in time or was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in didn\'t finish. Try again.'**
+  String get hermesBrowserFailed;
+
+  /// Shown when browser sign-in is chosen but Hermes offers no browser providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Hermes offers no sign-in page. Set HERMES_AUTH to token or password on the machine.'**
+  String get hermesNoBrowserSignIn;
+
+  /// Snackbar after signing in to Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in to Hermes'**
+  String get hermesSignedInDone;
+
+  /// Section label: what the companion needs of Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Requirements'**
+  String get hermesChecksSection;
+
+  /// Name of one requirement the companion checks on Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'{id, select, reachable{Hermes answers} web_access{Web Access is on} signed_in{Signed in} api_server{API server is on} version{Supported version} approvals{Asks before risky commands} other_bots{Every bot is served} other{Requirement}}'**
+  String hermesCheckTitle(String id);
+
+  /// Result of one requirement check.
+  ///
+  /// In en, this message translates to:
+  /// **'{status, select, ok{OK} missing{Missing} warn{Check this} other{Not checked}}'**
+  String hermesCheckStatus(String status);
+
+  /// How to fix a requirement that is missing, in plain words.
+  ///
+  /// In en, this message translates to:
+  /// **'{id, select, reachable{The companion can\'t reach Hermes at this address. Check that Hermes is running, that HERMES_WEB_URL is right, and that no firewall blocks the port.} web_access{Turn on Web Access in Hermes\'s config.yaml (webapp: enabled: true, host: 0.0.0.0, port: 9120) with a sign-in, then restart Hermes.} signed_in{Sign in above. The session token, or a username and password, come from whoever set up Hermes.} api_server{Set API_SERVER_KEY and API_SERVER_HOST=0.0.0.0 in Hermes\'s .env and restart it, or turn it on below.} version{Update Hermes. The companion needs Hermes 1.0.3 or later.} approvals{Bots run risky commands without asking. Set approvals.mode to manual or smart in Hermes\'s config.yaml, or change it below.} other_bots{Only the main bot is served to apps. Turn on gateway.multiplex_profiles in Hermes\'s config.yaml, or change it below.} other{}}'**
+  String hermesCheckFix(String id);
+
+  /// Note when Hermes's version is newer than tested.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes is newer than the companion was tested with. What it reports works; anything it lacks is listed under What works.'**
+  String get hermesCheckVersionNewer;
+
+  /// What the check found (Hermes's words or a short fact).
+  ///
+  /// In en, this message translates to:
+  /// **'Found: {detail}'**
+  String hermesCheckFound(String detail);
+
+  /// Button: set Hermes to ask before risky commands.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask first'**
+  String get hermesFixApprovals;
+
+  /// Title of the dialog that confirms changing Hermes's approvals mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before risky commands?'**
+  String get hermesFixApprovalsTitle;
+
+  /// Message of the dialog that confirms changing Hermes's approvals mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets approvals.mode to manual in your Hermes\'s config.yaml. Bots then wait for your answer before risky commands. This also applies to other apps that use this Hermes.'**
+  String get hermesFixApprovalsMessage;
+
+  /// Button: let Hermes serve every bot to apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Serve every bot'**
+  String get hermesFixMultiplex;
+
+  /// Title of the dialog that confirms turning on multiplex_profiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Serve every bot to apps?'**
+  String get hermesFixMultiplexTitle;
+
+  /// Message of the dialog that confirms turning on multiplex_profiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Turns on gateway.multiplex_profiles in your Hermes\'s config.yaml and restarts its gateway. Chats running now stop.'**
+  String get hermesFixMultiplexMessage;
+
+  /// Button: turn on Hermes's API server.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get hermesFixApiServer;
+
+  /// Title of the dialog that confirms turning on Hermes's API server.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the API server?'**
+  String get hermesFixApiServerTitle;
+
+  /// Message of the dialog that confirms turning on Hermes's API server.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes a new API_SERVER_KEY and API_SERVER_HOST=0.0.0.0 to your Hermes\'s .env and restarts its gateway. Other apps that use the old key need the new one.'**
+  String get hermesFixApiServerMessage;
+
+  /// Confirm button of a dialog that changes a setting of Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Change it'**
+  String get hermesFixConfirm;
+
+  /// Confirm button of a dialog that changes a setting of Hermes and restarts it.
+  ///
+  /// In en, this message translates to:
+  /// **'Change and restart'**
+  String get hermesFixRestartConfirm;
+
+  /// Snackbar after a setting of Hermes was changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed'**
+  String get hermesFixDone;
+
+  /// Snackbar after a setting of Hermes was changed and Hermes restarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed. Hermes is restarting.'**
+  String get hermesFixRestarting;
+
+  /// Section label: the features this Hermes has.
+  ///
+  /// In en, this message translates to:
+  /// **'What works'**
+  String get hermesFeaturesSection;
+
+  /// Name of a feature the app offers with Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'{id, select, chat{Chat} approvals{Approvals} management{Bots and settings} tasks{Tasks} local_models{Local model servers} files{Files from bots} other{Feature}}'**
+  String hermesFeatureName(String id);
+
+  /// A feature this Hermes has.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get hermesFeatureOn;
+
+  /// A feature this Hermes lacks, and why (Hermes's or the companion's words).
+  ///
+  /// In en, this message translates to:
+  /// **'Not available: {reason}'**
+  String hermesFeatureOff(String reason);
+
+  /// A feature this Hermes lacks, without a reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available'**
+  String get hermesFeatureOffShort;
+
+  /// Section label: the bots on this Hermes and whether the companion can reach them.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots'**
+  String get hermesBotsSection;
+
+  /// A bot the companion can reach.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get hermesBotReady;
+
+  /// A bot the companion cannot reach yet, without a reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Not reachable yet'**
+  String get hermesBotNotReady;
+
+  /// Section label: changes the companion may make to Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get hermesPermissionsSection;
+
+  /// Switch: allow the companion to add local model servers to every bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Share local model servers with every bot'**
+  String get hermesShareEndpoints;
+
+  /// Explains the share local model servers switch.
+  ///
+  /// In en, this message translates to:
+  /// **'On: a model server you add in this app goes to every bot on your Hermes, with its key, and new bots get the servers of the bot they start from. Off: it goes to the main bot only.'**
+  String get hermesShareEndpointsHelp;
+
+  /// Shown in place of a section whose feature this Hermes lacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available on this Hermes: {reason}'**
+  String hermesUnavailableHere(String reason);
+
   /// Tooltip of the button that stops the bot's reply in progress.
   ///
   /// In en, this message translates to:

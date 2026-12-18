@@ -16,6 +16,8 @@ export interface TestedHermes {
   source?: string;
   min: string;
   max: string;
+  /** The oldest Hermes the companion works with at all; older is refused (not ready). Defaults to `min`. */
+  supportedMin?: string;
   chatApprovals: ChatApprovals;
   /** Path templates (with {sid}, {rid}); only when chatApprovals is "session". */
   chatApprovalPath?: string;
@@ -57,6 +59,7 @@ export function parseTested(value: unknown): TestedHermes {
     runsHonourSessionId: bool('runsHonourSessionId'),
   };
   if (typeof v.source === 'string') tested.source = v.source;
+  if (v.supportedMin !== undefined) tested.supportedMin = str('supportedMin');
   if (chatApprovals === 'session') {
     for (const k of ['chatApprovalPath', 'chatClarifyPath'] as const) {
       const p = str(k);
@@ -106,6 +109,31 @@ export function compareParts(a: number[], b: number[]): number {
     if (d !== 0) return d < 0 ? -1 : 1;
   }
   return 0;
+}
+
+/**
+ * Where a Hermes version stands (docs/design/existing-hermes.md §5):
+ * - `tested`: within [min, max];
+ * - `newer`: above max (runs, features probed);
+ * - `older`: below supportedMin, or between supportedMin and min (`untested_older`);
+ * - `unknown`: no numeric version (e.g. a commit build) that is not min or max.
+ */
+export type VersionStanding = 'tested' | 'newer' | 'untested_older' | 'older' | 'unknown';
+
+export function versionStanding(version: string, t: Pick<TestedHermes, 'min' | 'max' | 'supportedMin'>): VersionStanding {
+  if (inTestedRange(version, t)) return 'tested';
+  const v = numericParts(version);
+  const hi = numericParts(t.max);
+  const lo = numericParts(t.supportedMin ?? t.min);
+  if (v === null) return 'unknown';
+  if (hi !== null && compareParts(v, hi) > 0) return 'newer';
+  if (lo !== null && compareParts(v, lo) < 0) return 'older';
+  return lo === null ? 'unknown' : 'untested_older';
+}
+
+/** Whether the companion runs against this standing (COMPANION_ALLOW_UNTESTED_HERMES lets every one through). */
+export function standingRuns(standing: VersionStanding, allowUntested: boolean): boolean {
+  return allowUntested || standing === 'tested' || standing === 'newer' || standing === 'untested_older';
 }
 
 /**

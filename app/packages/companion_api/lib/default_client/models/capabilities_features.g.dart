@@ -23,6 +23,7 @@ CapabilitiesFeatures _$CapabilitiesFeaturesFromJson(Map<String, dynamic> json) {
       'clarify',
       'chatTransport',
       'push',
+      'hermes',
     ],
   );
   return CapabilitiesFeatures(
@@ -34,6 +35,9 @@ CapabilitiesFeatures _$CapabilitiesFeaturesFromJson(Map<String, dynamic> json) {
     ),
     push: CapabilitiesFeatures._read_push(json['push']),
     ntfyUrl: json['ntfyUrl'] as String?,
+    hermes: (json['hermes'] as List<dynamic>?)
+        ?.map((e) => HermesFeature.fromJson(e as Map<String, dynamic>))
+        .toList(),
     additionalProperties:
         CapabilitiesFeatures._extras(json, 'additionalProperties') == null
         ? const {}
@@ -54,4 +58,5 @@ Map<String, dynamic> _$CapabilitiesFeaturesToJson(
   ),
   'push': ?CapabilitiesFeatures._write_push(instance.push),
   'ntfyUrl': instance.ntfyUrl,
+  'hermes': ?instance.hermes?.map((e) => e.toJson()).toList(),
 };

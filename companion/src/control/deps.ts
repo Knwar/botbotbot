@@ -8,6 +8,9 @@ import type { BotMessage, MessageStore } from '../messages/store.ts';
 import type { PushService } from '../push/service.ts';
 import { hermesDetail, type DashboardClient } from './dashboard.ts';
 import type { DashboardSocket } from './socket.ts';
+import type { HermesMode } from '../config.ts';
+import type { Consents } from '../hermes/consents.ts';
+import type { RemoteProfiles } from '../hermes/remote-profiles.ts';
 
 /** What the management routes share. */
 export interface ControlDeps {
@@ -27,6 +30,12 @@ export interface ControlDeps {
   hermesContainerHome: string;
   /** WEBHOOK_PUBLIC_URL: where outside services reach Hermes's webhook listener; null or absent when unset. */
   webhookPublicUrl?: string | null;
+  /** bundled: Hermes's folder is mounted; remote: an existing Hermes, through its API only. */
+  mode: HermesMode;
+  /** Remote mode: the profiles read over Hermes's API (keys, reveals). */
+  remote?: RemoteProfiles | undefined;
+  /** What the user allowed the companion to change on an existing Hermes. */
+  consents: Consents;
   messages: MessageStore;
   /** Bots' pictures and backgrounds, and their photos. */
   appearance: AppearanceStore;

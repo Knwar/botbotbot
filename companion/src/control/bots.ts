@@ -5,6 +5,7 @@ import { randomSeed } from '../appearance/store.ts';
 import { defaultColor, defaultDisplayName, listBots, type Bot } from '../bots.ts';
 import { HttpProblem } from '../http/errors.ts';
 import { DEFAULT_BOT_ID, PROFILE_NAME, parseDotenv } from '../hermes/profiles.ts';
+import { copyEndpointsTo } from './endpoints.ts';
 import { expandEnv, gateway, isDefault, requireBot, type ControlDeps } from './deps.ts';
 import { arr, bool, isoOf, obj, str } from './json.ts';
 
@@ -194,6 +195,10 @@ export async function createBot(d: ControlDeps, input: BotCreate): Promise<Bot> 
   checkMeta(input);
   checkToolsets(input.toolsets);
   if (d.profiles.profile(input.id) !== undefined) throw new HttpProblem(409, 'bot_exists', 'a bot with this ID already exists');
+  if (d.remote?.remoteFacts.multiplex === false) {
+    // The profile would exist in Hermes, but its API server would not serve it to the app.
+    throw new HttpProblem(409, 'hermes_single_profile', 'This Hermes serves only its main bot to apps. Turn on gateway.multiplex_profiles in its config.yaml, restart it, then add bots.');
+  }
   if (input.cloneFrom != null) requireBot(d, input.cloneFrom);
 
   const body: Record<string, unknown> = { name: input.id };
@@ -209,7 +214,11 @@ export async function createBot(d: ControlDeps, input: BotCreate): Promise<Bot> 
   // A profile reads keys only from its own .env: give it a gateway key and the provider keys.
   const key = randomBytes(20).toString('hex');
   await d.dashboard.put('/api/env', { body: { key: 'API_SERVER_KEY', value: key, profile: input.id } });
-  if (input.cloneFrom == null) {
+  d.remote?.remember(input.id, key);
+  if (d.mode === 'remote') {
+    // An existing Hermes copies the main profile's keys into a new profile itself (its
+    // "Share keys" default); the companion copies nothing of its own there.
+  } else if (input.cloneFrom == null) {
     for (const [k, v] of Object.entries(providerKeys(d))) {
       await d.dashboard.put('/api/env', { body: { key: k, value: v, profile: input.id } });
     }
@@ -219,6 +228,13 @@ export async function createBot(d: ControlDeps, input: BotCreate): Promise<Bot> 
       if (k === 'MODEL_API_KEY' && v === 'none') continue;
       await d.dashboard.put('/api/env', { body: { key: k, value: v, profile: input.id } });
     }
+  }
+  // Local model servers live in each profile's config.yaml: a new bot needs them to run on one
+  // (on an existing Hermes, only when the user allowed sharing them with every bot).
+  if (d.consents.granted('share_endpoints')) {
+    await copyEndpointsTo(d, input.id, input.cloneFrom ?? DEFAULT_BOT_ID).catch((err: unknown) => {
+      d.log?.warn({ botId: input.id, err: err instanceof Error ? err.message : String(err) }, 'could not copy the local model servers');
+    });
   }
   await setToolsets(d, input.id, input.toolsets, input.messageOtherBots);
 

@@ -119,10 +119,12 @@ describe('companion doctor', () => {
     expect(doctorExitCode(checks)).not.toBe(0);
   });
 
-  it('fails the version line out of range, and warns under COMPANION_ALLOW_UNTESTED_HERMES=1', async () => {
+  it('warns on a newer Hermes, fails an unsupported older one, and only warns under COMPANION_ALLOW_UNTESTED_HERMES=1', async () => {
     stub.state.version = '2.0.0';
     try {
-      expect(byName(await runDoctor({ config: loadConfig(env()), tested }))['hermes version']?.status).toBe('FAIL');
+      expect(byName(await runDoctor({ config: loadConfig(env()), tested }))['hermes version']).toMatchObject({ status: 'WARN', detail: expect.stringContaining('newer than tested') as unknown });
+      stub.state.version = '0.9.0';
+      expect(byName(await runDoctor({ config: loadConfig(env()), tested }))['hermes version']).toMatchObject({ status: 'FAIL', detail: expect.stringContaining('older than this companion supports') as unknown });
       expect(byName(await runDoctor({ config: loadConfig(env({ COMPANION_ALLOW_UNTESTED_HERMES: '1' })), tested }))['hermes version']?.status).toBe('WARN');
     } finally {
       stub.state.version = '1.1.0';

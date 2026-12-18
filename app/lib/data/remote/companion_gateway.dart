@@ -70,6 +70,7 @@ class CapabilitiesDto {
     this.runs = true,
     this.approvals = true,
     this.clarify = true,
+    this.hermesUnavailable = const {},
   });
 
   final int apiVersion;
@@ -84,6 +85,10 @@ class CapabilitiesDto {
   final bool runs;
   final bool approvals;
   final bool clarify;
+
+  /// `features.hermes`: what the Hermes behind the server lacks, by feature
+  /// id (`tasks`, `local_models`, ...), with the server's reason.
+  final Map<String, String> hermesUnavailable;
 }
 
 /// A message a bot sent on its own, such as a scheduled job's result

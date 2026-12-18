@@ -49,21 +49,19 @@ describe('HermesGate', () => {
     vi.useRealTimers();
   });
 
-  function makeGate(over: Partial<HermesGateOptions> = {}): { gate: HermesGate; outOfRange: string[] } {
-    const outOfRange: string[] = [];
+  function makeGate(over: Partial<HermesGateOptions> = {}): { gate: HermesGate } {
     const g = new HermesGate({
       hermesUrl: stub.url,
       tested,
       allowUntested: false,
       defaultKey: () => 'key-default',
-      onOutOfRange: (v) => outOfRange.push(v),
       retryMs: 20,
       probeMs: 20,
       timeoutMs: 500,
       ...over,
     });
     gate = g;
-    return { gate: g, outOfRange };
+    return { gate: g };
   }
 
   it('starts with Hermes down, answers 503 hermes_unavailable, then passes once Hermes is up', async () => {
@@ -104,22 +102,49 @@ describe('HermesGate', () => {
     timeouts.mockRestore();
   });
 
-  it('stops the process when the version is outside tested.json', async () => {
+  it('runs against a Hermes newer than tested.json, marked untested', async () => {
     stub = await createStubHermes({ version: '1.3.0' });
     await stub.listen();
-    const { gate: g, outOfRange } = makeGate();
+    const { gate: g } = makeGate();
     await g.check();
-    expect(outOfRange).toEqual(['1.3.0']);
-    expect(g.status()).toMatchObject({ checked: false, version: '1.3.0', inRange: false });
+    expect(g.status()).toMatchObject({ checked: true, version: '1.3.0', inRange: false, standing: 'newer', unsupported: false });
+    expect(() => { g.assertReady(); }).not.toThrow();
   });
 
-  it('with COMPANION_ALLOW_UNTESTED_HERMES=1, continues with inRange false', async () => {
-    stub = await createStubHermes({ version: '1.3.0' });
+  it('refuses a Hermes older than supportedMin with 503 hermes_unsupported, without stopping', async () => {
+    stub = await createStubHermes({ version: '0.9.0' });
     await stub.listen();
-    const { gate: g, outOfRange } = makeGate({ allowUntested: true });
+    const { gate: g } = makeGate();
     await g.check();
-    expect(outOfRange).toEqual([]);
-    expect(g.status()).toMatchObject({ checked: true, version: '1.3.0', inRange: false });
+    expect(g.status()).toMatchObject({ checked: false, version: '0.9.0', standing: 'older', unsupported: true });
+    expect(() => { g.assertReady(); }).toThrow(expect.objectContaining({ status: 503, code: 'hermes_unsupported' }) as Error);
+  });
+
+  it('between supportedMin and min it runs as untested', async () => {
+    stub = await createStubHermes({ version: '1.0.1' });
+    await stub.listen();
+    const { gate: g } = makeGate({ tested: { ...tested, min: '1.0.2', supportedMin: '1.0.0' } });
+    await g.check();
+    expect(g.status()).toMatchObject({ checked: true, standing: 'untested_older' });
+  });
+
+  it('with COMPANION_ALLOW_UNTESTED_HERMES=1, an older Hermes runs too', async () => {
+    stub = await createStubHermes({ version: '0.9.0' });
+    await stub.listen();
+    const { gate: g } = makeGate({ allowUntested: true });
+    await g.check();
+    expect(g.status()).toMatchObject({ checked: true, version: '0.9.0', inRange: false, standing: 'older' });
+  });
+
+  it('picks up an upgrade of a Hermes that was too old', async () => {
+    stub = await createStubHermes({ version: '0.9.0' });
+    await stub.listen();
+    const { gate: g } = makeGate();
+    await g.check();
+    expect(g.status().unsupported).toBe(true);
+    stub.state.version = '1.1.0';
+    await g.check();
+    expect(g.status()).toMatchObject({ checked: true, unsupported: false, version: '1.1.0', standing: 'tested' });
   });
 
   it('keeps retrying when Hermes reports no version (unless untested is allowed)', async () => {

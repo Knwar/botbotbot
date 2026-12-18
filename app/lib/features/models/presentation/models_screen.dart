@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../data/remote/management.dart';
+import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
 import '../../settings/presentation/control_widgets.dart';
@@ -62,6 +63,34 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
       );
       ref
         ..invalidate(modelsProvider)
+        ..invalidate(allBotsProvider);
+    });
+  }
+
+  /// Makes one of [server]'s models the default model.
+  Future<void> _useServer(api.Models models, api.ModelEndpoint server) async {
+    final l10n = AppLocalizations.of(context);
+    final choice = await pickModel(
+      context,
+      title: l10n.controlServerPickDefault(server.name),
+      models: models.copyWith(
+        providers: [
+          for (final p in models.providers)
+            if (p.id == server.id) p,
+        ],
+      ),
+      current: (models.default2.provider, models.default2.model),
+    );
+    if (choice == null) return;
+    await _change(() async {
+      await manage(
+        () => _client.setDefaultModel(
+          body: api.ModelChoice(provider: choice.$1, model: choice.$2),
+        ),
+      );
+      ref
+        ..invalidate(modelsProvider)
+        ..invalidate(modelEndpointsProvider)
         ..invalidate(allBotsProvider);
     });
   }
@@ -171,12 +200,15 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
           error: error,
           onRetry: () => ref
             ..invalidate(modelsProvider)
+            ..invalidate(modelEndpointsProvider)
             ..invalidate(keysProvider),
         ),
         AsyncData(value: final m) ||
         AsyncLoading(value: final m?) => RefreshIndicator(
           onRefresh: () async {
-            ref.invalidate(keysProvider);
+            ref
+              ..invalidate(keysProvider)
+              ..invalidate(modelEndpointsProvider);
             await ref
                 .refresh(modelsProvider.future)
                 .then<void>((_) {}, onError: (_) {});
@@ -203,6 +235,13 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
     final p = DsPalette.of(context);
     final bots = ref.watch(botsProvider).value ?? const <api.Bot>[];
     final pinned = m.scheduled.mode == api.ScheduledModelMode.pinned;
+    final servers = ref.watch(modelEndpointsProvider);
+    // A local model server is listed under its own section, not twice.
+    final serverIds = {for (final e in servers.value ?? const []) e.id};
+    final providers = [
+      for (final provider in m.providers)
+        if (!serverIds.contains(provider.id)) provider,
+    ];
     return [
       Container(
         padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
@@ -280,8 +319,9 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
           ),
         ),
       DsSectionLabel(l10n.controlModelsProviders),
-      for (final (i, provider) in m.providers.indexed)
-        _providerRow(context, provider, last: i == m.providers.length - 1),
+      for (final (i, provider) in providers.indexed)
+        _providerRow(context, provider, last: i == providers.length - 1),
+      ..._serverSection(context, m, servers),
       if (m.botsOnOtherModel.isNotEmpty) ...[
         DsSectionLabel(l10n.controlModelsOtherBots),
         for (final b in m.botsOnOtherModel)
@@ -347,6 +387,88 @@ class _ModelsScreenState extends ConsumerState<ModelsScreen> {
       trailing: action,
       divider: !last,
     );
+  }
+
+  List<Widget> _serverSection(
+    BuildContext context,
+    api.Models m,
+    AsyncValue<List<api.ModelEndpoint>> servers,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final p = DsPalette.of(context);
+    final list = servers.value;
+    final off = ref.watch(hermesFeatureOffProvider('local_models'));
+    if (off != null) {
+      return [
+        DsSectionLabel(l10n.controlServersSection),
+        Padding(
+          key: const ValueKey('servers-unavailable'),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+          child: Text(
+            off.isEmpty
+                ? l10n.hermesFeatureOffShort
+                : l10n.hermesUnavailableHere(off),
+            style: TextStyle(fontSize: 13, height: 1.45, color: p.warn),
+          ),
+        ),
+      ];
+    }
+    return [
+      DsSectionLabel(l10n.controlServersSection),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+        child: Text(
+          l10n.controlServersNote,
+          style: TextStyle(fontSize: 13, height: 1.45, color: p.textMuted),
+        ),
+      ),
+      if (servers.hasError && list == null)
+        ControlRow(
+          title: l10n.controlLoadFailed,
+          divider: false,
+          trailing: ControlPillButton(
+            label: l10n.stateRetry,
+            onPressed: () => ref.invalidate(modelEndpointsProvider),
+          ),
+        )
+      else if (list == null)
+        const Padding(
+          padding: EdgeInsets.all(DsSpacing.m),
+          child: Center(child: CircularProgressIndicator()),
+        )
+      else
+        for (final e in list)
+          ControlRow(
+            key: ValueKey('server-${e.id}'),
+            title: e.name,
+            subtitle: [
+              l10n.controlServerLine(e.baseUrl, e.models.length),
+              if (e.isDefault) l10n.controlServerIsDefault,
+              if (!e.editable) l10n.controlServerFromDeploy,
+            ].join('\n'),
+            subtitleColor: e.isDefault ? p.ok : null,
+            onTap: e.editable
+                ? () => context.push(Routes.modelServer(e.id))
+                : null,
+            trailing: e.isDefault || e.models.isEmpty
+                ? (e.editable
+                      ? Icon(Icons.chevron_right_rounded, color: p.textMuted)
+                      : null)
+                : ControlPillButton(
+                    label: l10n.controlServerUse,
+                    onPressed: () => _useServer(m, e),
+                  ),
+          ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const ValueKey('server-add'),
+          onPressed: () => context.push(Routes.newModelServer),
+          icon: const Icon(Icons.add_rounded),
+          label: Text(l10n.controlServersAdd),
+        ),
+      ),
+    ];
   }
 
   Widget _otherBotRow(BuildContext context, api.BotModel b, api.Bot? bot) {

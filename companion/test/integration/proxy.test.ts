@@ -58,7 +58,7 @@ describe('Hermes proxy against a stub Hermes', () => {
     const config = loadConfig({ HERMES_URL: stubUrl, HERMES_DATA_DIR: dir, MIN_APP_VERSION: '0.1.0' });
     profiles = new ProfileStore(dir, { minReloadIntervalMs: 0 });
     const t = { ...loadTested(), ...tested };
-    const gate = new HermesGate({ hermesUrl: stubUrl, tested: t, allowUntested: false, defaultKey: () => profiles.keyFor('default'), onOutOfRange: () => undefined });
+    const gate = new HermesGate({ hermesUrl: stubUrl, tested: t, allowUntested: false, defaultKey: () => profiles.keyFor('default') });
     hermes = { tested: t, profiles, gate };
     db = openDb(':memory:');
     events = [];

@@ -17,6 +17,7 @@ import * as webhooks from './webhooks.ts';
 import { RateLimiter } from '../http/ratelimit.ts';
 import { HttpProblem } from '../http/errors.ts';
 import type { ControlDeps } from './deps.ts';
+import * as endpoints from './endpoints.ts';
 import * as machine from './machine.ts';
 import * as messaging from './messaging.ts';
 import { getMedia } from './media.ts';
@@ -325,6 +326,22 @@ export function makeControlHandlers(d: ControlDeps, watcher: PairingWatcher): Ha
     },
     setDefaultModel: async (req: Req) => models.setDefaultModel(d, body<{ provider: string; model: string }>(req)),
     setScheduledModel: async (req: Req) => models.setScheduledModel(d, body<{ mode: 'default' | 'pinned'; provider?: string | null; model?: string | null }>(req)),
+    listModelEndpoints: async (_req: Req, reply: Rep) => {
+      noStore(reply);
+      return endpoints.listEndpoints(d);
+    },
+    saveModelEndpoint: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return endpoints.saveEndpoint(d, body<endpoints.EndpointSave>(req));
+    },
+    testModelEndpoint: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return endpoints.testEndpoint(d, body<endpoints.EndpointTest>(req));
+    },
+    deleteModelEndpoint: async (req: Req, reply: Rep) => {
+      await endpoints.deleteEndpoint(d, params(req).endpointId ?? '');
+      return reply.code(204).send();
+    },
     listKeys: async (_req: Req, reply: Rep) => {
       noStore(reply);
       return models.listKeys(d);

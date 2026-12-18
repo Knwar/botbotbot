@@ -27,6 +27,8 @@ const SPEC_SCHEMA: Record<string, string[]> = {
   appearance_images: ['id', 'bot_id', 'type', 'size', 'created_at'],
   pairing_requests: ['bot_id', 'platform', 'request_id', 'user_id', 'user_name', 'first_seen_at', 'last_seen_at', 'status', 'closed_at', 'closed_by_device'],
   chat_settings: ['bot_id', 'session_id', 'provider', 'model', 'reasoning_effort', 'locked', 'updated_at'],
+  hermes_auth: ['id', 'kind', 'sealed', 'user_name', 'provider', 'expires_at', 'updated_at'],
+  hermes_consents: ['name', 'granted_at', 'device_id'],
 };
 
 const hash = (n: number) => Buffer.alloc(32, n);

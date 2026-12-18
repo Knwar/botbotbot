@@ -29,7 +29,8 @@ export class RunCollector {
   }
 
   start(): void {
-    if (this.timer !== null || !this.d.dashboard.configured) return;
+    // An existing Hermes may be signed in to later: each pass checks.
+    if (this.timer !== null || this.d.dashboard.baseUrl === null) return;
     this.timer = setInterval(() => { void this.tick(); }, this.intervalMs);
     this.timer.unref();
     void this.tick();

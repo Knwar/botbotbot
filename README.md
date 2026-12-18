@@ -12,7 +12,7 @@ approval and clarify requests from your phone.
 | ------------- | -------------------------------------------------------------------- |
 | `companion/`  | The companion service: Node 24, TypeScript, Fastify. Its HTTP API is defined first in `companion/openapi/companion.v1.yaml`. |
 | `app/`        | The Flutter app.                                                     |
-| `deploy/`     | The Docker Compose stack you run at home (companion, Hermes, ntfy, Tailscale). |
+| `deploy/`     | The Docker Compose stack you run at home (companion, Hermes, ntfy, Tailscale), or the companion alone for a Hermes you already run ([Use your existing Hermes](deploy/README.md#use-your-existing-hermes)). |
 | `evals/`      | Evaluation tasks and results.                                        |
 | `docs/`       | Phase notes and decisions.                                           |
 

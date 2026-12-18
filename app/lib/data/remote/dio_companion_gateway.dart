@@ -65,6 +65,10 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
       runs: c.features.runs,
       approvals: c.features.approvals,
       clarify: c.features.clarify,
+      hermesUnavailable: {
+        for (final f in c.features.hermes ?? const <HermesFeature>[])
+          if (!f.available) f.id.value: f.reason ?? '',
+      },
     );
   });
 

@@ -63,6 +63,28 @@ Map<String, Object?> modelsJson({
   ],
 };
 
+Map<String, Object?> server(
+  String id,
+  String name, {
+  String baseUrl = 'http://host.docker.internal:8000/v1',
+  List<String> models = const ['qwen3-30b', 'gemma-3-12b'],
+  bool hasApiKey = false,
+  bool isDefault = false,
+  bool editable = true,
+  List<String> bots = const ['default', 'scout'],
+}) => {
+  'id': id,
+  'name': name,
+  'baseUrl': baseUrl,
+  'model': models.isEmpty ? '' : models.first,
+  'models': models,
+  'apiMode': '',
+  'hasApiKey': hasApiKey,
+  'isDefault': isDefault,
+  'editable': editable,
+  'bots': bots,
+};
+
 Map<String, Object?> key(
   String name, {
   bool isSet = false,
@@ -86,6 +108,7 @@ FakeCompanion companion({Map<String, Answer> more = const {}}) =>
         key('FIRECRAWL_API_KEY', advanced: true, description: 'Web'),
       ],
       'GET /bots': (_) => bots,
+      'GET /models/endpoints': (_) => <Object>[],
       ...more,
     });
 
@@ -287,5 +310,96 @@ void main() {
 
     expect(find.text('claude-sonnet'), findsNothing);
     expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('lists local model servers once, and uses one for the default', (
+    tester,
+  ) async {
+    final c = companion(
+      more: {
+        'GET /models': (_) => modelsJson(
+          providers: [
+            provider(
+              'anthropic',
+              'Anthropic',
+              status: 'key_saved',
+              keyName: 'ANTHROPIC_API_KEY',
+              models: ['claude-sonnet'],
+              isDefault: true,
+            ),
+            provider(
+              'omlx',
+              'oMLX',
+              kind: 'endpoint',
+              status: 'connected',
+              models: ['qwen3-30b', 'gemma-3-12b'],
+            ),
+            provider(
+              'custom',
+              'Local endpoint',
+              kind: 'endpoint',
+              status: 'connected',
+              models: ['llama'],
+            ),
+          ],
+        ),
+        'GET /models/endpoints': (_) => [
+          server('omlx', 'oMLX'),
+          server(
+            'custom',
+            'Custom',
+            baseUrl: 'http://mac.tail.ts.net:8000/v1',
+            models: ['llama'],
+            editable: false,
+          ),
+        ],
+        'PUT /models/default': (_) => modelsJson(),
+      },
+    );
+    await pumpControl(tester, const ModelsScreen(), companion: c);
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('server-custom')),
+      200,
+    );
+    expect(find.text('LOCAL MODEL SERVERS'), findsOneWidget);
+    // Each server once: in its own section, not under the providers too.
+    expect(find.text('oMLX'), findsOneWidget);
+    expect(find.text('Local endpoint'), findsNothing);
+    expect(
+      find.text('http://host.docker.internal:8000/v1 · 2 models'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('Set in deploy/.env (MODEL_BASE_URL)'),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('server-omlx')),
+        matching: find.text('Use'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Default model from oMLX'), findsOneWidget);
+    // Only this server's models are offered.
+    expect(find.widgetWithText(ListTile, 'claude-sonnet'), findsNothing);
+    await tester.tap(find.widgetWithText(ListTile, 'gemma-3-12b'));
+    await tester.pumpAndSettle();
+    expect(c.callsTo('PUT /models/default').single.body, {
+      'provider': 'omlx',
+      'model': 'gemma-3-12b',
+    });
+  });
+
+  testWidgets('opens the form to add a server', (tester) async {
+    final c = companion(more: {'GET /models/endpoints': (_) => <Object>[]});
+    await pumpControl(tester, const ModelsScreen(), companion: c);
+
+    await tester.scrollUntilVisible(find.text('Add local model server'), 200);
+    await tester.tap(find.text('Add local model server'));
+    await tester.pumpAndSettle();
+    expect(find.text('route:/settings/models/servers/new'), findsOneWidget);
   });
 }

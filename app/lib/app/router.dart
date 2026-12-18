@@ -21,8 +21,10 @@ import '../features/chat/presentation/other_chats_screen.dart';
 import '../features/chat/presentation/threads_screen.dart';
 import '../features/chats/presentation/chats_screen.dart';
 import '../features/config/presentation/config_screen.dart';
+import '../features/hermes/presentation/your_hermes_screen.dart';
 import '../features/machine/presentation/logs_screen.dart';
 import '../features/machine/presentation/machine_screen.dart';
+import '../features/models/presentation/model_server_screen.dart';
 import '../features/models/presentation/models_screen.dart';
 import '../features/rooms/presentation/new_room_screen.dart';
 import '../features/rooms/presentation/room_screen.dart';
@@ -126,6 +128,11 @@ abstract final class Routes {
 
   /// Models, scrolled to the API keys.
   static const modelsKeys = '/settings/models?section=keys';
+
+  /// A new local model server, and an existing one.
+  static const newModelServer = '/settings/models/servers/new';
+  static String modelServer(String id) =>
+      '/settings/models/servers/${Uri.encodeComponent(id)}';
   static String capabilities({String? botId, String? tab}) => Uri(
     path: '/settings/capabilities',
     queryParameters: {'bot': ?botId, 'tab': ?tab}.isEmpty
@@ -172,6 +179,9 @@ abstract final class Routes {
   /// Webhooks; [botId] is the bot whose profile led here.
   static String webhooks({String? botId}) =>
       _withBot('/settings/webhooks', botId);
+
+  /// Your Hermes: the Hermes the companion uses, its requirements and sign-in.
+  static const yourHermes = '/settings/hermes';
 
   /// A notification's deep link (spec §8).
   static String inboxItem(String botId, String itemId) =>
@@ -346,6 +356,15 @@ GoRouter router(Ref ref) {
         ),
       ),
       GoRoute(
+        path: Routes.newModelServer,
+        builder: (context, state) => const ModelServerScreen(),
+      ),
+      GoRoute(
+        path: '/settings/models/servers/:id',
+        builder: (context, state) =>
+            ModelServerScreen(endpointId: state.pathParameters['id']),
+      ),
+      GoRoute(
         path: '/settings/capabilities',
         builder: (context, state) => CapabilitiesScreen(
           botId: state.uri.queryParameters['bot'],
@@ -421,6 +440,10 @@ GoRouter router(Ref ref) {
         path: '/settings/webhooks',
         builder: (context, state) =>
             WebhooksScreen(botId: state.uri.queryParameters['bot']),
+      ),
+      GoRoute(
+        path: Routes.yourHermes,
+        builder: (context, state) => const YourHermesScreen(),
       ),
       GoRoute(
         path: Routes.devices,
