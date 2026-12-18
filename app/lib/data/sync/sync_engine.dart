@@ -111,7 +111,19 @@ class SyncEngine {
       await s.cancel();
     }
     _runStreams.clear();
+    // Work already under way (a send, a refresh, a transcript read) still
+    // writes to the database: wait for it, so whoever disconnects (pause,
+    // a machine switch, a test's teardown) can close the database after.
+    await _settle([
+      ?_draining,
+      ?_inboxRefresh,
+      ?_messagesRefresh,
+      ..._backfills.values,
+    ]);
   }
+
+  static Future<void> _settle(List<Future<Object?>> work) =>
+      Future.wait(work.map((f) => f.then<void>((_) {}, onError: (_) {})));
 
   // ---------------------------------------------------------------------------
   // Outbox
