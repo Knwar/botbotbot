@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { defaultColor, defaultDisplayName, listBots, type Bot } from '../bots.ts';
 import { HttpProblem } from '../http/errors.ts';
 import { DEFAULT_BOT_ID, PROFILE_NAME, parseDotenv } from '../hermes/profiles.ts';
+import { copyEndpointsTo } from './endpoints.ts';
 import { expandEnv, gateway, isDefault, requireBot, type ControlDeps } from './deps.ts';
 import { arr, bool, obj, str } from './json.ts';
 
@@ -187,6 +188,10 @@ export async function createBot(d: ControlDeps, input: BotCreate): Promise<Bot> 
       await d.dashboard.put('/api/env', { body: { key: k, value: v, profile: input.id } });
     }
   }
+  // Local model servers live in each profile's config.yaml: a new bot needs them to run on one.
+  await copyEndpointsTo(d, input.id, input.cloneFrom ?? DEFAULT_BOT_ID).catch((err: unknown) => {
+    d.log?.warn({ botId: input.id, err: err instanceof Error ? err.message : String(err) }, 'could not copy the local model servers');
+  });
   await setToolsets(d, input.id, input.toolsets, input.messageOtherBots);
 
   const displayName = input.displayName.trim();

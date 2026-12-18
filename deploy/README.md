@@ -45,6 +45,12 @@ What to know:
   back from parsed YAML: comments and formatting are not kept. The companion
   keeps the last 30 saves (secrets masked) as history.
 - The app never sees a key's value, only whether it is set.
+- Models > Local model servers adds an OpenAI-compatible server (oMLX, Ollama,
+  LM Studio, llama.cpp, vLLM, ...) to every bot, new bots included. Hermes
+  runs in a container, so `localhost` there is Hermes itself: for a server on
+  the same computer use `http://host.docker.internal:<port>/v1` (the `hermes`
+  service maps that name on Linux too), otherwise the computer's LAN or
+  Tailscale address. The server must listen on `0.0.0.0`, not `127.0.0.1`.
 
 ## Tailscale front (how your phone reaches the server)
 

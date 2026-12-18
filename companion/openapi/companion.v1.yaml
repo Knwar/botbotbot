@@ -1735,6 +1735,91 @@ paths:
                 $ref: '#/components/schemas/SignInStatus'
         default:
           $ref: '#/components/responses/Problem'
+  /models/endpoints:
+    get:
+      operationId: listModelEndpoints
+      summary: The local model servers (OpenAI-compatible endpoints) on the machine
+      description: >-
+        Each is a `providers:` entry in every bot's config.yaml, so a bot can run on
+        its models. A key's value is never returned, only whether one is saved.
+      x-scope: admin
+      responses:
+        '200':
+          description: The endpoints, the default bot's first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModelEndpoint'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: saveModelEndpoint
+      summary: Add a local model server, or change one (on every bot)
+      description: >-
+        Without `id`, adds one (its id comes from the name). `apiKey` absent, null or
+        "<kept on the machine>" keeps the saved key; "" removes it. Moving an endpoint
+        to another host with a saved key needs the new host's key (or ""), or Hermes
+        refuses (400). `makeDefault` also makes `model` the default model.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelEndpointSave'
+      responses:
+        '200':
+          description: The saved endpoint.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelEndpoint'
+        default:
+          $ref: '#/components/responses/Problem'
+  /models/endpoints/test:
+    post:
+      operationId: testModelEndpoint
+      summary: Test a local model server from Hermes's container and list its models
+      description: >-
+        Hermes calls `<baseUrl>/models` (and `<baseUrl>/v1/models`) from where the bots
+        run. With `id` and no `apiKey`, the saved key is used. `problem` names what
+        went wrong in a way the app can explain.
+      x-scope: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelEndpointTest'
+      responses:
+        '200':
+          description: What the server answered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelEndpointTestResult'
+        default:
+          $ref: '#/components/responses/Problem'
+  /models/endpoints/{endpointId}:
+    delete:
+      operationId: deleteModelEndpoint
+      summary: Remove a local model server from every bot
+      description: Refused (409 endpoint_in_use) while a bot or scheduled tasks use its models.
+      x-scope: admin
+      parameters:
+        - name: endpointId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$'
+      responses:
+        '204':
+          description: Removed.
+        default:
+          $ref: '#/components/responses/Problem'
   /keys:
     get:
       operationId: listKeys
@@ -3457,6 +3542,124 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+    ModelEndpoint:
+      type: object
+      required: [id, name, baseUrl, model, models, apiMode, hasApiKey, isDefault, editable, bots]
+      properties:
+        id:
+          type: string
+          description: The provider id the model pickers use for its models.
+        name:
+          type: string
+        baseUrl:
+          type: string
+        model:
+          type: string
+          description: Its default model.
+        models:
+          type: array
+          items:
+            type: string
+        apiMode:
+          $ref: '#/components/schemas/ModelEndpointApiMode'
+        hasApiKey:
+          type: boolean
+        isDefault:
+          type: boolean
+          description: The default model runs on it.
+        editable:
+          type: boolean
+          description: False for the endpoint deploy/.env sets (MODEL_BASE_URL).
+        bots:
+          type: array
+          description: The bots that have it.
+          items:
+            type: string
+    ModelEndpointApiMode:
+      type: string
+      description: '"" = detect.'
+      enum: ['', chat_completions, codex_responses, anthropic_messages]
+    ModelEndpointSave:
+      type: object
+      additionalProperties: false
+      required: [name, baseUrl, model]
+      properties:
+        id:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        baseUrl:
+          type: string
+          minLength: 8
+          maxLength: 500
+          pattern: '^https?://'
+        model:
+          type: string
+          minLength: 1
+          maxLength: 200
+        models:
+          type: array
+          maxItems: 1000
+          items:
+            type: string
+            maxLength: 200
+        apiKey:
+          type: [string, 'null']
+          maxLength: 4096
+        apiMode:
+          $ref: '#/components/schemas/ModelEndpointApiMode'
+        makeDefault:
+          type: boolean
+    ModelEndpointTest:
+      type: object
+      additionalProperties: false
+      required: [baseUrl]
+      properties:
+        id:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$'
+        baseUrl:
+          type: string
+          minLength: 8
+          maxLength: 500
+          pattern: '^https?://'
+        apiKey:
+          type: [string, 'null']
+          maxLength: 4096
+        apiMode:
+          $ref: '#/components/schemas/ModelEndpointApiMode'
+        model:
+          type: string
+          maxLength: 200
+    ModelEndpointTestResult:
+      type: object
+      required: [ok, reachable, problem, message, models, baseUrl]
+      properties:
+        ok:
+          type: boolean
+        reachable:
+          type: boolean
+        problem:
+          type: [string, 'null']
+          description: >-
+            loopback (localhost means Hermes's own container), unreachable (refused or
+            no such host), timeout, auth (key refused), not_found (no /models there),
+            http_error, not_openai (not a model list), no_models (none loaded),
+            wrong_api (the chat route is missing: pick another API mode).
+          enum: [loopback, unreachable, timeout, auth, not_found, http_error, not_openai, no_models, wrong_api, null]
+        message:
+          type: [string, 'null']
+          description: Hermes's own words.
+        models:
+          type: array
+          items:
+            type: string
+        baseUrl:
+          type: string
+          description: The URL that answered (with /v1 added or removed); save this one.
     SignIn:
       type: object
       required: [sessionId, userCode, verificationUrl, expiresIn, pollInterval]
