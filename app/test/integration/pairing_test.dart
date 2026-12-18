@@ -24,7 +24,7 @@ void main() {
   PairingService service({String app = '0.0.1'}) => PairingService(
     session: session,
     store: store,
-    onUrl: (u) => urlSet = u,
+    onUrl: (u) async => urlSet = u,
     app: app,
   );
 

@@ -42,6 +42,7 @@ final chatTargetProvider = FutureProvider<ChatTarget?>((ref) async {
     if (bot == null) rethrow;
   }
 
+  await engine.ready;
   var session = await engine.servers.mainSession(bot.id);
   if (session == null) {
     // PROVISIONAL: the newest session is the first one Hermes lists.

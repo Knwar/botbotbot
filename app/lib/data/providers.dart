@@ -6,6 +6,7 @@ import '../core/auth/device_session.dart';
 import 'db/app_database.dart';
 import 'remote/providers.dart';
 import 'repositories/runs_repository.dart';
+import 'sync/machine_data.dart';
 import 'sync/outbox.dart';
 import 'sync/sync_engine.dart';
 
@@ -15,6 +16,11 @@ final appDatabaseProvider = Provider<AppDatabase>(
   (ref) => throw StateError('appDatabaseProvider was not overridden.'),
 );
 
+/// Orders the database's hand-over between machines' sync engines.
+final machineDataGateProvider = Provider<MachineDataGate>(
+  (ref) => MachineDataGate(ref.watch(appDatabaseProvider)),
+);
+
 /// The sync engine for the paired server: reconciles and follows streams
 /// while the provider is alive, and drains the outbox. Streams are paused in
 /// the background by the gateway's guard.
@@ -22,20 +28,22 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
   final url = ref.watch(serverUrlProvider).value;
   if (url == null) throw StateError('Not paired: no companion URL yet.');
   final session = ref.read(deviceSessionProvider);
+  final gate = ref.watch(machineDataGateProvider);
   final engine = SyncEngine(
     db: ref.watch(appDatabaseProvider),
     gateway: ref.watch(gatewayProvider),
     serverId: url,
     onAuthLost: () => session.authLost(server: url).ignore(),
+    ready: gate.adopt(url),
   );
-  ref.onDispose(() => unawaited(engine.disconnect()));
+  ref.onDispose(() => gate.stopping(engine.disconnect()));
   unawaited(
-    engine.servers.addServer(url, url).then((_) => engine.connect()).onError((
-      _,
-      _,
-    ) {
-      // Offline at launch: the engine connects again when the user retries.
-    }),
+    engine.ready
+        .then((_) => engine.servers.addServer(url, url))
+        .then((_) => engine.connect())
+        .onError((_, _) {
+          // Offline at launch: the engine connects again when the user retries.
+        }),
   );
   return engine;
 });

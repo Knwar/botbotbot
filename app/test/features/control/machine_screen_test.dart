@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/support/fake_adapter.dart';
+import '../../../test_support/memory_db.dart';
 import 'control_support.dart';
 
 /// Lets work that waits on secure storage finish: pumpAndSettle alone
@@ -178,6 +179,7 @@ void main() {
         companion: FakeCompanion({'GET /machine': (_) => machineJson()}),
         url: m1,
         overrides: [
+          memoryDatabaseOverride,
           flavorProvider.overrideWithValue(Flavor.store),
           machineHttpAdapterProvider.overrideWithValue(others),
         ],

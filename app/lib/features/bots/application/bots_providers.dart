@@ -56,6 +56,7 @@ final botChatTargetProvider = FutureProvider.family<ChatTarget, String>((
   await engine.servers.upsertBot(
     Bot(id: botId, serverId: serverId, name: name, color: b?.color),
   );
+  await engine.ready;
   var session = await engine.servers.mainSession(botId);
   if (session == null) {
     final ref0 = await manage(() => client.openBotChat(id: botId));

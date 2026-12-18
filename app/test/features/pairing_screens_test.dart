@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../test_support/push_fakes.dart';
+import '../../test_support/memory_db.dart';
 
 class _FakePairing implements PairingService {
   _FakePairing(this.session);
@@ -115,6 +116,7 @@ void main() {
       ..devices = [_device('d1', 'Pixel'), _device('d2', 'Old tablet')];
     container = ProviderContainer(
       overrides: [
+        memoryDatabaseOverride,
         flavorProvider.overrideWithValue(Flavor.foss),
         pushServiceProvider.overrideWithValue(fakePushService()),
         pairingServiceProvider.overrideWith(

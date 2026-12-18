@@ -263,14 +263,49 @@ void main() {
       },
     );
 
-    test('wait at the first one whose bot has no main thread yet', () async {
+    test(
+      'a bot this phone has not opened yet gets its Bot Chat opened',
+      () async {
+        await addMain('default', 'main');
+        gateway.botMessages = [msg(1), msg(2, botId: 'research'), msg(3)];
+        await engine.refreshBotMessages();
+        expect(gateway.calls, contains('openBotChat:research'));
+        expect((await thread()).map((m) => m.id), ['bot:1', 'bot:3']);
+        expect(
+          (await engine.messages.watchSession('research-chat').first).map(
+            (m) => m.id,
+          ),
+          ['bot:2'],
+        );
+        expect(
+          (await engine.servers.mainSession('research'))?.id,
+          'research-chat',
+        );
+        expect(await engine.settings.messagesAfter('s1'), 3);
+      },
+    );
+
+    test('a deleted bot\'s message is skipped, not waited on', () async {
       await addMain('default', 'main');
-      gateway.botMessages = [msg(1), msg(2, botId: 'research'), msg(3)];
+      gateway
+        ..botMessages = [msg(1, botId: 'gone'), msg(2)]
+        ..failNext('openBotChat', [
+          const RejectedError('not_found', status: 404),
+        ]);
+      await engine.refreshBotMessages();
+      expect((await thread()).map((m) => m.id), ['bot:2']);
+      expect(await engine.settings.messagesAfter('s1'), 2);
+    });
+
+    test('offline while opening a Bot Chat, the cursor waits there', () async {
+      await addMain('default', 'main');
+      gateway
+        ..botMessages = [msg(1), msg(2, botId: 'research'), msg(3)]
+        ..failNext('openBotChat', [const OfflineError()]);
       await engine.refreshBotMessages();
       expect((await thread()).map((m) => m.id), ['bot:1']);
       expect(await engine.settings.messagesAfter('s1'), 1);
 
-      await addMain('research', 'r-main');
       await engine.refreshBotMessages();
       expect((await thread()).map((m) => m.id), ['bot:1', 'bot:3']);
       expect(await engine.settings.messagesAfter('s1'), 3);

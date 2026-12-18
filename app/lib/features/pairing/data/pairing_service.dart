@@ -40,7 +40,7 @@ class PairingService {
 
   final DeviceSession _session;
   final ServerStore _store;
-  final void Function(String) _onUrl;
+  final Future<void> Function(String) _onUrl;
   final Dio Function(String baseUrl, {String? token}) _dioFor;
   final String app;
 
@@ -89,7 +89,7 @@ class PairingService {
         paired.token,
       );
       await _store.write(url: link.baseUrl, deviceId: paired.deviceId);
-      _onUrl(link.baseUrl);
+      await _onUrl(link.baseUrl);
       await _session.storeToken(paired.token);
       return const Paired();
     } on DioException catch (e) {

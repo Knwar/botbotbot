@@ -94,6 +94,10 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
   });
 
   @override
+  Future<String> openBotChat(String botId) =>
+      _guard(() async => (await _api.openBotChat(id: botId)).sessionId);
+
+  @override
   Future<List<BotMessageDto>> listMessages({int after = 0}) => _guard(() async {
     final list = await _api.listMessages(after: after);
     return [

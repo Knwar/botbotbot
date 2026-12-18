@@ -297,6 +297,10 @@ abstract interface class CompanionGateway {
   /// at most a page of 100.
   Future<List<BotMessageDto>> listMessages({int after = 0});
 
+  /// `POST /bots/{id}/bot-chat`: the id of the bot's Bot Chat session,
+  /// made if it has none yet.
+  Future<String> openBotChat(String botId);
+
   /// `GET .../hermes/api/jobs?include_disabled=true`: the bot's scheduled
   /// jobs (Routines), paused and finished ones included.
   Future<List<RoutineDto>> listRoutines(String botId);

@@ -6,6 +6,8 @@ import '../../core/auth/device_token_store.dart';
 import '../../core/flavor/flavor.dart';
 import '../../core/network/interceptors.dart';
 import '../../core/sse/background_stream_guard.dart';
+import '../providers.dart';
+import '../sync/machine_data.dart';
 import 'companion_gateway.dart';
 import 'device_directory.dart';
 import 'dio_companion_gateway.dart';
@@ -14,9 +16,15 @@ import 'dio_companion_gateway.dart';
 /// pairing. Null until the phone is paired.
 class ServerUrl extends AsyncNotifier<String?> {
   @override
-  Future<String?> build() => ref.watch(serverStoreProvider).readUrl();
+  Future<String?> build() async {
+    final url = await ref.watch(serverStoreProvider).readUrl();
+    if (url != null) await adoptMachine(ref.read(appDatabaseProvider), url);
+    return url;
+  }
 
-  void set(String url) => state = AsyncData(url);
+  /// Makes [url] the active machine. Its sync engine takes the database
+  /// over once the previous machine's has stopped ([MachineDataGate]).
+  Future<void> set(String url) async => state = AsyncData(url);
 
   /// No machine is active (the last one was forgotten).
   void clear() => state = const AsyncData(null);

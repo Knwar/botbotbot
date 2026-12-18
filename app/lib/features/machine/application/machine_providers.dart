@@ -121,7 +121,7 @@ class MachineSwitcher {
     final previous = _ref.read(serverUrlProvider).value;
     await _store.write(url: url, deviceId: machine.deviceId ?? '');
     await _ref.read(deviceSessionProvider).storeToken(token);
-    _ref.read(serverUrlProvider.notifier).set(url);
+    await _ref.read(serverUrlProvider.notifier).set(url);
     if (previous != null && previous != url) unawaited(movePush(previous));
     return true;
   }

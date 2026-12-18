@@ -26,7 +26,9 @@ class SyncEngine {
     DateTime Function()? clock,
     Random? random,
     this._onAuthLost,
-  }) : _now = clock ?? DateTime.now,
+    Future<void>? ready,
+  }) : ready = ready ?? Future.value(),
+       _now = clock ?? DateTime.now,
        _random = random ?? Random(),
        outbox = OutboxStore(db),
        settings = SettingsRepository(db),
@@ -43,6 +45,10 @@ class SyncEngine {
   final DateTime Function() _now;
   final Random _random;
   final void Function()? _onAuthLost;
+
+  /// Completes once the database holds this machine's data (see
+  /// `MachineDataGate`); read nothing of it before.
+  final Future<void> ready;
 
   final OutboxStore outbox;
   final SettingsRepository settings;
@@ -85,6 +91,7 @@ class SyncEngine {
 
   /// (Re)connected: reconcile, start draining, and follow live streams.
   Future<void> connect() async {
+    await ready;
     online = true;
     try {
       await reconcile();
@@ -515,9 +522,31 @@ class SyncEngine {
   Future<void>? _messagesRefresh;
   bool _messagesDirty = false;
 
+  /// The session id of [botId]'s Bot Chat, stored on first use; null when
+  /// the bot no longer exists on the server.
+  Future<String?> _botChatSession(String botId) async {
+    final stored = await servers.mainSession(botId);
+    if (stored != null) return stored.id;
+    final String id;
+    try {
+      id = await _gateway.openBotChat(botId);
+    } on RejectedError catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+    if (!(await servers.bots(_serverId)).any((b) => b.id == botId)) {
+      // Named properly when the bot list is next read.
+      await servers.upsertBot(Bot(id: botId, serverId: _serverId, name: botId));
+    }
+    await servers.upsertSession(Session(id: id, botId: botId, isMain: true));
+    return id;
+  }
+
   /// `GET /messages` after the stored cursor, each message into its bot's
-  /// main thread as a message from the bot. A message whose bot has no main
-  /// thread yet stays unread (the cursor stops before it) until one exists.
+  /// Bot Chat as a message from the bot. A bot whose Bot Chat this phone has
+  /// not opened yet gets it opened (`POST /bots/{id}/bot-chat`), so one bot
+  /// never holds back the others' messages; a deleted bot's message is
+  /// skipped. Offline or refused, the cursor stops there until next time.
   /// Calls during a refresh coalesce into one more refresh.
   Future<void> refreshBotMessages() {
     if (_messagesRefresh != null) {
@@ -525,6 +554,7 @@ class SyncEngine {
       return _messagesRefresh!;
     }
     Future<void> loop() async {
+      await ready;
       do {
         _messagesDirty = false;
         var after = await settings.messagesAfter(_serverId);
@@ -533,12 +563,18 @@ class SyncEngine {
           if (page.isEmpty) break;
           var placed = true;
           for (final m in page) {
-            final session = await servers.mainSession(m.botId);
-            if (session == null) {
+            final String? sessionId;
+            try {
+              sessionId = await _botChatSession(m.botId);
+            } on RemoteError {
+              // Offline or refused for now: try again on the next refresh.
               placed = false;
               break;
             }
-            await messages.insertBotMessage(session.id, m);
+            // null: the bot is gone, and its message with it.
+            if (sessionId != null) {
+              await messages.insertBotMessage(sessionId, m);
+            }
             after = m.id;
             await settings.setMessagesAfter(_serverId, after);
           }

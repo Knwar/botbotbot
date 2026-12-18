@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../test_support/push_fakes.dart';
 import '../support/fake_adapter.dart';
+import '../../../test_support/memory_db.dart';
 
 const a = 'https://a.test';
 const b = 'https://b.test';
@@ -180,6 +181,7 @@ void main() {
       http = FakeAdapter((o, _) => jsonBody(200, {'ok': true}));
       container = ProviderContainer(
         overrides: [
+          memoryDatabaseOverride,
           flavorProvider.overrideWithValue(Flavor.foss),
           pushServiceProvider.overrideWithValue(fakePushService()),
           machineHttpAdapterProvider.overrideWithValue(http),

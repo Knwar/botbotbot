@@ -134,6 +134,13 @@ class FakeGateway implements CompanionGateway {
     );
   }
 
+  /// What `openBotChat` answers, by bot; a bot not listed gets `<bot>-chat`.
+  final botChats = <String, String>{};
+
+  @override
+  Future<String> openBotChat(String botId) =>
+      _call('openBotChat', botId, () => botChats[botId] ?? '$botId-chat');
+
   @override
   Future<List<BotMessageDto>> listMessages({int after = 0}) =>
       _call('messages', '$after', () {
