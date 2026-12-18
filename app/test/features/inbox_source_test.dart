@@ -28,6 +28,7 @@ void main() {
             'running': <Object>[],
             'upNext': <Object>[],
             'recent': <Object>[],
+            'webhookRuns': <Object>[],
           }),
         ),
         tasksProvider.overrideWith(

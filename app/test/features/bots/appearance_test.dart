@@ -287,6 +287,7 @@ void main() {
           'running': <Object?>[],
           'upNext': <Object?>[],
           'recent': <Object?>[],
+          'webhookRuns': <Object?>[],
         },
         'GET /bots/scout/images/$imageA': (_) => imageBody(),
         'GET /bots/scout/images/$imageB': (_) => imageBody(),

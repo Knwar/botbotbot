@@ -3719,4 +3719,491 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get integMcpCommandHint => 'npx';
+
+  @override
+  String get libraryTitle => 'Library';
+
+  @override
+  String get libraryDateFilter => 'Filter by date';
+
+  @override
+  String get libraryAnyTime => 'Any time';
+
+  @override
+  String get libraryLastDay => 'Last 24 hours';
+
+  @override
+  String libraryLastDays(int days) {
+    return 'Last $days days';
+  }
+
+  @override
+  String get libraryLoading => 'Looking through the bots’ files…';
+
+  @override
+  String get libraryEmptyTitle => 'Nothing here yet';
+
+  @override
+  String get libraryEmptyMessage =>
+      'Images and files your bots make or receive in chats show up here.';
+
+  @override
+  String get libraryFilterAll => 'All';
+
+  @override
+  String get libraryFilterImages => 'Images';
+
+  @override
+  String get libraryFilterDocuments => 'Documents';
+
+  @override
+  String get libraryFilterMedia => 'Audio & video';
+
+  @override
+  String get libraryFilterOther => 'Other';
+
+  @override
+  String libraryImages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count images',
+      one: '1 image',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String libraryFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files',
+      one: '1 file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String librarySizeBytes(int n) {
+    return '$n B';
+  }
+
+  @override
+  String librarySizeKb(String value) {
+    return '$value KB';
+  }
+
+  @override
+  String librarySizeMb(String value) {
+    return '$value MB';
+  }
+
+  @override
+  String libraryDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get libraryDeleteMessage =>
+      'The file is removed from the bot’s Hermes folder. Chats that mention it keep the mention, but it won’t open any more.';
+
+  @override
+  String get libraryDelete => 'Delete';
+
+  @override
+  String get libraryDeleted => 'File deleted';
+
+  @override
+  String get libraryShare => 'Share or save';
+
+  @override
+  String get libraryAbout => 'About this file';
+
+  @override
+  String get libraryBot => 'Bot';
+
+  @override
+  String get libraryWhen => 'When';
+
+  @override
+  String get librarySize => 'Size';
+
+  @override
+  String get libraryFrom => 'From';
+
+  @override
+  String get libraryFromChat => 'A chat';
+
+  @override
+  String get libraryFromFolder => 'The bot’s files';
+
+  @override
+  String get libraryPath => 'Path';
+
+  @override
+  String get libraryOpenChat => 'Open the chat';
+
+  @override
+  String get libraryTooLarge =>
+      'This file is too big to preview on the phone. You can still open it in another app.';
+
+  @override
+  String get libraryNoPreview =>
+      'No preview for this kind of file. Open it in another app to see it.';
+
+  @override
+  String get libraryOpenIn => 'Open in another app';
+
+  @override
+  String get libraryLoadingFile => 'Loading the file…';
+
+  @override
+  String get webhooksTitle => 'Webhooks';
+
+  @override
+  String get webhooksAdd => 'Add a webhook';
+
+  @override
+  String webhooksIntro(String bot) {
+    return 'A webhook is an address other services (GitHub, a form, a script) call when something happens. Each call starts a run of $bot with your prompt, filled in from what was sent.';
+  }
+
+  @override
+  String webhooksOtherBot(String mainBot, String bot) {
+    return 'Hermes runs every webhook as $mainBot, not as $bot. To have another bot answer, set the webhook up from the command line on the machine.';
+  }
+
+  @override
+  String get webhooksOffTitle => 'Webhooks are off';
+
+  @override
+  String get webhooksOffMessage =>
+      'Turn them on to add webhooks. Hermes restarts its gateway to start listening.';
+
+  @override
+  String get webhooksTurnOn => 'Turn on webhooks';
+
+  @override
+  String get webhooksTurnedOn => 'Webhooks turned on';
+
+  @override
+  String webhooksSection(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count webhooks',
+      one: '1 webhook',
+      zero: 'Webhooks',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get webhooksNone =>
+      'No webhooks yet. Add one to give a service an address to call.';
+
+  @override
+  String webhooksLastRun(String when) {
+    return 'Last run $when';
+  }
+
+  @override
+  String webhooksEnabledLabel(String name) {
+    return 'Webhook $name on';
+  }
+
+  @override
+  String get webhooksRuns => 'Webhook runs';
+
+  @override
+  String webhooksRunTitle(String route) {
+    return 'Webhook $route';
+  }
+
+  @override
+  String get webhooksDeliverLog => 'Nowhere (keep in the log)';
+
+  @override
+  String get webhooksDeliverApp => 'This app';
+
+  @override
+  String get webhooksDeliverTelegram => 'Telegram';
+
+  @override
+  String get webhooksDeliverDiscord => 'Discord';
+
+  @override
+  String get webhooksDeliverSlack => 'Slack';
+
+  @override
+  String get webhooksDeliverEmail => 'Email';
+
+  @override
+  String get webhooksDeliverGithub => 'A GitHub comment';
+
+  @override
+  String get webhooksNotReachableTitle => 'Only reachable on the machine';
+
+  @override
+  String webhooksNotReachable(int port) {
+    return 'Hermes listens for webhooks on port $port of the machine. This setup doesn’t publish that port, so services outside the machine can’t call it yet. To let them, publish the port (for example with Tailscale Serve for your tailnet only, or Tailscale Funnel or a reverse proxy for the internet) and set WEBHOOK_PUBLIC_URL in the companion’s settings. Your phone’s Tailscale connection doesn’t change this.';
+  }
+
+  @override
+  String get webhooksReachableTitle => 'Reachable address';
+
+  @override
+  String webhooksReachable(String url) {
+    return 'Services call webhooks at $url. Whether that address works from the internet or only inside your tailnet depends on how it was published.';
+  }
+
+  @override
+  String webhooksDeleteTitle(String name) {
+    return 'Delete $name?';
+  }
+
+  @override
+  String get webhooksDeleteMessage =>
+      'Services that call it will get an error from then on.';
+
+  @override
+  String get webhooksDelete => 'Delete';
+
+  @override
+  String get webhooksPathLabel => 'Path';
+
+  @override
+  String get webhooksUrlLabel => 'Address';
+
+  @override
+  String webhooksPathHelp(int port) {
+    return 'Call this path on port $port of the machine, once that port is published.';
+  }
+
+  @override
+  String get webhooksPromptLabel => 'Prompt';
+
+  @override
+  String get webhooksPromptDefault =>
+      'Hermes’s default: the whole request is handed to the bot.';
+
+  @override
+  String get webhooksDeliverOnly =>
+      'Sends the request on as it is, without asking the bot.';
+
+  @override
+  String get webhooksDetails => 'Details';
+
+  @override
+  String get webhooksDeliverLabel => 'Answer goes to';
+
+  @override
+  String get webhooksEventsLabel => 'Events';
+
+  @override
+  String get webhooksSignatureLabel => 'Signature check';
+
+  @override
+  String get webhooksSignatureAny => 'Generic';
+
+  @override
+  String get webhooksSecretLabel => 'Secret';
+
+  @override
+  String get webhooksSecretSet => 'Set (shown once when made)';
+
+  @override
+  String get webhooksSecretNone => 'None';
+
+  @override
+  String get webhooksShare => 'Share';
+
+  @override
+  String get webhooksCopy => 'Copy';
+
+  @override
+  String get webhooksCopied => 'Copied';
+
+  @override
+  String webhooksCreatedTitle(String name) {
+    return 'Webhook $name added';
+  }
+
+  @override
+  String get webhooksCreatedMessage =>
+      'Copy the secret now: Hermes won’t show it again. The calling service signs each request with it.';
+
+  @override
+  String webhooksShareText(String url, String secret) {
+    return 'Webhook address: $url\nSecret: $secret';
+  }
+
+  @override
+  String get webhooksDone => 'Done';
+
+  @override
+  String get webhooksNewTitle => 'New webhook';
+
+  @override
+  String get webhooksCreate => 'Add';
+
+  @override
+  String get webhooksNameLabel => 'Name';
+
+  @override
+  String get webhooksNameHint => 'github-issues';
+
+  @override
+  String get webhooksNameHelp =>
+      'Part of the address. Lowercase letters, digits, - and _.';
+
+  @override
+  String get webhooksNameBad =>
+      'Use lowercase letters, digits, - and _, starting with a letter or digit.';
+
+  @override
+  String get webhooksDescriptionLabel => 'Description (optional)';
+
+  @override
+  String get webhooksDescriptionHint => 'What calls it and why';
+
+  @override
+  String webhooksPromptHint(String title, String sender) {
+    return 'New issue $title by $sender';
+  }
+
+  @override
+  String webhooksPromptHelp(String field, String raw) {
+    return 'What the bot is asked each time. Put a field of the request in braces, like $field; $raw is the whole request.';
+  }
+
+  @override
+  String get webhooksDeliverAppHelp =>
+      'The answer comes to this app as a notification from the main bot.';
+
+  @override
+  String get webhooksDeliverLogHelp =>
+      'The bot still runs; you can read its answer in the run’s chat.';
+
+  @override
+  String get webhooksDeliverPlatformHelp =>
+      'That platform must be connected in Integrations. Without a chat ID the answer goes to its home channel.';
+
+  @override
+  String get webhooksChatIdLabel => 'Chat ID (optional)';
+
+  @override
+  String get webhooksChatIdHint => 'Home channel';
+
+  @override
+  String get webhooksSigGeneric => 'Generic (HMAC-SHA256)';
+
+  @override
+  String get webhooksSigGithub => 'GitHub';
+
+  @override
+  String get webhooksSigGitlab => 'GitLab';
+
+  @override
+  String get webhooksSigLinear => 'Linear';
+
+  @override
+  String get webhooksSignatureHelp =>
+      'Pick the service that calls it so Hermes checks its signature the way that service signs.';
+
+  @override
+  String get webhooksEventsHint => 'issues, pull_request';
+
+  @override
+  String get webhooksEventsHelp =>
+      'Comma-separated. Leave empty to accept every event.';
+
+  @override
+  String get usageTitle => 'Usage';
+
+  @override
+  String get usageDay => '24 hours';
+
+  @override
+  String usageDays(int days) {
+    return '$days days';
+  }
+
+  @override
+  String get usageLoading => 'Adding up usage…';
+
+  @override
+  String get usageTokensIn => 'Tokens in';
+
+  @override
+  String get usageTokensOut => 'Tokens out';
+
+  @override
+  String get usageEstCost => 'Est. cost';
+
+  @override
+  String get usageChats => 'Chats';
+
+  @override
+  String get usageModelCalls => 'Model calls';
+
+  @override
+  String get usageEstimateNote =>
+      'Hermes’s own estimate from its chat records. It leaves out some background calls and retries, so your provider’s bill is the real figure.';
+
+  @override
+  String usageUnpricedNote(String tokens) {
+    return '$tokens tokens were on models Hermes has no price for; they count as \$0.';
+  }
+
+  @override
+  String usageActualNote(String cost) {
+    return 'Providers reported $cost actually charged.';
+  }
+
+  @override
+  String usageBotsMissing(String bots) {
+    return 'Couldn’t read usage for $bots; the totals leave them out.';
+  }
+
+  @override
+  String get usageEmptyTitle => 'No usage in this period';
+
+  @override
+  String get usageEmptyMessage =>
+      'Chats and tasks that call a model show up here.';
+
+  @override
+  String get usagePerDay => 'Per day';
+
+  @override
+  String get usagePerBot => 'Per bot';
+
+  @override
+  String get usagePerModel => 'Per model';
+
+  @override
+  String usageTokensCost(String tokens, String cost) {
+    return '$tokens tokens · $cost';
+  }
+
+  @override
+  String get usageNoPrice => 'no price';
+
+  @override
+  String get usageUnavailable => 'Couldn’t read';
+
+  @override
+  String get usageChartHint => 'Tokens per day. Tap a bar for its numbers.';
+
+  @override
+  String usageBarLabel(String day, String tokens, String cost) {
+    return '$day: $tokens tokens, $cost';
+  }
+
+  @override
+  String usageBotValue(String tokens, String cost) {
+    return '30 days: $tokens tokens · $cost';
+  }
 }

@@ -45,6 +45,9 @@ dependencies:
   # picker; image (pure Dart) crops, shrinks and re-encodes before upload.
   image_picker: 1.2.4
   image: 4.13.1
+  # Library: share or save a bot's file, or open it in another app (a PDF
+  # viewer). Android side is androidx only.
+  share_plus: 13.3.1
 
 dev_dependencies:
   flutter_test:

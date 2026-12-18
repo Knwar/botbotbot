@@ -5961,6 +5961,792 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'npx'**
   String get integMcpCommandHint;
+
+  /// Settings and bot profile row, and screen title: the files and images the bots made or received.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get libraryTitle;
+
+  /// Tooltip of the Library date filter menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by date'**
+  String get libraryDateFilter;
+
+  /// Library date filter: no date limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Any time'**
+  String get libraryAnyTime;
+
+  /// Library date filter: files from the last day.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 24 hours'**
+  String get libraryLastDay;
+
+  /// Library date filter: files from the last N days.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {days} days'**
+  String libraryLastDays(int days);
+
+  /// Library loading state.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking through the bots’ files…'**
+  String get libraryLoading;
+
+  /// Library empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get libraryEmptyTitle;
+
+  /// Library empty state message.
+  ///
+  /// In en, this message translates to:
+  /// **'Images and files your bots make or receive in chats show up here.'**
+  String get libraryEmptyMessage;
+
+  /// Library type filter: everything.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get libraryFilterAll;
+
+  /// Library type filter: images.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get libraryFilterImages;
+
+  /// Library type filter: documents (PDF, text, office files).
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get libraryFilterDocuments;
+
+  /// Library type filter: audio and video.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio & video'**
+  String get libraryFilterMedia;
+
+  /// Library type filter: archives and anything else.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get libraryFilterOther;
+
+  /// Library section label above the image grid.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 image} other{{count} images}}'**
+  String libraryImages(int count);
+
+  /// Library section label above the file list.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file} other{{count} files}}'**
+  String libraryFiles(int count);
+
+  /// A file size in bytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} B'**
+  String librarySizeBytes(int n);
+
+  /// A file size in kilobytes; value is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} KB'**
+  String librarySizeKb(String value);
+
+  /// A file size in megabytes; value is already formatted.
+  ///
+  /// In en, this message translates to:
+  /// **'{value} MB'**
+  String librarySizeMb(String value);
+
+  /// Confirm title before deleting a Library file.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String libraryDeleteTitle(String name);
+
+  /// Confirm message before deleting a Library file.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is removed from the bot’s Hermes folder. Chats that mention it keep the mention, but it won’t open any more.'**
+  String get libraryDeleteMessage;
+
+  /// Delete a Library file (button and tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get libraryDelete;
+
+  /// Toast after a Library file was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'File deleted'**
+  String get libraryDeleted;
+
+  /// Tooltip: hand the file to the phone’s share sheet (send it, save it, open it elsewhere).
+  ///
+  /// In en, this message translates to:
+  /// **'Share or save'**
+  String get libraryShare;
+
+  /// Section label of a Library file’s details.
+  ///
+  /// In en, this message translates to:
+  /// **'About this file'**
+  String get libraryAbout;
+
+  /// Library file detail: which bot it belongs to.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot'**
+  String get libraryBot;
+
+  /// Library file detail: when it was made or last seen.
+  ///
+  /// In en, this message translates to:
+  /// **'When'**
+  String get libraryWhen;
+
+  /// Library file detail: its size.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get librarySize;
+
+  /// Library file detail: the chat it came from, or its folder.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get libraryFrom;
+
+  /// Library file detail: it came from a chat with no title.
+  ///
+  /// In en, this message translates to:
+  /// **'A chat'**
+  String get libraryFromChat;
+
+  /// Library file detail: found in the bot’s media folders, not linked to a chat.
+  ///
+  /// In en, this message translates to:
+  /// **'The bot’s files'**
+  String get libraryFromFolder;
+
+  /// Library file detail: where it is on the machine (tap to copy).
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get libraryPath;
+
+  /// Button: open the chat the file came from.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the chat'**
+  String get libraryOpenChat;
+
+  /// Library preview of a file over the preview limit.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is too big to preview on the phone. You can still open it in another app.'**
+  String get libraryTooLarge;
+
+  /// Library preview of a file the app can’t show (PDF, audio, archives…).
+  ///
+  /// In en, this message translates to:
+  /// **'No preview for this kind of file. Open it in another app to see it.'**
+  String get libraryNoPreview;
+
+  /// Button: hand the file to the share sheet so another app opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in another app'**
+  String get libraryOpenIn;
+
+  /// Library preview loading state.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading the file…'**
+  String get libraryLoadingFile;
+
+  /// Settings and bot profile row, and screen title: addresses other services call to start a bot run.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhooks'**
+  String get webhooksTitle;
+
+  /// Tooltip of the add-webhook button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a webhook'**
+  String get webhooksAdd;
+
+  /// Webhooks screen intro; bot is the main bot’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'A webhook is an address other services (GitHub, a form, a script) call when something happens. Each call starts a run of {bot} with your prompt, filled in from what was sent.'**
+  String webhooksIntro(String bot);
+
+  /// Note on the Webhooks screen when opened from another bot’s profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes runs every webhook as {mainBot}, not as {bot}. To have another bot answer, set the webhook up from the command line on the machine.'**
+  String webhooksOtherBot(String mainBot, String bot);
+
+  /// Card title when Hermes’s webhook listener is not turned on.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhooks are off'**
+  String get webhooksOffTitle;
+
+  /// Card message when webhooks are off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn them on to add webhooks. Hermes restarts its gateway to start listening.'**
+  String get webhooksOffMessage;
+
+  /// Button: turn Hermes’s webhook listener on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on webhooks'**
+  String get webhooksTurnOn;
+
+  /// Toast after turning webhooks on.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhooks turned on'**
+  String get webhooksTurnedOn;
+
+  /// Section label above the list of webhooks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Webhooks} =1{1 webhook} other{{count} webhooks}}'**
+  String webhooksSection(int count);
+
+  /// Empty list of webhooks.
+  ///
+  /// In en, this message translates to:
+  /// **'No webhooks yet. Add one to give a service an address to call.'**
+  String get webhooksNone;
+
+  /// A webhook row’s value: when it last started a run.
+  ///
+  /// In en, this message translates to:
+  /// **'Last run {when}'**
+  String webhooksLastRun(String when);
+
+  /// Accessibility label of a webhook’s on/off switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook {name} on'**
+  String webhooksEnabledLabel(String name);
+
+  /// Section label: recent runs started by webhooks (Webhooks screen and Activity).
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook runs'**
+  String get webhooksRuns;
+
+  /// A webhook run row’s title.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook {route}'**
+  String webhooksRunTitle(String route);
+
+  /// Webhook delivery: the answer is only kept in Hermes’s log and the run’s chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Nowhere (keep in the log)'**
+  String get webhooksDeliverLog;
+
+  /// Webhook delivery: the answer comes to this app as a notification.
+  ///
+  /// In en, this message translates to:
+  /// **'This app'**
+  String get webhooksDeliverApp;
+
+  /// Webhook delivery target.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram'**
+  String get webhooksDeliverTelegram;
+
+  /// Webhook delivery target.
+  ///
+  /// In en, this message translates to:
+  /// **'Discord'**
+  String get webhooksDeliverDiscord;
+
+  /// Webhook delivery target.
+  ///
+  /// In en, this message translates to:
+  /// **'Slack'**
+  String get webhooksDeliverSlack;
+
+  /// Webhook delivery target.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get webhooksDeliverEmail;
+
+  /// Webhook delivery target: a comment on the GitHub issue or PR that called.
+  ///
+  /// In en, this message translates to:
+  /// **'A GitHub comment'**
+  String get webhooksDeliverGithub;
+
+  /// Card title: the webhook listener is not published beyond the machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Only reachable on the machine'**
+  String get webhooksNotReachableTitle;
+
+  /// Explains webhook reachability when no public address is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes listens for webhooks on port {port} of the machine. This setup doesn’t publish that port, so services outside the machine can’t call it yet. To let them, publish the port (for example with Tailscale Serve for your tailnet only, or Tailscale Funnel or a reverse proxy for the internet) and set WEBHOOK_PUBLIC_URL in the companion’s settings. Your phone’s Tailscale connection doesn’t change this.'**
+  String webhooksNotReachable(int port);
+
+  /// Card title: the webhook listener has a published address.
+  ///
+  /// In en, this message translates to:
+  /// **'Reachable address'**
+  String get webhooksReachableTitle;
+
+  /// Explains webhook reachability when a public address is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Services call webhooks at {url}. Whether that address works from the internet or only inside your tailnet depends on how it was published.'**
+  String webhooksReachable(String url);
+
+  /// Confirm title before deleting a webhook.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String webhooksDeleteTitle(String name);
+
+  /// Confirm message before deleting a webhook.
+  ///
+  /// In en, this message translates to:
+  /// **'Services that call it will get an error from then on.'**
+  String get webhooksDeleteMessage;
+
+  /// Delete a webhook.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get webhooksDelete;
+
+  /// Label of a webhook’s path on the listener (no public address set).
+  ///
+  /// In en, this message translates to:
+  /// **'Path'**
+  String get webhooksPathLabel;
+
+  /// Label of a webhook’s full address.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get webhooksUrlLabel;
+
+  /// Help under a webhook’s path.
+  ///
+  /// In en, this message translates to:
+  /// **'Call this path on port {port} of the machine, once that port is published.'**
+  String webhooksPathHelp(int port);
+
+  /// Label of a webhook’s prompt template.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt'**
+  String get webhooksPromptLabel;
+
+  /// Shown when a webhook has no prompt template.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes’s default: the whole request is handed to the bot.'**
+  String get webhooksPromptDefault;
+
+  /// Shown for a webhook that only forwards, with no bot run.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends the request on as it is, without asking the bot.'**
+  String get webhooksDeliverOnly;
+
+  /// Section label of a webhook’s settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get webhooksDetails;
+
+  /// Label: where the bot’s answer to a webhook goes.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer goes to'**
+  String get webhooksDeliverLabel;
+
+  /// Label: which events a webhook accepts (empty: all).
+  ///
+  /// In en, this message translates to:
+  /// **'Events'**
+  String get webhooksEventsLabel;
+
+  /// Label: how a webhook checks a call is genuine.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature check'**
+  String get webhooksSignatureLabel;
+
+  /// A webhook’s signature check when none is named.
+  ///
+  /// In en, this message translates to:
+  /// **'Generic'**
+  String get webhooksSignatureAny;
+
+  /// Label of a webhook’s secret.
+  ///
+  /// In en, this message translates to:
+  /// **'Secret'**
+  String get webhooksSecretLabel;
+
+  /// A webhook has a secret; it is never shown again.
+  ///
+  /// In en, this message translates to:
+  /// **'Set (shown once when made)'**
+  String get webhooksSecretSet;
+
+  /// A webhook has no secret.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get webhooksSecretNone;
+
+  /// Button: share a webhook’s address (and secret, when just made).
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get webhooksShare;
+
+  /// Tooltip: copy a value.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get webhooksCopy;
+
+  /// Toast after copying a value.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get webhooksCopied;
+
+  /// Dialog title after making a webhook.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook {name} added'**
+  String webhooksCreatedTitle(String name);
+
+  /// Dialog message after making a webhook.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the secret now: Hermes won’t show it again. The calling service signs each request with it.'**
+  String get webhooksCreatedMessage;
+
+  /// Text shared after making a webhook.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook address: {url}\nSecret: {secret}'**
+  String webhooksShareText(String url, String secret);
+
+  /// Close the new-webhook dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get webhooksDone;
+
+  /// Screen title: make a webhook.
+  ///
+  /// In en, this message translates to:
+  /// **'New webhook'**
+  String get webhooksNewTitle;
+
+  /// Button: make the webhook.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get webhooksCreate;
+
+  /// Label of a new webhook’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get webhooksNameLabel;
+
+  /// Example name for a new webhook.
+  ///
+  /// In en, this message translates to:
+  /// **'github-issues'**
+  String get webhooksNameHint;
+
+  /// Help under a new webhook’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Part of the address. Lowercase letters, digits, - and _.'**
+  String get webhooksNameHelp;
+
+  /// Error under a new webhook’s name.
+  ///
+  /// In en, this message translates to:
+  /// **'Use lowercase letters, digits, - and _, starting with a letter or digit.'**
+  String get webhooksNameBad;
+
+  /// Label of a new webhook’s description.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get webhooksDescriptionLabel;
+
+  /// Hint for a new webhook’s description.
+  ///
+  /// In en, this message translates to:
+  /// **'What calls it and why'**
+  String get webhooksDescriptionHint;
+
+  /// Example prompt template for a new webhook; title and sender are template fields, filled in by the app with their brace syntax.
+  ///
+  /// In en, this message translates to:
+  /// **'New issue {title} by {sender}'**
+  String webhooksPromptHint(String title, String sender);
+
+  /// Help under a new webhook’s prompt template; field and raw are template syntax examples filled in by the app.
+  ///
+  /// In en, this message translates to:
+  /// **'What the bot is asked each time. Put a field of the request in braces, like {field}; {raw} is the whole request.'**
+  String webhooksPromptHelp(String field, String raw);
+
+  /// Help when the answer goes to this app.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer comes to this app as a notification from the main bot.'**
+  String get webhooksDeliverAppHelp;
+
+  /// Help when the answer goes nowhere.
+  ///
+  /// In en, this message translates to:
+  /// **'The bot still runs; you can read its answer in the run’s chat.'**
+  String get webhooksDeliverLogHelp;
+
+  /// Help when the answer goes to a messaging platform.
+  ///
+  /// In en, this message translates to:
+  /// **'That platform must be connected in Integrations. Without a chat ID the answer goes to its home channel.'**
+  String get webhooksDeliverPlatformHelp;
+
+  /// Label: which chat on the platform gets the answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat ID (optional)'**
+  String get webhooksChatIdLabel;
+
+  /// Hint: no chat ID means the platform’s home channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Home channel'**
+  String get webhooksChatIdHint;
+
+  /// Signature check option.
+  ///
+  /// In en, this message translates to:
+  /// **'Generic (HMAC-SHA256)'**
+  String get webhooksSigGeneric;
+
+  /// Signature check option.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub'**
+  String get webhooksSigGithub;
+
+  /// Signature check option.
+  ///
+  /// In en, this message translates to:
+  /// **'GitLab'**
+  String get webhooksSigGitlab;
+
+  /// Signature check option.
+  ///
+  /// In en, this message translates to:
+  /// **'Linear'**
+  String get webhooksSigLinear;
+
+  /// Help under the signature check choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the service that calls it so Hermes checks its signature the way that service signs.'**
+  String get webhooksSignatureHelp;
+
+  /// Example event filter for a new webhook.
+  ///
+  /// In en, this message translates to:
+  /// **'issues, pull_request'**
+  String get webhooksEventsHint;
+
+  /// Help under a new webhook’s event filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Comma-separated. Leave empty to accept every event.'**
+  String get webhooksEventsHelp;
+
+  /// Settings and bot profile row, and screen title: tokens and cost.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get usageTitle;
+
+  /// Usage period: the last 24 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'24 hours'**
+  String get usageDay;
+
+  /// Usage period: the last N days.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String usageDays(int days);
+
+  /// Usage loading state.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding up usage…'**
+  String get usageLoading;
+
+  /// Usage stat: input tokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens in'**
+  String get usageTokensIn;
+
+  /// Usage stat: output tokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens out'**
+  String get usageTokensOut;
+
+  /// Usage stat: estimated cost.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. cost'**
+  String get usageEstCost;
+
+  /// Usage stat: chats (sessions) that used a model.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get usageChats;
+
+  /// Usage stat: calls to a model.
+  ///
+  /// In en, this message translates to:
+  /// **'Model calls'**
+  String get usageModelCalls;
+
+  /// Note under the usage totals.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes’s own estimate from its chat records. It leaves out some background calls and retries, so your provider’s bill is the real figure.'**
+  String get usageEstimateNote;
+
+  /// Note when some usage has no price.
+  ///
+  /// In en, this message translates to:
+  /// **'{tokens} tokens were on models Hermes has no price for; they count as \$0.'**
+  String usageUnpricedNote(String tokens);
+
+  /// Note when providers report an actual cost.
+  ///
+  /// In en, this message translates to:
+  /// **'Providers reported {cost} actually charged.'**
+  String usageActualNote(String cost);
+
+  /// Warning when some bots’ usage could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read usage for {bots}; the totals leave them out.'**
+  String usageBotsMissing(String bots);
+
+  /// Usage empty state title.
+  ///
+  /// In en, this message translates to:
+  /// **'No usage in this period'**
+  String get usageEmptyTitle;
+
+  /// Usage empty state message.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats and tasks that call a model show up here.'**
+  String get usageEmptyMessage;
+
+  /// Section label of the daily usage chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Per day'**
+  String get usagePerDay;
+
+  /// Section label of usage per bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Per bot'**
+  String get usagePerBot;
+
+  /// Section label of usage per model.
+  ///
+  /// In en, this message translates to:
+  /// **'Per model'**
+  String get usagePerModel;
+
+  /// A usage row’s value: tokens and cost.
+  ///
+  /// In en, this message translates to:
+  /// **'{tokens} tokens · {cost}'**
+  String usageTokensCost(String tokens, String cost);
+
+  /// Usage of a model Hermes has no price for.
+  ///
+  /// In en, this message translates to:
+  /// **'no price'**
+  String get usageNoPrice;
+
+  /// A bot whose usage could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read'**
+  String get usageUnavailable;
+
+  /// Above the daily chart when no bar is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Tokens per day. Tap a bar for its numbers.'**
+  String get usageChartHint;
+
+  /// A day of the usage chart (picked bar and accessibility label).
+  ///
+  /// In en, this message translates to:
+  /// **'{day}: {tokens} tokens, {cost}'**
+  String usageBarLabel(String day, String tokens, String cost);
+
+  /// Bot profile Usage row value.
+  ///
+  /// In en, this message translates to:
+  /// **'30 days: {tokens} tokens · {cost}'**
+  String usageBotValue(String tokens, String cost);
 }
 
 class _AppLocalizationsDelegate

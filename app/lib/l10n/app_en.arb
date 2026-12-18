@@ -4909,5 +4909,693 @@
   "integMcpCommandHint": "npx",
   "@integMcpCommandHint": {
     "description": "Hint in an MCP server's command field: an example command."
+  },
+  "libraryTitle": "Library",
+  "@libraryTitle": {
+    "description": "Settings and bot profile row, and screen title: the files and images the bots made or received."
+  },
+  "libraryDateFilter": "Filter by date",
+  "@libraryDateFilter": {
+    "description": "Tooltip of the Library date filter menu."
+  },
+  "libraryAnyTime": "Any time",
+  "@libraryAnyTime": {
+    "description": "Library date filter: no date limit."
+  },
+  "libraryLastDay": "Last 24 hours",
+  "@libraryLastDay": {
+    "description": "Library date filter: files from the last day."
+  },
+  "libraryLastDays": "Last {days} days",
+  "@libraryLastDays": {
+    "description": "Library date filter: files from the last N days.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryLoading": "Looking through the bots’ files…",
+  "@libraryLoading": {
+    "description": "Library loading state."
+  },
+  "libraryEmptyTitle": "Nothing here yet",
+  "@libraryEmptyTitle": {
+    "description": "Library empty state title."
+  },
+  "libraryEmptyMessage": "Images and files your bots make or receive in chats show up here.",
+  "@libraryEmptyMessage": {
+    "description": "Library empty state message."
+  },
+  "libraryFilterAll": "All",
+  "@libraryFilterAll": {
+    "description": "Library type filter: everything."
+  },
+  "libraryFilterImages": "Images",
+  "@libraryFilterImages": {
+    "description": "Library type filter: images."
+  },
+  "libraryFilterDocuments": "Documents",
+  "@libraryFilterDocuments": {
+    "description": "Library type filter: documents (PDF, text, office files)."
+  },
+  "libraryFilterMedia": "Audio & video",
+  "@libraryFilterMedia": {
+    "description": "Library type filter: audio and video."
+  },
+  "libraryFilterOther": "Other",
+  "@libraryFilterOther": {
+    "description": "Library type filter: archives and anything else."
+  },
+  "libraryImages": "{count, plural, =1{1 image} other{{count} images}}",
+  "@libraryImages": {
+    "description": "Library section label above the image grid.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryFiles": "{count, plural, =1{1 file} other{{count} files}}",
+  "@libraryFiles": {
+    "description": "Library section label above the file list.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "librarySizeBytes": "{n} B",
+  "@librarySizeBytes": {
+    "description": "A file size in bytes.",
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "librarySizeKb": "{value} KB",
+  "@librarySizeKb": {
+    "description": "A file size in kilobytes; value is already formatted.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "librarySizeMb": "{value} MB",
+  "@librarySizeMb": {
+    "description": "A file size in megabytes; value is already formatted.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryDeleteTitle": "Delete {name}?",
+  "@libraryDeleteTitle": {
+    "description": "Confirm title before deleting a Library file.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryDeleteMessage": "The file is removed from the bot’s Hermes folder. Chats that mention it keep the mention, but it won’t open any more.",
+  "@libraryDeleteMessage": {
+    "description": "Confirm message before deleting a Library file."
+  },
+  "libraryDelete": "Delete",
+  "@libraryDelete": {
+    "description": "Delete a Library file (button and tooltip)."
+  },
+  "libraryDeleted": "File deleted",
+  "@libraryDeleted": {
+    "description": "Toast after a Library file was deleted."
+  },
+  "libraryShare": "Share or save",
+  "@libraryShare": {
+    "description": "Tooltip: hand the file to the phone’s share sheet (send it, save it, open it elsewhere)."
+  },
+  "libraryAbout": "About this file",
+  "@libraryAbout": {
+    "description": "Section label of a Library file’s details."
+  },
+  "libraryBot": "Bot",
+  "@libraryBot": {
+    "description": "Library file detail: which bot it belongs to."
+  },
+  "libraryWhen": "When",
+  "@libraryWhen": {
+    "description": "Library file detail: when it was made or last seen."
+  },
+  "librarySize": "Size",
+  "@librarySize": {
+    "description": "Library file detail: its size."
+  },
+  "libraryFrom": "From",
+  "@libraryFrom": {
+    "description": "Library file detail: the chat it came from, or its folder."
+  },
+  "libraryFromChat": "A chat",
+  "@libraryFromChat": {
+    "description": "Library file detail: it came from a chat with no title."
+  },
+  "libraryFromFolder": "The bot’s files",
+  "@libraryFromFolder": {
+    "description": "Library file detail: found in the bot’s media folders, not linked to a chat."
+  },
+  "libraryPath": "Path",
+  "@libraryPath": {
+    "description": "Library file detail: where it is on the machine (tap to copy)."
+  },
+  "libraryOpenChat": "Open the chat",
+  "@libraryOpenChat": {
+    "description": "Button: open the chat the file came from."
+  },
+  "libraryTooLarge": "This file is too big to preview on the phone. You can still open it in another app.",
+  "@libraryTooLarge": {
+    "description": "Library preview of a file over the preview limit."
+  },
+  "libraryNoPreview": "No preview for this kind of file. Open it in another app to see it.",
+  "@libraryNoPreview": {
+    "description": "Library preview of a file the app can’t show (PDF, audio, archives…)."
+  },
+  "libraryOpenIn": "Open in another app",
+  "@libraryOpenIn": {
+    "description": "Button: hand the file to the share sheet so another app opens it."
+  },
+  "libraryLoadingFile": "Loading the file…",
+  "@libraryLoadingFile": {
+    "description": "Library preview loading state."
+  },
+  "webhooksTitle": "Webhooks",
+  "@webhooksTitle": {
+    "description": "Settings and bot profile row, and screen title: addresses other services call to start a bot run."
+  },
+  "webhooksAdd": "Add a webhook",
+  "@webhooksAdd": {
+    "description": "Tooltip of the add-webhook button."
+  },
+  "webhooksIntro": "A webhook is an address other services (GitHub, a form, a script) call when something happens. Each call starts a run of {bot} with your prompt, filled in from what was sent.",
+  "@webhooksIntro": {
+    "description": "Webhooks screen intro; bot is the main bot’s name.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksOtherBot": "Hermes runs every webhook as {mainBot}, not as {bot}. To have another bot answer, set the webhook up from the command line on the machine.",
+  "@webhooksOtherBot": {
+    "description": "Note on the Webhooks screen when opened from another bot’s profile.",
+    "placeholders": {
+      "mainBot": {
+        "type": "String"
+      },
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksOffTitle": "Webhooks are off",
+  "@webhooksOffTitle": {
+    "description": "Card title when Hermes’s webhook listener is not turned on."
+  },
+  "webhooksOffMessage": "Turn them on to add webhooks. Hermes restarts its gateway to start listening.",
+  "@webhooksOffMessage": {
+    "description": "Card message when webhooks are off."
+  },
+  "webhooksTurnOn": "Turn on webhooks",
+  "@webhooksTurnOn": {
+    "description": "Button: turn Hermes’s webhook listener on."
+  },
+  "webhooksTurnedOn": "Webhooks turned on",
+  "@webhooksTurnedOn": {
+    "description": "Toast after turning webhooks on."
+  },
+  "webhooksSection": "{count, plural, =0{Webhooks} =1{1 webhook} other{{count} webhooks}}",
+  "@webhooksSection": {
+    "description": "Section label above the list of webhooks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webhooksNone": "No webhooks yet. Add one to give a service an address to call.",
+  "@webhooksNone": {
+    "description": "Empty list of webhooks."
+  },
+  "webhooksLastRun": "Last run {when}",
+  "@webhooksLastRun": {
+    "description": "A webhook row’s value: when it last started a run.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksEnabledLabel": "Webhook {name} on",
+  "@webhooksEnabledLabel": {
+    "description": "Accessibility label of a webhook’s on/off switch.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksRuns": "Webhook runs",
+  "@webhooksRuns": {
+    "description": "Section label: recent runs started by webhooks (Webhooks screen and Activity)."
+  },
+  "webhooksRunTitle": "Webhook {route}",
+  "@webhooksRunTitle": {
+    "description": "A webhook run row’s title.",
+    "placeholders": {
+      "route": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksDeliverLog": "Nowhere (keep in the log)",
+  "@webhooksDeliverLog": {
+    "description": "Webhook delivery: the answer is only kept in Hermes’s log and the run’s chat."
+  },
+  "webhooksDeliverApp": "This app",
+  "@webhooksDeliverApp": {
+    "description": "Webhook delivery: the answer comes to this app as a notification."
+  },
+  "webhooksDeliverTelegram": "Telegram",
+  "@webhooksDeliverTelegram": {
+    "description": "Webhook delivery target."
+  },
+  "webhooksDeliverDiscord": "Discord",
+  "@webhooksDeliverDiscord": {
+    "description": "Webhook delivery target."
+  },
+  "webhooksDeliverSlack": "Slack",
+  "@webhooksDeliverSlack": {
+    "description": "Webhook delivery target."
+  },
+  "webhooksDeliverEmail": "Email",
+  "@webhooksDeliverEmail": {
+    "description": "Webhook delivery target."
+  },
+  "webhooksDeliverGithub": "A GitHub comment",
+  "@webhooksDeliverGithub": {
+    "description": "Webhook delivery target: a comment on the GitHub issue or PR that called."
+  },
+  "webhooksNotReachableTitle": "Only reachable on the machine",
+  "@webhooksNotReachableTitle": {
+    "description": "Card title: the webhook listener is not published beyond the machine."
+  },
+  "webhooksNotReachable": "Hermes listens for webhooks on port {port} of the machine. This setup doesn’t publish that port, so services outside the machine can’t call it yet. To let them, publish the port (for example with Tailscale Serve for your tailnet only, or Tailscale Funnel or a reverse proxy for the internet) and set WEBHOOK_PUBLIC_URL in the companion’s settings. Your phone’s Tailscale connection doesn’t change this.",
+  "@webhooksNotReachable": {
+    "description": "Explains webhook reachability when no public address is set.",
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "webhooksReachableTitle": "Reachable address",
+  "@webhooksReachableTitle": {
+    "description": "Card title: the webhook listener has a published address."
+  },
+  "webhooksReachable": "Services call webhooks at {url}. Whether that address works from the internet or only inside your tailnet depends on how it was published.",
+  "@webhooksReachable": {
+    "description": "Explains webhook reachability when a public address is set.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksDeleteTitle": "Delete {name}?",
+  "@webhooksDeleteTitle": {
+    "description": "Confirm title before deleting a webhook.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksDeleteMessage": "Services that call it will get an error from then on.",
+  "@webhooksDeleteMessage": {
+    "description": "Confirm message before deleting a webhook."
+  },
+  "webhooksDelete": "Delete",
+  "@webhooksDelete": {
+    "description": "Delete a webhook."
+  },
+  "webhooksPathLabel": "Path",
+  "@webhooksPathLabel": {
+    "description": "Label of a webhook’s path on the listener (no public address set)."
+  },
+  "webhooksUrlLabel": "Address",
+  "@webhooksUrlLabel": {
+    "description": "Label of a webhook’s full address."
+  },
+  "webhooksPathHelp": "Call this path on port {port} of the machine, once that port is published.",
+  "@webhooksPathHelp": {
+    "description": "Help under a webhook’s path.",
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
+  "webhooksPromptLabel": "Prompt",
+  "@webhooksPromptLabel": {
+    "description": "Label of a webhook’s prompt template."
+  },
+  "webhooksPromptDefault": "Hermes’s default: the whole request is handed to the bot.",
+  "@webhooksPromptDefault": {
+    "description": "Shown when a webhook has no prompt template."
+  },
+  "webhooksDeliverOnly": "Sends the request on as it is, without asking the bot.",
+  "@webhooksDeliverOnly": {
+    "description": "Shown for a webhook that only forwards, with no bot run."
+  },
+  "webhooksDetails": "Details",
+  "@webhooksDetails": {
+    "description": "Section label of a webhook’s settings."
+  },
+  "webhooksDeliverLabel": "Answer goes to",
+  "@webhooksDeliverLabel": {
+    "description": "Label: where the bot’s answer to a webhook goes."
+  },
+  "webhooksEventsLabel": "Events",
+  "@webhooksEventsLabel": {
+    "description": "Label: which events a webhook accepts (empty: all)."
+  },
+  "webhooksSignatureLabel": "Signature check",
+  "@webhooksSignatureLabel": {
+    "description": "Label: how a webhook checks a call is genuine."
+  },
+  "webhooksSignatureAny": "Generic",
+  "@webhooksSignatureAny": {
+    "description": "A webhook’s signature check when none is named."
+  },
+  "webhooksSecretLabel": "Secret",
+  "@webhooksSecretLabel": {
+    "description": "Label of a webhook’s secret."
+  },
+  "webhooksSecretSet": "Set (shown once when made)",
+  "@webhooksSecretSet": {
+    "description": "A webhook has a secret; it is never shown again."
+  },
+  "webhooksSecretNone": "None",
+  "@webhooksSecretNone": {
+    "description": "A webhook has no secret."
+  },
+  "webhooksShare": "Share",
+  "@webhooksShare": {
+    "description": "Button: share a webhook’s address (and secret, when just made)."
+  },
+  "webhooksCopy": "Copy",
+  "@webhooksCopy": {
+    "description": "Tooltip: copy a value."
+  },
+  "webhooksCopied": "Copied",
+  "@webhooksCopied": {
+    "description": "Toast after copying a value."
+  },
+  "webhooksCreatedTitle": "Webhook {name} added",
+  "@webhooksCreatedTitle": {
+    "description": "Dialog title after making a webhook.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksCreatedMessage": "Copy the secret now: Hermes won’t show it again. The calling service signs each request with it.",
+  "@webhooksCreatedMessage": {
+    "description": "Dialog message after making a webhook."
+  },
+  "webhooksShareText": "Webhook address: {url}\nSecret: {secret}",
+  "@webhooksShareText": {
+    "description": "Text shared after making a webhook.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "secret": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksDone": "Done",
+  "@webhooksDone": {
+    "description": "Close the new-webhook dialog."
+  },
+  "webhooksNewTitle": "New webhook",
+  "@webhooksNewTitle": {
+    "description": "Screen title: make a webhook."
+  },
+  "webhooksCreate": "Add",
+  "@webhooksCreate": {
+    "description": "Button: make the webhook."
+  },
+  "webhooksNameLabel": "Name",
+  "@webhooksNameLabel": {
+    "description": "Label of a new webhook’s name."
+  },
+  "webhooksNameHint": "github-issues",
+  "@webhooksNameHint": {
+    "description": "Example name for a new webhook."
+  },
+  "webhooksNameHelp": "Part of the address. Lowercase letters, digits, - and _.",
+  "@webhooksNameHelp": {
+    "description": "Help under a new webhook’s name."
+  },
+  "webhooksNameBad": "Use lowercase letters, digits, - and _, starting with a letter or digit.",
+  "@webhooksNameBad": {
+    "description": "Error under a new webhook’s name."
+  },
+  "webhooksDescriptionLabel": "Description (optional)",
+  "@webhooksDescriptionLabel": {
+    "description": "Label of a new webhook’s description."
+  },
+  "webhooksDescriptionHint": "What calls it and why",
+  "@webhooksDescriptionHint": {
+    "description": "Hint for a new webhook’s description."
+  },
+  "webhooksPromptHint": "New issue {title} by {sender}",
+  "@webhooksPromptHint": {
+    "description": "Example prompt template for a new webhook; title and sender are template fields, filled in by the app with their brace syntax.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "sender": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksPromptHelp": "What the bot is asked each time. Put a field of the request in braces, like {field}; {raw} is the whole request.",
+  "@webhooksPromptHelp": {
+    "description": "Help under a new webhook’s prompt template; field and raw are template syntax examples filled in by the app.",
+    "placeholders": {
+      "field": {
+        "type": "String"
+      },
+      "raw": {
+        "type": "String"
+      }
+    }
+  },
+  "webhooksDeliverAppHelp": "The answer comes to this app as a notification from the main bot.",
+  "@webhooksDeliverAppHelp": {
+    "description": "Help when the answer goes to this app."
+  },
+  "webhooksDeliverLogHelp": "The bot still runs; you can read its answer in the run’s chat.",
+  "@webhooksDeliverLogHelp": {
+    "description": "Help when the answer goes nowhere."
+  },
+  "webhooksDeliverPlatformHelp": "That platform must be connected in Integrations. Without a chat ID the answer goes to its home channel.",
+  "@webhooksDeliverPlatformHelp": {
+    "description": "Help when the answer goes to a messaging platform."
+  },
+  "webhooksChatIdLabel": "Chat ID (optional)",
+  "@webhooksChatIdLabel": {
+    "description": "Label: which chat on the platform gets the answer."
+  },
+  "webhooksChatIdHint": "Home channel",
+  "@webhooksChatIdHint": {
+    "description": "Hint: no chat ID means the platform’s home channel."
+  },
+  "webhooksSigGeneric": "Generic (HMAC-SHA256)",
+  "@webhooksSigGeneric": {
+    "description": "Signature check option."
+  },
+  "webhooksSigGithub": "GitHub",
+  "@webhooksSigGithub": {
+    "description": "Signature check option."
+  },
+  "webhooksSigGitlab": "GitLab",
+  "@webhooksSigGitlab": {
+    "description": "Signature check option."
+  },
+  "webhooksSigLinear": "Linear",
+  "@webhooksSigLinear": {
+    "description": "Signature check option."
+  },
+  "webhooksSignatureHelp": "Pick the service that calls it so Hermes checks its signature the way that service signs.",
+  "@webhooksSignatureHelp": {
+    "description": "Help under the signature check choice."
+  },
+  "webhooksEventsHint": "issues, pull_request",
+  "@webhooksEventsHint": {
+    "description": "Example event filter for a new webhook."
+  },
+  "webhooksEventsHelp": "Comma-separated. Leave empty to accept every event.",
+  "@webhooksEventsHelp": {
+    "description": "Help under a new webhook’s event filter."
+  },
+  "usageTitle": "Usage",
+  "@usageTitle": {
+    "description": "Settings and bot profile row, and screen title: tokens and cost."
+  },
+  "usageDay": "24 hours",
+  "@usageDay": {
+    "description": "Usage period: the last 24 hours."
+  },
+  "usageDays": "{days} days",
+  "@usageDays": {
+    "description": "Usage period: the last N days.",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "usageLoading": "Adding up usage…",
+  "@usageLoading": {
+    "description": "Usage loading state."
+  },
+  "usageTokensIn": "Tokens in",
+  "@usageTokensIn": {
+    "description": "Usage stat: input tokens."
+  },
+  "usageTokensOut": "Tokens out",
+  "@usageTokensOut": {
+    "description": "Usage stat: output tokens."
+  },
+  "usageEstCost": "Est. cost",
+  "@usageEstCost": {
+    "description": "Usage stat: estimated cost."
+  },
+  "usageChats": "Chats",
+  "@usageChats": {
+    "description": "Usage stat: chats (sessions) that used a model."
+  },
+  "usageModelCalls": "Model calls",
+  "@usageModelCalls": {
+    "description": "Usage stat: calls to a model."
+  },
+  "usageEstimateNote": "Hermes’s own estimate from its chat records. It leaves out some background calls and retries, so your provider’s bill is the real figure.",
+  "@usageEstimateNote": {
+    "description": "Note under the usage totals."
+  },
+  "usageUnpricedNote": "{tokens} tokens were on models Hermes has no price for; they count as $0.",
+  "@usageUnpricedNote": {
+    "description": "Note when some usage has no price.",
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      }
+    }
+  },
+  "usageActualNote": "Providers reported {cost} actually charged.",
+  "@usageActualNote": {
+    "description": "Note when providers report an actual cost.",
+    "placeholders": {
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "usageBotsMissing": "Couldn’t read usage for {bots}; the totals leave them out.",
+  "@usageBotsMissing": {
+    "description": "Warning when some bots’ usage could not be read.",
+    "placeholders": {
+      "bots": {
+        "type": "String"
+      }
+    }
+  },
+  "usageEmptyTitle": "No usage in this period",
+  "@usageEmptyTitle": {
+    "description": "Usage empty state title."
+  },
+  "usageEmptyMessage": "Chats and tasks that call a model show up here.",
+  "@usageEmptyMessage": {
+    "description": "Usage empty state message."
+  },
+  "usagePerDay": "Per day",
+  "@usagePerDay": {
+    "description": "Section label of the daily usage chart."
+  },
+  "usagePerBot": "Per bot",
+  "@usagePerBot": {
+    "description": "Section label of usage per bot."
+  },
+  "usagePerModel": "Per model",
+  "@usagePerModel": {
+    "description": "Section label of usage per model."
+  },
+  "usageTokensCost": "{tokens} tokens · {cost}",
+  "@usageTokensCost": {
+    "description": "A usage row’s value: tokens and cost.",
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      },
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "usageNoPrice": "no price",
+  "@usageNoPrice": {
+    "description": "Usage of a model Hermes has no price for."
+  },
+  "usageUnavailable": "Couldn’t read",
+  "@usageUnavailable": {
+    "description": "A bot whose usage could not be read."
+  },
+  "usageChartHint": "Tokens per day. Tap a bar for its numbers.",
+  "@usageChartHint": {
+    "description": "Above the daily chart when no bar is picked."
+  },
+  "usageBarLabel": "{day}: {tokens} tokens, {cost}",
+  "@usageBarLabel": {
+    "description": "A day of the usage chart (picked bar and accessibility label).",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "tokens": {
+        "type": "String"
+      },
+      "cost": {
+        "type": "String"
+      }
+    }
+  },
+  "usageBotValue": "30 days: {tokens} tokens · {cost}",
+  "@usageBotValue": {
+    "description": "Bot profile Usage row value.",
+    "placeholders": {
+      "tokens": {
+        "type": "String"
+      },
+      "cost": {
+        "type": "String"
+      }
+    }
   }
 }

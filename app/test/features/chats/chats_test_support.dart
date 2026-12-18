@@ -71,7 +71,12 @@ api.ActivityRunning running(
 });
 
 api.Activity activity({List<api.ActivityRunning> running = const []}) =>
-    api.Activity(running: running, upNext: const [], recent: const []);
+    api.Activity(
+      running: running,
+      upNext: const [],
+      recent: const [],
+      webhookRuns: const [],
+    );
 
 /// Where the app went: every other route shows its own location.
 GoRouter testRouter(
