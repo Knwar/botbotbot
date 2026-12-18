@@ -133,7 +133,8 @@ describe('Hermes proxy against a stub Hermes', () => {
       expect((await post('/bots/default/hermes/api/jobs', { schedule: '1m', prompt: 'x' })).status).toBe(404);
       expect((await post('/bots/default/hermes/api/jobs/job1/run', {})).status).toBe(404);
       expect((await fetch(`${base}/bots/default/hermes/api/jobs/job1`, { method: 'DELETE', headers: auth })).status).toBe(404);
-      expect((await fetch(`${base}/bots/default/hermes/api/sessions/s1`, { method: 'DELETE', headers: auth })).status).toBe(404);
+      expect((await fetch(`${base}/bots/default/hermes/api/sessions/s1/fork`, { method: 'POST', headers: auth })).status).toBe(404);
+      expect((await post('/bots/default/hermes/api/sessions/s1', { title: 'x' })).status).toBe(404);
       const unknown = await get('/bots/nobody/hermes/v1/models');
       expect(unknown.status).toBe(404);
       expect(((await unknown.json()) as { code: string }).code).toBe('bot_not_found');
@@ -194,6 +195,89 @@ describe('Hermes proxy against a stub Hermes', () => {
       expect((await post('/bots/default/hermes/api/jobs/a.b/pause', {})).status).toBe(400);
       expect((await get('/bots/default/hermes/api/jobs/job1')).status).toBe(404);
       expect(seen.map((s) => s.path)).toEqual(['/api/jobs/done1/resume']);
+    });
+  });
+
+  describe('managing sessions', () => {
+    beforeEach(async () => { await start(); });
+
+    const patch = (path: string, body: unknown): Promise<Response> =>
+      fetch(`${base}${path}`, { method: 'PATCH', headers: { ...auth, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const del = (path: string): Promise<Response> => fetch(`${base}${path}`, { method: 'DELETE', headers: auth });
+
+    it('PATCHes title, pinned and archived through to Hermes with the bot key; refuses other fields', async () => {
+      handler = (_req, res, s) => { json(res, 200, { object: 'hermes.session', session: { id: 's1', ...(JSON.parse(s.body) as object) } }); };
+      const res = await patch('/bots/research/hermes/api/sessions/s1', { title: 'Trip', pinned: true });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ object: 'hermes.session', session: { id: 's1', title: 'Trip', pinned: true } });
+      expect((await patch('/bots/default/hermes/api/sessions/s1', { archived: false })).status).toBe(200);
+      expect(seen.map((s): unknown[] => [s.method, s.path, s.headers.authorization, JSON.parse(s.body) as unknown])).toEqual([
+        ['PATCH', '/p/research/api/sessions/s1', 'Bearer key-research', { title: 'Trip', pinned: true }],
+        ['PATCH', '/api/sessions/s1', 'Bearer key-default', { archived: false }],
+      ]);
+      expect((await patch('/bots/default/hermes/api/sessions/s1', { system_prompt: 'x' })).status).toBe(400);
+      expect((await patch('/bots/default/hermes/api/sessions/s1', {})).status).toBe(400);
+      expect((await patch('/bots/default/hermes/api/sessions/s1', { pinned: 'yes' })).status).toBe(400);
+      expect(seen).toHaveLength(2);
+    });
+
+    it('DELETEs a session and dismisses its open inbox items; relays 409 while a turn is running', async () => {
+      const ins = db.prepare(`INSERT INTO runs (run_id, bot_id, session_id, origin, status, created_at) VALUES (?, 'default', ?, 'chat', 'completed', 1)`);
+      ins.run('r_s1', 's1');
+      ins.run('r_s2', 's2');
+      const item = db.prepare(
+        `INSERT INTO inbox_items (id, bot_id, run_id, kind, prompt_id, summary, payload, status, created_at) VALUES (?, 'default', ?, 'approval', 'p', 'ok?', '{}', 'pending', 1)`,
+      );
+      item.run('i1', 'r_s1');
+      item.run('i2', 'r_s2');
+
+      handler = (_req, res) => { json(res, 409, { error: { message: 'busy', code: 'session_active_turn' } }); };
+      const busy = await del('/bots/default/hermes/api/sessions/s1');
+      expect(busy.status).toBe(409);
+      expect(await busy.json()).toEqual({ error: { message: 'busy', code: 'session_active_turn' } });
+      expect((db.prepare(`SELECT status FROM inbox_items WHERE id = 'i1'`).get() as { status: string }).status).toBe('pending');
+
+      handler = (_req, res) => { json(res, 200, { object: 'hermes.session.deleted', id: 's1', deleted: true }); };
+      const ok = await del('/bots/default/hermes/api/sessions/s1');
+      expect(ok.status).toBe(200);
+      expect(await ok.json()).toEqual({ object: 'hermes.session.deleted', id: 's1', deleted: true });
+      expect(db.prepare(`SELECT id, status FROM inbox_items ORDER BY id`).all()).toEqual([
+        { id: 'i1', status: 'dismissed' },
+        { id: 'i2', status: 'pending' },
+      ]);
+      expect(seen.map((s) => [s.method, s.path])).toEqual([['DELETE', '/api/sessions/s1'], ['DELETE', '/api/sessions/s1']]);
+      const changed = db.prepare(`SELECT kind, payload AS data FROM events WHERE kind = 'inbox.changed'`).all() as { kind: string; data: string }[];
+      expect(changed).toHaveLength(1);
+      expect(JSON.parse(changed[0]?.data ?? '{}')).toMatchObject({ sessionId: 's1' });
+    });
+  });
+
+  describe('stop and steer', () => {
+    beforeEach(async () => { await start(); });
+
+    it('sends a chat turn\'s local key to Hermes as its Hermes run ID; 409 run_not_started before Hermes named one', async () => {
+      const ins = db.prepare(`INSERT INTO runs (run_id, hermes_run_id, bot_id, session_id, origin, status, created_at) VALUES (?, ?, 'default', 's1', 'chat', 'running', 1)`);
+      ins.run('chat:s1:u1', 'run_abc');
+      ins.run('chat:s1:u2', null);
+      handler = (_req, res) => { json(res, 200, { run_id: 'run_abc', status: 'stopping' }); };
+      const stop = await post(`/bots/default/hermes/v1/runs/${encodeURIComponent('chat:s1:u1')}/stop`, {});
+      expect(stop.status).toBe(200);
+      expect(await stop.json()).toEqual({ run_id: 'run_abc', status: 'stopping' });
+      handler = (_req, res) => { json(res, 200, { object: 'hermes.run.steer', run_id: 'run_abc', accepted: true }); };
+      expect((await post('/bots/default/hermes/v1/runs/run_abc/steer', { input: 'shorter please' })).status).toBe(200);
+      const early = await post(`/bots/default/hermes/v1/runs/${encodeURIComponent('chat:s1:u2')}/stop`, {});
+      expect(early.status).toBe(409);
+      expect(((await early.json()) as { code: string }).code).toBe('run_not_started');
+      expect(seen.map((s) => [s.path, s.body])).toEqual([
+        ['/v1/runs/run_abc/stop', '{}'],
+        ['/v1/runs/run_abc/steer', '{"input":"shorter please"}'],
+      ]);
+    });
+
+    it('relays Hermes refusing a steer (409)', async () => {
+      handler = (_req, res) => { json(res, 409, { error: { message: 'not running', code: 'steer_not_accepted' } }); };
+      const res = await post('/bots/default/hermes/v1/runs/run_x/steer', { input: 'x' });
+      expect(res.status).toBe(409);
     });
   });
 
@@ -384,6 +468,22 @@ describe('Hermes proxy against a stub Hermes', () => {
       expect(Date.now() - t0).toBeLessThan(380);
       expect(res.headers.get('x-companion-run-id')).toMatch(/^chat:/);
       await res.text();
+    });
+
+    it('ends a stopped turn as stopped, not failed (run.cancelled)', async () => {
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.write(sse('run.started', { run_id: 'hr_stop' }));
+        res.write(sse('assistant.delta', { delta: 'par' }));
+        res.write(sse('assistant.completed', { content: 'par', interrupted: true, completed: false }));
+        res.write(sse('run.cancelled', { run_id: 'hr_stop', interrupted: true }));
+        res.write(sse('done', {}));
+        res.end();
+      };
+      await (await post(chatPath, { message: 'x' })).text();
+      await until(() => row()?.status === 'stopped');
+      expect(events.some((e) => e.event === 'run.failed')).toBe(false);
+      expect(events.map((e) => e.event)).toContain('run.cancelled');
     });
 
     it('fails the turn on an error event (reason error)', async () => {

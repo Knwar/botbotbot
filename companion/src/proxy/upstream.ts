@@ -30,7 +30,7 @@ export interface UpstreamCall {
   path: string;
   /** `?…` or "". */
   query: string;
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   req: FastifyRequest;
   /** Aborts the upstream request (not used for chat streams: they are drained). */
   signal?: AbortSignal;
@@ -92,7 +92,7 @@ export class HermesClient {
     const { prefix, key } = this.profile(c.botId);
     const headers = requestHeaders(c.req, key);
     const opts: Parameters<typeof request>[1] = { method: c.method, headers, dispatcher: this.dispatcher };
-    if (c.method === 'POST' && c.req.body !== undefined) {
+    if ((c.method === 'POST' || c.method === 'PATCH') && c.req.body !== undefined) {
       opts.body = JSON.stringify(c.req.body);
       headers['content-type'] = 'application/json';
     }

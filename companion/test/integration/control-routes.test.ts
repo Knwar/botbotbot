@@ -71,6 +71,16 @@ function fakeDashboard(): { fetch: typeof fetch; calls: Call[]; state: DashState
         return Response.json({ ok: true });
       case 'GET /api/config/issues':
         return Response.json({ issues: [] });
+      case 'GET /api/profiles/sessions':
+        if (url.searchParams.get('archived') !== 'only' || url.searchParams.get('source') !== 'api_server') return Response.json({ sessions: [] });
+        return Response.json({
+          sessions: [
+            { id: 'arch-1', title: 'Old plan', last_active: 1765000000, archived: true, pinned: false },
+            // A pinned live chat back-filled into the archived view: not archived.
+            { id: 'live-1', title: 'Pinned', last_active: 1765000100, archived: false, pinned: true },
+          ],
+          total: 1,
+        });
       default:
         return Response.json({ detail: 'Not Found' }, { status: 404 });
     }
@@ -114,6 +124,14 @@ describe('management routes against a fake Hermes dashboard', () => {
     await stub.close();
     db.close();
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('GET /bots/{id}/sessions/archived lists the archived chats from the dashboard, for that profile only', async () => {
+    const res = await app.inject({ method: 'GET', url: '/bots/research/sessions/archived', headers: auth });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ sessions: [{ id: 'arch-1', title: 'Old plan', lastActive: new Date(1765000000 * 1000).toISOString() }] });
+    expect(dash.calls.at(-1)).toMatchObject({ method: 'GET', path: '/api/profiles/sessions', profile: 'research' });
+    expect((await app.inject({ method: 'GET', url: '/bots/nobody/sessions/archived', headers: auth })).statusCode).toBe(404);
   });
 
   it('PATCH /bots/{id}/setup pins a model, and an empty model puts the bot back on the default', async () => {

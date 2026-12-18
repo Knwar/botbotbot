@@ -97,6 +97,7 @@ export const CHAT_STREAM_EVENTS: readonly EventMapping[] = [
     fields: ['messages', 'usage'],
     note: 'the completion event of a chat turn (§5: a turn ending without it fails with stream_ended)',
   },
+  { name: 'run.cancelled', kind: 'run.cancelled', evidence: 'source', fields: ['interrupted', 'pending_steer'], note: 'a turn stopped through POST v1/runs/{rid}/stop' },
   { name: 'error', kind: 'run.failed', evidence: 'source', fields: ['message'], note: "Hermes's error event for a chat turn (§5 reason: error)" },
   { name: 'done', kind: 'stream.end', evidence: 'source', fields: [] },
   {

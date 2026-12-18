@@ -3,6 +3,7 @@ import { PassThrough, Readable } from 'node:stream';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { deviceOf } from '../auth/hook.ts';
 import type { Db } from '../db/db.ts';
+import type { EventBus } from '../events/bus.ts';
 import type { StreamRegistry } from '../devices/streams.ts';
 import type { HermesGate } from '../hermes/gate.ts';
 import { chatTransport, type TestedHermes } from '../hermes/tested.ts';
@@ -34,6 +35,8 @@ export interface ProxyDeps {
   tested: TestedHermes;
   streams: StreamRegistry;
   now: () => number;
+  /** Where `inbox.changed` goes when a deleted session's open items are dismissed. */
+  bus?: Pick<EventBus, 'publish'>;
   /** Tests: how long a chat turn waits for its first event (default CHAT_HEAD_WAIT_MS). */
   chatHeadWaitMs?: number;
 }
@@ -43,18 +46,16 @@ type Params = { id: string; sid?: string; rid?: string; jid?: string };
 const enc = encodeURIComponent;
 
 /** operationId → the Hermes path below the profile prefix. */
-const PASSTHROUGH: Record<string, { method: 'GET' | 'POST'; path: (p: Params) => string }> = {
+const PASSTHROUGH: Record<string, { method: 'GET' | 'POST' | 'PATCH'; path: (p: Params) => string }> = {
   hermesGetCapabilities: { method: 'GET', path: () => '/v1/capabilities' },
   hermesListModels: { method: 'GET', path: () => '/v1/models' },
   hermesListSessions: { method: 'GET', path: () => '/api/sessions' },
   hermesCreateSession: { method: 'POST', path: () => '/api/sessions' },
   hermesGetSession: { method: 'GET', path: (p) => `/api/sessions/${enc(p.sid ?? '')}` },
-  hermesUpdateSession: { method: 'POST', path: (p) => `/api/sessions/${enc(p.sid ?? '')}` },
+  hermesUpdateSession: { method: 'PATCH', path: (p) => `/api/sessions/${enc(p.sid ?? '')}` },
   hermesListSessionMessages: { method: 'GET', path: (p) => `/api/sessions/${enc(p.sid ?? '')}/messages` },
   hermesAddSessionMessage: { method: 'POST', path: (p) => `/api/sessions/${enc(p.sid ?? '')}/messages` },
   hermesGetRun: { method: 'GET', path: (p) => `/v1/runs/${enc(p.rid ?? '')}` },
-  hermesStopRun: { method: 'POST', path: (p) => `/v1/runs/${enc(p.rid ?? '')}/stop` },
-  hermesSteerRun: { method: 'POST', path: (p) => `/v1/runs/${enc(p.rid ?? '')}/steer` },
   // Scheduled jobs (the app's Routines). Hermes serves them at /api/jobs.
   hermesListJobs: { method: 'GET', path: () => '/api/jobs' },
   hermesPauseJob: { method: 'POST', path: (p) => `/api/jobs/${enc(p.jid ?? '')}/pause` },
@@ -104,6 +105,46 @@ export function makeProxyHandlers(deps: ProxyDeps): Handlers {
       return relay(reply, up);
     };
   }
+
+  // ── Stop and steer: a chat turn's local key becomes its Hermes run ID ────
+
+  /** The Hermes run ID behind `rid`: itself, or the Hermes ID a chat turn's local key stands for. */
+  function hermesRunFor(botId: string, rid: string): string {
+    if (!rid.startsWith('chat:')) return rid;
+    const row = db.prepare(`SELECT hermes_run_id FROM runs WHERE bot_id = ? AND run_id = ?`).get(botId, rid) as
+      | { hermes_run_id: string | null }
+      | undefined;
+    if (row?.hermes_run_id == null) throw new HttpProblem(409, 'run_not_started', 'Hermes has not named this turn\'s run yet; try again');
+    return row.hermes_run_id;
+  }
+
+  for (const [operationId, verb] of [['hermesStopRun', 'stop'], ['hermesSteerRun', 'steer']] as const) {
+    handlers[operationId] = async (req: FastifyRequest, reply: FastifyReply) => {
+      gate.assertReady();
+      const { id: botId, rid = '' } = req.params as Params;
+      const path = `/v1/runs/${enc(hermesRunFor(botId, rid))}/${verb}`;
+      return relay(reply, await client.call({ botId, path, query: queryOf(req.url), method: 'POST', req }));
+    };
+  }
+
+  // ── DELETE api/sessions/{sid}: its open inbox items go with it ───────────
+
+  handlers.hermesDeleteSession = async (req: FastifyRequest, reply: FastifyReply) => {
+    gate.assertReady();
+    const { id: botId, sid = '' } = req.params as Params;
+    const up = await client.call({ botId, path: `/api/sessions/${enc(sid)}`, query: queryOf(req.url), method: 'DELETE', req });
+    if (up.status >= 200 && up.status < 300) {
+      const dismissed = db
+        .prepare(
+          `UPDATE inbox_items SET status = 'dismissed', resolved_at = ?
+           WHERE bot_id = ? AND status IN ('pending', 'unanswerable')
+             AND run_id IN (SELECT run_id FROM runs WHERE bot_id = ? AND session_id = ?)`,
+        )
+        .run(deps.now(), botId, botId, sid).changes;
+      if (dismissed > 0) deps.bus?.publish('inbox.changed', botId, null, { reason: 'session_deleted', sessionId: sid });
+    }
+    return relay(reply, up);
+  };
 
   // ── POST v1/runs: de-duplicated, recorded, followed ──────────────────────
 

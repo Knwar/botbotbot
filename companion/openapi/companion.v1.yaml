@@ -352,9 +352,14 @@ paths:
                 $ref: '#/components/schemas/HermesObject'
         default:
           $ref: '#/components/responses/Problem'
-    post:
+    patch:
       operationId: hermesUpdateSession
-      summary: Update a session (passthrough)
+      summary: Rename, pin, archive, hide or mark a session read (passthrough)
+      description: >
+        Hermes's PATCH /api/sessions/{sid}. Only the fields below; Hermes
+        answers `{object: hermes.session, session}`. An archived session
+        leaves Hermes's session list (GET /bots/{id}/sessions/archived lists
+        them); `archived: false` restores it.
       tags: [hermes]
       x-proxied: true
       x-scope: chat
@@ -366,10 +371,40 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/HermesObject'
+              $ref: '#/components/schemas/SessionUpdate'
       responses:
         '200':
           description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: hermesDeleteSession
+      summary: Delete a session and its messages (passthrough)
+      description: >
+        Hermes's DELETE /api/sessions/{sid}. Hermes answers 409
+        (`session_active_turn`) while a turn is running in it; that comes back
+        as it is. On success the companion dismisses the session's open inbox
+        items (its runs' approvals and questions can no longer be answered)
+        and publishes `inbox.changed` when there were any.
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Hermes's answer (`{object, id, deleted}`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        '409':
+          description: Hermes's `session_active_turn`, as Hermes sent it.
           content:
             application/json:
               schema:
@@ -556,6 +591,12 @@ paths:
     post:
       operationId: hermesStopRun
       summary: Stop a run (passthrough; idempotent)
+      description: >
+        Also stops a chat-stream turn. `rid` may be the turn's
+        `X-Companion-Run-Id`; a local `chat:<sid>:<uuid>` key is sent to Hermes
+        as the turn's Hermes run ID once its stream named one (409
+        `run_not_started` before that). A stopped turn ends with
+        `run.cancelled` and its run becomes `stopped`, not failed.
       tags: [hermes]
       x-proxied: true
       x-scope: chat
@@ -581,6 +622,10 @@ paths:
     post:
       operationId: hermesSteerRun
       summary: Steer a run (passthrough)
+      description: >
+        Adds guidance to the running turn: `{"input": "<text>"}`. Hermes
+        answers 409 (`steer_not_accepted`, or the run is not running) when it
+        cannot take it. `rid` is resolved as for stop.
       tags: [hermes]
       x-proxied: true
       x-scope: chat
@@ -1345,6 +1390,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BotChatRef'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/sessions/archived:
+    get:
+      operationId: listArchivedSessions
+      summary: The bot's archived chats
+      description: >
+        Hermes's session list leaves archived sessions out; this asks Hermes's
+        dashboard for them (chats made through the API only). 503
+        `dashboard_not_configured` without Hermes management.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: Archived sessions, most recently active first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchivedSessions'
         default:
           $ref: '#/components/responses/Problem'
   /bots/{id}/media:
@@ -3017,6 +3082,43 @@ components:
           type: string
           minLength: 1
           maxLength: 5000
+    SessionUpdate:
+      type: object
+      description: The session fields Hermes lets a client change.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        pinned:
+          type: boolean
+        archived:
+          type: boolean
+        hidden:
+          type: boolean
+        unread:
+          type: boolean
+    ArchivedSessions:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArchivedSession'
+    ArchivedSession:
+      type: object
+      required: [id, title, lastActive]
+      properties:
+        id:
+          type: string
+        title:
+          type: [string, 'null']
+        lastActive:
+          description: When the chat was last used, if Hermes says.
+          type: [string, 'null']
+          format: date-time
     BotChatRef:
       type: object
       required: [sessionId]

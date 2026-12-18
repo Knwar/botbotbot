@@ -249,7 +249,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     inbox,
     minAppVersion: config.minAppVersion,
     ntfyPublicUrl: config.ntfyPublicUrl,
-    proxy: makeProxyHandlers({ db, messages, client: hermesClient, runs, gate: hermes.gate, tested: hermes.tested, streams, now, ...(deps.chatHeadWaitMs === undefined ? {} : { chatHeadWaitMs: deps.chatHeadWaitMs }) }),
+    proxy: makeProxyHandlers({ db, messages, client: hermesClient, runs, gate: hermes.gate, tested: hermes.tested, streams, now, bus: inbox.bus, ...(deps.chatHeadWaitMs === undefined ? {} : { chatHeadWaitMs: deps.chatHeadWaitMs }) }),
   };
   app.decorate('core', core);
   // Revokes made by the CLI (another process) close streams too.

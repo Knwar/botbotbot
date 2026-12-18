@@ -70,6 +70,10 @@ export function makeControlHandlers(d: ControlDeps): Handlers {
       return reply.code(204).send();
     },
     openBotChat: async (req: Req) => ({ sessionId: await bots.ensureBotChat(d, params(req).id ?? '') }),
+    listArchivedSessions: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return bots.listArchivedSessions(d, params(req).id ?? '');
+    },
 
     // ── tasks ──
     listTasks: async (req: Req, reply: Rep) => {

@@ -5,7 +5,7 @@ import { defaultColor, defaultDisplayName, listBots, type Bot } from '../bots.ts
 import { HttpProblem } from '../http/errors.ts';
 import { DEFAULT_BOT_ID, PROFILE_NAME, parseDotenv } from '../hermes/profiles.ts';
 import { expandEnv, gateway, isDefault, requireBot, type ControlDeps } from './deps.ts';
-import { arr, bool, obj, str } from './json.ts';
+import { arr, bool, isoOf, obj, str } from './json.ts';
 
 /** The tools the New bot screen offers, by Hermes toolset name. */
 export const BOT_TOOLSETS = [
@@ -152,6 +152,36 @@ export async function ensureBotChat(d: ControlDeps, botId: string): Promise<stri
   const sid = str(obj(created.session).id) ?? str(created.id);
   if (sid === null) throw new HttpProblem(502, 'hermes_error', 'Hermes did not return the new session');
   return sid;
+}
+
+export interface ArchivedSession {
+  id: string;
+  title: string | null;
+  lastActive: string | null;
+}
+
+/**
+ * The bot's archived chats. Hermes's gateway session list leaves them out, so
+ * they come from the dashboard's session list (`archived=only`), chats made
+ * through the API only.
+ */
+export async function listArchivedSessions(d: ControlDeps, botId: string): Promise<{ sessions: ArchivedSession[] }> {
+  requireBot(d, botId);
+  const res = obj(
+    await d.dashboard.get('/api/profiles/sessions', {
+      profile: botId,
+      query: { archived: 'only', source: 'api_server', limit: 200, order: 'recent' },
+    }),
+  );
+  const sessions: ArchivedSession[] = [];
+  for (const raw of arr(res.sessions)) {
+    const s = obj(raw);
+    const id = str(s.id) ?? str(s.session_id);
+    // Pinned live chats are back-filled into this view: only archived rows count.
+    if (id === null || !bool(s.archived)) continue;
+    sessions.push({ id, title: str(s.title), lastActive: isoOf(s.last_active ?? s.started_at) });
+  }
+  return { sessions };
 }
 
 export async function createBot(d: ControlDeps, input: BotCreate): Promise<Bot> {
