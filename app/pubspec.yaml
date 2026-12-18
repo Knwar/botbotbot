@@ -40,6 +40,11 @@ dependencies:
   local_auth: 3.0.4
   url_launcher: 6.3.3
   flutter_timezone: 5.1.1
+  # Bot pictures and chat backgrounds from the phone. Both were in the build
+  # already (flutter_zxing uses them): image_picker opens the system photo
+  # picker; image (pure Dart) crops, shrinks and re-encodes before upload.
+  image_picker: 1.2.4
+  image: 4.13.1
 
 dev_dependencies:
   flutter_test:

@@ -96,6 +96,8 @@ void main() {
     );
 
     await tester.scrollUntilVisible(find.text('Terminal'), 200);
+    await tester.ensureVisible(find.text('Terminal'));
+    await tester.pump();
     await tester.tap(
       find.byWidgetPredicate((w) => w is DsSwitch && w.label == 'Terminal'),
     );
@@ -170,6 +172,8 @@ void main() {
       find.byKey(const ValueKey('bot-delete')),
       200,
     );
+    await tester.ensureVisible(find.byKey(const ValueKey('bot-delete')));
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('bot-delete')));
     await settleScreen(tester);
     expect(find.text('Delete Scout?'), findsOneWidget);
@@ -201,6 +205,8 @@ void main() {
     );
     expect(find.text('Scout'), findsWidgets);
     await tester.scrollUntilVisible(find.text('Show in Chats'), 200);
+    await tester.ensureVisible(find.text('Show in Chats'));
+    await tester.pump();
     await tester.tap(find.text('Show in Chats'));
     await settleScreen(tester);
 

@@ -3,22 +3,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
 
-/// A bot's look: its face with the colour swatches and "Shuffle face"
-/// (New bot, and editing a bot).
+/// A bot's look: its picture with the colour swatches, and "Shuffle" when
+/// [onShuffle] is given (New bot, and editing a bot).
 class BotLookPicker extends StatelessWidget {
   const BotLookPicker({
     super.key,
     required this.color,
-    required this.face,
+    required this.preview,
     required this.onColor,
-    required this.onFace,
+    this.onShuffle,
     this.enabled = true,
   });
 
   final Color color;
-  final DsFace face;
+
+  /// The picture as it would look, 72 px.
+  final Widget preview;
   final ValueChanged<Color> onColor;
-  final ValueChanged<DsFace> onFace;
+  final VoidCallback? onShuffle;
   final bool enabled;
 
   @override
@@ -34,7 +36,7 @@ class BotLookPicker extends StatelessWidget {
     };
     return Row(
       children: [
-        BotFace(color: color, face: face, size: 72),
+        preview,
         const SizedBox(width: DsSpacing.m),
         Expanded(
           child: Column(
@@ -80,10 +82,12 @@ class BotLookPicker extends StatelessWidget {
                     ),
                 ],
               ),
-              TextButton(
-                onPressed: enabled ? () => onFace(DsFace.shuffle(face)) : null,
-                child: Text(l10n.chatsShuffleFace),
-              ),
+              if (onShuffle != null)
+                TextButton(
+                  key: const ValueKey('look-shuffle'),
+                  onPressed: enabled ? onShuffle : null,
+                  child: Text(l10n.chatsShuffleFace),
+                ),
             ],
           ),
         ),

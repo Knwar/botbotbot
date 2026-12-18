@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart' show DsAccent;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
@@ -9,12 +10,20 @@ import '../../../data/repositories/settings_repository.dart';
 class Appearance {
   const Appearance({
     this.theme = ThemeMode.dark,
+    this.accent = DsAccent.gold,
+    this.black = false,
     this.lock = false,
     this.lockAfterMinutes = 0,
   });
 
   /// The app is designed dark first, so dark is the default.
   final ThemeMode theme;
+
+  /// The colour of buttons, links and the selected tab.
+  final DsAccent accent;
+
+  /// Dark mode on a true black screen.
+  final bool black;
 
   /// Ask for the fingerprint, face or device code on opening the app.
   final bool lock;
@@ -26,18 +35,27 @@ class Appearance {
   /// The choices offered for [lockAfterMinutes].
   static const lockAfterChoices = [0, 1, 5, 15];
 
-  Appearance copyWith({ThemeMode? theme, bool? lock, int? lockAfterMinutes}) =>
-      Appearance(
-        theme: theme ?? this.theme,
-        lock: lock ?? this.lock,
-        lockAfterMinutes: lockAfterMinutes ?? this.lockAfterMinutes,
-      );
+  Appearance copyWith({
+    ThemeMode? theme,
+    DsAccent? accent,
+    bool? black,
+    bool? lock,
+    int? lockAfterMinutes,
+  }) => Appearance(
+    theme: theme ?? this.theme,
+    accent: accent ?? this.accent,
+    black: black ?? this.black,
+    lock: lock ?? this.lock,
+    lockAfterMinutes: lockAfterMinutes ?? this.lockAfterMinutes,
+  );
 }
 
 /// Reads and writes [Appearance]. Fails (and the app keeps the defaults)
 /// when the database is not open.
 class AppearanceNotifier extends AsyncNotifier<Appearance> {
   static const themeKey = 'app.theme';
+  static const accentKey = 'app.accent';
+  static const blackKey = 'app.black';
   static const lockKey = 'app.lock';
   static const lockAfterKey = 'app.lockAfterMinutes';
 
@@ -48,12 +66,18 @@ class AppearanceNotifier extends AsyncNotifier<Appearance> {
   Future<Appearance> build() async {
     final settings = SettingsRepository(ref.watch(appDatabaseProvider));
     final theme = await settings.read(themeKey);
+    final accent = await settings.read(accentKey);
+    final black = await settings.read(blackKey);
     final lock = await settings.read(lockKey);
     final after = int.tryParse(await settings.read(lockAfterKey) ?? '');
     return Appearance(
       theme:
           ThemeMode.values.where((m) => m.name == theme).firstOrNull ??
           ThemeMode.dark,
+      accent:
+          DsAccent.values.where((a) => a.name == accent).firstOrNull ??
+          DsAccent.gold,
+      black: black == 'on',
       lock: lock == 'on',
       lockAfterMinutes: Appearance.lockAfterChoices.contains(after)
           ? after!
@@ -66,6 +90,18 @@ class AppearanceNotifier extends AsyncNotifier<Appearance> {
     state = AsyncData(
       (state.value ?? const Appearance()).copyWith(theme: mode),
     );
+  }
+
+  Future<void> setAccent(DsAccent accent) async {
+    await _settings.write(accentKey, accent.name);
+    state = AsyncData(
+      (state.value ?? const Appearance()).copyWith(accent: accent),
+    );
+  }
+
+  Future<void> setBlack(bool on) async {
+    await _settings.write(blackKey, on ? 'on' : 'off');
+    state = AsyncData((state.value ?? const Appearance()).copyWith(black: on));
   }
 
   Future<void> setLock(bool on) async {

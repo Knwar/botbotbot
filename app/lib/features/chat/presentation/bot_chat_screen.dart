@@ -7,11 +7,14 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../bots/application/appearance_providers.dart';
 import '../../bots/application/bots_providers.dart';
+import '../../bots/presentation/appearance_sheets.dart';
 import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
 import '../application/bot_chat_providers.dart';
 import '../application/chat_providers.dart';
+import 'chat_backdrop.dart';
 import 'chat_view.dart';
 
 /// A bot's chat: its Bot Chat, or the side chat [sessionId] (design:
@@ -103,6 +106,25 @@ class BotChatScreen extends ConsumerWidget {
             tooltip: l10n.chatsAllThreads,
             onPressed: () => context.push(Routes.threads(botId)),
           ),
+          PopupMenuButton<String>(
+            key: const ValueKey('bot-chat-menu'),
+            tooltip: l10n.appearanceMenu,
+            onSelected: (choice) => switch (choice) {
+              'background' => showBackgroundSheet(
+                context,
+                botId,
+                sessionId: sessionId,
+              ),
+              _ => null,
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                key: const ValueKey('bot-chat-background'),
+                value: 'background',
+                child: Text(l10n.appearanceBackground),
+              ),
+            ],
+          ),
           const SizedBox(width: 4),
         ],
         bottom: PreferredSize(
@@ -120,12 +142,17 @@ class BotChatScreen extends ConsumerWidget {
             ref.invalidate(botThreadTargetProvider(thread));
           },
         ),
-        data: (t) => ChatView(
-          key: ValueKey(t.sessionId),
-          target: t,
-          draft: draft,
-          greet: sessionId == null,
-          onTask: (text) => context.push(Routes.newTask(botId, prompt: text)),
+        data: (t) => ChatBackdrop(
+          botId: botId,
+          // A side chat's own background, else the bot's.
+          background: backgroundFor(bot, sessionId),
+          child: ChatView(
+            key: ValueKey(t.sessionId),
+            target: t,
+            draft: draft,
+            greet: sessionId == null,
+            onTask: (text) => context.push(Routes.newTask(botId, prompt: text)),
+          ),
         ),
       ),
     );

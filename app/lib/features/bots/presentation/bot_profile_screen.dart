@@ -15,6 +15,7 @@ import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
 import '../application/bot_profile_providers.dart';
 import '../application/bots_providers.dart';
+import 'appearance_sheets.dart';
 import 'bot_look_picker.dart';
 import 'bot_memories_screen.dart';
 import 'bot_persona_screen.dart';
@@ -452,6 +453,23 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
                   divider: false,
                   onTap: () => _openMemories(bot),
                 ),
+                DsSectionLabel(l10n.appearanceSection),
+                DsNavRow(
+                  key: const ValueKey('bot-picture'),
+                  label: l10n.appearancePicture,
+                  value: bot.appearance?.avatar.kind == api.BotAvatarKind.photo
+                      ? l10n.appearancePhoto
+                      : l10n.appearanceGenerated,
+                  leading: BotAvatar(bot: bot, size: 28),
+                  onTap: () => showBotPictureSheet(context, _botId),
+                ),
+                DsNavRow(
+                  key: const ValueKey('bot-background'),
+                  label: l10n.appearanceBackground,
+                  value: backgroundName(l10n, bot.appearance?.background),
+                  divider: false,
+                  onTap: () => showBackgroundSheet(context, _botId),
+                ),
                 DsSectionLabel(l10n.chatsSectionTools),
                 for (final t in setup.toolsets)
                   DsNavRow(
@@ -544,8 +562,6 @@ class _EditSheetState extends State<_EditSheet> {
   late final _role = TextEditingController(text: widget.bot.role ?? '');
   late final _what = TextEditingController(text: widget.description);
   late var _color = dsParseHex(widget.bot.color) ?? DsBotColors.yellow;
-  late var _face =
-      DsFace.fromAvatar(widget.bot.avatar) ?? DsFace.forId(widget.bot.id);
 
   @override
   void dispose() {
@@ -578,9 +594,12 @@ class _EditSheetState extends State<_EditSheet> {
             const SizedBox(height: DsSpacing.m),
             BotLookPicker(
               color: _color,
-              face: _face,
+              preview: GeneratedBotAvatar(
+                bot: widget.bot,
+                color: _color,
+                size: 72,
+              ),
               onColor: (c) => setState(() => _color = c),
-              onFace: (f) => setState(() => _face = f),
             ),
             const SizedBox(height: 14),
             LabeledField(
@@ -614,7 +633,6 @@ class _EditSheetState extends State<_EditSheet> {
                         displayName: _name.text.trim(),
                         role: _role.text.trim(),
                         color: dsHex(_color),
-                        avatar: _face.avatar,
                       ),
                       description: _what.text.trim(),
                     )),

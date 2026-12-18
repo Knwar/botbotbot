@@ -13,6 +13,7 @@ import '../application/chat_providers.dart';
 import '../domain/thread.dart';
 import '../../inbox/presentation/inbox_card.dart';
 import 'activity_row.dart';
+import 'chat_backdrop.dart';
 import 'chat_markdown.dart';
 
 /// The main thread of one bot: the user's messages as bubbles, the bot's as
@@ -379,7 +380,9 @@ class _BotMessage extends ConsumerWidget {
             MessageMenu(
               text: body,
               markdown: true,
-              child: ChatMarkdown(body, botId: botId, style: style),
+              child: BackdropBubble(
+                child: ChatMarkdown(body, botId: botId, style: style),
+              ),
             ),
           if (failed)
             Padding(

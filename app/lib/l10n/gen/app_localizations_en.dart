@@ -2160,7 +2160,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatsToolOtherBots => 'Message other bots';
 
   @override
-  String get chatsShuffleFace => 'Shuffle face';
+  String get chatsShuffleFace => 'Shuffle';
 
   @override
   String get chatsColorYellow => 'Yellow';
@@ -2586,4 +2586,118 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatsPersonaHint =>
       'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.';
+
+  @override
+  String get controlAccentLabel => 'Accent';
+
+  @override
+  String controlAccent(String name) {
+    String _temp0 = intl.Intl.selectLogic(name, {
+      'gold': 'Gold',
+      'blue': 'Blue',
+      'green': 'Green',
+      'purple': 'Purple',
+      'coral': 'Coral',
+      'teal': 'Teal',
+      'other': 'Accent',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get controlBlackTitle => 'Pure black';
+
+  @override
+  String get controlBlackSubtitle =>
+      'Dark mode on a true black screen; easier on OLED batteries.';
+
+  @override
+  String get appearanceSection => 'Appearance';
+
+  @override
+  String get appearancePicture => 'Picture';
+
+  @override
+  String get appearanceBackground => 'Background';
+
+  @override
+  String get appearanceMenu => 'More';
+
+  @override
+  String get appearanceGenerated => 'Generated';
+
+  @override
+  String get appearancePhoto => 'Photo';
+
+  @override
+  String get appearanceNone => 'None';
+
+  @override
+  String appearancePictureTitle(String bot) {
+    return '$bot\'s picture';
+  }
+
+  @override
+  String appearancePictureChoice(int number) {
+    return 'Picture $number';
+  }
+
+  @override
+  String get appearanceChoosePhoto => 'Choose photo';
+
+  @override
+  String get appearanceRemovePhoto => 'Remove photo';
+
+  @override
+  String get appearanceNotAnImage =>
+      'That file is not a photo the app can use.';
+
+  @override
+  String get appearanceCropTitle => 'Frame the picture';
+
+  @override
+  String get appearanceCropUse => 'Use photo';
+
+  @override
+  String get appearanceCropHint => 'Drag and pinch to frame it.';
+
+  @override
+  String appearanceBackgroundTitle(String bot) {
+    return '$bot\'s background';
+  }
+
+  @override
+  String get appearanceChatBackgroundTitle => 'This chat\'s background';
+
+  @override
+  String get appearanceSameAsBotChat => 'Same as Bot Chat';
+
+  @override
+  String appearanceBackdrop(String name) {
+    String _temp0 = intl.Intl.selectLogic(name, {
+      'dusk': 'Dusk',
+      'ocean': 'Ocean',
+      'meadow': 'Meadow',
+      'ember': 'Ember',
+      'dots': 'Dots',
+      'grid': 'Grid',
+      'waves': 'Waves',
+      'diagonal': 'Lines',
+      'other': 'Pattern',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appearanceDim => 'Dim';
+
+  @override
+  String get appearanceBlur => 'Blur';
+
+  @override
+  String get appearancePreviewUser => 'What\'s new today?';
+
+  @override
+  String get appearancePreviewBot =>
+      'Three things changed overnight. Here they are.';
 }

@@ -2791,9 +2791,9 @@
   "@chatsToolOtherBots": {
     "description": "Tool: messaging other bots."
   },
-  "chatsShuffleFace": "Shuffle face",
+  "chatsShuffleFace": "Shuffle",
   "@chatsShuffleFace": {
-    "description": "Button that picks another face for a bot."
+    "description": "Button that draws new generated pictures for a bot."
   },
   "chatsColorYellow": "Yellow",
   "@chatsColorYellow": {
@@ -3404,5 +3404,138 @@
   "chatsPersonaHint": "Who the bot is and how it talks (SOUL.md). Leave empty for Hermes's default.",
   "@chatsPersonaHint": {
     "description": "Hint of the Persona field on New Bot"
+  },
+  "controlAccentLabel": "Accent",
+  "@controlAccentLabel": {
+    "description": "Section label of the accent colour choice (Appearance)."
+  },
+  "controlAccent": "{name, select, gold{Gold} blue{Blue} green{Green} purple{Purple} coral{Coral} teal{Teal} other{Accent}}",
+  "@controlAccent": {
+    "description": "Name of an accent colour, read by screen readers.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlBlackTitle": "Pure black",
+  "@controlBlackTitle": {
+    "description": "Switch: dark mode on a true black screen."
+  },
+  "controlBlackSubtitle": "Dark mode on a true black screen; easier on OLED batteries.",
+  "@controlBlackSubtitle": {
+    "description": "Explains the pure black switch."
+  },
+  "appearanceSection": "Appearance",
+  "@appearanceSection": {
+    "description": "Section label on a bot profile: its picture and conversation background."
+  },
+  "appearancePicture": "Picture",
+  "@appearancePicture": {
+    "description": "Row on a bot profile that opens its picture."
+  },
+  "appearanceBackground": "Background",
+  "@appearanceBackground": {
+    "description": "Row on a bot profile, and a chat menu item, that opens the conversation background."
+  },
+  "appearanceMenu": "More",
+  "@appearanceMenu": {
+    "description": "Tooltip of the menu button in a bot chat."
+  },
+  "appearanceGenerated": "Generated",
+  "@appearanceGenerated": {
+    "description": "A bot picture drawn by the app, not a photo."
+  },
+  "appearancePhoto": "Photo",
+  "@appearancePhoto": {
+    "description": "A photo from the phone (as a picture or background)."
+  },
+  "appearanceNone": "None",
+  "@appearanceNone": {
+    "description": "No conversation background."
+  },
+  "appearancePictureTitle": "{bot}'s picture",
+  "@appearancePictureTitle": {
+    "description": "Title of the bot picture sheet.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "appearancePictureChoice": "Picture {number}",
+  "@appearancePictureChoice": {
+    "description": "Screen reader label of one generated picture to pick.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "appearanceChoosePhoto": "Choose photo",
+  "@appearanceChoosePhoto": {
+    "description": "Button: pick a photo from the phone."
+  },
+  "appearanceRemovePhoto": "Remove photo",
+  "@appearanceRemovePhoto": {
+    "description": "Button: go back to the generated picture."
+  },
+  "appearanceNotAnImage": "That file is not a photo the app can use.",
+  "@appearanceNotAnImage": {
+    "description": "Snackbar when the picked file cannot be read as an image."
+  },
+  "appearanceCropTitle": "Frame the picture",
+  "@appearanceCropTitle": {
+    "description": "Title of the screen that crops a photo for a bot picture."
+  },
+  "appearanceCropUse": "Use photo",
+  "@appearanceCropUse": {
+    "description": "Button: crop the photo and use it as the bot picture."
+  },
+  "appearanceCropHint": "Drag and pinch to frame it.",
+  "@appearanceCropHint": {
+    "description": "Hint under the photo cropper."
+  },
+  "appearanceBackgroundTitle": "{bot}'s background",
+  "@appearanceBackgroundTitle": {
+    "description": "Title of the background sheet for a bot (its Bot Chat and side chats).",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceChatBackgroundTitle": "This chat's background",
+  "@appearanceChatBackgroundTitle": {
+    "description": "Title of the background sheet for one side chat."
+  },
+  "appearanceSameAsBotChat": "Same as Bot Chat",
+  "@appearanceSameAsBotChat": {
+    "description": "Background choice of a side chat: follow the bot's background."
+  },
+  "appearanceBackdrop": "{name, select, dusk{Dusk} ocean{Ocean} meadow{Meadow} ember{Ember} dots{Dots} grid{Grid} waves{Waves} diagonal{Lines} other{Pattern}}",
+  "@appearanceBackdrop": {
+    "description": "Name of a background the app draws.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "appearanceDim": "Dim",
+  "@appearanceDim": {
+    "description": "Slider: how much a photo background is faded."
+  },
+  "appearanceBlur": "Blur",
+  "@appearanceBlur": {
+    "description": "Slider: how much a photo background is blurred."
+  },
+  "appearancePreviewUser": "What's new today?",
+  "@appearancePreviewUser": {
+    "description": "Sample message of the user in the background preview."
+  },
+  "appearancePreviewBot": "Three things changed overnight. Here they are.",
+  "@appearancePreviewBot": {
+    "description": "Sample reply of the bot in the background preview."
   }
 }

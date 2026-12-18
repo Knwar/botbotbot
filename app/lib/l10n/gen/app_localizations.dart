@@ -3358,10 +3358,10 @@ abstract class AppLocalizations {
   /// **'Message other bots'**
   String get chatsToolOtherBots;
 
-  /// Button that picks another face for a bot.
+  /// Button that draws new generated pictures for a bot.
   ///
   /// In en, this message translates to:
-  /// **'Shuffle face'**
+  /// **'Shuffle'**
   String get chatsShuffleFace;
 
   /// Colour swatch name, for screen readers.
@@ -4083,6 +4083,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.'**
   String get chatsPersonaHint;
+
+  /// Section label of the accent colour choice (Appearance).
+  ///
+  /// In en, this message translates to:
+  /// **'Accent'**
+  String get controlAccentLabel;
+
+  /// Name of an accent colour, read by screen readers.
+  ///
+  /// In en, this message translates to:
+  /// **'{name, select, gold{Gold} blue{Blue} green{Green} purple{Purple} coral{Coral} teal{Teal} other{Accent}}'**
+  String controlAccent(String name);
+
+  /// Switch: dark mode on a true black screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Pure black'**
+  String get controlBlackTitle;
+
+  /// Explains the pure black switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark mode on a true black screen; easier on OLED batteries.'**
+  String get controlBlackSubtitle;
+
+  /// Section label on a bot profile: its picture and conversation background.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearanceSection;
+
+  /// Row on a bot profile that opens its picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get appearancePicture;
+
+  /// Row on a bot profile, and a chat menu item, that opens the conversation background.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get appearanceBackground;
+
+  /// Tooltip of the menu button in a bot chat.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get appearanceMenu;
+
+  /// A bot picture drawn by the app, not a photo.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated'**
+  String get appearanceGenerated;
+
+  /// A photo from the phone (as a picture or background).
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get appearancePhoto;
+
+  /// No conversation background.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get appearanceNone;
+
+  /// Title of the bot picture sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot}\'s picture'**
+  String appearancePictureTitle(String bot);
+
+  /// Screen reader label of one generated picture to pick.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture {number}'**
+  String appearancePictureChoice(int number);
+
+  /// Button: pick a photo from the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose photo'**
+  String get appearanceChoosePhoto;
+
+  /// Button: go back to the generated picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get appearanceRemovePhoto;
+
+  /// Snackbar when the picked file cannot be read as an image.
+  ///
+  /// In en, this message translates to:
+  /// **'That file is not a photo the app can use.'**
+  String get appearanceNotAnImage;
+
+  /// Title of the screen that crops a photo for a bot picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame the picture'**
+  String get appearanceCropTitle;
+
+  /// Button: crop the photo and use it as the bot picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Use photo'**
+  String get appearanceCropUse;
+
+  /// Hint under the photo cropper.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag and pinch to frame it.'**
+  String get appearanceCropHint;
+
+  /// Title of the background sheet for a bot (its Bot Chat and side chats).
+  ///
+  /// In en, this message translates to:
+  /// **'{bot}\'s background'**
+  String appearanceBackgroundTitle(String bot);
+
+  /// Title of the background sheet for one side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat\'s background'**
+  String get appearanceChatBackgroundTitle;
+
+  /// Background choice of a side chat: follow the bot's background.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as Bot Chat'**
+  String get appearanceSameAsBotChat;
+
+  /// Name of a background the app draws.
+  ///
+  /// In en, this message translates to:
+  /// **'{name, select, dusk{Dusk} ocean{Ocean} meadow{Meadow} ember{Ember} dots{Dots} grid{Grid} waves{Waves} diagonal{Lines} other{Pattern}}'**
+  String appearanceBackdrop(String name);
+
+  /// Slider: how much a photo background is faded.
+  ///
+  /// In en, this message translates to:
+  /// **'Dim'**
+  String get appearanceDim;
+
+  /// Slider: how much a photo background is blurred.
+  ///
+  /// In en, this message translates to:
+  /// **'Blur'**
+  String get appearanceBlur;
+
+  /// Sample message of the user in the background preview.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new today?'**
+  String get appearancePreviewUser;
+
+  /// Sample reply of the bot in the background preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Three things changed overnight. Here they are.'**
+  String get appearancePreviewBot;
 }
 
 class _AppLocalizationsDelegate

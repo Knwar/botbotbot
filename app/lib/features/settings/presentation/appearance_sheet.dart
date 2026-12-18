@@ -59,7 +59,7 @@ class AppearanceSheet extends ConsumerWidget {
     final settings = ref.watch(appearanceProvider).value ?? const Appearance();
     final notifier = ref.read(appearanceProvider.notifier);
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -85,6 +85,23 @@ class AppearanceSheet extends ConsumerWidget {
               ],
               selected: settings.theme,
               onChanged: (m) => _run(context, () => notifier.setTheme(m)),
+            ),
+            DsSectionLabel(l10n.controlAccentLabel),
+            AccentPicker(
+              selected: settings.accent,
+              onChanged: (a) => _run(context, () => notifier.setAccent(a)),
+            ),
+            ControlRow(
+              title: l10n.controlBlackTitle,
+              subtitle: l10n.controlBlackSubtitle,
+              trailing: DsSwitch(
+                key: const ValueKey('appearance-black'),
+                value: settings.black,
+                label: l10n.controlBlackTitle,
+                onChanged: settings.theme == ThemeMode.light
+                    ? null
+                    : (on) => _run(context, () => notifier.setBlack(on)),
+              ),
             ),
             DsSectionLabel(l10n.controlLockSection),
             ControlRow(
@@ -119,6 +136,58 @@ class AppearanceSheet extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The accent colours, as circles in this screen's brightness.
+class AccentPicker extends StatelessWidget {
+  const AccentPicker({
+    super.key,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final DsAccent selected;
+  final ValueChanged<DsAccent> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final p = DsPalette.of(context);
+    return Wrap(
+      children: [
+        for (final a in DsAccent.values)
+          Semantics(
+            button: true,
+            selected: a == selected,
+            label: l10n.controlAccent(a.name),
+            child: InkResponse(
+              key: ValueKey('accent-${a.name}'),
+              onTap: () => onChanged(a),
+              radius: 24,
+              child: SizedBox.square(
+                dimension: 48,
+                child: Center(
+                  child: Container(
+                    width: 30,
+                    height: 30,
+                    decoration: BoxDecoration(
+                      color: p.isDark ? a.dark : a.light,
+                      shape: BoxShape.circle,
+                      boxShadow: a == selected
+                          ? [
+                              BoxShadow(color: p.text, spreadRadius: 5),
+                              BoxShadow(color: p.background, spreadRadius: 3),
+                            ]
+                          : null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

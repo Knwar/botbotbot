@@ -35,7 +35,7 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
   var _advanced = false;
   var _idEdited = false;
   var _color = DsBotColors.blue;
-  var _face = DsFace.shuffle(DsFace.smile);
+  var _seed = DsAvatarSpec.randomSeed();
   var _clone = false;
   String? _cloneFrom;
   var _model = followDefault;
@@ -89,7 +89,7 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
                 role: role.isEmpty ? null : role,
                 description: what.isEmpty ? null : what,
                 color: dsHex(_color),
-                avatar: _face.avatar,
+                avatarSeed: _seed,
                 cloneFrom: _clone ? cloneFrom : null,
                 // A copy keeps the persona of the bot it copies.
                 soul: _clone || persona.isEmpty ? null : persona,
@@ -229,10 +229,15 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
           ],
           BotLookPicker(
             color: _color,
-            face: _face,
+            preview: GeneratedAvatar(
+              key: ValueKey('new-bot-picture-$_seed'),
+              color: _color,
+              seed: _seed,
+              size: 72,
+            ),
             enabled: !_busy,
             onColor: (c) => setState(() => _color = c),
-            onFace: (f) => setState(() => _face = f),
+            onShuffle: () => setState(() => _seed = DsAvatarSpec.randomSeed()),
           ),
           const SizedBox(height: 14),
           LabeledField(

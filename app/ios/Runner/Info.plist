@@ -4,6 +4,8 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera scans the QR code that pairs this phone with your server.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Pick a photo for a bot's picture or a chat background.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID unlocks botbotbot when app lock is on.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

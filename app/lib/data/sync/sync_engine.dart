@@ -58,6 +58,12 @@ class SyncEngine {
   late final MessagesRepository messages;
   late final ChatRepository chat;
 
+  final _appearance = StreamController<String>.broadcast();
+
+  /// Bots whose picture or backgrounds another phone changed
+  /// (`appearance.changed`): the bot list must be fetched again.
+  Stream<String> get appearanceChanges => _appearance.stream;
+
   /// Whether the outbox may be drained. [connect] sets it; tests may too.
   bool online = false;
 
@@ -671,6 +677,8 @@ class SyncEngine {
             await refreshInbox(); // the failure item
           case 'message.created':
             await refreshBotMessages();
+          case 'appearance.changed':
+            _appearance.add(payload['botId'] as String? ?? '');
           case 'device.revoked':
             online = false;
             _onAuthLost?.call();
