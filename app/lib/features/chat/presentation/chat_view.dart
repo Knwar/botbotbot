@@ -4,8 +4,10 @@ import 'dart:math';
 import 'package:companion_api/companion_api.dart' as api;
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../data/attachments/attachment.dart';
 import '../../../data/attachments/attachment_files.dart';
 import '../../../data/db/app_database.dart';
@@ -16,6 +18,7 @@ import '../../../data/repositories/messages_repository.dart';
 import '../../../data/providers.dart';
 import '../../../data/sync/sync_engine.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../application/bot_chat_providers.dart';
 import '../application/chat_providers.dart';
 import '../application/media.dart';
 import '../domain/thread.dart';
@@ -25,6 +28,7 @@ import 'activity_row.dart';
 import 'chat_markdown.dart';
 import 'chat_settings_bar.dart';
 import 'composer_media.dart';
+import 'slash_commands.dart';
 import 'side_chat_actions.dart' show TextEditDialog;
 
 /// The main thread of one bot: the user's messages as bubbles, the bot's as
@@ -40,10 +44,14 @@ class ChatView extends ConsumerStatefulWidget {
     this.draft,
     this.focusMessageId,
     this.greet = false,
+    this.sideChat = false,
     this.onTask,
   });
 
   final ChatTarget target;
+
+  /// A side chat: `/title` renames it.
+  final bool sideChat;
 
   /// Text to start the composer with.
   final String? draft;
@@ -151,6 +159,124 @@ class _ChatViewState extends ConsumerState<ChatView> {
     _scroll.dispose();
     _text.dispose();
     super.dispose();
+  }
+
+  BotThread get _thread => (botId: _t.botId, sessionId: _t.sessionId);
+
+  /// The slash commands this chat can do now ([watch]: from build).
+  List<SlashCommand> _slashCommands({bool watch = false}) {
+    final settings =
+        (watch
+                ? ref.watch(chatSettingsProvider(_thread))
+                : ref.read(chatSettingsProvider(_thread)))
+            .value;
+    final busy = _turn.busy;
+    final running = _turn.runId != null;
+    return [
+      SlashCommand.newChat,
+      if (settings != null) SlashCommand.model,
+      if (settings != null && settings.reasoning) SlashCommand.reasoning,
+      if (busy && running) SlashCommand.stop,
+      if (busy) SlashCommand.queue,
+      if (busy && running) SlashCommand.steer,
+      if (widget.sideChat) SlashCommand.title,
+      SlashCommand.skills,
+    ];
+  }
+
+  /// A suggestion picked: one that takes text waits for it in the
+  /// composer; the others run.
+  Future<void> _pickSlash(SlashCommand c) async {
+    if (c.takesArg) {
+      final text = '/${c.word} ';
+      _text.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      return;
+    }
+    _text.clear();
+    await _runSlash((command: c, arg: ''));
+  }
+
+  /// Runs a slash command with the app's own control for it. False when
+  /// it still needs its text (the composer then waits for it).
+  Future<bool> _runSlash(SlashInput s) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    String? needsArg() {
+      if (s.arg.isNotEmpty) return null;
+      final text = '/${s.command.word} ';
+      _text.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+      return text;
+    }
+
+    switch (s.command) {
+      case SlashCommand.newChat:
+        try {
+          final chat = await ref.read(gatewayProvider).createSession(_t.botId);
+          ref.invalidate(sideChatsProvider(_t.botId));
+          if (mounted) {
+            unawaited(context.push(Routes.bot(_t.botId, sessionId: chat.id)));
+          }
+        } on RemoteError catch (e) {
+          if (mounted) {
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(failureText(context, e, l10n.chatsNewChatFailed)),
+              ),
+            );
+          }
+        }
+      case SlashCommand.model:
+        await pickChatModel(context, ref, _thread);
+      case SlashCommand.reasoning:
+        final settings = ref.read(chatSettingsProvider(_thread)).value;
+        final asked = switch (s.arg.toLowerCase()) {
+          'off' => 'none',
+          'default' || 'bot' => '',
+          final a => a,
+        };
+        if (s.arg.isNotEmpty &&
+            settings != null &&
+            (asked.isEmpty || settings.efforts.contains(asked))) {
+          await saveChatReasoning(context, ref, _thread, asked);
+        } else {
+          await pickChatReasoning(context, ref, _thread);
+        }
+      case SlashCommand.stop:
+        await _stop();
+      case SlashCommand.queue:
+        if (needsArg() != null) return false;
+        await _enqueue(s.arg);
+      case SlashCommand.steer:
+        if (needsArg() != null) return false;
+        final runId = _turn.runId;
+        if (runId == null) return false;
+        await _redirect(s.arg, runId);
+      case SlashCommand.title:
+        if (needsArg() != null) return false;
+        try {
+          await ref
+              .read(syncEngineProvider)
+              .updateSideChat(_t.botId, _t.sessionId, title: s.arg);
+          ref.invalidate(sideChatsProvider(_t.botId));
+        } on RemoteError catch (e) {
+          if (mounted) {
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(failureText(context, e, l10n.chatsChangeFailed)),
+              ),
+            );
+          }
+        }
+      case SlashCommand.skills:
+        unawaited(context.push(Routes.capabilities(botId: _t.botId)));
+    }
+    return true;
   }
 
   /// Sends [content] with [attachments], or while the bot is busy asks
@@ -658,10 +784,12 @@ class _ChatViewState extends ConsumerState<ChatView> {
             }
           },
         ),
-        ChatSettingsBar(thread: (botId: _t.botId, sessionId: _t.sessionId)),
+        ChatSettingsBar(thread: _thread),
         _Composer(
           controller: _text,
           hint: l10n.chatComposerHint(_t.botName),
+          slashCommands: _slashCommands(watch: true),
+          onSlash: _pickSlash,
           busy: _turn.busy,
           onStop: _turn.runId == null ? null : _stop,
           pending: _pending,
@@ -675,6 +803,11 @@ class _ChatViewState extends ConsumerState<ChatView> {
           onSend: () async {
             final t = _text.text;
             final atts = _pending;
+            final slash = atts.isEmpty ? parseSlash(t, _slashCommands()) : null;
+            if (slash != null) {
+              if (await _runSlash(slash) && _text.text == t) _text.clear();
+              return;
+            }
             if (!_turn.busy) {
               _text.clear();
               setState(() => _pending = const []);
@@ -960,6 +1093,8 @@ class _Composer extends StatefulWidget {
     required this.controller,
     required this.hint,
     required this.onSend,
+    this.slashCommands = const [],
+    this.onSlash,
     this.busy = false,
     this.onStop,
     this.onTask,
@@ -974,6 +1109,10 @@ class _Composer extends StatefulWidget {
   });
 
   final TextEditingController controller;
+
+  /// The slash commands offered as `/` is typed, and what picks one.
+  final List<SlashCommand> slashCommands;
+  final ValueChanged<SlashCommand>? onSlash;
   final String hint;
   final VoidCallback onSend;
 
@@ -1106,7 +1245,12 @@ class _ComposerState extends State<_Composer> {
         ),
       ),
     );
+    final slash = task || widget.onSlash == null
+        ? const <SlashCommand>[]
+        : slashSuggestions(widget.controller.text, widget.slashCommands);
     final top = <Widget>[
+      if (slash.isNotEmpty)
+        SlashSuggestions(commands: slash, onPick: widget.onSlash!),
       if (widget.onTask != null) ...[
         DsSegmented<bool>(
           key: const ValueKey('composer-mode'),

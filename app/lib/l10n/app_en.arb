@@ -4034,5 +4034,49 @@
   "chatSettingsSaved": "Applies from the next message",
   "@chatSettingsSaved": {
     "description": "Snackbar after a chat's model or reasoning effort changed."
+  },
+  "slashNew": "Start a new side chat",
+  "@slashNew": {
+    "description": "Slash command /new in the composer's suggestions."
+  },
+  "slashModel": "Change this chat's model",
+  "@slashModel": {
+    "description": "Slash command /model in the composer's suggestions."
+  },
+  "slashReasoning": "Set how long the model thinks (off, low, medium, high…)",
+  "@slashReasoning": {
+    "description": "Slash command /reasoning in the composer's suggestions."
+  },
+  "slashStop": "Stop the reply",
+  "@slashStop": {
+    "description": "Slash command /stop in the composer's suggestions, while the bot replies."
+  },
+  "slashQueue": "Send a message after the reply",
+  "@slashQueue": {
+    "description": "Slash command /queue in the composer's suggestions, while the bot replies."
+  },
+  "slashSteer": "Redirect the reply with a message",
+  "@slashSteer": {
+    "description": "Slash command /steer in the composer's suggestions, while the bot replies."
+  },
+  "slashTitle": "Rename this chat",
+  "@slashTitle": {
+    "description": "Slash command /title in the composer's suggestions, in a side chat."
+  },
+  "slashSkills": "See and turn on the bot's skills",
+  "@slashSkills": {
+    "description": "Slash command /skills in the composer's suggestions."
+  },
+  "slashArgLevel": "level",
+  "@slashArgLevel": {
+    "description": "What /reasoning takes after it, shown as <level>."
+  },
+  "slashArgMessage": "message",
+  "@slashArgMessage": {
+    "description": "What /queue and /steer take after them, shown as <message>."
+  },
+  "slashArgName": "name",
+  "@slashArgName": {
+    "description": "What /title takes after it, shown as <name>."
   }
 }

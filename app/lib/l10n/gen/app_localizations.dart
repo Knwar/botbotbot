@@ -4797,6 +4797,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Applies from the next message'**
   String get chatSettingsSaved;
+
+  /// Slash command /new in the composer's suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new side chat'**
+  String get slashNew;
+
+  /// Slash command /model in the composer's suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Change this chat\'s model'**
+  String get slashModel;
+
+  /// Slash command /reasoning in the composer's suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Set how long the model thinks (off, low, medium, high…)'**
+  String get slashReasoning;
+
+  /// Slash command /stop in the composer's suggestions, while the bot replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the reply'**
+  String get slashStop;
+
+  /// Slash command /queue in the composer's suggestions, while the bot replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a message after the reply'**
+  String get slashQueue;
+
+  /// Slash command /steer in the composer's suggestions, while the bot replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect the reply with a message'**
+  String get slashSteer;
+
+  /// Slash command /title in the composer's suggestions, in a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename this chat'**
+  String get slashTitle;
+
+  /// Slash command /skills in the composer's suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'See and turn on the bot\'s skills'**
+  String get slashSkills;
+
+  /// What /reasoning takes after it, shown as <level>.
+  ///
+  /// In en, this message translates to:
+  /// **'level'**
+  String get slashArgLevel;
+
+  /// What /queue and /steer take after them, shown as <message>.
+  ///
+  /// In en, this message translates to:
+  /// **'message'**
+  String get slashArgMessage;
+
+  /// What /title takes after it, shown as <name>.
+  ///
+  /// In en, this message translates to:
+  /// **'name'**
+  String get slashArgName;
 }
 
 class _AppLocalizationsDelegate

@@ -630,4 +630,112 @@ void main() {
       expect(find.byKey(const ValueKey('chat-reasoning-pill')), findsNothing);
     });
   });
+
+  group('Slash commands', () {
+    Future<void> type(WidgetTester tester, String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump();
+    }
+
+    Future<List<Message>> userMessages(WidgetTester tester) async =>
+        (await tester.runAsync(
+          () => (db.select(
+            db.messages,
+          )..where((m) => m.role.equals('user'))).get(),
+        )) ??
+        const [];
+
+    testWidgets('a slash lists what this chat can do; typing narrows it', (
+      tester,
+    ) async {
+      await pump(tester, '/bots/scout');
+      await type(tester, '/');
+      expect(find.byKey(const ValueKey('slash-suggestions')), findsOneWidget);
+      for (final word in ['new', 'model', 'reasoning', 'skills']) {
+        expect(find.byKey(ValueKey('slash-$word')), findsOneWidget);
+      }
+      // Not replying: nothing to stop, queue or steer; the Bot Chat keeps
+      // its name.
+      for (final word in ['stop', 'queue', 'steer', 'title']) {
+        expect(find.byKey(ValueKey('slash-$word')), findsNothing);
+      }
+      await type(tester, '/re');
+      expect(find.byKey(const ValueKey('slash-model')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('slash-reasoning')));
+      await tester.pump();
+      expect(find.text('/reasoning '), findsOneWidget);
+      expect(find.byKey(const ValueKey('slash-suggestions')), findsNothing);
+    });
+
+    testWidgets('/reasoning high sets the effort instead of sending', (
+      tester,
+    ) async {
+      await pump(tester, '/bots/scout');
+      await type(tester, '/reasoning high');
+      await tester.tap(find.byKey(const ValueKey('composer-send')));
+      await settle(tester);
+      expect(
+        FakeCompanion.body(
+          companion.sent('PUT /bots/scout/sessions/bot-chat/settings').single,
+        ),
+        {'reasoningEffort': 'high'},
+      );
+      expect(find.text('Reasoning: High'), findsOneWidget);
+      expect(find.text('/reasoning high'), findsNothing);
+      expect(await userMessages(tester), isEmpty);
+    });
+
+    testWidgets('/model opens the model picker', (tester) async {
+      await pump(tester, '/bots/scout');
+      await type(tester, '/mo');
+      await tester.tap(find.byKey(const ValueKey('slash-model')));
+      await settle(tester);
+      expect(find.text('Same as the bot (claude-sonnet)'), findsOneWidget);
+    });
+
+    testWidgets('/new opens a new side chat; /skills the skills', (
+      tester,
+    ) async {
+      await pump(tester, '/bots/scout');
+      await type(tester, '/new');
+      await tester.tap(find.byKey(const ValueKey('composer-send')));
+      await settle(tester);
+      expect(gateway.calls, contains('createSession:scout'));
+      expect(find.byType(BotChatScreen), findsWidgets);
+      router.pop();
+      await settle(tester);
+
+      await type(tester, '/skills');
+      await tester.tap(find.byKey(const ValueKey('slash-skills')));
+      await settle(tester);
+      expect(landedAt('/settings/capabilities?bot=scout'), findsOneWidget);
+    });
+
+    testWidgets('/title renames a side chat', (tester) async {
+      gateway.sessions = const [SessionDto(id: 'ideas', title: 'Ideas')];
+      await pump(tester, '/bots/scout?session=ideas');
+      await type(tester, '/ti');
+      await tester.tap(find.byKey(const ValueKey('slash-title')));
+      await tester.pump();
+      await type(tester, '/title Launch plan');
+      await tester.tap(find.byKey(const ValueKey('composer-send')));
+      await settle(tester);
+      expect(gateway.calls, contains('updateSession:ideas,title=Launch plan'));
+      expect(await userMessages(tester), isEmpty);
+    });
+
+    testWidgets('a command the app does not do is sent as written', (
+      tester,
+    ) async {
+      await pump(tester, '/bots/scout');
+      await type(tester, '/compress');
+      expect(find.byKey(const ValueKey('slash-suggestions')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('composer-send')));
+      await settle(tester);
+      expect(
+        (await userMessages(tester)).map((m) => m.content),
+        contains('/compress'),
+      );
+    });
+  });
 }

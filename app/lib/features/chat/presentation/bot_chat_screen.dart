@@ -144,6 +144,7 @@ class BotChatScreen extends ConsumerWidget {
           draft: draft,
           focusMessageId: messageId,
           greet: sessionId == null,
+          sideChat: sessionId != null,
           onTask: (text) => context.push(Routes.newTask(botId, prompt: text)),
         ),
       ),

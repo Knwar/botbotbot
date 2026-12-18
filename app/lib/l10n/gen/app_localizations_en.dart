@@ -3089,4 +3089,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatSettingsSaved => 'Applies from the next message';
+
+  @override
+  String get slashNew => 'Start a new side chat';
+
+  @override
+  String get slashModel => 'Change this chat\'s model';
+
+  @override
+  String get slashReasoning =>
+      'Set how long the model thinks (off, low, medium, high…)';
+
+  @override
+  String get slashStop => 'Stop the reply';
+
+  @override
+  String get slashQueue => 'Send a message after the reply';
+
+  @override
+  String get slashSteer => 'Redirect the reply with a message';
+
+  @override
+  String get slashTitle => 'Rename this chat';
+
+  @override
+  String get slashSkills => 'See and turn on the bot\'s skills';
+
+  @override
+  String get slashArgLevel => 'level';
+
+  @override
+  String get slashArgMessage => 'message';
+
+  @override
+  String get slashArgName => 'name';
 }

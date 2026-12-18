@@ -311,6 +311,40 @@ void main() {
     expect(find.byKey(const ValueKey('queue-panel')), findsNothing);
   });
 
+  testWidgets('while the bot replies, /stop, /queue and /steer act without '
+      'asking', (tester) async {
+    await replying(tester);
+    await pump(tester);
+
+    await tester.enterText(find.byType(TextField), '/');
+    await tester.pump();
+    for (final word in ['stop', 'queue', 'steer']) {
+      expect(find.byKey(ValueKey('slash-$word')), findsOneWidget);
+    }
+
+    await type(tester, '/queue and make it funny');
+    expect(find.text('Hermes is still replying'), findsNothing);
+    expect(find.text('1 queued message'), findsOneWidget);
+    expect(find.text('and make it funny'), findsOneWidget);
+
+    await type(tester, '/steer shorter please');
+    expect(gateway.calls, contains('steer:run_1:shorter please'));
+
+    await type(tester, '/stop');
+    expect(gateway.calls, contains('stop:run_1'));
+    expect(find.text('You stopped this reply.'), findsOneWidget);
+  });
+
+  testWidgets('/queue without a message waits for it', (tester) async {
+    await replying(tester);
+    await pump(tester);
+
+    await type(tester, '/queue');
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, '/queue ');
+    expect(find.byKey(const ValueKey('queue-panel')), findsNothing);
+  });
+
   testWidgets('a search result opens the chat at its message', (tester) async {
     for (var i = 0; i < 40; i++) {
       await message(
