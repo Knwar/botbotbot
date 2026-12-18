@@ -17,6 +17,11 @@ import 'app_database.dart';
 Future<File> databaseFile() async =>
     File('${(await getApplicationSupportDirectory()).path}/botbotbot.db');
 
+/// Where message attachments are kept, next to the database (the app support
+/// directory is private to the app and not backed up as user documents).
+Future<Directory> attachmentsDirectory() async =>
+    Directory('${(await getApplicationSupportDirectory()).path}/attachments');
+
 /// Where the database key lives. The real one is [SecureStorageKeyStore].
 abstract interface class DatabaseKeyStore {
   Future<String?> read();

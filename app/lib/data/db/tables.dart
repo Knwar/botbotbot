@@ -64,6 +64,10 @@ class Messages extends Table {
   TextColumn get localId => text().nullable().unique()();
   TextColumn get runId => text().nullable()();
 
+  /// What the message carries besides text (v4): JSON, a list of
+  /// `ChatAttachment`s; null when nothing.
+  TextColumn get attachments => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -184,4 +188,7 @@ class QueuedMessages extends Table {
   TextColumn get sessionId => text()();
   TextColumn get content => text()();
   DateTimeColumn get createdAt => dateTime()();
+
+  /// Its attachments (v4), as `Messages.attachments`.
+  TextColumn get attachments => text().nullable()();
 }

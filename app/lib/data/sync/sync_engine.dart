@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
+import '../attachments/attachment.dart';
+import '../attachments/attachment_files.dart';
 import '../db/app_database.dart';
 import '../remote/companion_gateway.dart';
 import '../repositories/chat_repository.dart';
@@ -29,15 +32,17 @@ class SyncEngine {
     Random? random,
     this._onAuthLost,
     Future<void>? ready,
+    AttachmentFiles? files,
   }) : ready = ready ?? Future.value(),
        _now = clock ?? DateTime.now,
        _random = random ?? Random(),
        outbox = OutboxStore(db),
        settings = SettingsRepository(db),
-       servers = ServersRepository(db) {
+       servers = ServersRepository(db),
+       files = files ?? AttachmentFiles.appSupport() {
     inbox = InboxRepository(db, outbox, clock: _now);
     runs = RunsRepository(db, outbox, clock: _now);
-    messages = MessagesRepository(db, outbox, clock: _now);
+    messages = MessagesRepository(db, outbox, clock: _now, files: this.files);
     chat = ChatRepository(db, clock: _now);
     queue = QueueRepository(db, clock: _now);
     sideChats = SideChatsRepository(db);
@@ -55,6 +60,9 @@ class SyncEngine {
   final Future<void> ready;
 
   final OutboxStore outbox;
+
+  /// Attachments kept on the phone (sent from it, or read from transcripts).
+  final AttachmentFiles files;
   final SettingsRepository settings;
   final ServersRepository servers;
   late final InboxRepository inbox;
@@ -238,11 +246,17 @@ class SyncEngine {
       case OutboxKind.message:
         final botId = p['botId']! as String;
         final sessionId = p['sessionId']! as String;
+        final (:text, :images) = await _withAttachments(
+          e,
+          p,
+          p['content']! as String,
+        );
         final turn = await _gateway.sendChatMessage(
           botId: botId,
           sessionId: sessionId,
-          content: p['content']! as String,
+          content: text,
           idempotencyKey: e.idempotencyKey,
+          images: images,
         );
         await _setSent(p);
         // The reply streams into Drift while the outbox moves on. A cut
@@ -263,11 +277,17 @@ class SyncEngine {
       case OutboxKind.runCreate:
         final botId = p['botId']! as String;
         final sessionId = p['sessionId'] as String?;
+        final (:text, :images) = await _withAttachments(
+          e,
+          p,
+          p['input']! as String,
+        );
         final run = await _gateway.createRun(
           botId: botId,
           sessionId: sessionId,
-          input: p['input']! as String,
+          input: text,
           idempotencyKey: e.idempotencyKey,
+          images: images,
         );
         if (p['isChatTurn'] == true) {
           await runs.insertRemote(
@@ -295,6 +315,50 @@ class SyncEngine {
         await _gateway.stopRun(p['botId']! as String, p['runId']! as String);
       default:
         throw RejectedError('unknown_outbox_kind:${e.kind}');
+    }
+  }
+
+  /// The text and images an outbox message goes with: its files are
+  /// uploaded first (each once: the path it got is kept in the entry and on
+  /// the message, so a retry does not upload it again), then named in the
+  /// text; its images are read and sent inline. A file that went away fails
+  /// the message ([RejectedError] `attachment_missing`).
+  Future<({String text, List<String> images})> _withAttachments(
+    OutboxEntry e,
+    Map<String, Object?> p,
+    String text,
+  ) async {
+    var atts = ChatAttachment.decodeList(p['attachments']);
+    if (atts.isEmpty) return (text: text, images: const <String>[]);
+    final botId = p['botId']! as String;
+    try {
+      for (var i = 0; i < atts.length; i++) {
+        final a = atts[i];
+        if (a.isImage || a.remotePath != null) continue;
+        final path = await _gateway.uploadFile(
+          botId,
+          name: a.name,
+          bytes: await files.read(a),
+        );
+        atts = [...atts]..[i] = a.copyWith(remotePath: path);
+        p['attachments'] = [for (final x in atts) x.toJson()];
+        await outbox.updatePayload(e.id, p);
+        final localId = p['localId'] as String?;
+        if (localId != null) await messages.setAttachments(localId, atts);
+      }
+      final images = <String>[];
+      for (final a in atts.where((a) => a.isImage)) {
+        final bytes = await files.read(a);
+        images.add(
+          'data:${a.mime ?? 'image/jpeg'};base64,${base64Encode(bytes)}',
+        );
+      }
+      return (
+        text: textWithFiles(text, atts.where((a) => !a.isImage).toList()),
+        images: images,
+      );
+    } on AttachmentUnreadable {
+      throw const RejectedError('attachment_missing');
     }
   }
 
@@ -366,16 +430,18 @@ class SyncEngine {
       botId: next.botId,
       sessionId: sessionId,
       content: next.content,
+      attachments: ChatAttachment.decodeList(next.attachments),
     );
   }
 
-  /// Sends [content] now: the user's message in a session that is not busy.
-  /// A queue paused by a Stop flows again after it.
+  /// Sends [content] (and [attachments]) now: the user's message in a
+  /// session that is not busy. A queue paused by a Stop flows again after it.
   Future<String> send({
     required String serverId,
     required String botId,
     required String sessionId,
     required String content,
+    List<ChatAttachment> attachments = const [],
   }) async {
     await queue.setPaused(sessionId, false);
     return messages.send(
@@ -383,6 +449,7 @@ class SyncEngine {
       botId: botId,
       sessionId: sessionId,
       content: content,
+      attachments: attachments,
     );
   }
 
@@ -392,12 +459,14 @@ class SyncEngine {
     required String botId,
     required String sessionId,
     required String content,
+    List<ChatAttachment> attachments = const [],
   }) async {
     await queue.add(
       serverId: serverId,
       botId: botId,
       sessionId: sessionId,
       content: content,
+      attachments: attachments,
     );
     // The reply may have ended meanwhile.
     await flushQueue(sessionId);
@@ -849,6 +918,12 @@ class SyncEngine {
             if (runId != null) await _setRunStatus(runId, RunStatus.stopped);
           case 'run.failed':
             if (runId != null) {
+              // A chat turn nobody reads the stream of (the app was away)
+              // shows as failed now, not as still replying.
+              final run = await runs.run(runId);
+              if (run != null && run.isChatTurn && !chat.isLive(runId)) {
+                await chat.finish(runId, failed: true);
+              }
               await _setRunStatus(
                 runId,
                 payload['reason'] == 'lost' ? RunStatus.lost : RunStatus.failed,

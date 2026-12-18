@@ -167,13 +167,31 @@ class FakeGateway implements CompanionGateway {
     required String sessionId,
     required String content,
     required String idempotencyKey,
+    List<String> images = const [],
   }) => _call('message', content, () {
+    sentImages.add(images);
     final held = chatReplyCtl;
     chatReplyCtl = null;
     return ChatTurn(
       runKey: chatRunKey,
       events: held?.stream ?? Stream.fromIterable(chatReply),
     );
+  });
+
+  /// The images of each message or run sent, in order.
+  final sentImages = <List<String>>[];
+
+  /// Files uploaded (`name` and size), and the path each got.
+  final uploads = <({String name, int size})>[];
+
+  @override
+  Future<String> uploadFile(
+    String botId, {
+    required String name,
+    required List<int> bytes,
+  }) => _call('upload', name, () {
+    uploads.add((name: name, size: bytes.length));
+    return '/opt/data/uploads/web-00000000000000${uploads.length.toString().padLeft(2, '0')}-$name';
   });
 
   List<BotDto> bots = const [BotDto(id: 'default', name: 'Hermes')];
@@ -196,8 +214,10 @@ class FakeGateway implements CompanionGateway {
     required String? sessionId,
     required String input,
     required String idempotencyKey,
+    List<String> images = const [],
   }) {
     idempotencyKeys.add(idempotencyKey);
+    sentImages.add(images);
     return _call('run', input, () {
       final run = RunDto(runId: 'run_${++_runCounter}', status: 'running');
       runs[run.runId] = run;

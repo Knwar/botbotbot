@@ -1292,6 +1292,17 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _attachmentsMeta = const VerificationMeta(
+    'attachments',
+  );
+  @override
+  late final GeneratedColumn<String> attachments = GeneratedColumn<String>(
+    'attachments',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1302,6 +1313,7 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     createdAt,
     localId,
     runId,
+    attachments,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1372,6 +1384,15 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
         runId.isAcceptableOrUnknown(data['run_id']!, _runIdMeta),
       );
     }
+    if (data.containsKey('attachments')) {
+      context.handle(
+        _attachmentsMeta,
+        attachments.isAcceptableOrUnknown(
+          data['attachments']!,
+          _attachmentsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1413,6 +1434,10 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
         DriftSqlType.string,
         data['${effectivePrefix}run_id'],
       ),
+      attachments: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attachments'],
+      ),
     );
   }
 
@@ -1437,6 +1462,10 @@ class Message extends DataClass implements Insertable<Message> {
   /// Set on messages written on this device, before the server knows them.
   final String? localId;
   final String? runId;
+
+  /// What the message carries besides text (v4): JSON, a list of
+  /// `ChatAttachment`s; null when nothing.
+  final String? attachments;
   const Message({
     required this.id,
     required this.sessionId,
@@ -1446,6 +1475,7 @@ class Message extends DataClass implements Insertable<Message> {
     required this.createdAt,
     this.localId,
     this.runId,
+    this.attachments,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1461,6 +1491,9 @@ class Message extends DataClass implements Insertable<Message> {
     }
     if (!nullToAbsent || runId != null) {
       map['run_id'] = Variable<String>(runId);
+    }
+    if (!nullToAbsent || attachments != null) {
+      map['attachments'] = Variable<String>(attachments);
     }
     return map;
   }
@@ -1479,6 +1512,9 @@ class Message extends DataClass implements Insertable<Message> {
       runId: runId == null && nullToAbsent
           ? const Value.absent()
           : Value(runId),
+      attachments: attachments == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attachments),
     );
   }
 
@@ -1496,6 +1532,7 @@ class Message extends DataClass implements Insertable<Message> {
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       localId: serializer.fromJson<String?>(json['localId']),
       runId: serializer.fromJson<String?>(json['runId']),
+      attachments: serializer.fromJson<String?>(json['attachments']),
     );
   }
   @override
@@ -1510,6 +1547,7 @@ class Message extends DataClass implements Insertable<Message> {
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'localId': serializer.toJson<String?>(localId),
       'runId': serializer.toJson<String?>(runId),
+      'attachments': serializer.toJson<String?>(attachments),
     };
   }
 
@@ -1522,6 +1560,7 @@ class Message extends DataClass implements Insertable<Message> {
     DateTime? createdAt,
     Value<String?> localId = const Value.absent(),
     Value<String?> runId = const Value.absent(),
+    Value<String?> attachments = const Value.absent(),
   }) => Message(
     id: id ?? this.id,
     sessionId: sessionId ?? this.sessionId,
@@ -1531,6 +1570,7 @@ class Message extends DataClass implements Insertable<Message> {
     createdAt: createdAt ?? this.createdAt,
     localId: localId.present ? localId.value : this.localId,
     runId: runId.present ? runId.value : this.runId,
+    attachments: attachments.present ? attachments.value : this.attachments,
   );
   Message copyWithCompanion(MessagesCompanion data) {
     return Message(
@@ -1542,6 +1582,9 @@ class Message extends DataClass implements Insertable<Message> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       localId: data.localId.present ? data.localId.value : this.localId,
       runId: data.runId.present ? data.runId.value : this.runId,
+      attachments: data.attachments.present
+          ? data.attachments.value
+          : this.attachments,
     );
   }
 
@@ -1555,7 +1598,8 @@ class Message extends DataClass implements Insertable<Message> {
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
           ..write('localId: $localId, ')
-          ..write('runId: $runId')
+          ..write('runId: $runId, ')
+          ..write('attachments: $attachments')
           ..write(')'))
         .toString();
   }
@@ -1570,6 +1614,7 @@ class Message extends DataClass implements Insertable<Message> {
     createdAt,
     localId,
     runId,
+    attachments,
   );
   @override
   bool operator ==(Object other) =>
@@ -1582,7 +1627,8 @@ class Message extends DataClass implements Insertable<Message> {
           other.status == this.status &&
           other.createdAt == this.createdAt &&
           other.localId == this.localId &&
-          other.runId == this.runId);
+          other.runId == this.runId &&
+          other.attachments == this.attachments);
 }
 
 class MessagesCompanion extends UpdateCompanion<Message> {
@@ -1594,6 +1640,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
   final Value<DateTime> createdAt;
   final Value<String?> localId;
   final Value<String?> runId;
+  final Value<String?> attachments;
   final Value<int> rowid;
   const MessagesCompanion({
     this.id = const Value.absent(),
@@ -1604,6 +1651,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     this.createdAt = const Value.absent(),
     this.localId = const Value.absent(),
     this.runId = const Value.absent(),
+    this.attachments = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   MessagesCompanion.insert({
@@ -1615,6 +1663,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     required DateTime createdAt,
     this.localId = const Value.absent(),
     this.runId = const Value.absent(),
+    this.attachments = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sessionId = Value(sessionId),
@@ -1631,6 +1680,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     Expression<DateTime>? createdAt,
     Expression<String>? localId,
     Expression<String>? runId,
+    Expression<String>? attachments,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1642,6 +1692,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
       if (createdAt != null) 'created_at': createdAt,
       if (localId != null) 'local_id': localId,
       if (runId != null) 'run_id': runId,
+      if (attachments != null) 'attachments': attachments,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1655,6 +1706,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     Value<DateTime>? createdAt,
     Value<String?>? localId,
     Value<String?>? runId,
+    Value<String?>? attachments,
     Value<int>? rowid,
   }) {
     return MessagesCompanion(
@@ -1666,6 +1718,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
       createdAt: createdAt ?? this.createdAt,
       localId: localId ?? this.localId,
       runId: runId ?? this.runId,
+      attachments: attachments ?? this.attachments,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1697,6 +1750,9 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     if (runId.present) {
       map['run_id'] = Variable<String>(runId.value);
     }
+    if (attachments.present) {
+      map['attachments'] = Variable<String>(attachments.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1714,6 +1770,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
           ..write('createdAt: $createdAt, ')
           ..write('localId: $localId, ')
           ..write('runId: $runId, ')
+          ..write('attachments: $attachments, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4271,6 +4328,17 @@ class $QueuedMessagesTable extends QueuedMessages
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _attachmentsMeta = const VerificationMeta(
+    'attachments',
+  );
+  @override
+  late final GeneratedColumn<String> attachments = GeneratedColumn<String>(
+    'attachments',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4279,6 +4347,7 @@ class $QueuedMessagesTable extends QueuedMessages
     sessionId,
     content,
     createdAt,
+    attachments,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4335,6 +4404,15 @@ class $QueuedMessagesTable extends QueuedMessages
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('attachments')) {
+      context.handle(
+        _attachmentsMeta,
+        attachments.isAcceptableOrUnknown(
+          data['attachments']!,
+          _attachmentsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -4368,6 +4446,10 @@ class $QueuedMessagesTable extends QueuedMessages
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      attachments: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attachments'],
+      ),
     );
   }
 
@@ -4385,6 +4467,9 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
   final String sessionId;
   final String content;
   final DateTime createdAt;
+
+  /// Its attachments (v4), as `Messages.attachments`.
+  final String? attachments;
   const QueuedMessage({
     required this.id,
     required this.serverId,
@@ -4392,6 +4477,7 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
     required this.sessionId,
     required this.content,
     required this.createdAt,
+    this.attachments,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4402,6 +4488,9 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
     map['session_id'] = Variable<String>(sessionId);
     map['content'] = Variable<String>(content);
     map['created_at'] = Variable<DateTime>(createdAt);
+    if (!nullToAbsent || attachments != null) {
+      map['attachments'] = Variable<String>(attachments);
+    }
     return map;
   }
 
@@ -4413,6 +4502,9 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
       sessionId: Value(sessionId),
       content: Value(content),
       createdAt: Value(createdAt),
+      attachments: attachments == null && nullToAbsent
+          ? const Value.absent()
+          : Value(attachments),
     );
   }
 
@@ -4428,6 +4520,7 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
       sessionId: serializer.fromJson<String>(json['sessionId']),
       content: serializer.fromJson<String>(json['content']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      attachments: serializer.fromJson<String?>(json['attachments']),
     );
   }
   @override
@@ -4440,6 +4533,7 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
       'sessionId': serializer.toJson<String>(sessionId),
       'content': serializer.toJson<String>(content),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'attachments': serializer.toJson<String?>(attachments),
     };
   }
 
@@ -4450,6 +4544,7 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
     String? sessionId,
     String? content,
     DateTime? createdAt,
+    Value<String?> attachments = const Value.absent(),
   }) => QueuedMessage(
     id: id ?? this.id,
     serverId: serverId ?? this.serverId,
@@ -4457,6 +4552,7 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
     sessionId: sessionId ?? this.sessionId,
     content: content ?? this.content,
     createdAt: createdAt ?? this.createdAt,
+    attachments: attachments.present ? attachments.value : this.attachments,
   );
   QueuedMessage copyWithCompanion(QueuedMessagesCompanion data) {
     return QueuedMessage(
@@ -4466,6 +4562,9 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
       sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
       content: data.content.present ? data.content.value : this.content,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      attachments: data.attachments.present
+          ? data.attachments.value
+          : this.attachments,
     );
   }
 
@@ -4477,14 +4576,22 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
           ..write('botId: $botId, ')
           ..write('sessionId: $sessionId, ')
           ..write('content: $content, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('attachments: $attachments')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, serverId, botId, sessionId, content, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    serverId,
+    botId,
+    sessionId,
+    content,
+    createdAt,
+    attachments,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4494,7 +4601,8 @@ class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
           other.botId == this.botId &&
           other.sessionId == this.sessionId &&
           other.content == this.content &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.attachments == this.attachments);
 }
 
 class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
@@ -4504,6 +4612,7 @@ class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
   final Value<String> sessionId;
   final Value<String> content;
   final Value<DateTime> createdAt;
+  final Value<String?> attachments;
   const QueuedMessagesCompanion({
     this.id = const Value.absent(),
     this.serverId = const Value.absent(),
@@ -4511,6 +4620,7 @@ class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
     this.sessionId = const Value.absent(),
     this.content = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.attachments = const Value.absent(),
   });
   QueuedMessagesCompanion.insert({
     this.id = const Value.absent(),
@@ -4519,6 +4629,7 @@ class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
     required String sessionId,
     required String content,
     required DateTime createdAt,
+    this.attachments = const Value.absent(),
   }) : serverId = Value(serverId),
        botId = Value(botId),
        sessionId = Value(sessionId),
@@ -4531,6 +4642,7 @@ class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
     Expression<String>? sessionId,
     Expression<String>? content,
     Expression<DateTime>? createdAt,
+    Expression<String>? attachments,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4539,6 +4651,7 @@ class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
       if (sessionId != null) 'session_id': sessionId,
       if (content != null) 'content': content,
       if (createdAt != null) 'created_at': createdAt,
+      if (attachments != null) 'attachments': attachments,
     });
   }
 
@@ -4549,6 +4662,7 @@ class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
     Value<String>? sessionId,
     Value<String>? content,
     Value<DateTime>? createdAt,
+    Value<String?>? attachments,
   }) {
     return QueuedMessagesCompanion(
       id: id ?? this.id,
@@ -4557,6 +4671,7 @@ class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
       sessionId: sessionId ?? this.sessionId,
       content: content ?? this.content,
       createdAt: createdAt ?? this.createdAt,
+      attachments: attachments ?? this.attachments,
     );
   }
 
@@ -4581,6 +4696,9 @@ class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (attachments.present) {
+      map['attachments'] = Variable<String>(attachments.value);
+    }
     return map;
   }
 
@@ -4592,7 +4710,8 @@ class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
           ..write('botId: $botId, ')
           ..write('sessionId: $sessionId, ')
           ..write('content: $content, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('attachments: $attachments')
           ..write(')'))
         .toString();
   }
@@ -5281,6 +5400,7 @@ typedef $$MessagesTableCreateCompanionBuilder = MessagesCompanion Function({
   required DateTime createdAt,
   Value<String?> localId,
   Value<String?> runId,
+  Value<String?> attachments,
   Value<int> rowid,
 });
 typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
@@ -5292,6 +5412,7 @@ typedef $$MessagesTableUpdateCompanionBuilder = MessagesCompanion Function({
   Value<DateTime> createdAt,
   Value<String?> localId,
   Value<String?> runId,
+  Value<String?> attachments,
   Value<int> rowid,
 });
 
@@ -5341,6 +5462,11 @@ class $$MessagesTableFilterComposer
 
   ColumnFilters<String> get runId => $composableBuilder(
     column: $table.runId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attachments => $composableBuilder(
+    column: $table.attachments,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -5393,6 +5519,11 @@ class $$MessagesTableOrderingComposer
     column: $table.runId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get attachments => $composableBuilder(
+    column: $table.attachments,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$MessagesTableAnnotationComposer
@@ -5427,6 +5558,11 @@ class $$MessagesTableAnnotationComposer
 
   GeneratedColumn<String> get runId =>
       $composableBuilder(column: $table.runId, builder: (column) => column);
+
+  GeneratedColumn<String> get attachments => $composableBuilder(
+    column: $table.attachments,
+    builder: (column) => column,
+  );
 }
 
 class $$MessagesTableTableManager
@@ -5465,6 +5601,7 @@ class $$MessagesTableTableManager
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<String?> localId = const Value.absent(),
                 Value<String?> runId = const Value.absent(),
+                Value<String?> attachments = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion(
                 id: id,
@@ -5475,6 +5612,7 @@ class $$MessagesTableTableManager
                 createdAt: createdAt,
                 localId: localId,
                 runId: runId,
+                attachments: attachments,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -5487,6 +5625,7 @@ class $$MessagesTableTableManager
                 required DateTime createdAt,
                 Value<String?> localId = const Value.absent(),
                 Value<String?> runId = const Value.absent(),
+                Value<String?> attachments = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => MessagesCompanion.insert(
                 id: id,
@@ -5497,6 +5636,7 @@ class $$MessagesTableTableManager
                 createdAt: createdAt,
                 localId: localId,
                 runId: runId,
+                attachments: attachments,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6790,6 +6930,7 @@ typedef $$QueuedMessagesTableCreateCompanionBuilder =
       required String sessionId,
       required String content,
       required DateTime createdAt,
+      Value<String?> attachments,
     });
 typedef $$QueuedMessagesTableUpdateCompanionBuilder =
     QueuedMessagesCompanion Function({
@@ -6799,6 +6940,7 @@ typedef $$QueuedMessagesTableUpdateCompanionBuilder =
       Value<String> sessionId,
       Value<String> content,
       Value<DateTime> createdAt,
+      Value<String?> attachments,
     });
 
 class $$QueuedMessagesTableFilterComposer
@@ -6837,6 +6979,11 @@ class $$QueuedMessagesTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attachments => $composableBuilder(
+    column: $table.attachments,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6879,6 +7026,11 @@ class $$QueuedMessagesTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get attachments => $composableBuilder(
+    column: $table.attachments,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$QueuedMessagesTableAnnotationComposer
@@ -6907,6 +7059,11 @@ class $$QueuedMessagesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get attachments => $composableBuilder(
+    column: $table.attachments,
+    builder: (column) => column,
+  );
 }
 
 class $$QueuedMessagesTableTableManager
@@ -6948,6 +7105,7 @@ class $$QueuedMessagesTableTableManager
                 Value<String> sessionId = const Value.absent(),
                 Value<String> content = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<String?> attachments = const Value.absent(),
               }) => QueuedMessagesCompanion(
                 id: id,
                 serverId: serverId,
@@ -6955,6 +7113,7 @@ class $$QueuedMessagesTableTableManager
                 sessionId: sessionId,
                 content: content,
                 createdAt: createdAt,
+                attachments: attachments,
               ),
           createCompanionCallback:
               ({
@@ -6964,6 +7123,7 @@ class $$QueuedMessagesTableTableManager
                 required String sessionId,
                 required String content,
                 required DateTime createdAt,
+                Value<String?> attachments = const Value.absent(),
               }) => QueuedMessagesCompanion.insert(
                 id: id,
                 serverId: serverId,
@@ -6971,6 +7131,7 @@ class $$QueuedMessagesTableTableManager
                 sessionId: sessionId,
                 content: content,
                 createdAt: createdAt,
+                attachments: attachments,
               ),
           withReferenceMapper: (p0) => p0
               .map(

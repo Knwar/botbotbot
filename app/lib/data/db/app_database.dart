@@ -28,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   /// `dart run drift_dev make-migrations` to dump the new schema, generate the
   /// step helpers (`app_database.steps.dart`) and the migration test scaffold.
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -45,6 +45,14 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(schema.sessions, schema.sessions.archived);
         await m.addColumn(schema.sessions, schema.sessions.lastActive);
         await m.createTable(schema.queuedMessages);
+      },
+      // v4: messages (sent and queued) carry attachments.
+      from3To4: (m, schema) async {
+        await m.addColumn(schema.messages, schema.messages.attachments);
+        await m.addColumn(
+          schema.queuedMessages,
+          schema.queuedMessages.attachments,
+        );
       },
     ),
   );

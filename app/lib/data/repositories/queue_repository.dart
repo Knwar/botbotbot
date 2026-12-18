@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../attachments/attachment.dart';
 import '../db/app_database.dart';
 
 /// Messages written while the bot was busy, per session, in order. The sync
@@ -18,6 +19,7 @@ class QueueRepository {
     required String botId,
     required String sessionId,
     required String content,
+    List<ChatAttachment> attachments = const [],
   }) => _db
       .into(_db.queuedMessages)
       .insert(
@@ -27,6 +29,7 @@ class QueueRepository {
           sessionId: sessionId,
           content: content,
           createdAt: _now(),
+          attachments: Value(ChatAttachment.encodeList(attachments)),
         ),
       );
 

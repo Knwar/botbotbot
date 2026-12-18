@@ -118,6 +118,12 @@ class OutboxStore {
         .getSingleOrNull();
   }
 
+  /// Replaces the payload of entry [id] (what was done of it so far).
+  Future<void> updatePayload(int id, Map<String, Object?> payload) =>
+      (_db.update(_db.outbox)..where((o) => o.id.equals(id))).write(
+        OutboxCompanion(payload: Value(jsonEncode(payload))),
+      );
+
   Future<void> remove(int id) =>
       (_db.delete(_db.outbox)..where((o) => o.id.equals(id))).go();
 

@@ -165,13 +165,14 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
     required String sessionId,
     required String content,
     required String idempotencyKey,
+    List<String> images = const [],
   }) => _guard(() async {
     final r = await _dio.post<ResponseBody>(
       _hermes(
         botId,
         'api/sessions/${Uri.encodeComponent(sessionId)}/chat/stream',
       ),
-      data: {'message': content},
+      data: {'message': messageContent(content, images)},
       options: Options(
         responseType: ResponseType.stream,
         receiveTimeout: Duration.zero,
@@ -202,16 +203,40 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
     required String? sessionId,
     required String input,
     required String idempotencyKey,
+    List<String> images = const [],
   }) => _guard(() async {
     final r = await _dio.post<Map<String, Object?>>(
       _hermes(botId, 'v1/runs'),
-      data: {'input': input},
+      data: {
+        'input': images.isEmpty
+            ? input
+            : [
+                {'role': 'user', 'content': messageContent(input, images)},
+              ],
+      },
       options: Options(
         headers: {'X-Hermes-Session-Id': ?sessionId},
         extra: {NetExtra.idempotencyKey: idempotencyKey},
       ),
     );
     return runFromHermes(r.data ?? const {});
+  });
+
+  @override
+  Future<String> uploadFile(
+    String botId, {
+    required String name,
+    required List<int> bytes,
+  }) => _guard(() async {
+    final f = await _api.uploadBotFile(
+      id: botId,
+      body: FileUpload(name: name, data: base64Encode(bytes)),
+      options: Options(
+        sendTimeout: const Duration(minutes: 5),
+        receiveTimeout: const Duration(minutes: 3),
+      ),
+    );
+    return f.path;
   });
 
   @override
@@ -457,6 +482,19 @@ SessionDto? sessionFromJson(Map<String, Object?> j) {
 }
 
 /// One chat-stream event, or null for one the chat does not show.
+/// A chat message as Hermes takes it: the text alone, or with [images]
+/// (`data:` URLs) OpenAI-style parts (`text` first, when there is any).
+Object messageContent(String text, List<String> images) => images.isEmpty
+    ? text
+    : [
+        if (text.trim().isNotEmpty) {'type': 'text', 'text': text},
+        for (final url in images)
+          {
+            'type': 'image_url',
+            'image_url': {'url': url},
+          },
+      ];
+
 ChatStreamEvent? chatEventFrom(SseEvent e) {
   final data = _json(e.data);
   switch (e.event) {

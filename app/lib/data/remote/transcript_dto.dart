@@ -5,9 +5,15 @@
 // `tool_calls` a step), `reasoning`, `tool_calls` (`[{function: {name,
 // arguments}}]`) and, on a tool's answer, `tool_name`.
 //
+// A user row with attachments has `content` as OpenAI-style parts (`text`,
+// `image_url` with the `data:` URL the app sent); the files it named are
+// `@file:` lines at the end of its text ([splitFileReferences]).
+//
 // The app reads it to finish a reply whose stream it lost (the app went to the
 // background mid-turn): the companion reads every turn to its end, so the
 // reply is in the transcript even though the phone missed it.
+
+import '../attachments/attachment.dart';
 
 /// One tool call an assistant row asked for.
 typedef TranscriptToolCall = ({String name, String? preview});
@@ -21,6 +27,8 @@ class TranscriptRow {
     this.reasoning,
     this.toolCalls = const [],
     this.toolName,
+    this.images = const [],
+    this.files = const [],
   });
 
   final String role;
@@ -32,6 +40,12 @@ class TranscriptRow {
 
   /// On a `tool` row: which tool answered.
   final String? toolName;
+
+  /// Images the row carries (`image_url` parts): `data:` or `https:` URLs.
+  final List<String> images;
+
+  /// On a `user` row: the paths of the files its text names (`@file:`).
+  final List<String> files;
 
   /// The row that ends a turn: the assistant's final answer.
   bool get endsTurn => role == 'assistant' && finishReason == 'stop';
@@ -58,17 +72,48 @@ class TranscriptRow {
       }
     }
     String? str(Object? v) => v is String && v.isNotEmpty ? v : null;
+    final raw0 = json['content'];
+    var content = raw0 is String ? raw0 : '';
+    final images = <String>[];
+    if (raw0 is List) {
+      final texts = <String>[];
+      for (final part in raw0) {
+        if (part is String) {
+          texts.add(part);
+          continue;
+        }
+        if (part is! Map) continue;
+        final type = part['type'];
+        if ((type == 'text' || type == 'input_text') &&
+            part['text'] is String) {
+          texts.add(part['text'] as String);
+        } else if (type == 'image_url' || type == 'input_image') {
+          final ref = part['image_url'];
+          final url = ref is Map ? ref['url'] : ref;
+          if (url is String && url.isNotEmpty) images.add(url);
+        }
+      }
+      content = texts.join('\n');
+    }
+    var files = const <String>[];
+    if (role == 'user') {
+      final split = splitFileReferences(content);
+      content = split.text;
+      files = split.paths;
+    }
     return TranscriptRow(
       role: role,
       at: DateTime.fromMicrosecondsSinceEpoch(
         (ts * 1000000).round(),
         isUtc: true,
       ),
-      content: json['content'] is String ? json['content'] as String : '',
+      content: content,
       finishReason: str(json['finish_reason']),
       reasoning: str(json['reasoning']) ?? str(json['reasoning_content']),
       toolCalls: calls,
       toolName: str(json['tool_name']),
+      images: images,
+      files: files,
     );
   }
 

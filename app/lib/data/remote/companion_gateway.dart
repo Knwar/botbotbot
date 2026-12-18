@@ -341,20 +341,32 @@ abstract interface class CompanionGateway {
 
   /// Sends a main-thread message as a chat-stream turn
   /// (`POST .../api/sessions/{sessionId}/chat/stream`). Completes when the
-  /// companion accepted the turn, with the reply's events.
+  /// companion accepted the turn, with the reply's events. [images] are
+  /// `data:` URLs: with any, the message goes as text and image parts.
   Future<ChatTurn> sendChatMessage({
     required String botId,
     required String sessionId,
     required String content,
     required String idempotencyKey,
+    List<String> images = const [],
   });
 
   /// `POST .../v1/runs` with `Idempotency-Key` and `X-Hermes-Session-Id`.
+  /// With [images], `input` is one user message of text and image parts.
   Future<RunDto> createRun({
     required String botId,
     required String? sessionId,
     required String input,
     required String idempotencyKey,
+    List<String> images = const [],
+  });
+
+  /// `POST /bots/{botId}/files`: puts a file on the machine for the bot to
+  /// open. Returns its path there. [RejectedError] `file_too_large` (413).
+  Future<String> uploadFile(
+    String botId, {
+    required String name,
+    required List<int> bytes,
   });
 
   /// `POST /inbox/{itemId}/resolve`.
