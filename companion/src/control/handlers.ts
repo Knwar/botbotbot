@@ -3,6 +3,7 @@ import { deviceOf } from '../auth/hook.ts';
 import type { Handlers } from '../http/contract.ts';
 import * as bots from './bots.ts';
 import * as caps from './capabilities.ts';
+import * as chats from './chats.ts';
 import { activity } from './collector.ts';
 import * as cfg from './configfile.ts';
 import type { ControlDeps } from './deps.ts';
@@ -88,6 +89,20 @@ export function makeControlHandlers(d: ControlDeps): Handlers {
     listArchivedSessions: async (req: Req, reply: Rep) => {
       noStore(reply);
       return bots.listArchivedSessions(d, params(req).id ?? '');
+    },
+    listOtherSessions: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const q = query(req);
+      return chats.listOtherSessions(d, params(req).id ?? '', { limit: int(q.limit, 50, 100), offset: Math.max(0, Number(q.offset) || 0) });
+    },
+    getChatSettings: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', sid = '' } = params(req);
+      return chats.getChatSettings(d, id, sid);
+    },
+    putChatSettings: async (req: Req) => {
+      const { id = '', sid = '' } = params(req);
+      return chats.putChatSettings(d, id, sid, body<chats.ChatSettingsUpdate>(req));
     },
 
     // ── tasks ──

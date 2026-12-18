@@ -30,7 +30,7 @@ const SIGN_IN = new Set(['nous', 'openai-codex']);
 const KEY_NAME = /^[A-Z][A-Z0-9_]{1,63}$/;
 const NOT_SETTABLE = /^(API_SERVER_|HERMES_DASHBOARD|HERMES_HOME$)/;
 
-async function profileModels(d: ControlDeps): Promise<Map<string, { provider: string; model: string }>> {
+export async function profileModels(d: ControlDeps): Promise<Map<string, { provider: string; model: string }>> {
   const res = obj(await d.dashboard.get('/api/profiles'));
   return new Map(
     arr(res.profiles)

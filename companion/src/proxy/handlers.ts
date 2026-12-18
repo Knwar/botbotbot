@@ -11,6 +11,7 @@ import type { Handlers } from '../http/contract.ts';
 import { HttpProblem } from '../http/errors.ts';
 import type { RunHub } from '../runs/hub.ts';
 import { formatSse } from '../runs/sse.ts';
+import { applyChatSettings } from '../control/chats.ts';
 import { ChatTurn } from './chat.ts';
 import { withContext, type MessageStore } from '../messages/store.ts';
 import { HermesClient, queryOf, SSE_HEADERS, type Upstream } from './upstream.ts';
@@ -152,6 +153,9 @@ export function makeProxyHandlers(deps: ProxyDeps): Handlers {
     gate.assertReady();
     const { id: botId } = req.params as Params;
     client.profile(botId); // 404 bot_not_found before anything is recorded
+    // A chat turn sent as a run takes the chat's model and effort.
+    const sessionId = headerOf(req, 'x-hermes-session-id');
+    if (sessionId !== null) applyChatSettings(db, botId, sessionId, req.body, { model: true });
     const key = headerOf(req, 'idempotency-key');
     if (key === null) {
       await createRun(req, reply, botId, null);
@@ -287,6 +291,8 @@ export function makeProxyHandlers(deps: ProxyDeps): Handlers {
     // Messages the bot sent on its own since the last turn go along, so Hermes
     // knows what the user is answering. They are marked once Hermes took the turn.
     const context = attachContext(req, botId, 'message');
+    // The chat's reasoning effort; its model is the session's lock in Hermes.
+    applyChatSettings(db, botId, sid, req.body, { model: false });
     // No abort signal: the upstream is read to its end even if the phone goes away.
     const up = await client.call({ botId, path: `/api/sessions/${enc(sid)}/chat/stream`, query: queryOf(req.url), method: 'POST', req });
     if (up.status >= 200 && up.status < 300 && context !== null) deps.messages.markAttached(botId, context);

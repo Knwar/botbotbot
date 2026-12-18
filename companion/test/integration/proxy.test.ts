@@ -305,6 +305,22 @@ describe('Hermes proxy against a stub Hermes', () => {
       expect(row).toEqual([{ run_id: 'run_1', session_id: 'sess-1', origin: 'run', idempotency_key: 'key-abc' }]);
     });
 
+    it('sends a chat\'s own model and effort with a run in that chat; what the request says wins', async () => {
+      handler = (req, res) => {
+        if (req.method === 'POST' && req.url === '/v1/runs') json(res, 202, { run_id: `run_${String(seen.length)}`, status: 'started' });
+        else if (req.url?.endsWith('/events') === true) res.writeHead(200, { 'content-type': 'text/event-stream' }).flushHeaders();
+        else json(res, 404, {});
+      };
+      db.prepare(`INSERT INTO chat_settings (bot_id, session_id, provider, model, reasoning_effort, locked, updated_at) VALUES ('default', 'sess-m', 'openrouter', 'deep/model', 'high', 1, 0)`).run();
+      await (await post('/bots/default/hermes/v1/runs', { input: 'hi' }, { 'x-hermes-session-id': 'sess-m' })).text();
+      await (await post('/bots/default/hermes/v1/runs', { input: 'hi', model: 'other/model' }, { 'x-hermes-session-id': 'sess-m' })).text();
+      await (await post('/bots/default/hermes/v1/runs', { input: 'hi' }, { 'x-hermes-session-id': 'sess-other' })).text();
+      const bodies = seen.filter((s) => s.method === 'POST').map((s) => JSON.parse(s.body) as Record<string, unknown>);
+      expect(bodies[0]).toEqual({ input: 'hi', model: 'deep/model', provider: 'openrouter', model_options: { reasoning_effort: 'high' } });
+      expect(bodies[1]).toEqual({ input: 'hi', model: 'other/model', model_options: { reasoning_effort: 'high' } });
+      expect(bodies[2]).toEqual({ input: 'hi' });
+    });
+
     it('de-duplicates concurrent requests with the same key', async () => {
       let n = 0;
       handler = (req, res) => {
@@ -388,6 +404,16 @@ describe('Hermes proxy against a stub Hermes', () => {
       const sent = seen.map((s) => (JSON.parse(s.body) as { message: string }).message);
       expect(sent[0]).toBe(`[You sent me this message on your own at ${new Date(brief.createdAt).toISOString()}:]\nBrief: rain at 4pm\n\n[My reply:]\nmove my run?`);
       expect(sent[1]).toBe('thanks');
+    });
+
+    it('sends the chat\'s reasoning effort with each turn, not its model (that is the session\'s lock in Hermes)', async () => {
+      handler = (_req, res) => {
+        res.writeHead(200, { 'content-type': 'text/event-stream' });
+        res.end(sse('run.completed', { run_id: 'hr_eff' }));
+      };
+      db.prepare(`INSERT INTO chat_settings (bot_id, session_id, provider, model, reasoning_effort, locked, updated_at) VALUES ('default', 'sess-1', 'openrouter', 'deep/model', 'none', 1, 0)`).run();
+      await (await post(chatPath, { message: 'think less' })).text();
+      expect(JSON.parse(seen.at(-1)?.body ?? '{}')).toEqual({ message: 'think less', model_options: { reasoning_effort: 'none' } });
     });
 
     it('passes a message with images (text and image_url parts, over 1 MB) and puts the context in its text part', async () => {

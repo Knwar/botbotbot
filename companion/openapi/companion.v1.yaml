@@ -1412,6 +1412,95 @@ paths:
                 $ref: '#/components/schemas/ArchivedSessions'
         default:
           $ref: '#/components/responses/Problem'
+  /bots/{id}/sessions/other:
+    get:
+      operationId: listOtherSessions
+      summary: The bot's conversations from other places (Telegram, Slack, the CLI, scheduled runs, ...)
+      description: >
+        Hermes's dashboard session list for the bot's profile without the
+        API server's sessions (the app's own chats), empty ones and archived
+        ones, most recently active first. Read their messages with
+        `GET /bots/{id}/hermes/api/sessions/{sid}/messages`. The app does not
+        send into them: Hermes's API server would run such a turn beside the
+        platform's own conversation and its reply would not reach the
+        platform. 503 `dashboard_not_configured` without Hermes management.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: A page of sessions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtherSessions'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/sessions/{sid}/settings:
+    get:
+      operationId: getChatSettings
+      summary: The model and reasoning effort of one chat
+      description: >
+        `model` and `reasoningEffort` are null when the chat uses the bot's.
+        `efforts` are the levels Hermes offers for the model the chat uses
+        (empty when it does not reason); `none` turns thinking off.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: The chat's settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSettings'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putChatSettings
+      summary: Pick the model or reasoning effort of one chat
+      description: >
+        Only the fields given change; `''` puts one back on the bot's. A
+        chosen model is locked on the Hermes session (Hermes's
+        POST /api/sessions/{sid}/model): Hermes otherwise keeps a session on
+        the model of its first turn. Hermes cannot lift a lock, so a locked
+        chat put back on the bot's model is locked to the bot's model of now.
+        The effort goes with each turn (`model_options.reasoning_effort`);
+        under `chatTransport: runs` the model does too. Hermes refuses a
+        model it cannot route (`hermes_conflict`).
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatSettingsUpdate'
+      responses:
+        '200':
+          description: The chat's settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSettings'
+        default:
+          $ref: '#/components/responses/Problem'
   /bots/{id}/media:
     get:
       operationId: getBotMedia
@@ -3377,6 +3466,78 @@ components:
           description: When the chat was last used, if Hermes says.
           type: [string, 'null']
           format: date-time
+    OtherSessions:
+      type: object
+      required: [sessions, hasMore]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/OtherSession'
+        hasMore:
+          type: boolean
+    OtherSession:
+      type: object
+      required: [id, source, title, preview, lastActive, messageCount]
+      properties:
+        id:
+          type: string
+        source:
+          description: Where it happened, as Hermes names it (`telegram`, `slack`, `whatsapp`, `cli`, `cron`, ...).
+          type: string
+        title:
+          type: [string, 'null']
+        preview:
+          description: The start of its first message, if Hermes says.
+          type: [string, 'null']
+        lastActive:
+          type: [string, 'null']
+          format: date-time
+        messageCount:
+          type: integer
+    ChatSettings:
+      type: object
+      required: [model, provider, reasoningEffort, bot, reasoning, efforts]
+      properties:
+        model:
+          description: The chat's own model; null when it uses the bot's.
+          type: [string, 'null']
+        provider:
+          type: [string, 'null']
+        reasoningEffort:
+          description: The chat's own effort; null when it uses the bot's.
+          type: [string, 'null']
+        bot:
+          description: The bot's model (`model` '' when Hermes has none).
+          type: object
+          required: [provider, model]
+          properties:
+            provider:
+              type: string
+            model:
+              type: string
+        reasoning:
+          description: Whether the model the chat uses takes a reasoning effort.
+          type: boolean
+        efforts:
+          type: array
+          items:
+            type: string
+    ChatSettingsUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        model:
+          description: '`''''` = the bot''s model.'
+          type: string
+          maxLength: 200
+        provider:
+          type: string
+          maxLength: 80
+        reasoningEffort:
+          description: '`''''` = the bot''s effort.'
+          type: string
+          enum: ['', none, minimal, low, medium, high, xhigh, max, ultra]
     BotChatRef:
       type: object
       required: [sessionId]
