@@ -5,12 +5,27 @@
 // `tool_calls` a step), `reasoning`, `tool_calls` (`[{function: {name,
 // arguments}}]`) and, on a tool's answer, `tool_name`.
 //
+// A user row with attachments has `content` as OpenAI-style parts (`text`,
+// `image_url` with the `data:` URL the app sent); the files it named are
+// `@file:` lines at the end of its text ([splitFileReferences]).
+//
 // The app reads it to finish a reply whose stream it lost (the app went to the
 // background mid-turn): the companion reads every turn to its end, so the
 // reply is in the transcript even though the phone missed it.
 
-/// One tool call an assistant row asked for.
-typedef TranscriptToolCall = ({String name, String? preview});
+import 'dart:convert';
+
+import '../attachments/attachment.dart';
+
+/// One tool call an assistant row asked for: its name, the start of its
+/// arguments ([preview]), the arguments ([arguments], JSON text) and the
+/// call's ID, which the `tool` row answering it names.
+typedef TranscriptToolCall = ({
+  String name,
+  String? preview,
+  String? arguments,
+  String? id,
+});
 
 class TranscriptRow {
   const TranscriptRow({
@@ -21,6 +36,9 @@ class TranscriptRow {
     this.reasoning,
     this.toolCalls = const [],
     this.toolName,
+    this.toolCallId,
+    this.images = const [],
+    this.files = const [],
   });
 
   final String role;
@@ -30,8 +48,15 @@ class TranscriptRow {
   final String? reasoning;
   final List<TranscriptToolCall> toolCalls;
 
-  /// On a `tool` row: which tool answered.
+  /// On a `tool` row: which tool answered, and the call it answers.
   final String? toolName;
+  final String? toolCallId;
+
+  /// Images the row carries (`image_url` parts): `data:` or `https:` URLs.
+  final List<String> images;
+
+  /// On a `user` row: the paths of the files its text names (`@file:`).
+  final List<String> files;
 
   /// The row that ends a turn: the assistant's final answer.
   bool get endsTurn => role == 'assistant' && finishReason == 'stop';
@@ -47,28 +72,68 @@ class TranscriptRow {
       for (final c in raw) {
         final f = c is Map ? c['function'] : null;
         if (f is Map && f['name'] is String) {
-          final args = f['arguments'];
+          final raw = f['arguments'];
+          final args = raw is String
+              ? raw
+              : raw is Map || raw is List
+              ? jsonEncode(raw)
+              : null;
+          final id = (c as Map)['id'];
           calls.add((
             name: f['name'] as String,
-            preview: args is String && args.isNotEmpty
+            preview: args != null && args.isNotEmpty
                 ? (args.length > 200 ? '${args.substring(0, 200)}…' : args)
                 : null,
+            arguments: args != null && args.isNotEmpty ? args : null,
+            id: id is String && id.isNotEmpty ? id : null,
           ));
         }
       }
     }
     String? str(Object? v) => v is String && v.isNotEmpty ? v : null;
+    final raw0 = json['content'];
+    var content = raw0 is String ? raw0 : '';
+    final images = <String>[];
+    if (raw0 is List) {
+      final texts = <String>[];
+      for (final part in raw0) {
+        if (part is String) {
+          texts.add(part);
+          continue;
+        }
+        if (part is! Map) continue;
+        final type = part['type'];
+        if ((type == 'text' || type == 'input_text') &&
+            part['text'] is String) {
+          texts.add(part['text'] as String);
+        } else if (type == 'image_url' || type == 'input_image') {
+          final ref = part['image_url'];
+          final url = ref is Map ? ref['url'] : ref;
+          if (url is String && url.isNotEmpty) images.add(url);
+        }
+      }
+      content = texts.join('\n');
+    }
+    var files = const <String>[];
+    if (role == 'user') {
+      final split = splitFileReferences(content);
+      content = split.text;
+      files = split.paths;
+    }
     return TranscriptRow(
       role: role,
       at: DateTime.fromMicrosecondsSinceEpoch(
         (ts * 1000000).round(),
         isUtc: true,
       ),
-      content: json['content'] is String ? json['content'] as String : '',
+      content: content,
       finishReason: str(json['finish_reason']),
       reasoning: str(json['reasoning']) ?? str(json['reasoning_content']),
       toolCalls: calls,
       toolName: str(json['tool_name']),
+      toolCallId: str(json['tool_call_id']),
+      images: images,
+      files: files,
     );
   }
 

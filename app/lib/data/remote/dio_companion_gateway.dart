@@ -12,6 +12,7 @@ import '../../core/sse/sse_client.dart';
 import '../../core/sse/sse_parser.dart';
 import 'companion_gateway.dart';
 import 'device_directory.dart';
+import 'management.dart' show manage;
 
 /// [CompanionGateway] over the app's dio stack (`createCompanionDio`): the
 /// generated client where companion.v1.yaml describes the call, plain dio and
@@ -164,13 +165,14 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
     required String sessionId,
     required String content,
     required String idempotencyKey,
+    List<String> images = const [],
   }) => _guard(() async {
     final r = await _dio.post<ResponseBody>(
       _hermes(
         botId,
         'api/sessions/${Uri.encodeComponent(sessionId)}/chat/stream',
       ),
-      data: {'message': content},
+      data: {'message': messageContent(content, images)},
       options: Options(
         responseType: ResponseType.stream,
         receiveTimeout: Duration.zero,
@@ -201,16 +203,40 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
     required String? sessionId,
     required String input,
     required String idempotencyKey,
+    List<String> images = const [],
   }) => _guard(() async {
     final r = await _dio.post<Map<String, Object?>>(
       _hermes(botId, 'v1/runs'),
-      data: {'input': input},
+      data: {
+        'input': images.isEmpty
+            ? input
+            : [
+                {'role': 'user', 'content': messageContent(input, images)},
+              ],
+      },
       options: Options(
         headers: {'X-Hermes-Session-Id': ?sessionId},
         extra: {NetExtra.idempotencyKey: idempotencyKey},
       ),
     );
     return runFromHermes(r.data ?? const {});
+  });
+
+  @override
+  Future<String> uploadFile(
+    String botId, {
+    required String name,
+    required List<int> bytes,
+  }) => _guard(() async {
+    final f = await _api.uploadBotFile(
+      id: botId,
+      body: FileUpload(name: name, data: base64Encode(bytes)),
+      options: Options(
+        sendTimeout: const Duration(minutes: 5),
+        receiveTimeout: const Duration(minutes: 3),
+      ),
+    );
+    return f.path;
   });
 
   @override
@@ -236,6 +262,58 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
       options: Options(extra: {NetExtra.idempotencyKey: 'stop:$runId'}),
     );
   });
+
+  @override
+  Future<void> steerRun(String botId, String runId, String text) =>
+      _guard(() async {
+        await _dio.post<void>(
+          _hermes(botId, 'v1/runs/${Uri.encodeComponent(runId)}/steer'),
+          data: {'input': text},
+          // Not idempotent: Hermes would add the text twice.
+          options: Options(extra: {NetExtra.noRetry: true}),
+        );
+      });
+
+  @override
+  Future<SessionDto> updateSession(
+    String botId,
+    String sessionId, {
+    String? title,
+    bool? pinned,
+    bool? archived,
+  }) => _guard(() async {
+    final r = await _dio.patch<Object?>(
+      _hermes(botId, 'api/sessions/${Uri.encodeComponent(sessionId)}'),
+      data: {'title': ?title, 'pinned': ?pinned, 'archived': ?archived},
+    );
+    final m = _map(r.data);
+    return sessionFromJson(m['session'] is Map ? _map(m['session']) : m) ??
+        SessionDto(id: sessionId, title: title);
+  });
+
+  @override
+  Future<void> deleteSession(String botId, String sessionId) =>
+      _guard(() async {
+        await _dio.delete<void>(
+          _hermes(botId, 'api/sessions/${Uri.encodeComponent(sessionId)}'),
+        );
+      });
+
+  @override
+  Future<List<SessionDto>> listArchivedSessions(String botId) =>
+      // A management route: `dashboard_not_configured` stays a refusal.
+      manage(() async {
+        final list = await _api.listArchivedSessions(id: botId);
+        return [
+          for (final s in list.sessions)
+            SessionDto(
+              id: s.id,
+              title: s.title,
+              archived: true,
+              lastActive: s.lastActive,
+            ),
+        ];
+      });
 
   // ---------------------------------------------------------------------------
   // Streams
@@ -393,11 +471,30 @@ List<SessionDto> sessionsFromJson(Object? body) {
 SessionDto? sessionFromJson(Map<String, Object?> j) {
   final id = j['id'] ?? j['session_id'] ?? j['sessionId'];
   return id is String && id.isNotEmpty
-      ? SessionDto(id: id, title: j['title'] as String?)
+      ? SessionDto(
+          id: id,
+          title: j['title'] as String?,
+          pinned: j['pinned'] == true,
+          archived: j['archived'] == true,
+          lastActive: _time(j['last_active'] ?? j['started_at']),
+        )
       : null;
 }
 
 /// One chat-stream event, or null for one the chat does not show.
+/// A chat message as Hermes takes it: the text alone, or with [images]
+/// (`data:` URLs) OpenAI-style parts (`text` first, when there is any).
+Object messageContent(String text, List<String> images) => images.isEmpty
+    ? text
+    : [
+        if (text.trim().isNotEmpty) {'type': 'text', 'text': text},
+        for (final url in images)
+          {
+            'type': 'image_url',
+            'image_url': {'url': url},
+          },
+      ];
+
 ChatStreamEvent? chatEventFrom(SseEvent e) {
   final data = _json(e.data);
   switch (e.event) {
@@ -415,13 +512,18 @@ ChatStreamEvent? chatEventFrom(SseEvent e) {
           data['name'] ??
           'tool';
       final preview = data['preview'];
+      final args = data['args'];
       return ChatToolEvent(
         started: e.event == 'tool.started',
         label: label.toString(),
-        ok: e.event != 'tool.failed' && data['ok'] != false,
+        ok:
+            e.event != 'tool.failed' &&
+            data['ok'] != false &&
+            data['error'] != true,
         preview: preview is String && preview.trim().isNotEmpty
             ? preview.trim()
             : null,
+        args: args is Map && args.isNotEmpty ? jsonEncode(args) : null,
       );
     case 'tool.progress':
       // Reasoning arrives as progress of the pseudo-tool `_thinking`.
@@ -432,7 +534,12 @@ ChatStreamEvent? chatEventFrom(SseEvent e) {
           ? ChatThinking(text.trim())
           : null;
     case 'run.completed':
-      return ChatDone(reasoning: reasoningOf(data['messages']));
+      return ChatDone(
+        reasoning: reasoningOf(data['messages']),
+        tools: toolResultsOf(data['messages']),
+      );
+    case 'run.cancelled' || 'run.stopped':
+      return const ChatDone(stopped: true);
     case 'run.failed' || 'error':
       return const ChatDone(failed: true);
   }
@@ -448,6 +555,35 @@ List<String> reasoningOf(Object? messages) => [
             when r.trim().isNotEmpty)
           r.trim(),
 ];
+
+/// Each tool's call and answer in a turn transcript, in order: the `tool`
+/// rows, with the arguments of the call each answers.
+List<ToolResult> toolResultsOf(Object? messages) {
+  if (messages is! List) return const [];
+  final rows = [
+    for (final m in messages) ?TranscriptRow.fromJson(_withTime(m)),
+  ];
+  final calls = {
+    for (final r in rows)
+      for (final c in r.toolCalls)
+        if (c.id != null) c.id!: c,
+  };
+  return [
+    for (final r in rows)
+      if (r.role == 'tool')
+        if ((r.toolName ?? calls[r.toolCallId]?.name) case final name?)
+          (
+            name: name,
+            args: calls[r.toolCallId]?.arguments,
+            output: r.content.isEmpty ? null : r.content,
+          ),
+  ];
+}
+
+/// A turn-transcript message as a [TranscriptRow] reads it (these carry no
+/// timestamp of their own).
+Object? _withTime(Object? m) =>
+    m is Map && m['timestamp'] is! num ? {...m, 'timestamp': 0} : m;
 
 /// One run-stream event, or null for one without a usable `id:`.
 RunStreamEvent? runStreamEventFrom(SseEvent e, String runId) {

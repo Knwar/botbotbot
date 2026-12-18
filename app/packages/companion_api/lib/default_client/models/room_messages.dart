@@ -42,7 +42,7 @@ class const RoomMessages({
   factory RoomMessages.fromJson(Map<String, Object?> json) =>
       _$RoomMessagesFromJson(json);
 
-  static int _read_latestSeq(Object? value) => value as int;
+  static int _read_latestSeq(Object? value) => _readJsonInteger(value);
   static Object? _write_latestSeq(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -55,4 +55,14 @@ class const RoomMessages({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$RoomMessagesToJson(this),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

@@ -4,6 +4,7 @@ import type { AppearanceUpdate, ChatBackground } from '../appearance/store.ts';
 import type { Handlers } from '../http/contract.ts';
 import * as bots from './bots.ts';
 import * as caps from './capabilities.ts';
+import * as chats from './chats.ts';
 import { activity } from './collector.ts';
 import * as cfg from './configfile.ts';
 import * as integ from './integrations.ts';
@@ -25,6 +26,8 @@ import * as pairing from './pairing.ts';
 import type { PairingWatcher } from './pairing.ts';
 import * as rooms from './rooms.ts';
 import * as tasks from './tasks.ts';
+import { uploadFile } from './uploads.ts';
+import * as voice from './voice.ts';
 
 type Req = FastifyRequest;
 type Rep = FastifyReply;
@@ -57,6 +60,19 @@ export function makeControlHandlers(d: ControlDeps, watcher: PairingWatcher): Ha
         .header('content-security-policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox")
         .send(m.bytes);
     },
+    uploadBotFile: async (req: Req, reply: Rep) => reply.code(201).send(await uploadFile(d, params(req).id ?? '', body<{ name: string; data: string }>(req))),
+    getBotVoice: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return voice.getVoice(d, params(req).id ?? '');
+    },
+    transcribeBotVoice: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return voice.transcribe(d, params(req).id ?? '', body<{ audio: string; mimeType: string }>(req));
+    },
+    speakBotVoice: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return voice.speak(d, params(req).id ?? '', body<{ text: string }>(req).text);
+    },
     createBot: async (req: Req, reply: Rep) => reply.code(201).send(await bots.createBot(d, body<bots.BotCreate>(req))),
     updateBot: (req: Req) => Promise.resolve(bots.updateBot(d, params(req).id ?? '', body<bots.BotUpdate>(req))),
     deleteBot: async (req: Req, reply: Rep) => {
@@ -88,6 +104,24 @@ export function makeControlHandlers(d: ControlDeps, watcher: PairingWatcher): Ha
       return reply.code(204).send();
     },
     openBotChat: async (req: Req) => ({ sessionId: await bots.ensureBotChat(d, params(req).id ?? '') }),
+    listArchivedSessions: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return bots.listArchivedSessions(d, params(req).id ?? '');
+    },
+    listOtherSessions: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const q = query(req);
+      return chats.listOtherSessions(d, params(req).id ?? '', { limit: int(q.limit, 50, 100), offset: Math.max(0, Number(q.offset) || 0) });
+    },
+    getChatSettings: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', sid = '' } = params(req);
+      return chats.getChatSettings(d, id, sid);
+    },
+    putChatSettings: async (req: Req) => {
+      const { id = '', sid = '' } = params(req);
+      return chats.putChatSettings(d, id, sid, body<chats.ChatSettingsUpdate>(req));
+    },
 
     // ── appearance ──
     getBotAppearance: async (req: Req, reply: Rep) => {
@@ -247,6 +281,10 @@ export function makeControlHandlers(d: ControlDeps, watcher: PairingWatcher): Ha
       const { id = '', jid = '' } = params(req);
       await tasks.runTask(d, id, jid);
       return reply.code(202).send(tasks.taskJson(d, await tasks.getJob(d, id, jid), id));
+    },
+    stopTask: async (req: Req) => {
+      const { id = '', jid = '' } = params(req);
+      return tasks.stopTask(d, id, jid);
     },
     listTaskRuns: async (req: Req, reply: Rep) => {
       noStore(reply);

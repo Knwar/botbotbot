@@ -352,9 +352,14 @@ paths:
                 $ref: '#/components/schemas/HermesObject'
         default:
           $ref: '#/components/responses/Problem'
-    post:
+    patch:
       operationId: hermesUpdateSession
-      summary: Update a session (passthrough)
+      summary: Rename, pin, archive, hide or mark a session read (passthrough)
+      description: >
+        Hermes's PATCH /api/sessions/{sid}. Only the fields below; Hermes
+        answers `{object: hermes.session, session}`. An archived session
+        leaves Hermes's session list (GET /bots/{id}/sessions/archived lists
+        them); `archived: false` restores it.
       tags: [hermes]
       x-proxied: true
       x-scope: chat
@@ -366,10 +371,40 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/HermesObject'
+              $ref: '#/components/schemas/SessionUpdate'
       responses:
         '200':
           description: Hermes's answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: hermesDeleteSession
+      summary: Delete a session and its messages (passthrough)
+      description: >
+        Hermes's DELETE /api/sessions/{sid}. Hermes answers 409
+        (`session_active_turn`) while a turn is running in it; that comes back
+        as it is. On success the companion dismisses the session's open inbox
+        items (its runs' approvals and questions can no longer be answered)
+        and publishes `inbox.changed` when there were any.
+      tags: [hermes]
+      x-proxied: true
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Hermes's answer (`{object, id, deleted}`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HermesObject'
+        '409':
+          description: Hermes's `session_active_turn`, as Hermes sent it.
           content:
             application/json:
               schema:
@@ -556,6 +591,12 @@ paths:
     post:
       operationId: hermesStopRun
       summary: Stop a run (passthrough; idempotent)
+      description: >
+        Also stops a chat-stream turn. `rid` may be the turn's
+        `X-Companion-Run-Id`; a local `chat:<sid>:<uuid>` key is sent to Hermes
+        as the turn's Hermes run ID once its stream named one (409
+        `run_not_started` before that). A stopped turn ends with
+        `run.cancelled` and its run becomes `stopped`, not failed.
       tags: [hermes]
       x-proxied: true
       x-scope: chat
@@ -581,6 +622,10 @@ paths:
     post:
       operationId: hermesSteerRun
       summary: Steer a run (passthrough)
+      description: >
+        Adds guidance to the running turn: `{"input": "<text>"}`. Hermes
+        answers 409 (`steer_not_accepted`, or the run is not running) when it
+        cannot take it. `rid` is resolved as for stop.
       tags: [hermes]
       x-proxied: true
       x-scope: chat
@@ -1347,6 +1392,115 @@ paths:
                 $ref: '#/components/schemas/BotChatRef'
         default:
           $ref: '#/components/responses/Problem'
+  /bots/{id}/sessions/archived:
+    get:
+      operationId: listArchivedSessions
+      summary: The bot's archived chats
+      description: >
+        Hermes's session list leaves archived sessions out; this asks Hermes's
+        dashboard for them (chats made through the API only). 503
+        `dashboard_not_configured` without Hermes management.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: Archived sessions, most recently active first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchivedSessions'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/sessions/other:
+    get:
+      operationId: listOtherSessions
+      summary: The bot's conversations from other places (Telegram, Slack, the CLI, scheduled runs, ...)
+      description: >
+        Hermes's dashboard session list for the bot's profile without the
+        API server's sessions (the app's own chats), empty ones and archived
+        ones, most recently active first. Read their messages with
+        `GET /bots/{id}/hermes/api/sessions/{sid}/messages`. The app does not
+        send into them: Hermes's API server would run such a turn beside the
+        platform's own conversation and its reply would not reach the
+        platform. 503 `dashboard_not_configured` without Hermes management.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      responses:
+        '200':
+          description: A page of sessions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OtherSessions'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/sessions/{sid}/settings:
+    get:
+      operationId: getChatSettings
+      summary: The model and reasoning effort of one chat
+      description: >
+        `model` and `reasoningEffort` are null when the chat uses the bot's.
+        `efforts` are the levels Hermes offers for the model the chat uses
+        (empty when it does not reason); `none` turns thinking off.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: The chat's settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSettings'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: putChatSettings
+      summary: Pick the model or reasoning effort of one chat
+      description: >
+        Only the fields given change; `''` puts one back on the bot's. A
+        chosen model is locked on the Hermes session (Hermes's
+        POST /api/sessions/{sid}/model): Hermes otherwise keeps a session on
+        the model of its first turn. Hermes cannot lift a lock, so a locked
+        chat put back on the bot's model is locked to the bot's model of now.
+        The effort goes with each turn (`model_options.reasoning_effort`);
+        under `chatTransport: runs` the model does too. Hermes refuses a
+        model it cannot route (`hermes_conflict`).
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatSettingsUpdate'
+      responses:
+        '200':
+          description: The chat's settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSettings'
+        default:
+          $ref: '#/components/responses/Problem'
   /bots/{id}/media:
     get:
       operationId: getBotMedia
@@ -1379,6 +1533,117 @@ paths:
         '413':
           description: '`media_too_large`.'
           $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/files:
+    post:
+      operationId: uploadBotFile
+      summary: Put a file on the machine for the bot to open (a chat attachment)
+      description: >
+        Hands the file to Hermes's dashboard upload (`POST
+        /api/chat/file-upload`, the official app's attachment staging), which
+        keeps it in the bot's home (`uploads/`) for 7 days. The answer's
+        `path` is what a message names so the agent can open it (the app
+        writes `@file:` and the path, as the official app does). At most
+        16 MiB (Hermes's cap): 413 `file_too_large`. 503
+        `dashboard_not_configured` without Hermes management.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FileUpload'
+      responses:
+        '201':
+          description: Where the file is on the machine.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadedFile'
+        '413':
+          description: '`file_too_large`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/voice:
+    get:
+      operationId: getBotVoice
+      summary: Whether the bot's machine can turn speech into text and read replies aloud
+      description: >
+        From Hermes's voice settings for the bot's profile (`GET
+        /api/audio/voice-config`), without the provider keys that answer
+        holds. `speechToText.available` is false when speech-to-text is off
+        or no provider can run (`reason`: `off`, `not_set_up`); the app then
+        points to Settings instead of recording.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: What voice the machine offers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotVoice'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/voice/transcribe:
+    post:
+      operationId: transcribeBotVoice
+      summary: Speech to text, with the bot's speech-to-text provider
+      description: >
+        Hermes's `POST /api/audio/transcribe` for the bot's profile. An empty
+        `text` means no speech was heard. At most 10 MB of audio: 413
+        `audio_too_large`. 400 `hermes_rejected` carries Hermes's reason (no
+        provider, a bad key).
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoiceClip'
+      responses:
+        '200':
+          description: What was said.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Transcript'
+        '413':
+          description: '`audio_too_large`.'
+          $ref: '#/components/responses/Problem'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/voice/speak:
+    post:
+      operationId: speakBotVoice
+      summary: Text to speech, with the bot's text-to-speech provider (Read aloud)
+      description: >
+        Hermes's `POST /api/audio/speak` for the bot's profile: the whole
+        text as one audio file. 400 `hermes_rejected` carries Hermes's reason
+        (no provider, a bad key).
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpeakRequest'
+      responses:
+        '200':
+          description: The audio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpokenAudio'
         default:
           $ref: '#/components/responses/Problem'
   /bots/{id}/appearance:
@@ -2010,6 +2275,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Task'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/tasks/{jid}/stop:
+    post:
+      operationId: stopTask
+      summary: Stop the task's run in progress (its schedule is untouched)
+      description: >
+        Hermes's dashboard cancels the job's live run. `stopped` is false when
+        nothing was running.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Whether a run was stopped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskStop'
         default:
           $ref: '#/components/responses/Problem'
   /bots/{id}/tasks/{jid}/runs:
@@ -4331,10 +4616,131 @@ components:
           type: string
     SessionChatRequest:
       type: object
-      description: Hermes's chat-stream request.
+      description: >
+        Hermes's chat-stream request. `message` is text, or OpenAI-style parts:
+        `text` and `image_url` (an `https:` URL or a `data:image/...;base64,`
+        URL). Hermes refuses file parts: a file goes up through `POST
+        /bots/{id}/files` and the text names its path. The whole request may
+        be up to 10 MB (Hermes's own limit).
       additionalProperties: true
       properties:
         message:
+          oneOf:
+            - type: string
+            - type: array
+              maxItems: 32
+              items:
+                $ref: '#/components/schemas/ChatContentPart'
+    ChatContentPart:
+      type: object
+      additionalProperties: true
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [text, image_url]
+        text:
+          type: string
+        image_url:
+          type: object
+          additionalProperties: true
+          required: [url]
+          properties:
+            url:
+              type: string
+              minLength: 1
+            detail:
+              type: string
+    FileUpload:
+      type: object
+      additionalProperties: false
+      required: [name, data]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The file's name (Hermes keeps letters, digits, `.`, `_` and `-`).
+        data:
+          type: string
+          minLength: 1
+          contentEncoding: base64
+          description: The file's bytes, base64 (16 MiB at most once decoded).
+    UploadedFile:
+      type: object
+      additionalProperties: false
+      required: [path, name, size]
+      properties:
+        path:
+          type: string
+          description: The absolute path on the machine, as the agent sees it.
+        name:
+          type: string
+        size:
+          type: integer
+          minimum: 0
+    BotVoice:
+      type: object
+      additionalProperties: false
+      required: [speechToText, readAloud]
+      properties:
+        speechToText:
+          $ref: '#/components/schemas/VoiceDirection'
+        readAloud:
+          $ref: '#/components/schemas/VoiceDirection'
+    VoiceDirection:
+      type: object
+      additionalProperties: false
+      required: [available, reason]
+      properties:
+        available:
+          type: boolean
+        reason:
+          type: [string, 'null']
+          description: >
+            Why it is not available: `off` (turned off in config), `not_set_up`
+            (no provider can run: no key, nothing installed). `unknown`:
+            Hermes could not say; the app tries anyway.
+    VoiceClip:
+      type: object
+      additionalProperties: false
+      required: [audio, mimeType]
+      properties:
+        audio:
+          type: string
+          minLength: 1
+          contentEncoding: base64
+          description: The recording, base64 (10 MB at most once decoded).
+        mimeType:
+          type: string
+          pattern: '^(audio/[A-Za-z0-9.+-]+|video/webm)$'
+          description: The recording's type, such as `audio/mp4` (AAC in .m4a) or `audio/wav`.
+    Transcript:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+    SpeakRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 20000
+    SpokenAudio:
+      type: object
+      additionalProperties: false
+      required: [audio, mimeType]
+      properties:
+        audio:
+          type: string
+          contentEncoding: base64
+          description: The audio, base64.
+        mimeType:
           type: string
     SessionMessage:
       type: object
@@ -4540,6 +4946,121 @@ components:
           type: string
           minLength: 1
           maxLength: 5000
+    TaskStop:
+      type: object
+      required: [stopped]
+      properties:
+        stopped:
+          type: boolean
+    SessionUpdate:
+      type: object
+      description: The session fields Hermes lets a client change.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          maxLength: 200
+        pinned:
+          type: boolean
+        archived:
+          type: boolean
+        hidden:
+          type: boolean
+        unread:
+          type: boolean
+    ArchivedSessions:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArchivedSession'
+    ArchivedSession:
+      type: object
+      required: [id, title, lastActive]
+      properties:
+        id:
+          type: string
+        title:
+          type: [string, 'null']
+        lastActive:
+          description: When the chat was last used, if Hermes says.
+          type: [string, 'null']
+          format: date-time
+    OtherSessions:
+      type: object
+      required: [sessions, hasMore]
+      properties:
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/OtherSession'
+        hasMore:
+          type: boolean
+    OtherSession:
+      type: object
+      required: [id, source, title, preview, lastActive, messageCount]
+      properties:
+        id:
+          type: string
+        source:
+          description: Where it happened, as Hermes names it (`telegram`, `slack`, `whatsapp`, `cli`, `cron`, ...).
+          type: string
+        title:
+          type: [string, 'null']
+        preview:
+          description: The start of its first message, if Hermes says.
+          type: [string, 'null']
+        lastActive:
+          type: [string, 'null']
+          format: date-time
+        messageCount:
+          type: integer
+    ChatSettings:
+      type: object
+      required: [model, provider, reasoningEffort, bot, reasoning, efforts]
+      properties:
+        model:
+          description: The chat's own model; null when it uses the bot's.
+          type: [string, 'null']
+        provider:
+          type: [string, 'null']
+        reasoningEffort:
+          description: The chat's own effort; null when it uses the bot's.
+          type: [string, 'null']
+        bot:
+          description: The bot's model (`model` '' when Hermes has none).
+          type: object
+          required: [provider, model]
+          properties:
+            provider:
+              type: string
+            model:
+              type: string
+        reasoning:
+          description: Whether the model the chat uses takes a reasoning effort.
+          type: boolean
+        efforts:
+          type: array
+          items:
+            type: string
+    ChatSettingsUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        model:
+          description: '`''''` = the bot''s model.'
+          type: string
+          maxLength: 200
+        provider:
+          type: string
+          maxLength: 80
+        reasoningEffort:
+          description: '`''''` = the bot''s effort.'
+          type: string
+          enum: ['', none, minimal, low, medium, high, xhigh, max, ultra]
     BotAvatar:
       type: object
       description: >

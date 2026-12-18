@@ -2,10 +2,12 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'session_chat_request_message.dart';
+
 part 'session_chat_request.freezed.dart';
 part 'session_chat_request.g.dart';
 
-/// Hermes's chat-stream request.
+/// Hermes's chat-stream request. `message` is text, or OpenAI-style parts: `text` and `image_url` (an `https:` URL or a `data:image/...;base64,` URL). Hermes refuses file parts: a file goes up through `POST /bots/{id}/files` and the text names its path. The whole request may be up to 10 MB (Hermes's own limit).
 @Freezed(fromJson: false, toJson: false)
 @JsonSerializable(
   explicitToJson: true,
@@ -13,7 +15,12 @@ part 'session_chat_request.g.dart';
   disallowUnrecognizedKeys: false,
 )
 class const SessionChatRequest({
-  @JsonKey(disallowNullValue: true, includeIfNull: false) final String? message,
+  @JsonKey(
+    explicitJsonNullWhenNonNullField: true,
+    fromJson: SessionChatRequest._read_message,
+    toJson: SessionChatRequest._write_message,
+  )
+  final SessionChatRequestMessage? message,
 
   @JsonKey(
     readValue: SessionChatRequest._extras,
@@ -27,6 +34,10 @@ class const SessionChatRequest({
   factory SessionChatRequest.fromJson(Map<String, Object?> json) =>
       _$SessionChatRequestFromJson(json);
 
+  static SessionChatRequestMessage? _read_message(Object? value) =>
+      SessionChatRequestMessage.fromJson(value);
+  static Object? _write_message(SessionChatRequestMessage? value) =>
+      value?.toJson();
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,

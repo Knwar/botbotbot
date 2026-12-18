@@ -212,9 +212,9 @@ void main() {
     expect(r.content, 'Found 3 files');
     final tools = turnActivity(await h.engine.chat.watchSteps('r1').first).items
         .whereType<ToolItem>();
-    expect(tools.map((t) => (t.name, t.state)), [
-      ('ls -la', ToolState.done),
-      ('README.md', ToolState.done),
+    expect(tools.map((t) => (t.name, t.preview, t.state)), [
+      ('terminal', 'ls -la', ToolState.done),
+      ('read_file', 'README.md', ToolState.done),
     ]);
     // Not listed among the tasks.
     expect(await h.engine.runs.watchRuns('default').first, isEmpty);
@@ -227,7 +227,14 @@ void main() {
       'id as X-Hermes-Session-Id', () async {
     await start();
     await h.engine.servers.upsertSession(
-      const Session(id: 's1', botId: 'default', title: null, isMain: true),
+      const Session(
+        id: 's1',
+        botId: 'default',
+        title: null,
+        isMain: true,
+        pinned: false,
+        archived: false,
+      ),
     );
     final main = (await h.engine.servers.mainSession('default'))!;
     await h.engine.runs.startTask(

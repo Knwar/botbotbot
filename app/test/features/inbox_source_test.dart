@@ -18,7 +18,13 @@ void main() {
     db = memoryDatabase();
     final engine = SyncEngine(db: db, gateway: FakeGateway(), serverId: 's1');
     await engine.servers.upsertSession(
-      const Session(id: 'bot-chat', botId: 'scout', isMain: true),
+      const Session(
+        id: 'bot-chat',
+        botId: 'scout',
+        isMain: true,
+        pinned: false,
+        archived: false,
+      ),
     );
     container = ProviderContainer(
       overrides: [

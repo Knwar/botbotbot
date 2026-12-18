@@ -171,7 +171,9 @@ export class Normaliser {
     const reason = str(data.reason);
     this.d.bus.publish('run.failed', e.botId, e.runId, reason === null ? {} : { reason });
     const err = data.error;
-    const detail = typeof err === 'string' ? err : err !== null && typeof err === 'object' ? str((err as Record<string, unknown>).message) : null;
+    const errObj = err !== null && typeof err === 'object' ? (err as Record<string, unknown>) : null;
+    // Hermes's error event says `message`; its run.failed says why the turn ended unfinished.
+    const detail = typeof err === 'string' ? err : errObj === null ? null : (str(errObj.message) ?? str(errObj.turn_exit_reason));
     const item = this.d.store.create({
       botId: e.botId,
       runId: e.runId,

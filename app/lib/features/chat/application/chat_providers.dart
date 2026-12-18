@@ -48,7 +48,14 @@ final chatTargetProvider = FutureProvider<ChatTarget?>((ref) async {
     // PROVISIONAL: the newest session is the first one Hermes lists.
     final existing = await gateway.listSessions(bot.id);
     final s = existing.firstOrNull ?? await gateway.createSession(bot.id);
-    session = Session(id: s.id, botId: bot.id, title: s.title, isMain: true);
+    session = Session(
+      id: s.id,
+      botId: bot.id,
+      title: s.title,
+      isMain: true,
+      pinned: false,
+      archived: false,
+    );
     await engine.servers.upsertSession(session);
   }
   return ChatTarget(
@@ -98,4 +105,16 @@ final chatTurnsProvider = StreamProvider.family<List<Run>, String>(
 /// Tool chips of one turn.
 final toolStepsProvider = StreamProvider.family<List<RunStep>, String>(
   (ref, runId) => ref.watch(syncEngineProvider).chat.watchSteps(runId),
+);
+
+/// Messages queued in a session behind the reply in progress.
+final queuedMessagesProvider =
+    StreamProvider.family<List<QueuedMessage>, String>(
+      (ref, sessionId) => ref.watch(syncEngineProvider).queue.watch(sessionId),
+    );
+
+/// Whether a session's queue waits after a Stop.
+final queuePausedProvider = StreamProvider.family<bool, String>(
+  (ref, sessionId) =>
+      ref.watch(syncEngineProvider).queue.watchPaused(sessionId),
 );

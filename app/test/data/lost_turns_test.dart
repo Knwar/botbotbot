@@ -99,6 +99,70 @@ void main() {
     });
   });
 
+  test('activity pairs each answer with its call, with time taken', () {
+    final steps = activitySteps(
+      TranscriptRow.listFromJson({
+        'data': [
+          {
+            'role': 'assistant',
+            'timestamp': t0.millisecondsSinceEpoch / 1000,
+            'tool_calls': [
+              {
+                'id': 'c1',
+                'function': {
+                  'name': 'terminal',
+                  'arguments': '{"command":"ls"}',
+                },
+              },
+              {
+                'id': 'c2',
+                'function': {'name': 'web_search', 'arguments': '{"q":"x"}'},
+              },
+            ],
+          },
+          {
+            'role': 'tool',
+            'timestamp':
+                t0.add(const Duration(seconds: 2)).millisecondsSinceEpoch /
+                1000,
+            'tool_call_id': 'c2',
+            'content': 'results',
+          },
+          {
+            'role': 'tool',
+            'timestamp':
+                t0.add(const Duration(seconds: 3)).millisecondsSinceEpoch /
+                1000,
+            'tool_call_id': 'c1',
+            'tool_name': 'terminal',
+            'content': 'a b',
+          },
+        ],
+      }),
+    );
+    final a = turnActivity([
+      for (final (i, s) in steps.indexed)
+        RunStep(runId: 'r', seq: i, kind: s.kind, label: s.label, at: t0),
+    ]);
+    final tools = a.items.whereType<ToolItem>().toList();
+    expect(tools.map((t) => (t.name, t.args, t.output, t.duration, t.state)), [
+      (
+        'terminal',
+        '{"command":"ls"}',
+        'a b',
+        const Duration(seconds: 3),
+        ToolState.done,
+      ),
+      (
+        'web_search',
+        '{"q":"x"}',
+        'results',
+        const Duration(seconds: 2),
+        ToolState.done,
+      ),
+    ]);
+  });
+
   group('ChatRepository', () {
     late AppDatabase db;
     late ChatRepository chat;

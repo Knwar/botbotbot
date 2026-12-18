@@ -37,7 +37,7 @@ class const PluginCatalog({
   factory PluginCatalog.fromJson(Map<String, Object?> json) =>
       _$PluginCatalogFromJson(json);
 
-  static int _read_total(Object? value) => value as int;
+  static int _read_total(Object? value) => _readJsonInteger(value);
   static Object? _write_total(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -50,4 +50,14 @@ class const PluginCatalog({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$PluginCatalogToJson(this),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

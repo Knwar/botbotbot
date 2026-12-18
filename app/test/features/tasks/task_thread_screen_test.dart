@@ -181,6 +181,37 @@ void main() {
     expect(find.text('The scheduler is off.'), findsOneWidget);
   });
 
+  testWidgets('a running task offers Stop in place of Run now', (tester) async {
+    task = taskJson(
+      nextRunAt: tomorrow8,
+      runningSince: now.subtract(const Duration(minutes: 2)).toIso8601String(),
+    );
+    server.routes['POST /bots/default/tasks/j1/stop'] = (_) => {
+      'stopped': true,
+    };
+    await pump(tester);
+
+    expect(find.byKey(const ValueKey('task-run')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('task-stop')));
+    await tester.pumpAndSettle();
+    expect(server.sent('POST /bots/default/tasks/j1/stop'), hasLength(1));
+    expect(find.text('Run stopped'), findsOneWidget);
+  });
+
+  testWidgets('Stop after the run ended says nothing was running', (
+    tester,
+  ) async {
+    task = taskJson(nextRunAt: tomorrow8, runningSince: now.toIso8601String());
+    server.routes['POST /bots/default/tasks/j1/stop'] = (_) => {
+      'stopped': false,
+    };
+    await pump(tester);
+
+    await tester.tap(find.byKey(const ValueKey('task-stop')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing was running'), findsOneWidget);
+  });
+
   testWidgets('a task that cannot be loaded says why', (tester) async {
     server.routes['GET /bots/default/tasks/j1'] = (_) =>
         refusal('No such task.', status: 404);

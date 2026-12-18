@@ -1,7 +1,7 @@
 import { HttpProblem } from '../http/errors.ts';
 import { DEFAULT_BOT_ID } from '../hermes/profiles.ts';
 import { gateway, requireBot, type ControlDeps } from './deps.ts';
-import { arr, isoOf, msOf, num, obj, str, type Obj } from './json.ts';
+import { arr, bool, isoOf, msOf, num, obj, str, type Obj } from './json.ts';
 
 /**
  * Tasks are Hermes cron jobs, made and changed through the dashboard (the
@@ -236,6 +236,14 @@ export async function runTask(d: ControlDeps, botId: string, jobId: string): Pro
   requireBot(d, botId);
   checkJobId(jobId);
   await gateway(d, botId, 'POST', `/api/jobs/${jobId}/run`, {});
+}
+
+/** Stops the job's run in progress through the dashboard; false when none was running. */
+export async function stopTask(d: ControlDeps, botId: string, jobId: string): Promise<{ stopped: boolean }> {
+  requireBot(d, botId);
+  checkJobId(jobId);
+  const res = obj(await d.dashboard.post(`/api/cron/jobs/${jobId}/cancel`, { profile: botId }));
+  return { stopped: bool(res.cancelled) };
 }
 
 // ── runs ───────────────────────────────────────────────────────────────────

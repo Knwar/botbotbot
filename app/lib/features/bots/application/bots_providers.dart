@@ -87,6 +87,8 @@ final botChatTargetProvider = FutureProvider.family<ChatTarget, String>((
       botId: botId,
       title: null,
       isMain: true,
+      pinned: false,
+      archived: false,
     );
     await engine.servers.upsertSession(session);
   }

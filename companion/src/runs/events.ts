@@ -32,8 +32,11 @@ export const TERMINAL_EVENT_FOR: Readonly<Record<'completed' | 'failed' | 'stopp
   stopped: 'run.cancelled',
 };
 
-/** The chat stream's completion event: a turn that ends without it failed (§5). */
+/** The chat stream's completion event: a turn that ends without it (or a stop) failed (§5). */
 export const CHAT_COMPLETED_EVENT = 'run.completed';
+
+/** A chat turn stopped on request (POST v1/runs/{rid}/stop): it ends `stopped`, not failed. */
+export const CHAT_STOPPED_EVENTS: ReadonlySet<string> = new Set(['run.cancelled', 'run.stopped']);
 
 /** Hermes's error events on a chat stream (S1 records the real name). */
 export const CHAT_ERROR_EVENTS: ReadonlySet<string> = new Set(['error', 'run.failed']);

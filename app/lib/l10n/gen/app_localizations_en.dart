@@ -1263,6 +1263,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get controlSettingsConnections => 'Connections';
+
+  @override
   String get controlSettingsNone => 'None';
 
   @override
@@ -2583,6 +2586,543 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatsPersonaHint =>
       'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.';
+
+  @override
+  String get chatStop => 'Stop';
+
+  @override
+  String get chatStopFailed => 'Couldn\'t stop the reply. Try again.';
+
+  @override
+  String get chatStopNotStarted =>
+      'The reply is still starting. Try again in a moment.';
+
+  @override
+  String get chatReplyStopped => 'You stopped this reply.';
+
+  @override
+  String chatBusyTitle(String botName) {
+    return '$botName is still replying';
+  }
+
+  @override
+  String get chatBusyQueue => 'Queue';
+
+  @override
+  String get chatBusyQueueAbout => 'Sends it when this reply ends';
+
+  @override
+  String get chatBusyRedirect => 'Redirect now';
+
+  @override
+  String get chatBusyRedirectAbout =>
+      'Adds it to the reply in progress, so the bot changes course';
+
+  @override
+  String get chatBusyRedirectUnavailable =>
+      'The reply has not started yet, so it can only be queued';
+
+  @override
+  String get chatRedirectQueued =>
+      'Couldn\'t redirect the reply now, so your message was queued.';
+
+  @override
+  String get chatRedirectFailed =>
+      'Couldn\'t redirect the reply. It stays queued.';
+
+  @override
+  String chatQueueTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count queued messages',
+      one: '1 queued message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatQueuePaused => 'Paused because you stopped the reply';
+
+  @override
+  String get chatQueueResume => 'Send now';
+
+  @override
+  String get chatQueueEdit => 'Edit';
+
+  @override
+  String get chatQueueRemove => 'Remove';
+
+  @override
+  String get chatQueueRedirect => 'Redirect now';
+
+  @override
+  String get chatQueueEditTitle => 'Edit queued message';
+
+  @override
+  String get chatQueueActions => 'Queued message actions';
+
+  @override
+  String get chatsChatActions => 'Chat actions';
+
+  @override
+  String get chatsRename => 'Rename';
+
+  @override
+  String get chatsRenameTitle => 'Rename chat';
+
+  @override
+  String get chatsRenameHint => 'Chat name';
+
+  @override
+  String get chatsPin => 'Pin';
+
+  @override
+  String get chatsUnpin => 'Unpin';
+
+  @override
+  String get chatsPinned => 'Pinned';
+
+  @override
+  String get chatsArchive => 'Archive';
+
+  @override
+  String get chatsArchivedNote => 'Chat archived';
+
+  @override
+  String get chatsUndo => 'Undo';
+
+  @override
+  String get chatsRestore => 'Restore';
+
+  @override
+  String get chatsRestoredNote => 'Chat restored';
+
+  @override
+  String get chatsDelete => 'Delete';
+
+  @override
+  String get chatsDeleteTitle => 'Delete this chat?';
+
+  @override
+  String chatsDeleteMessage(String title, String botName) {
+    return '“$title” and its messages are deleted for good, on $botName too.';
+  }
+
+  @override
+  String chatsDeleteBusy(String botName) {
+    return '$botName is replying in this chat. Stop the reply or let it finish, then delete it.';
+  }
+
+  @override
+  String get chatsArchivedAction => 'Archived chats';
+
+  @override
+  String get chatsArchivedTitle => 'Archived chats';
+
+  @override
+  String get chatsNoArchivedTitle => 'No archived chats';
+
+  @override
+  String get chatsNoArchivedMessage =>
+      'Chats you archive wait here, ready to restore.';
+
+  @override
+  String get chatsArchivedLocalOnly =>
+      'Showing chats archived on this phone. Chats archived elsewhere show up once Hermes management is set up.';
+
+  @override
+  String get chatsSideChatSearch => 'Search chats';
+
+  @override
+  String get chatsSideChatSearchHint => 'Search side chats';
+
+  @override
+  String get chatsSideChatSearchNote =>
+      'Searches chat names and the messages synced on this phone.';
+
+  @override
+  String chatsSideChatSearchEmpty(String query) {
+    return 'No chats match “$query”';
+  }
+
+  @override
+  String get chatsSideChatSearchNameMatch => 'Name matches';
+
+  @override
+  String get chatsSideChatSearchArchived => 'Archived';
+
+  @override
+  String get tasksStop => 'Stop';
+
+  @override
+  String get tasksStopped => 'Run stopped';
+
+  @override
+  String get tasksNothingToStop => 'Nothing was running';
+
+  @override
+  String get chatAttach => 'Attach';
+
+  @override
+  String get chatAttachPhotos => 'Photo library';
+
+  @override
+  String get chatAttachCamera => 'Take a photo';
+
+  @override
+  String get chatAttachFile => 'File';
+
+  @override
+  String get chatAttachFileAbout =>
+      'Goes to the bot\'s machine, where the bot can open it';
+
+  @override
+  String chatAttachRemove(String name) {
+    return 'Remove $name';
+  }
+
+  @override
+  String chatAttachTooMany(int count) {
+    return 'A message can carry $count attachments at most.';
+  }
+
+  @override
+  String chatAttachTooLarge(String name, String limit) {
+    return '$name is too big to send (the limit is $limit).';
+  }
+
+  @override
+  String get chatAttachImagesTooLarge =>
+      'These photos are too big to send together. Send the rest in another message.';
+
+  @override
+  String chatAttachUnreadable(String name) {
+    return 'Couldn\'t read $name.';
+  }
+
+  @override
+  String get chatAttachPickFailed =>
+      'Couldn\'t open the picker. Check botbotbot\'s permissions in system settings.';
+
+  @override
+  String get chatAttachmentMissing =>
+      'This attachment is no longer on this phone.';
+
+  @override
+  String chatFileSizeBytes(String size) {
+    return '$size B';
+  }
+
+  @override
+  String chatFileSizeKb(String size) {
+    return '$size KB';
+  }
+
+  @override
+  String chatFileSizeMb(String size) {
+    return '$size MB';
+  }
+
+  @override
+  String chatQueuedAttachments(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count attachments',
+      one: '1 attachment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatBusyRedirectNoAttachments =>
+      'A message with attachments can only be queued';
+
+  @override
+  String get chatVoice => 'Voice input';
+
+  @override
+  String chatVoiceRecording(String time) {
+    return 'Recording $time';
+  }
+
+  @override
+  String get chatVoiceDone => 'Turn into text';
+
+  @override
+  String get chatVoiceCancel => 'Cancel recording';
+
+  @override
+  String get chatVoiceTranscribing => 'Turning speech into text…';
+
+  @override
+  String get chatVoiceNoPermission =>
+      'Allow the microphone for botbotbot in system settings to talk to your bot.';
+
+  @override
+  String get chatVoiceStartFailed => 'Couldn\'t start recording.';
+
+  @override
+  String get chatVoiceNothingHeard =>
+      'Didn\'t catch anything. Try again a little closer to the phone.';
+
+  @override
+  String get chatVoiceFailed => 'Couldn\'t turn the recording into text.';
+
+  @override
+  String chatVoiceLimit(int minutes) {
+    return 'Recording stopped at $minutes minutes.';
+  }
+
+  @override
+  String get chatVoiceOffTitle => 'Speech to text is off';
+
+  @override
+  String chatVoiceOffMessage(String bot) {
+    return '$bot\'s machine has speech to text turned off (stt.enabled in its config). Turn it on in Config to talk instead of typing.';
+  }
+
+  @override
+  String get chatVoiceNotSetUpTitle => 'Speech to text is not set up';
+
+  @override
+  String chatVoiceNotSetUpMessage(String bot) {
+    return '$bot\'s machine has no speech-to-text provider it can use. Add a key for one (such as OpenAI, Groq or Mistral) in API keys, or install local Whisper on the machine.';
+  }
+
+  @override
+  String get chatVoiceOpenKeys => 'API keys';
+
+  @override
+  String get chatVoiceOpenConfig => 'Config';
+
+  @override
+  String get chatVoiceNotNow => 'Not now';
+
+  @override
+  String get chatReadAloud => 'Read aloud';
+
+  @override
+  String get chatReadAloudStop => 'Stop reading';
+
+  @override
+  String get chatReadAloudLoading => 'Getting the audio…';
+
+  @override
+  String get chatReadAloudOffTitle => 'Read aloud is not set up';
+
+  @override
+  String chatReadAloudOffMessage(String bot) {
+    return '$bot\'s machine has no text-to-speech provider it can use. Add a key for one (such as OpenAI or ElevenLabs) in API keys, or set tts.provider in its config (Edge needs no key).';
+  }
+
+  @override
+  String get chatReadAloudFailed => 'Couldn\'t read this aloud.';
+
+  @override
+  String get chatToolInput => 'Input';
+
+  @override
+  String get chatToolOutput => 'Output';
+
+  @override
+  String chatToolShowAll(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count more lines',
+      one: 'Show 1 more line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatToolShowDetails => 'Show input and output';
+
+  @override
+  String get otherChatsTitle => 'Other conversations';
+
+  @override
+  String get otherChatsAction => 'Other conversations';
+
+  @override
+  String otherChatsAbout(String bot) {
+    return 'What $bot talked about outside the app: on messaging apps, the command line and in scheduled runs. Read them here; to follow one up, continue it in a side chat.';
+  }
+
+  @override
+  String get otherChatsEmptyTitle => 'No other conversations';
+
+  @override
+  String otherChatsEmptyMessage(String bot) {
+    return 'When $bot talks on Telegram, Slack, the command line or in scheduled runs, those conversations show up here.';
+  }
+
+  @override
+  String get otherChatsMore => 'Show more';
+
+  @override
+  String otherChatSource(String source) {
+    String _temp0 = intl.Intl.selectLogic(source, {
+      'acp': 'Editor',
+      'bluebubbles': 'iMessage',
+      'cli': 'Command line',
+      'codex': 'Codex',
+      'cron': 'Scheduled task',
+      'desktop': 'Hermes desktop',
+      'dingtalk': 'DingTalk',
+      'discord': 'Discord',
+      'email': 'Email',
+      'feishu': 'Feishu',
+      'google_chat': 'Google Chat',
+      'googlechat': 'Google Chat',
+      'homeassistant': 'Home Assistant',
+      'irc': 'IRC',
+      'kanban': 'Kanban',
+      'line': 'LINE',
+      'local': 'This machine',
+      'matrix': 'Matrix',
+      'mattermost': 'Mattermost',
+      'ntfy': 'ntfy',
+      'oneshot': 'One-off run',
+      'qqbot': 'QQ',
+      'signal': 'Signal',
+      'simplex': 'SimpleX Chat',
+      'slack': 'Slack',
+      'sms': 'SMS',
+      'teams': 'Microsoft Teams',
+      'telegram': 'Telegram',
+      'tui': 'Terminal',
+      'webhook': 'Webhook',
+      'wecom': 'WeCom',
+      'weixin': 'WeChat',
+      'whatsapp': 'WhatsApp',
+      'whatsapp_cloud': 'WhatsApp',
+      'other': 'Elsewhere',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String otherChatMessages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages',
+      one: '1 message',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String otherChatReadOnly(String source) {
+    return 'This conversation happened on $source. A reply from the app would not reach it there, so it is read-only here.';
+  }
+
+  @override
+  String get otherChatContinue => 'Continue in a side chat';
+
+  @override
+  String otherChatContinueDraft(String source, String title) {
+    return 'About our $source conversation “$title”: ';
+  }
+
+  @override
+  String get otherChatEmpty => 'No messages to show';
+
+  @override
+  String otherChatLastRows(int count) {
+    return 'Showing the last $count messages.';
+  }
+
+  @override
+  String get chatModelPill => 'Model for this chat';
+
+  @override
+  String get chatModelPickTitle => 'Model for this chat';
+
+  @override
+  String chatModelSameAsBot(String model) {
+    return 'Same as the bot ($model)';
+  }
+
+  @override
+  String get chatModelSameAsBotNoModel => 'Same as the bot';
+
+  @override
+  String chatReasoningPill(String level) {
+    return 'Reasoning: $level';
+  }
+
+  @override
+  String get chatReasoningPillTooltip => 'Reasoning effort for this chat';
+
+  @override
+  String chatReasoningLevel(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'none': 'Off',
+      'minimal': 'Minimal',
+      'low': 'Low',
+      'medium': 'Medium',
+      'high': 'High',
+      'xhigh': 'Extra high',
+      'max': 'Max',
+      'ultra': 'Ultra',
+      'other': '$level',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get chatReasoningDefault => 'Bot\'s default';
+
+  @override
+  String get chatReasoningTitle => 'Reasoning effort';
+
+  @override
+  String get chatReasoningAbout =>
+      'How long the model thinks before it answers. More is slower and costs more. Applies from the next message.';
+
+  @override
+  String get chatReasoningSameAsBot => 'Same as the bot';
+
+  @override
+  String get chatSettingsSaved => 'Applies from the next message';
+
+  @override
+  String get slashNew => 'Start a new side chat';
+
+  @override
+  String get slashModel => 'Change this chat\'s model';
+
+  @override
+  String get slashReasoning =>
+      'Set how long the model thinks (off, low, medium, high…)';
+
+  @override
+  String get slashStop => 'Stop the reply';
+
+  @override
+  String get slashQueue => 'Send a message after the reply';
+
+  @override
+  String get slashSteer => 'Redirect the reply with a message';
+
+  @override
+  String get slashTitle => 'Rename this chat';
+
+  @override
+  String get slashSkills => 'See and turn on the bot\'s skills';
+
+  @override
+  String get slashArgLevel => 'level';
+
+  @override
+  String get slashArgMessage => 'message';
+
+  @override
+  String get slashArgName => 'name';
 
   @override
   String get controlAccentLabel => 'Accent';

@@ -1625,6 +1625,10 @@
       }
     }
   },
+  "controlSettingsConnections": "Connections",
+  "@controlSettingsConnections": {
+    "description": "Settings row: the messaging platforms and MCP servers the bots are connected to."
+  },
   "controlSettingsNone": "None",
   "@controlSettingsNone": {
     "description": "Value of a settings row when there is nothing to list."
@@ -3400,6 +3404,680 @@
   "chatsPersonaHint": "Who the bot is and how it talks (SOUL.md). Leave empty for Hermes's default.",
   "@chatsPersonaHint": {
     "description": "Hint of the Persona field on New Bot"
+  },
+  "chatStop": "Stop",
+  "@chatStop": {
+    "description": "Tooltip of the button that stops the bot's reply in progress."
+  },
+  "chatStopFailed": "Couldn't stop the reply. Try again.",
+  "@chatStopFailed": {
+    "description": "The stop request failed."
+  },
+  "chatStopNotStarted": "The reply is still starting. Try again in a moment.",
+  "@chatStopNotStarted": {
+    "description": "Stop was pressed before the bot's turn had started on the server."
+  },
+  "chatReplyStopped": "You stopped this reply.",
+  "@chatReplyStopped": {
+    "description": "Under a bot reply the user stopped; the text so far stays."
+  },
+  "chatBusyTitle": "{botName} is still replying",
+  "@chatBusyTitle": {
+    "description": "Title of the sheet that asks what to do with a message sent while the bot replies.",
+    "placeholders": {
+      "botName": {
+        "type": "String"
+      }
+    }
+  },
+  "chatBusyQueue": "Queue",
+  "@chatBusyQueue": {
+    "description": "Sheet option: send the message when the reply ends (the default)."
+  },
+  "chatBusyQueueAbout": "Sends it when this reply ends",
+  "@chatBusyQueueAbout": {
+    "description": "Explains the Queue option."
+  },
+  "chatBusyRedirect": "Redirect now",
+  "@chatBusyRedirect": {
+    "description": "Sheet option: add the message to the reply in progress, steering it."
+  },
+  "chatBusyRedirectAbout": "Adds it to the reply in progress, so the bot changes course",
+  "@chatBusyRedirectAbout": {
+    "description": "Explains the Redirect now option."
+  },
+  "chatBusyRedirectUnavailable": "The reply has not started yet, so it can only be queued",
+  "@chatBusyRedirectUnavailable": {
+    "description": "Shown instead of the Redirect explanation while the turn has no run yet."
+  },
+  "chatRedirectQueued": "Couldn't redirect the reply now, so your message was queued.",
+  "@chatRedirectQueued": {
+    "description": "Snackbar: steering failed and the message went into the queue instead."
+  },
+  "chatRedirectFailed": "Couldn't redirect the reply. It stays queued.",
+  "@chatRedirectFailed": {
+    "description": "Snackbar: steering a queued message failed."
+  },
+  "chatQueueTitle": "{count, plural, =1{1 queued message} other{{count} queued messages}}",
+  "@chatQueueTitle": {
+    "description": "Heading of the queued messages above the composer.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatQueuePaused": "Paused because you stopped the reply",
+  "@chatQueuePaused": {
+    "description": "Shown on the queue after the user pressed Stop."
+  },
+  "chatQueueResume": "Send now",
+  "@chatQueueResume": {
+    "description": "Button that lets a paused queue send its messages."
+  },
+  "chatQueueEdit": "Edit",
+  "@chatQueueEdit": {
+    "description": "Menu item: edit a queued message."
+  },
+  "chatQueueRemove": "Remove",
+  "@chatQueueRemove": {
+    "description": "Menu item: remove a queued message."
+  },
+  "chatQueueRedirect": "Redirect now",
+  "@chatQueueRedirect": {
+    "description": "Menu item: send a queued message as a redirect of the reply in progress."
+  },
+  "chatQueueEditTitle": "Edit queued message",
+  "@chatQueueEditTitle": {
+    "description": "Title of the dialog that edits a queued message."
+  },
+  "chatQueueActions": "Queued message actions",
+  "@chatQueueActions": {
+    "description": "Tooltip of a queued message's menu."
+  },
+  "chatsChatActions": "Chat actions",
+  "@chatsChatActions": {
+    "description": "Tooltip of a side chat's menu."
+  },
+  "chatsRename": "Rename",
+  "@chatsRename": {
+    "description": "Menu item: rename a side chat."
+  },
+  "chatsRenameTitle": "Rename chat",
+  "@chatsRenameTitle": {
+    "description": "Title of the rename dialog."
+  },
+  "chatsRenameHint": "Chat name",
+  "@chatsRenameHint": {
+    "description": "Hint of the rename field."
+  },
+  "chatsPin": "Pin",
+  "@chatsPin": {
+    "description": "Menu item: pin a side chat to the top of the list."
+  },
+  "chatsUnpin": "Unpin",
+  "@chatsUnpin": {
+    "description": "Menu item: unpin a side chat."
+  },
+  "chatsPinned": "Pinned",
+  "@chatsPinned": {
+    "description": "Accessibility label of the pin mark on a side chat."
+  },
+  "chatsArchive": "Archive",
+  "@chatsArchive": {
+    "description": "Menu item: archive a side chat."
+  },
+  "chatsArchivedNote": "Chat archived",
+  "@chatsArchivedNote": {
+    "description": "Snackbar after archiving a side chat."
+  },
+  "chatsUndo": "Undo",
+  "@chatsUndo": {
+    "description": "Snackbar action that undoes the last change."
+  },
+  "chatsRestore": "Restore",
+  "@chatsRestore": {
+    "description": "Button/menu item: bring an archived chat back."
+  },
+  "chatsRestoredNote": "Chat restored",
+  "@chatsRestoredNote": {
+    "description": "Snackbar after restoring an archived chat."
+  },
+  "chatsDelete": "Delete",
+  "@chatsDelete": {
+    "description": "Menu item: delete a side chat."
+  },
+  "chatsDeleteTitle": "Delete this chat?",
+  "@chatsDeleteTitle": {
+    "description": "Title of the delete confirmation."
+  },
+  "chatsDeleteMessage": "“{title}” and its messages are deleted for good, on {botName} too.",
+  "@chatsDeleteMessage": {
+    "description": "Body of the delete confirmation.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "botName": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsDeleteBusy": "{botName} is replying in this chat. Stop the reply or let it finish, then delete it.",
+  "@chatsDeleteBusy": {
+    "description": "Delete refused because a turn is running in the chat.",
+    "placeholders": {
+      "botName": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsArchivedAction": "Archived chats",
+  "@chatsArchivedAction": {
+    "description": "Tooltip/menu item that opens the archived chats."
+  },
+  "chatsArchivedTitle": "Archived chats",
+  "@chatsArchivedTitle": {
+    "description": "Title of the archived chats screen."
+  },
+  "chatsNoArchivedTitle": "No archived chats",
+  "@chatsNoArchivedTitle": {
+    "description": "Empty state of the archived chats screen."
+  },
+  "chatsNoArchivedMessage": "Chats you archive wait here, ready to restore.",
+  "@chatsNoArchivedMessage": {
+    "description": "Empty state message of the archived chats screen."
+  },
+  "chatsArchivedLocalOnly": "Showing chats archived on this phone. Chats archived elsewhere show up once Hermes management is set up.",
+  "@chatsArchivedLocalOnly": {
+    "description": "Note on the archived chats screen when the server cannot list them."
+  },
+  "chatsSideChatSearch": "Search chats",
+  "@chatsSideChatSearch": {
+    "description": "Tooltip of the button that opens side chat search."
+  },
+  "chatsSideChatSearchHint": "Search side chats",
+  "@chatsSideChatSearchHint": {
+    "description": "Hint of the side chat search field."
+  },
+  "chatsSideChatSearchNote": "Searches chat names and the messages synced on this phone.",
+  "@chatsSideChatSearchNote": {
+    "description": "Explains what side chat search covers."
+  },
+  "chatsSideChatSearchEmpty": "No chats match “{query}”",
+  "@chatsSideChatSearchEmpty": {
+    "description": "No search results.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "chatsSideChatSearchNameMatch": "Name matches",
+  "@chatsSideChatSearchNameMatch": {
+    "description": "Subtitle of a search result whose chat name matched."
+  },
+  "chatsSideChatSearchArchived": "Archived",
+  "@chatsSideChatSearchArchived": {
+    "description": "Tag on a search result from an archived chat."
+  },
+  "tasksStop": "Stop",
+  "@tasksStop": {
+    "description": "Button that stops the task's run in progress."
+  },
+  "tasksStopped": "Run stopped",
+  "@tasksStopped": {
+    "description": "Snackbar after stopping a task run."
+  },
+  "tasksNothingToStop": "Nothing was running",
+  "@tasksNothingToStop": {
+    "description": "Snackbar when Stop found no run in progress."
+  },
+  "chatAttach": "Attach",
+  "@chatAttach": {
+    "description": "Tooltip of the composer button that adds photos or files to a message."
+  },
+  "chatAttachPhotos": "Photo library",
+  "@chatAttachPhotos": {
+    "description": "Attach sheet: pick photos from the phone library."
+  },
+  "chatAttachCamera": "Take a photo",
+  "@chatAttachCamera": {
+    "description": "Attach sheet: take a photo with the camera."
+  },
+  "chatAttachFile": "File",
+  "@chatAttachFile": {
+    "description": "Attach sheet: pick any file."
+  },
+  "chatAttachFileAbout": "Goes to the bot's machine, where the bot can open it",
+  "@chatAttachFileAbout": {
+    "description": "Attach sheet: what happens to a file that is attached."
+  },
+  "chatAttachRemove": "Remove {name}",
+  "@chatAttachRemove": {
+    "description": "Tooltip of the button that removes an attachment before sending.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatAttachTooMany": "A message can carry {count} attachments at most.",
+  "@chatAttachTooMany": {
+    "description": "Shown when the user picks more attachments than one message can carry.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatAttachTooLarge": "{name} is too big to send (the limit is {limit}).",
+  "@chatAttachTooLarge": {
+    "description": "Shown when a picked file is over the size limit, even after a photo was made smaller.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "chatAttachImagesTooLarge": "These photos are too big to send together. Send the rest in another message.",
+  "@chatAttachImagesTooLarge": {
+    "description": "Shown when the photos of one message together are over the request size Hermes takes."
+  },
+  "chatAttachUnreadable": "Couldn't read {name}.",
+  "@chatAttachUnreadable": {
+    "description": "Shown when a picked file cannot be read.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatAttachPickFailed": "Couldn't open the picker. Check botbotbot's permissions in system settings.",
+  "@chatAttachPickFailed": {
+    "description": "Shown when the photo, camera or file picker fails to open (often a denied permission)."
+  },
+  "chatAttachmentMissing": "This attachment is no longer on this phone.",
+  "@chatAttachmentMissing": {
+    "description": "Shown instead of an image of a sent message whose local copy is gone."
+  },
+  "chatFileSizeBytes": "{size} B",
+  "@chatFileSizeBytes": {
+    "description": "A file size in bytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFileSizeKb": "{size} KB",
+  "@chatFileSizeKb": {
+    "description": "A file size in kilobytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "chatFileSizeMb": "{size} MB",
+  "@chatFileSizeMb": {
+    "description": "A file size in megabytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "chatQueuedAttachments": "{count, plural, =1{1 attachment} other{{count} attachments}}",
+  "@chatQueuedAttachments": {
+    "description": "In the queue panel: how many attachments a queued message carries.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatBusyRedirectNoAttachments": "A message with attachments can only be queued",
+  "@chatBusyRedirectNoAttachments": {
+    "description": "Busy sheet: why Redirect is unavailable for a message with attachments."
+  },
+  "chatVoice": "Voice input",
+  "@chatVoice": {
+    "description": "Tooltip of the composer microphone button."
+  },
+  "chatVoiceRecording": "Recording {time}",
+  "@chatVoiceRecording": {
+    "description": "Composer while recording a voice message; time is elapsed m:ss.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "chatVoiceDone": "Turn into text",
+  "@chatVoiceDone": {
+    "description": "Tooltip of the button that stops recording and turns it into text."
+  },
+  "chatVoiceCancel": "Cancel recording",
+  "@chatVoiceCancel": {
+    "description": "Tooltip of the button that throws a recording away."
+  },
+  "chatVoiceTranscribing": "Turning speech into text…",
+  "@chatVoiceTranscribing": {
+    "description": "Composer while the recording is transcribed."
+  },
+  "chatVoiceNoPermission": "Allow the microphone for botbotbot in system settings to talk to your bot.",
+  "@chatVoiceNoPermission": {
+    "description": "Shown when microphone permission was denied."
+  },
+  "chatVoiceStartFailed": "Couldn't start recording.",
+  "@chatVoiceStartFailed": {
+    "description": "Shown when the recorder fails to start."
+  },
+  "chatVoiceNothingHeard": "Didn't catch anything. Try again a little closer to the phone.",
+  "@chatVoiceNothingHeard": {
+    "description": "Shown when the transcript of a recording is empty."
+  },
+  "chatVoiceFailed": "Couldn't turn the recording into text.",
+  "@chatVoiceFailed": {
+    "description": "Shown when transcription fails without a reason from the server."
+  },
+  "chatVoiceLimit": "Recording stopped at {minutes} minutes.",
+  "@chatVoiceLimit": {
+    "description": "Shown when a recording reached its length limit and was stopped.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "chatVoiceOffTitle": "Speech to text is off",
+  "@chatVoiceOffTitle": {
+    "description": "Title of the sheet shown when the bot machine has speech to text turned off."
+  },
+  "chatVoiceOffMessage": "{bot}'s machine has speech to text turned off (stt.enabled in its config). Turn it on in Config to talk instead of typing.",
+  "@chatVoiceOffMessage": {
+    "description": "Body of the sheet when speech to text is turned off.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatVoiceNotSetUpTitle": "Speech to text is not set up",
+  "@chatVoiceNotSetUpTitle": {
+    "description": "Title of the sheet shown when no speech-to-text provider can run on the bot machine."
+  },
+  "chatVoiceNotSetUpMessage": "{bot}'s machine has no speech-to-text provider it can use. Add a key for one (such as OpenAI, Groq or Mistral) in API keys, or install local Whisper on the machine.",
+  "@chatVoiceNotSetUpMessage": {
+    "description": "Body of the sheet when no speech-to-text provider is set up.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatVoiceOpenKeys": "API keys",
+  "@chatVoiceOpenKeys": {
+    "description": "Button that opens Settings, Models, API keys."
+  },
+  "chatVoiceOpenConfig": "Config",
+  "@chatVoiceOpenConfig": {
+    "description": "Button that opens Settings, Config."
+  },
+  "chatVoiceNotNow": "Not now",
+  "@chatVoiceNotNow": {
+    "description": "Button that closes the voice setup sheet."
+  },
+  "chatReadAloud": "Read aloud",
+  "@chatReadAloud": {
+    "description": "Tooltip of the button that reads a bot reply aloud."
+  },
+  "chatReadAloudStop": "Stop reading",
+  "@chatReadAloudStop": {
+    "description": "Tooltip of the button that stops reading a reply aloud."
+  },
+  "chatReadAloudLoading": "Getting the audio…",
+  "@chatReadAloudLoading": {
+    "description": "Tooltip while the audio of a reply is on its way."
+  },
+  "chatReadAloudOffTitle": "Read aloud is not set up",
+  "@chatReadAloudOffTitle": {
+    "description": "Title of the sheet shown when text to speech cannot run on the bot machine."
+  },
+  "chatReadAloudOffMessage": "{bot}'s machine has no text-to-speech provider it can use. Add a key for one (such as OpenAI or ElevenLabs) in API keys, or set tts.provider in its config (Edge needs no key).",
+  "@chatReadAloudOffMessage": {
+    "description": "Body of the sheet when text to speech is not available.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReadAloudFailed": "Couldn't read this aloud.",
+  "@chatReadAloudFailed": {
+    "description": "Shown when Read aloud fails without a reason from the server."
+  },
+  "chatToolInput": "Input",
+  "@chatToolInput": {
+    "description": "Label of the block showing what a tool was asked (its command or arguments), in a turn's activity."
+  },
+  "chatToolOutput": "Output",
+  "@chatToolOutput": {
+    "description": "Label of the block showing what a tool answered, in a turn's activity."
+  },
+  "chatToolShowAll": "{count, plural, =1{Show 1 more line} other{Show {count} more lines}}",
+  "@chatToolShowAll": {
+    "description": "Button under a folded tool output: shows the rest.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatToolShowDetails": "Show input and output",
+  "@chatToolShowDetails": {
+    "description": "Accessibility hint of a tool row that opens its details."
+  },
+  "otherChatsTitle": "Other conversations",
+  "@otherChatsTitle": {
+    "description": "Title of the screen listing a bot's conversations from other places (Telegram, Slack, the command line, scheduled runs)."
+  },
+  "otherChatsAction": "Other conversations",
+  "@otherChatsAction": {
+    "description": "Tooltip of the threads screen button that opens the bot's conversations from other places."
+  },
+  "otherChatsAbout": "What {bot} talked about outside the app: on messaging apps, the command line and in scheduled runs. Read them here; to follow one up, continue it in a side chat.",
+  "@otherChatsAbout": {
+    "description": "Note at the top of the list of a bot's conversations from other places.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "otherChatsEmptyTitle": "No other conversations",
+  "@otherChatsEmptyTitle": {
+    "description": "Empty state title: the bot has no conversations outside the app."
+  },
+  "otherChatsEmptyMessage": "When {bot} talks on Telegram, Slack, the command line or in scheduled runs, those conversations show up here.",
+  "@otherChatsEmptyMessage": {
+    "description": "Empty state message of the list of a bot's conversations from other places.",
+    "placeholders": {
+      "bot": {
+        "type": "String"
+      }
+    }
+  },
+  "otherChatsMore": "Show more",
+  "@otherChatsMore": {
+    "description": "Button at the end of the list of other conversations: loads the next page."
+  },
+  "otherChatSource": "{source, select, acp{Editor} bluebubbles{iMessage} cli{Command line} codex{Codex} cron{Scheduled task} desktop{Hermes desktop} dingtalk{DingTalk} discord{Discord} email{Email} feishu{Feishu} google_chat{Google Chat} googlechat{Google Chat} homeassistant{Home Assistant} irc{IRC} kanban{Kanban} line{LINE} local{This machine} matrix{Matrix} mattermost{Mattermost} ntfy{ntfy} oneshot{One-off run} qqbot{QQ} signal{Signal} simplex{SimpleX Chat} slack{Slack} sms{SMS} teams{Microsoft Teams} telegram{Telegram} tui{Terminal} webhook{Webhook} wecom{WeCom} weixin{WeChat} whatsapp{WhatsApp} whatsapp_cloud{WhatsApp} other{Elsewhere}}",
+  "@otherChatSource": {
+    "description": "Where a conversation happened, from Hermes's session source. Brand names stay as they are.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "otherChatMessages": "{count, plural, =1{1 message} other{{count} messages}}",
+  "@otherChatMessages": {
+    "description": "How many messages a conversation from another place has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "otherChatReadOnly": "This conversation happened on {source}. A reply from the app would not reach it there, so it is read-only here.",
+  "@otherChatReadOnly": {
+    "description": "Note at the bottom of a conversation from another place, above Continue in a side chat.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "otherChatContinue": "Continue in a side chat",
+  "@otherChatContinue": {
+    "description": "Button under a conversation from another place: starts a new side chat about it."
+  },
+  "otherChatContinueDraft": "About our {source} conversation “{title}”: ",
+  "@otherChatContinueDraft": {
+    "description": "Text a side chat started from another conversation begins with, for the person to finish.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "otherChatEmpty": "No messages to show",
+  "@otherChatEmpty": {
+    "description": "A conversation from another place has no messages Hermes can show."
+  },
+  "otherChatLastRows": "Showing the last {count} messages.",
+  "@otherChatLastRows": {
+    "description": "Note at the top of a long conversation from another place: older messages are not shown.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatModelPill": "Model for this chat",
+  "@chatModelPill": {
+    "description": "Tooltip of the composer pill that shows and changes the model a chat uses."
+  },
+  "chatModelPickTitle": "Model for this chat",
+  "@chatModelPickTitle": {
+    "description": "Title of the model picker opened from a chat."
+  },
+  "chatModelSameAsBot": "Same as the bot ({model})",
+  "@chatModelSameAsBot": {
+    "description": "First row of a chat's model picker: the chat uses its bot's model, named.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "chatModelSameAsBotNoModel": "Same as the bot",
+  "@chatModelSameAsBotNoModel": {
+    "description": "First row of a chat's model picker when the bot's model is unknown."
+  },
+  "chatReasoningPill": "Reasoning: {level}",
+  "@chatReasoningPill": {
+    "description": "Composer pill showing a chat's reasoning effort; level is already translated (Off, Low, High, Bot's default).",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReasoningPillTooltip": "Reasoning effort for this chat",
+  "@chatReasoningPillTooltip": {
+    "description": "Tooltip of the composer pill that changes a chat's reasoning effort."
+  },
+  "chatReasoningLevel": "{level, select, none{Off} minimal{Minimal} low{Low} medium{Medium} high{High} xhigh{Extra high} max{Max} ultra{Ultra} other{{level}}}",
+  "@chatReasoningLevel": {
+    "description": "A reasoning effort level, from Hermes's names.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReasoningDefault": "Bot's default",
+  "@chatReasoningDefault": {
+    "description": "Reasoning effort when the chat uses its bot's setting."
+  },
+  "chatReasoningTitle": "Reasoning effort",
+  "@chatReasoningTitle": {
+    "description": "Title of the sheet that changes a chat's reasoning effort."
+  },
+  "chatReasoningAbout": "How long the model thinks before it answers. More is slower and costs more. Applies from the next message.",
+  "@chatReasoningAbout": {
+    "description": "Note under the title of the reasoning effort sheet."
+  },
+  "chatReasoningSameAsBot": "Same as the bot",
+  "@chatReasoningSameAsBot": {
+    "description": "First row of the reasoning effort sheet: the chat uses the bot's setting."
+  },
+  "chatSettingsSaved": "Applies from the next message",
+  "@chatSettingsSaved": {
+    "description": "Snackbar after a chat's model or reasoning effort changed."
+  },
+  "slashNew": "Start a new side chat",
+  "@slashNew": {
+    "description": "Slash command /new in the composer's suggestions."
+  },
+  "slashModel": "Change this chat's model",
+  "@slashModel": {
+    "description": "Slash command /model in the composer's suggestions."
+  },
+  "slashReasoning": "Set how long the model thinks (off, low, medium, high…)",
+  "@slashReasoning": {
+    "description": "Slash command /reasoning in the composer's suggestions."
+  },
+  "slashStop": "Stop the reply",
+  "@slashStop": {
+    "description": "Slash command /stop in the composer's suggestions, while the bot replies."
+  },
+  "slashQueue": "Send a message after the reply",
+  "@slashQueue": {
+    "description": "Slash command /queue in the composer's suggestions, while the bot replies."
+  },
+  "slashSteer": "Redirect the reply with a message",
+  "@slashSteer": {
+    "description": "Slash command /steer in the composer's suggestions, while the bot replies."
+  },
+  "slashTitle": "Rename this chat",
+  "@slashTitle": {
+    "description": "Slash command /title in the composer's suggestions, in a side chat."
+  },
+  "slashSkills": "See and turn on the bot's skills",
+  "@slashSkills": {
+    "description": "Slash command /skills in the composer's suggestions."
+  },
+  "slashArgLevel": "level",
+  "@slashArgLevel": {
+    "description": "What /reasoning takes after it, shown as <level>."
+  },
+  "slashArgMessage": "message",
+  "@slashArgMessage": {
+    "description": "What /queue and /steer take after them, shown as <message>."
+  },
+  "slashArgName": "name",
+  "@slashArgName": {
+    "description": "What /title takes after it, shown as <name>."
   },
   "controlAccentLabel": "Accent",
   "@controlAccentLabel": {

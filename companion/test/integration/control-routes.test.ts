@@ -19,6 +19,7 @@ interface Call {
   path: string;
   profile: string | null;
   body: unknown;
+  query: URLSearchParams;
 }
 
 /** Hermes's dashboard API, as far as these routes use it. */
@@ -40,10 +41,19 @@ function fakeDashboard(): { fetch: typeof fetch; calls: Call[]; state: DashState
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
     const method = init?.method ?? 'GET';
     const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-    calls.push({ method, path: url.pathname, profile: url.searchParams.get('profile'), body });
-    if (url.origin !== DASH) return Response.json({ data: [] });
+    calls.push({ method, path: url.pathname, profile: url.searchParams.get('profile'), body, query: url.searchParams });
+    if (url.origin !== DASH) {
+      // The bot's gateway API (Hermes's api_server).
+      if (method === 'POST' && url.pathname.endsWith('/api/sessions/missing/model')) {
+        return Response.json({ error: { message: 'Session not found: missing', code: 'session_not_found' } }, { status: 404 });
+      }
+      return Response.json({ data: [] });
+    }
     if (new Headers(init?.headers).get('authorization') !== `Bearer ${TOKEN}`) return Response.json({ detail: 'no' }, { status: 401 });
     const route = `${method} ${url.pathname}`;
+    if (method === 'POST' && /^\/api\/cron\/jobs\/[^/]+\/cancel$/.test(url.pathname)) {
+      return Response.json({ cancelled: url.pathname.includes('b1'), job_id: 'x' });
+    }
     const modelPut = /^\/api\/profiles\/([^/]+)\/model$/.exec(url.pathname);
     if (method === 'PUT' && modelPut !== null) {
       state.models[decodeURIComponent(modelPut[1] ?? '')] = body as { provider: string; model: string };
@@ -71,6 +81,36 @@ function fakeDashboard(): { fetch: typeof fetch; calls: Call[]; state: DashState
         return Response.json({ ok: true });
       case 'GET /api/config/issues':
         return Response.json({ issues: [] });
+      case 'GET /api/model/options':
+        return Response.json({
+          provider: 'anthropic',
+          model: 'claude-sonnet',
+          providers: [
+            { slug: 'anthropic', models: ['claude-sonnet'], capabilities: { 'claude-sonnet': { reasoning: true, can_disable_reasoning: true } } },
+            { slug: 'openrouter', models: ['small/model', 'deep/model'], capabilities: { 'small/model': { reasoning: false }, 'deep/model': { reasoning: true, can_disable_reasoning: false, reasoning_efforts: ['low', 'high', 'bogus'] } } },
+          ],
+        });
+      case 'GET /api/profiles/sessions':
+        if (url.searchParams.get('exclude_sources') === 'api_server') {
+          return Response.json({
+            sessions: [
+              { id: 'tg-1', source: 'telegram', title: 'Trip plans', preview: 'Book the train', last_active: 1765000200, message_count: 12 },
+              { id: 'cron-1', source: 'cron', title: null, preview: '', started_at: 1765000100, message_count: 2 },
+              // A pinned app chat back-filled past the window.
+              { id: 'app-1', source: 'api_server', title: 'Pinned', last_active: 1765000300, message_count: 4, pinned: true },
+            ],
+            total: 5,
+          });
+        }
+        if (url.searchParams.get('archived') !== 'only' || url.searchParams.get('source') !== 'api_server') return Response.json({ sessions: [] });
+        return Response.json({
+          sessions: [
+            { id: 'arch-1', title: 'Old plan', last_active: 1765000000, archived: true, pinned: false },
+            // A pinned live chat back-filled into the archived view: not archived.
+            { id: 'live-1', title: 'Pinned', last_active: 1765000100, archived: false, pinned: true },
+          ],
+          total: 1,
+        });
       default:
         return Response.json({ detail: 'Not Found' }, { status: 404 });
     }
@@ -114,6 +154,90 @@ describe('management routes against a fake Hermes dashboard', () => {
     await stub.close();
     db.close();
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('POST /bots/{id}/tasks/{jid}/stop cancels the live run through the dashboard', async () => {
+    const res = await app.inject({ method: 'POST', url: '/bots/research/tasks/0000000000b1/stop', headers: auth });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ stopped: true });
+    expect(dash.calls.at(-1)).toMatchObject({ method: 'POST', path: '/api/cron/jobs/0000000000b1/cancel', profile: 'research' });
+    const idle = await app.inject({ method: 'POST', url: '/bots/default/tasks/0000000000a1/stop', headers: auth });
+    expect(idle.json()).toEqual({ stopped: false });
+  });
+
+  it('GET /bots/{id}/sessions/archived lists the archived chats from the dashboard, for that profile only', async () => {
+    const res = await app.inject({ method: 'GET', url: '/bots/research/sessions/archived', headers: auth });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ sessions: [{ id: 'arch-1', title: 'Old plan', lastActive: new Date(1765000000 * 1000).toISOString() }] });
+    expect(dash.calls.at(-1)).toMatchObject({ method: 'GET', path: '/api/profiles/sessions', profile: 'research' });
+    expect((await app.inject({ method: 'GET', url: '/bots/nobody/sessions/archived', headers: auth })).statusCode).toBe(404);
+  });
+
+  it('GET /bots/{id}/sessions/other lists the bot\'s conversations from other places, never the app\'s own', async () => {
+    const res = await app.inject({ method: 'GET', url: '/bots/research/sessions/other?limit=2', headers: auth });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({
+      sessions: [
+        { id: 'tg-1', source: 'telegram', title: 'Trip plans', preview: 'Book the train', lastActive: new Date(1765000200 * 1000).toISOString(), messageCount: 12 },
+        { id: 'cron-1', source: 'cron', title: null, preview: null, lastActive: new Date(1765000100 * 1000).toISOString(), messageCount: 2 },
+      ],
+      hasMore: true,
+    });
+    const call = dash.calls.at(-1);
+    expect(call).toMatchObject({ method: 'GET', path: '/api/profiles/sessions', profile: 'research' });
+    expect(Object.fromEntries(call?.query ?? [])).toMatchObject({ exclude_sources: 'api_server', archived: 'exclude', min_messages: '1', order: 'recent', limit: '2', offset: '0' });
+    expect((await app.inject({ method: 'GET', url: '/bots/nobody/sessions/other', headers: auth })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: '/bots/research/sessions/other?limit=500', headers: auth })).statusCode).toBe(400);
+  });
+
+  it('chat settings: the bot\'s model by default, with the efforts Hermes offers for it', async () => {
+    const res = await app.inject({ method: 'GET', url: '/bots/research/sessions/s-fresh/settings', headers: auth });
+    expect(res.statusCode).toBe(200);
+    // research follows the default bot's model.
+    expect(res.json()).toEqual({
+      model: null, provider: null, reasoningEffort: null,
+      bot: { provider: 'anthropic', model: 'claude-sonnet' },
+      reasoning: true, efforts: ['none', 'low', 'medium', 'high', 'xhigh'],
+    });
+  });
+
+  const locks = (): { path: string; body: unknown }[] =>
+    dash.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/model') && c.path.includes('/api/sessions/')).map((c) => ({ path: c.path, body: c.body }));
+
+  it('chat settings: a model is locked on the Hermes session, an effort goes with it, and both come back to the bot\'s', async () => {
+    const before = locks().length;
+    const pick = await app.inject({ method: 'PUT', url: '/bots/research/sessions/s1/settings', headers: auth, payload: { model: 'deep/model', provider: 'openrouter', reasoningEffort: 'high' } });
+    expect(pick.statusCode).toBe(200);
+    // deep/model declares its own levels and cannot turn thinking off.
+    expect(pick.json()).toMatchObject({ model: 'deep/model', provider: 'openrouter', reasoningEffort: 'high', reasoning: true, efforts: ['low', 'high'] });
+    expect(locks().slice(before)).toEqual([
+      { path: '/p/research/api/sessions/s1/model', body: { model: 'deep/model', provider: 'openrouter', model_options: { reasoning_effort: 'high' } } },
+    ]);
+
+    const small = await app.inject({ method: 'PUT', url: '/bots/research/sessions/s1/settings', headers: auth, payload: { model: 'small/model', provider: 'openrouter' } });
+    expect(small.json()).toMatchObject({ model: 'small/model', reasoningEffort: 'high', reasoning: false, efforts: [] });
+
+    // Back to the bot's: Hermes keeps the lock, so the bot's model is locked now.
+    const back = await app.inject({ method: 'PUT', url: '/bots/research/sessions/s1/settings', headers: auth, payload: { model: '', reasoningEffort: '' } });
+    expect(back.statusCode).toBe(200);
+    expect(back.json()).toMatchObject({ model: null, provider: null, reasoningEffort: null, bot: { model: 'claude-sonnet' } });
+    expect(locks().at(-1)).toEqual({ path: '/p/research/api/sessions/s1/model', body: { model: 'claude-sonnet', provider: 'anthropic', model_options: {} } });
+  });
+
+  it('chat settings: an effort alone locks nothing; a bad effort or a missing session is refused', async () => {
+    const before = locks().length;
+    const effort = await app.inject({ method: 'PUT', url: '/bots/default/sessions/s2/settings', headers: auth, payload: { reasoningEffort: 'low' } });
+    expect(effort.statusCode).toBe(200);
+    expect(effort.json()).toMatchObject({ model: null, reasoningEffort: 'low' });
+    expect(locks().length).toBe(before);
+
+    const bad = await app.inject({ method: 'PUT', url: '/bots/default/sessions/s2/settings', headers: auth, payload: { reasoningEffort: 'turbo' } });
+    expect(bad.statusCode).toBe(400);
+    const missing = await app.inject({ method: 'PUT', url: '/bots/default/sessions/missing/settings', headers: auth, payload: { model: 'small/model', provider: 'openrouter' } });
+    expect(missing.statusCode).toBe(404);
+    // Nothing was saved for it.
+    const after = await app.inject({ method: 'GET', url: '/bots/default/sessions/missing/settings', headers: auth });
+    expect(after.json()).toMatchObject({ model: null });
   });
 
   it('PATCH /bots/{id}/setup pins a model, and an empty model puts the bot back on the default', async () => {

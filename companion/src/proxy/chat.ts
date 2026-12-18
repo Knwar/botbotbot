@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Db } from '../db/db.ts';
-import { CHAT_COMPLETED_EVENT, CHAT_ERROR_EVENTS, chatRunIdOf, RUN_FAILED_EVENT } from '../runs/events.ts';
+import { CHAT_COMPLETED_EVENT, CHAT_ERROR_EVENTS, CHAT_STOPPED_EVENTS, chatRunIdOf, RUN_FAILED_EVENT } from '../runs/events.ts';
 import type { HubEvent } from '../runs/hub.ts';
 import { SseParser, type SseMessage } from '../runs/sse.ts';
 
@@ -15,6 +15,8 @@ import { SseParser, type SseMessage } from '../runs/sse.ts';
  *   the ID already given to the app in X-Companion-Run-Id stays valid.
  * - Every event goes to the normaliser (no ring: chat turns cannot be
  *   re-subscribed).
+ * - A turn stopped on request ends with `run.cancelled`: the row becomes
+ *   `stopped` and nothing fails.
  * - The turn fails on Hermes's error event (`error`), a non-2xx status
  *   (`http_<status>`), or a stream that ends without `run.completed`
  *   (`stream_ended`): the row becomes `failed` and the normaliser gets a
@@ -137,6 +139,9 @@ export class ChatTurn {
     if (msg.event === CHAT_COMPLETED_EVENT) {
       this.ended = true;
       this.setStatus('completed');
+    } else if (CHAT_STOPPED_EVENTS.has(msg.event)) {
+      this.ended = true;
+      this.setStatus('stopped');
     }
   }
 
@@ -154,6 +159,10 @@ export class ChatTurn {
         detail = upstreamData;
       }
     }
+    // Hermes's run.failed carries the whole turn (messages, usage): only why it failed goes on.
+    if (detail !== null && typeof detail === 'object' && !Array.isArray(detail)) {
+      detail = Object.fromEntries(Object.entries(detail).filter(([k]) => k !== 'messages' && k !== 'usage' && k !== 'runtime'));
+    }
     this.emit(
       RUN_FAILED_EVENT,
       JSON.stringify({ run_id: this.runId, status: 'failed', reason, ...(detail === null ? {} : { error: detail }) }),
@@ -165,7 +174,7 @@ export class ChatTurn {
     this.deps.onEvent({ botId: this.input.botId, runId: this.runId, origin: 'chat', seq: null, event, data });
   }
 
-  private setStatus(status: 'completed' | 'failed'): void {
+  private setStatus(status: 'completed' | 'failed' | 'stopped'): void {
     this.deps.db
       .prepare(`UPDATE runs SET status = ?, ended_at = COALESCE(ended_at, ?) WHERE bot_id = ? AND run_id = ? AND status IN ('running', 'waiting')`)
       .run(status, this.deps.now(), this.input.botId, this.runId);

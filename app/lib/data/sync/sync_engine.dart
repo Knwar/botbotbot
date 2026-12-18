@@ -1,14 +1,19 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
+import '../attachments/attachment.dart';
+import '../attachments/attachment_files.dart';
 import '../db/app_database.dart';
 import '../remote/companion_gateway.dart';
 import '../repositories/chat_repository.dart';
 import '../repositories/inbox_repository.dart';
 import '../repositories/messages_repository.dart';
+import '../repositories/queue_repository.dart';
 import '../repositories/runs_repository.dart';
 import '../repositories/servers_repository.dart';
 import '../repositories/settings_repository.dart';
+import '../repositories/side_chats_repository.dart';
 import 'outbox.dart';
 
 /// Drains the outbox in order and keeps Drift in step with the companion
@@ -27,16 +32,20 @@ class SyncEngine {
     Random? random,
     this._onAuthLost,
     Future<void>? ready,
+    AttachmentFiles? files,
   }) : ready = ready ?? Future.value(),
        _now = clock ?? DateTime.now,
        _random = random ?? Random(),
        outbox = OutboxStore(db),
        settings = SettingsRepository(db),
-       servers = ServersRepository(db) {
+       servers = ServersRepository(db),
+       files = files ?? AttachmentFiles.appSupport() {
     inbox = InboxRepository(db, outbox, clock: _now);
     runs = RunsRepository(db, outbox, clock: _now);
-    messages = MessagesRepository(db, outbox, clock: _now);
+    messages = MessagesRepository(db, outbox, clock: _now, files: this.files);
     chat = ChatRepository(db, clock: _now);
+    queue = QueueRepository(db, clock: _now);
+    sideChats = SideChatsRepository(db);
   }
 
   final CompanionGateway _gateway;
@@ -51,12 +60,17 @@ class SyncEngine {
   final Future<void> ready;
 
   final OutboxStore outbox;
+
+  /// Attachments kept on the phone (sent from it, or read from transcripts).
+  final AttachmentFiles files;
   final SettingsRepository settings;
   final ServersRepository servers;
   late final InboxRepository inbox;
   late final RunsRepository runs;
   late final MessagesRepository messages;
   late final ChatRepository chat;
+  late final QueueRepository queue;
+  late final SideChatsRepository sideChats;
 
   final _appearance = StreamController<String>.broadcast();
 
@@ -138,6 +152,7 @@ class SyncEngine {
       ?_inboxRefresh,
       ?_messagesRefresh,
       ..._backfills.values,
+      ..._flushes.values,
     ]);
   }
 
@@ -243,11 +258,17 @@ class SyncEngine {
       case OutboxKind.message:
         final botId = p['botId']! as String;
         final sessionId = p['sessionId']! as String;
+        final (:text, :images) = await _withAttachments(
+          e,
+          p,
+          p['content']! as String,
+        );
         final turn = await _gateway.sendChatMessage(
           botId: botId,
           sessionId: sessionId,
-          content: p['content']! as String,
+          content: text,
           idempotencyKey: e.idempotencyKey,
+          images: images,
         );
         await _setSent(p);
         // The reply streams into Drift while the outbox moves on. A cut
@@ -260,17 +281,25 @@ class SyncEngine {
               // Anything else said in the session meanwhile, if a screen
               // shows it.
               unawaited(_backfillIfOpen(botId, sessionId));
+              // The reply ended: the next queued message goes.
+              unawaited(_flushQuietly(sessionId));
             }
           }),
         );
       case OutboxKind.runCreate:
         final botId = p['botId']! as String;
         final sessionId = p['sessionId'] as String?;
+        final (:text, :images) = await _withAttachments(
+          e,
+          p,
+          p['input']! as String,
+        );
         final run = await _gateway.createRun(
           botId: botId,
           sessionId: sessionId,
-          input: p['input']! as String,
+          input: text,
           idempotencyKey: e.idempotencyKey,
+          images: images,
         );
         if (p['isChatTurn'] == true) {
           await runs.insertRemote(
@@ -298,6 +327,50 @@ class SyncEngine {
         await _gateway.stopRun(p['botId']! as String, p['runId']! as String);
       default:
         throw RejectedError('unknown_outbox_kind:${e.kind}');
+    }
+  }
+
+  /// The text and images an outbox message goes with: its files are
+  /// uploaded first (each once: the path it got is kept in the entry and on
+  /// the message, so a retry does not upload it again), then named in the
+  /// text; its images are read and sent inline. A file that went away fails
+  /// the message ([RejectedError] `attachment_missing`).
+  Future<({String text, List<String> images})> _withAttachments(
+    OutboxEntry e,
+    Map<String, Object?> p,
+    String text,
+  ) async {
+    var atts = ChatAttachment.decodeList(p['attachments']);
+    if (atts.isEmpty) return (text: text, images: const <String>[]);
+    final botId = p['botId']! as String;
+    try {
+      for (var i = 0; i < atts.length; i++) {
+        final a = atts[i];
+        if (a.isImage || a.remotePath != null) continue;
+        final path = await _gateway.uploadFile(
+          botId,
+          name: a.name,
+          bytes: await files.read(a),
+        );
+        atts = [...atts]..[i] = a.copyWith(remotePath: path);
+        p['attachments'] = [for (final x in atts) x.toJson()];
+        await outbox.updatePayload(e.id, p);
+        final localId = p['localId'] as String?;
+        if (localId != null) await messages.setAttachments(localId, atts);
+      }
+      final images = <String>[];
+      for (final a in atts.where((a) => a.isImage)) {
+        final bytes = await files.read(a);
+        images.add(
+          'data:${a.mime ?? 'image/jpeg'};base64,${base64Encode(bytes)}',
+        );
+      }
+      return (
+        text: textWithFiles(text, atts.where((a) => !a.isImage).toList()),
+        images: images,
+      );
+    } on AttachmentUnreadable {
+      throw const RejectedError('attachment_missing');
     }
   }
 
@@ -341,6 +414,171 @@ class SyncEngine {
   }
 
   // ---------------------------------------------------------------------------
+  // Busy sessions: stop, redirect, queue
+
+  final Map<String, Future<void>> _flushes = {};
+
+  /// Sends [sessionId]'s next queued message when nothing is on its way
+  /// there and the queue is not paused. Called when a reply ends, on
+  /// reconcile and after queueing; concurrent calls for one session coalesce.
+  Future<void> flushQueue(String sessionId) =>
+      _flushes[sessionId] ??= _flush(sessionId).whenComplete(() {
+        _flushes.remove(sessionId);
+      });
+
+  /// [flushQueue] from a background trigger (a reply ended): a failure
+  /// waits for the next trigger or reconcile.
+  Future<void> _flushQuietly(String sessionId) =>
+      flushQueue(sessionId).then((_) {}, onError: (Object _) {});
+
+  Future<void> _flush(String sessionId) async {
+    await ready;
+    if (await queue.paused(sessionId)) return;
+    if (await messages.busy(sessionId)) return;
+    final next = await queue.next(sessionId);
+    if (next == null || !await queue.remove(next.id)) return;
+    await messages.send(
+      serverId: next.serverId,
+      botId: next.botId,
+      sessionId: sessionId,
+      content: next.content,
+      attachments: ChatAttachment.decodeList(next.attachments),
+    );
+  }
+
+  /// Sends [content] (and [attachments]) now: the user's message in a
+  /// session that is not busy. A queue paused by a Stop flows again after it.
+  Future<String> send({
+    required String serverId,
+    required String botId,
+    required String sessionId,
+    required String content,
+    List<ChatAttachment> attachments = const [],
+  }) async {
+    await queue.setPaused(sessionId, false);
+    return messages.send(
+      serverId: serverId,
+      botId: botId,
+      sessionId: sessionId,
+      content: content,
+      attachments: attachments,
+    );
+  }
+
+  /// Queues [content] behind the reply in progress (sent when it ends).
+  Future<void> enqueue({
+    required String serverId,
+    required String botId,
+    required String sessionId,
+    required String content,
+    List<ChatAttachment> attachments = const [],
+  }) async {
+    await queue.add(
+      serverId: serverId,
+      botId: botId,
+      sessionId: sessionId,
+      content: content,
+      attachments: attachments,
+    );
+    // The reply may have ended meanwhile.
+    await flushQueue(sessionId);
+  }
+
+  /// Stops the reply [runId] in [sessionId]. Queued messages wait (paused)
+  /// until [resumeQueue]. A reply nobody reads from its stream (the stream
+  /// was cut) ends as stopped at once; a live one ends when its stream says
+  /// so. Throws [RemoteError] when the companion refused or could not be
+  /// reached (409 `run_not_started`: the turn has no Hermes run yet).
+  Future<void> stopTurn({
+    required String botId,
+    required String sessionId,
+    required String runId,
+  }) async {
+    final hadQueue = await queue.next(sessionId) != null;
+    if (hadQueue) await queue.setPaused(sessionId, true);
+    try {
+      await _gateway.stopRun(botId, runId);
+    } on Object {
+      if (hadQueue) await queue.setPaused(sessionId, false);
+      rethrow;
+    }
+    if (!chat.isLive(runId)) await chat.finish(runId, stopped: true);
+  }
+
+  /// Lets a queue paused by a Stop flow again.
+  Future<void> resumeQueue(String sessionId) async {
+    await queue.setPaused(sessionId, false);
+    await flushQueue(sessionId);
+  }
+
+  /// Redirects the reply [runId] with [text] (Hermes's steer): the text is
+  /// shown as the user's, sent. Throws [RemoteError] when Hermes cannot take
+  /// it now (the turn is not running yet or any more: 409).
+  Future<void> steer({
+    required String botId,
+    required String sessionId,
+    required String runId,
+    required String text,
+  }) async {
+    await _gateway.steerRun(botId, runId, text);
+    await messages.addSteer(sessionId, text);
+  }
+
+  /// Sends queued message [id] as a redirect of the running reply instead.
+  /// It leaves the queue only once Hermes took it.
+  Future<void> steerQueued({required int id, required String runId}) async {
+    final q = await queue.byId(id);
+    if (q == null) return;
+    await steer(
+      botId: q.botId,
+      sessionId: q.sessionId,
+      runId: runId,
+      text: q.content,
+    );
+    await queue.remove(id);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Side chats
+
+  /// Renames, pins or archives a side chat on Hermes, then here.
+  Future<void> updateSideChat(
+    String botId,
+    String sessionId, {
+    String? title,
+    bool? pinned,
+    bool? archived,
+  }) async {
+    await _gateway.updateSession(
+      botId,
+      sessionId,
+      title: title,
+      pinned: pinned,
+      archived: archived,
+    );
+    await sideChats.change(
+      botId,
+      sessionId,
+      title: title,
+      pinned: pinned,
+      archived: archived,
+    );
+  }
+
+  /// Deletes a side chat on Hermes, then everything of it here. Its open
+  /// requests go from the inbox (the companion dismissed them). Throws
+  /// [RejectedError] with status 409 while the bot is replying in it.
+  Future<void> deleteSideChat(String botId, String sessionId) async {
+    await _gateway.deleteSession(botId, sessionId);
+    await sideChats.forget(sessionId);
+    try {
+      await refreshInbox();
+    } on RemoteError {
+      // The next reconcile brings the inbox in step.
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Lost replies
 
   /// Finishes chat replies whose stream was cut (the app went to the
@@ -377,6 +615,10 @@ class SyncEngine {
     }
     await chat.settleOrphans(maxAge: lostTurnMaxAge);
     if ((await chat.lostTurns()).isNotEmpty) _scheduleRecovery(lostTurnPoll);
+    // Replies finished here free their sessions' queues.
+    for (final sid in bySession.keys) {
+      await flushQueue(sid);
+    }
   }
 
   void _scheduleRecovery(Duration after) {
@@ -509,6 +751,10 @@ class SyncEngine {
     }
     // 5. /events from events.lastSeq.
     await _subscribeEvents();
+    // Messages queued before the app closed, in sessions no longer busy.
+    for (final sid in await queue.sessions()) {
+      await flushQueue(sid);
+    }
   }
 
   Future<void>? _inboxRefresh;
@@ -564,7 +810,15 @@ class SyncEngine {
       // Named properly when the bot list is next read.
       await servers.upsertBot(Bot(id: botId, serverId: _serverId, name: botId));
     }
-    await servers.upsertSession(Session(id: id, botId: botId, isMain: true));
+    await servers.upsertSession(
+      Session(
+        id: id,
+        botId: botId,
+        isMain: true,
+        pinned: false,
+        archived: false,
+      ),
+    );
     return id;
   }
 
@@ -625,6 +879,7 @@ class SyncEngine {
           if (now != null && RunStatus.isTerminal(now.status)) {
             if (now.isChatTurn && now.sessionId != null) {
               unawaited(_backfillIfOpen(now.botId, now.sessionId!));
+              unawaited(_flushQuietly(now.sessionId!));
             }
             // Not awaited: this runs inside the subscription being cancelled.
             final sub = _runStreams.remove(id);
@@ -675,6 +930,12 @@ class SyncEngine {
             if (runId != null) await _setRunStatus(runId, RunStatus.stopped);
           case 'run.failed':
             if (runId != null) {
+              // A chat turn nobody reads the stream of (the app was away)
+              // shows as failed now, not as still replying.
+              final run = await runs.run(runId);
+              if (run != null && run.isChatTurn && !chat.isLive(runId)) {
+                await chat.finish(runId, failed: true);
+              }
               await _setRunStatus(
                 runId,
                 payload['reason'] == 'lost' ? RunStatus.lost : RunStatus.failed,

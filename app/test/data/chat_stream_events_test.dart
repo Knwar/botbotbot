@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:botbotbot/core/sse/sse_parser.dart';
 import 'package:botbotbot/data/remote/companion_gateway.dart';
 import 'package:botbotbot/data/remote/dio_companion_gateway.dart';
@@ -83,12 +85,67 @@ void main() {
       expect(e.reasoning, ['First, look.', 'Now answer.']);
     });
 
+    test('run.cancelled ends a stopped turn, not a failed one', () {
+      for (final name in ['run.cancelled', 'run.stopped']) {
+        final e = chatEventFrom(SseEvent(event: name, data: '{}'))!;
+        expect(e, isA<ChatDone>());
+        expect((e as ChatDone).stopped, isTrue);
+        expect(e.failed, isFalse);
+      }
+    });
+
     test('run.completed ends the turn', () {
       final e = chatEventFrom(
         const SseEvent(event: 'run.completed', data: '{"completed":true}'),
       );
       expect(e, isA<ChatDone>());
       expect((e! as ChatDone).failed, isFalse);
+    });
+
+    test('a tool start carries its arguments; an error is a failure', () {
+      final started =
+          chatEventFrom(
+                const SseEvent(
+                  event: 'tool.started',
+                  data:
+                      '{"tool_name":"terminal","preview":"ls",'
+                      '"args":{"command":"ls -la"}}',
+                ),
+              )!
+              as ChatToolEvent;
+      expect(jsonDecode(started.args!), {'command': 'ls -la'});
+      final failed =
+          chatEventFrom(
+                const SseEvent(
+                  event: 'tool.completed',
+                  data: '{"tool_name":"terminal","error":true}',
+                ),
+              )!
+              as ChatToolEvent;
+      expect(failed.ok, isFalse);
+    });
+
+    test('run.completed carries each tool with its arguments and output', () {
+      final e =
+          chatEventFrom(
+                const SseEvent(
+                  event: 'run.completed',
+                  data:
+                      '{"messages":[{"role":"assistant","tool_calls":['
+                      '{"id":"c1","function":{"name":"terminal",'
+                      '"arguments":"{\\"command\\":\\"ls\\"}"}},'
+                      '{"id":"c2","function":{"name":"read_file",'
+                      '"arguments":{"path":"/a"}}}]},'
+                      '{"role":"tool","tool_call_id":"c1","content":"a b"},'
+                      '{"role":"tool","tool_call_id":"c2","tool_name":"read_file",'
+                      '"content":""}]}',
+                ),
+              )!
+              as ChatDone;
+      expect(e.tools.map((t) => (t.name, t.args, t.output)), [
+        ('terminal', '{"command":"ls"}', 'a b'),
+        ('read_file', '{"path":"/a"}', null),
+      ]);
     });
   });
 }

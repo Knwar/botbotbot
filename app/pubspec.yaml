@@ -40,11 +40,18 @@ dependencies:
   local_auth: 3.0.4
   url_launcher: 6.3.3
   flutter_timezone: 5.1.1
-  # Bot pictures and chat backgrounds from the phone. Both were in the build
-  # already (flutter_zxing uses them): image_picker opens the system photo
-  # picker; image (pure Dart) crops, shrinks and re-encodes before upload.
+  # Photos from the phone (bot pictures, chat backgrounds, attachments),
+  # attachments and voice (all BSD-3-Clause or MIT; AndroidX only, no Play
+  # services): image_picker opens the system photo picker and the camera;
+  # file_picker picks any file; record and audioplayers for voice; image
+  # (pure Dart) crops, shrinks and re-encodes photos; crypto names transcript
+  # images by content.
   image_picker: 1.2.4
+  file_picker: 13.6.3
+  record: 7.2.0
+  audioplayers: 6.8.1
   image: 4.13.1
+  crypto: 3.0.8
   # Library: share or save a bot's file, or open it in another app (a PDF
   # viewer). Android side is androidx only.
   share_plus: 13.3.1

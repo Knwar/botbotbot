@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/gen/app_localizations.dart';
 import '../domain/thread.dart';
+import 'tool_output.dart';
 
 /// A tool name made readable when there is no label for it:
 /// `home_assistant` → `Home assistant`.
@@ -19,11 +20,19 @@ class ActivityRow extends StatefulWidget {
     super.key,
     required this.activity,
     required this.live,
+    required this.botId,
     this.startedAt,
     this.endedAt,
+    this.initiallyOpen = false,
   });
 
   final TurnActivity activity;
+
+  /// Whose machine the files the tools name are on.
+  final String botId;
+
+  /// Opened from the start (tests, transcripts read in full).
+  final bool initiallyOpen;
 
   /// The turn is still running.
   final bool live;
@@ -35,7 +44,7 @@ class ActivityRow extends StatefulWidget {
 }
 
 class _ActivityRowState extends State<ActivityRow> {
-  bool _open = false;
+  late bool _open = widget.initiallyOpen;
 
   String _summary(AppLocalizations l10n) {
     final a = widget.activity;
@@ -148,7 +157,7 @@ class _ActivityRowState extends State<ActivityRow> {
                               item: i,
                               live: widget.live,
                             ),
-                            ToolItem() => _Tool(item: i),
+                            ToolItem() => _Tool(item: i, botId: widget.botId),
                           },
                         ),
                     ],
@@ -194,22 +203,45 @@ class _Thought extends StatelessWidget {
   }
 }
 
-class _Tool extends StatelessWidget {
-  const _Tool({required this.item});
+/// How long a tool took, short: `0.4s`, `12s`, `2m 05s`.
+String toolDurationLabel(Duration d) {
+  final ms = d.inMilliseconds;
+  if (ms < 10000) return '${(ms / 1000).toStringAsFixed(1)}s';
+  final s = d.inSeconds;
+  if (s < 60) return '${s}s';
+  return '${s ~/ 60}m ${(s % 60).toString().padLeft(2, '0')}s';
+}
+
+/// One tool: its state, name, what it was asked and how long it took;
+/// tapping it shows its arguments and output ([ToolDetails]).
+class _Tool extends StatefulWidget {
+  const _Tool({required this.item, required this.botId});
   final ToolItem item;
+  final String botId;
+
+  @override
+  State<_Tool> createState() => _ToolState();
+}
+
+class _ToolState extends State<_Tool> {
+  var _open = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final p = DsPalette.of(context);
     final theme = Theme.of(context);
+    final item = widget.item;
     final name = readableTool(item.name);
+    final summary = toolSummary(item);
+    final canOpen = item.args != null || item.output != null;
     final (icon, color) = switch (item.state) {
       ToolState.done => (Icons.check_rounded, p.textFaint),
       ToolState.failed => (Icons.close_rounded, p.danger),
       ToolState.running => (null, p.accent),
     };
-    return Row(
+    final duration = item.duration;
+    final head = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
@@ -252,12 +284,12 @@ class _Tool extends StatelessWidget {
                   fontSize: 14,
                 ),
               ),
-              if (item.preview case final preview?)
+              if (summary != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Text(
-                    preview,
-                    maxLines: 3,
+                    summary,
+                    maxLines: _open ? 3 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: DsTheme.mono(
                       context,
@@ -268,6 +300,48 @@ class _Tool extends StatelessWidget {
             ],
           ),
         ),
+        if (duration != null && item.state != ToolState.running) ...[
+          const SizedBox(width: DsSpacing.s),
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              toolDurationLabel(duration),
+              key: ValueKey('tool-duration-${item.name}'),
+              style: theme.textTheme.labelSmall?.copyWith(color: p.textFaint),
+            ),
+          ),
+        ],
+        if (canOpen)
+          AnimatedRotation(
+            turns: _open ? 0.25 : 0,
+            duration: const Duration(milliseconds: 180),
+            child: Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: p.textFaint,
+            ),
+          ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          button: canOpen,
+          expanded: canOpen ? _open : null,
+          hint: canOpen ? l10n.chatToolShowDetails : null,
+          child: InkWell(
+            key: ValueKey('tool-row-${item.name}'),
+            borderRadius: BorderRadius.circular(8),
+            onTap: canOpen ? () => setState(() => _open = !_open) : null,
+            child: head,
+          ),
+        ),
+        if (_open)
+          Padding(
+            padding: const EdgeInsets.only(left: 24),
+            child: ToolDetails(item: item, botId: widget.botId),
+          ),
       ],
     );
   }

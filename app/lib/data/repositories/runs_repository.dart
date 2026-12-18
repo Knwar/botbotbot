@@ -203,6 +203,8 @@ class RunsRepository {
               : null;
           final step = delta != null
               ? (kind: ChatStepKind.delta, label: delta)
+              : chatTurn
+              ? chatRunStepFor(name, data)
               : runStepFor(name, data);
           if (step != null) {
             await _db
@@ -226,7 +228,12 @@ class RunsRepository {
               runId,
               fallback: out is String ? out : null,
             );
-            await _chat.finish(runId, failed: status != RunStatus.completed);
+            await _chat.finish(
+              runId,
+              failed:
+                  status != RunStatus.completed && status != RunStatus.stopped,
+              stopped: status == RunStatus.stopped,
+            );
           }
           final last = (await run(runId))?.lastEventId;
           await (_db.update(
@@ -261,11 +268,51 @@ class RunsRepository {
   return (kind: event, label: label.toString());
 }
 
+/// A step of a chat turn sent as a run: its tools in the labels the chat
+/// thread reads ([toolStepLabel]), with what Hermes's run stream says of
+/// them (`tool.started`: the tool and its preview; `tool.completed`: how
+/// long it took, the start of its output, whether it failed).
+({String kind, String label})? chatRunStepFor(
+  String event,
+  Map<String, Object?> data,
+) {
+  String? text(Object? v) => v is String && v.trim().isNotEmpty ? v : null;
+  final tool = text(data['tool']) ?? text(data['tool_name']);
+  if (tool != null && event == 'tool.started') {
+    return (
+      kind: ChatStepKind.toolStarted,
+      label: toolStepLabel(
+        tool,
+        preview: (text(data['preview']) ?? text(data['label']))?.trim(),
+      ),
+    );
+  }
+  if (tool != null && event == 'tool.completed') {
+    final secs = data['duration'];
+    return (
+      kind: data['error'] == true
+          ? ChatStepKind.toolFailed
+          : ChatStepKind.toolCompleted,
+      label: toolStepLabel(
+        tool,
+        output: text(data['preview']),
+        duration: secs is num
+            ? Duration(milliseconds: (secs * 1000).round())
+            : null,
+      ),
+    );
+  }
+  if (event == 'reasoning.available' && text(data['text']) != null) {
+    return (kind: ChatStepKind.thinking, label: text(data['text'])!.trim());
+  }
+  return runStepFor(event, data);
+}
+
 /// The run status an event implies, if any.
 String? runStatusFor(String event) => switch (event) {
   'run.completed' => RunStatus.completed,
   'run.failed' => RunStatus.failed,
-  'run.stopped' => RunStatus.stopped,
+  'run.stopped' || 'run.cancelled' => RunStatus.stopped,
   'approval.request' || 'clarify.request' => RunStatus.waiting,
   'approval.responded' || 'clarify.responded' => RunStatus.running,
   _ => null,

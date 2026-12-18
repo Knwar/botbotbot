@@ -3,9 +3,11 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>The camera scans the QR code that pairs this phone with your server.</string>
+	<string>The camera scans the QR code that pairs this phone with your server, and takes photos you send to your bots.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>The microphone records what you say to a bot, so your server can turn it into text for you to send.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Pick a photo for a bot's picture or a chat background.</string>
+	<string>Photos you choose are sent to your bots in chats, or used for a bot's picture or a chat background.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID unlocks botbotbot when app lock is on.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

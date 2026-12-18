@@ -26,7 +26,9 @@ describe('events/mapping.ts', () => {
       expect(new Set(names).size).toBe(names.length);
     }
     expect(mappingFor('runs', 'approval.request')?.kind).toBe('approval.requested');
-    expect(mappingFor('chatStream', 'error')?.kind).toBe('run.failed');
+    // A chat turn's failure reaches the normaliser once: as the companion's run.failed (proxy/chat.ts).
+    expect(mappingFor('chatStream', 'run.failed')?.kind).toBe('run.failed');
+    expect(mappingFor('chatStream', 'error')?.kind).toBe('ignore');
     expect(mappingFor('runs', 'no.such.event')).toBeUndefined();
   });
 

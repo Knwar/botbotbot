@@ -83,13 +83,13 @@ class const UsageModel({
   factory UsageModel.fromJson(Map<String, Object?> json) =>
       _$UsageModelFromJson(json);
 
-  static int _read_inputTokens(Object? value) => value as int;
+  static int _read_inputTokens(Object? value) => _readJsonInteger(value);
   static Object? _write_inputTokens(int value) => value;
-  static int _read_outputTokens(Object? value) => value as int;
+  static int _read_outputTokens(Object? value) => _readJsonInteger(value);
   static Object? _write_outputTokens(int value) => value;
-  static int _read_chats(Object? value) => value as int;
+  static int _read_chats(Object? value) => _readJsonInteger(value);
   static Object? _write_chats(int value) => value;
-  static int _read_modelCalls(Object? value) => value as int;
+  static int _read_modelCalls(Object? value) => _readJsonInteger(value);
   static Object? _write_modelCalls(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -102,4 +102,14 @@ class const UsageModel({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$UsageModelToJson(this),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

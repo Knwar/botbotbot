@@ -51,7 +51,7 @@ abstract mixin class $SessionChatRequestCopyWith<$Res>  {
   factory $SessionChatRequestCopyWith(SessionChatRequest value, $Res Function(SessionChatRequest) _then) = _$SessionChatRequestCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(disallowNullValue: true, includeIfNull: false) String? message,@JsonKey(readValue: SessionChatRequest._extras, fromJson: SessionChatRequest._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(explicitJsonNullWhenNonNullField: true, fromJson: SessionChatRequest._read_message, toJson: SessionChatRequest._write_message) SessionChatRequestMessage? message,@JsonKey(readValue: SessionChatRequest._extras, fromJson: SessionChatRequest._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -71,7 +71,7 @@ class _$SessionChatRequestCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') @override $Res call({Object? message = freezed,Object? additionalProperties = null,}) {
   return _then(SessionChatRequest(
 message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
-as String?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as SessionChatRequestMessage?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
 }

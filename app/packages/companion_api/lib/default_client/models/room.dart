@@ -82,7 +82,7 @@ class const Room({
       value == null ? null : DateTime.parse(value as String).toUtc();
   static Object? _write_updatedAt(DateTime? value) =>
       value?.toUtc().toIso8601String();
-  static int _read_latestSeq(Object? value) => value as int;
+  static int _read_latestSeq(Object? value) => _readJsonInteger(value);
   static Object? _write_latestSeq(int value) => value;
   static DateTime? _read_lastAt(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();
@@ -99,4 +99,14 @@ class const Room({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$RoomToJson(this),
   };
+}
+
+int _readJsonInteger(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite && value == value.toInt()) {
+    return value.toInt();
+  }
+  throw FormatException('Expected a JSON integer.', value);
 }

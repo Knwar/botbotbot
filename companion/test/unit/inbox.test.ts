@@ -222,6 +222,20 @@ describe('normaliser and inbox', () => {
     expect(s.svc.sweep()).toBe(0);
   });
 
+  it('a failed chat turn reaches /events and the inbox once, saying why (Hermes run.failed via proxy/chat.ts)', () => {
+    addRun(s.db, { runId: 'chat:s:u', origin: 'chat', sessionId: 's' });
+    // What ChatTurn emits for Hermes's error event: the event itself, then its own run.failed.
+    s.svc.onEvent(ev('chat:s:u', 'error', { message: 'boom' }, 'chat'));
+    expect(s.svc.bus.lastSeq()).toBe(0);
+    s.svc.onEvent(ev('chat:s:u', 'run.failed', { status: 'failed', reason: 'error', error: { turn_exit_reason: 'max_iterations', partial: true } }, 'chat'));
+    const kinds = (s.db.prepare(`SELECT kind, payload FROM events ORDER BY seq`).all() as { kind: string; payload: string }[]);
+    expect(kinds.map((k) => k.kind)).toEqual(['run.failed', 'inbox.changed']);
+    expect(JSON.parse(kinds[0]?.payload ?? '{}')).toEqual({ reason: 'error' });
+    const [item] = s.svc.store.list('pending');
+    expect(item).toMatchObject({ kind: 'failure', runId: 'chat:s:u' });
+    expect(item?.summary).toBe('The run failed (error): max_iterations');
+  });
+
   it('drops (and logs) an upstream event name the table does not know, persists nothing', () => {
     addRun(s.db, { runId: 'r1' });
     s.svc.onEvent(ev('r1', 'something.new', {}));

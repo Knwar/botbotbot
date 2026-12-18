@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../attachments/attachment.dart';
+import '../attachments/attachment_files.dart';
 import '../db/app_database.dart';
 import '../remote/companion_gateway.dart';
 import '../sync/outbox.dart';
@@ -12,6 +14,12 @@ abstract final class MessageStatus {
   static const failed = 'failed';
   static const streaming = 'streaming';
   static const done = 'done';
+
+  /// A reply the user stopped: what streamed until then stays.
+  static const stopped = 'stopped';
+
+  /// A message still on its way: the bot is busy in its session.
+  static const pending = [sending, streaming];
 }
 
 class MessagesRepository {
@@ -20,11 +28,16 @@ class MessagesRepository {
     this._outbox, {
     DateTime Function()? clock,
     Uuid? uuid,
+    this.files,
   }) : _now = clock ?? DateTime.now,
        _uuid = uuid ?? const Uuid();
 
   final AppDatabase _db;
   final OutboxStore _outbox;
+
+  /// Where images read from Hermes's transcript are kept; without it they
+  /// are not brought in (only `https:` ones are named).
+  final AttachmentFiles? files;
   final DateTime Function() _now;
   final Uuid _uuid;
 
@@ -43,12 +56,14 @@ class MessagesRepository {
   /// The transport follows the server's `chatTransport` (§5, §8): under
   /// `runs` the message goes as `POST v1/runs` (outbox `run_create`,
   /// `isChatTurn`), otherwise as a chat-stream turn (outbox `message`).
-  /// Returns the message's local ID.
+  /// Returns the message's local ID. [attachments] (kept in app storage)
+  /// go with it: files are uploaded when the outbox sends it.
   Future<String> send({
     required String serverId,
     required String botId,
     required String sessionId,
     required String content,
+    List<ChatAttachment> attachments = const [],
   }) {
     return _db.transaction(() async {
       final localId = _uuid.v4();
@@ -63,12 +78,31 @@ class MessagesRepository {
               status: MessageStatus.sending,
               createdAt: _now(),
               localId: Value(localId),
+              attachments: Value(ChatAttachment.encodeList(attachments)),
             ),
           );
-      await _enqueue(serverId, botId, sessionId, content, localId: localId);
+      await _enqueue(
+        serverId,
+        botId,
+        sessionId,
+        content,
+        localId: localId,
+        attachments: attachments,
+      );
       return localId;
     });
   }
+
+  /// Records [attachments] (uploaded since) on the message [localId].
+  Future<void> setAttachments(
+    String localId,
+    List<ChatAttachment> attachments,
+  ) =>
+      (_db.update(_db.messages)..where((m) => m.localId.equals(localId))).write(
+        MessagesCompanion(
+          attachments: Value(ChatAttachment.encodeList(attachments)),
+        ),
+      );
 
   /// The first run in a thread: the bot's local greeting (once) and, with
   /// it, a turn asking Hermes to introduce itself, which is not shown as a
@@ -112,6 +146,7 @@ class MessagesRepository {
     String sessionId,
     String content, {
     required String? localId,
+    List<ChatAttachment> attachments = const [],
   }) async {
     final server = await (_db.select(
       _db.servers,
@@ -123,6 +158,8 @@ class MessagesRepository {
       if (asRun) 'input': content else 'content': content,
       if (asRun) 'isChatTurn': true,
       'localId': ?localId,
+      if (attachments.isNotEmpty)
+        'attachments': [for (final a in attachments) a.toJson()],
     });
   }
 
@@ -201,8 +238,10 @@ class MessagesRepository {
     var added = 0;
     for (final r in rows) {
       final text = r.content.trim();
+      final carries =
+          r.role == 'user' && (r.images.isNotEmpty || r.files.isNotEmpty);
       final isMessage =
-          text.isNotEmpty &&
+          (text.isNotEmpty || carries) &&
           (r.role == 'user' ||
               (r.role == 'assistant' &&
                   (r.endsTurn ||
@@ -219,11 +258,16 @@ class MessagesRepository {
         used.add(match.id);
         continue;
       }
+      final id = transcriptMessageId(sessionId, r);
+      final known = await (_db.select(
+        _db.messages,
+      )..where((m) => m.id.equals(id))).getSingleOrNull();
+      if (known != null) continue;
       await _db
           .into(_db.messages)
           .insert(
             MessagesCompanion.insert(
-              id: transcriptMessageId(sessionId, r),
+              id: id,
               sessionId: sessionId,
               role: r.role,
               content: r.content,
@@ -231,6 +275,9 @@ class MessagesRepository {
                   ? MessageStatus.sent
                   : MessageStatus.done,
               createdAt: r.at.toLocal(),
+              attachments: Value(
+                ChatAttachment.encodeList(await _transcriptAttachments(r)),
+              ),
             ),
             mode: InsertMode.insertOrIgnore,
           );
@@ -238,6 +285,38 @@ class MessagesRepository {
     }
     return (added: added, matched: used);
   });
+
+  /// What a transcript row carries, as attachments: its images (a `data:`
+  /// one stored in [files]) and the files its text names.
+  Future<List<ChatAttachment>> _transcriptAttachments(TranscriptRow r) async {
+    final out = <ChatAttachment>[];
+    for (final (i, url) in r.images.indexed) {
+      if (url.startsWith('data:')) {
+        final saved = await files?.saveDataImage(url, index: i);
+        if (saved != null) out.add(saved);
+      } else {
+        out.add(
+          ChatAttachment(
+            kind: AttachmentKind.image,
+            name: 'image-${i + 1}',
+            url: url,
+          ),
+        );
+      }
+    }
+    for (final path in r.files) {
+      final name = nameFromMachinePath(path);
+      out.add(
+        ChatAttachment(
+          kind: AttachmentKind.file,
+          name: name,
+          mime: mimeOf(name),
+          remotePath: path,
+        ),
+      );
+    }
+    return out;
+  }
 
   /// The local ID of a message a bot sent on its own.
   static String botMessageId(int id) => 'bot:$id';
@@ -257,6 +336,34 @@ class MessagesRepository {
           createdAt: m.createdAt.toLocal(),
         ),
         mode: InsertMode.insertOrIgnore,
+      );
+
+  /// Whether [sessionId] has a message on its way (sending) or a reply
+  /// still streaming: the bot is busy there.
+  Future<bool> busy(String sessionId) async =>
+      (await (_db.select(_db.messages)
+                ..where(
+                  (m) =>
+                      m.sessionId.equals(sessionId) &
+                      m.status.isIn(MessageStatus.pending),
+                )
+                ..limit(1))
+              .get())
+          .isNotEmpty;
+
+  /// Shows a redirect ([text] steered into the running turn) as the user's
+  /// message, already sent: it is not queued.
+  Future<void> addSteer(String sessionId, String text) => _db
+      .into(_db.messages)
+      .insert(
+        MessagesCompanion.insert(
+          id: 'steer:${_uuid.v4()}',
+          sessionId: sessionId,
+          role: 'user',
+          content: text,
+          status: MessageStatus.sent,
+          createdAt: _now(),
+        ),
       );
 
   /// Sends a failed message again, at the end of the queue.

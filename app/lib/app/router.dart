@@ -6,6 +6,7 @@ import '../features/activity/presentation/activity_screen.dart';
 import '../features/bots/presentation/bot_profile_screen.dart';
 import '../features/bots/presentation/new_bot_screen.dart';
 import '../features/capabilities/presentation/capabilities_screen.dart';
+import '../features/chat/presentation/archived_chats_screen.dart';
 import '../features/integrations/presentation/add_mcp_server_screen.dart';
 import '../features/integrations/presentation/integrations_screen.dart';
 import '../features/integrations/presentation/memory_provider_screen.dart';
@@ -15,6 +16,8 @@ import '../features/integrations/presentation/plugin_catalog_screen.dart';
 import '../features/integrations/presentation/tools_screen.dart';
 import '../features/integrations/presentation/toolset_screen.dart';
 import '../features/chat/presentation/bot_chat_screen.dart';
+import '../features/chat/presentation/search_chats_screen.dart';
+import '../features/chat/presentation/other_chats_screen.dart';
 import '../features/chat/presentation/threads_screen.dart';
 import '../features/chats/presentation/chats_screen.dart';
 import '../features/config/presentation/config_screen.dart';
@@ -59,12 +62,46 @@ abstract final class Routes {
   static const newBot = '/bots/new';
 
   /// A bot's Bot Chat, or one of its side chats.
-  static String bot(String botId, {String? sessionId}) => Uri(
-    path: '/bots/${Uri.encodeComponent(botId)}',
-    queryParameters: sessionId == null ? null : {'session': sessionId},
-  ).toString();
+  /// A bot's chat: its Bot Chat, or the side chat [sessionId], scrolled to
+  /// [messageId] (a search result) when given, with [draft] in the composer.
+  static String bot(
+    String botId, {
+    String? sessionId,
+    String? messageId,
+    String? draft,
+  }) {
+    final query = {
+      'session': ?sessionId,
+      'message': ?messageId,
+      'draft': ?draft,
+    };
+    return Uri(
+      path: '/bots/${Uri.encodeComponent(botId)}',
+      queryParameters: query.isEmpty ? null : query,
+    ).toString();
+  }
+
   static String threads(String botId) =>
       '/bots/${Uri.encodeComponent(botId)}/threads';
+  static String archivedChats(String botId) =>
+      '/bots/${Uri.encodeComponent(botId)}/threads/archived';
+  static String searchChats(String botId) =>
+      '/bots/${Uri.encodeComponent(botId)}/threads/search';
+
+  /// A bot's conversations from other places (Telegram, the CLI, ...).
+  static String otherChats(String botId) =>
+      '/bots/${Uri.encodeComponent(botId)}/threads/other';
+
+  /// One of them, read-only; [source] and [title] as the list had them.
+  static String otherChat(
+    String botId,
+    String sessionId, {
+    required String source,
+    String? title,
+  }) => Uri(
+    path: '${otherChats(botId)}/${Uri.encodeComponent(sessionId)}',
+    queryParameters: {'source': source, 'title': ?title},
+  ).toString();
   static String botProfile(String botId) =>
       '/bots/${Uri.encodeComponent(botId)}/profile';
 
@@ -213,12 +250,42 @@ GoRouter router(Ref ref) {
         builder: (context, state) => BotChatScreen(
           botId: state.pathParameters['botId']!,
           sessionId: state.uri.queryParameters['session'],
+          messageId: state.uri.queryParameters['message'],
+          draft: state.uri.queryParameters['draft'],
         ),
         routes: [
           GoRoute(
             path: 'threads',
             builder: (context, state) =>
                 ThreadsScreen(botId: state.pathParameters['botId']!),
+            routes: [
+              GoRoute(
+                path: 'archived',
+                builder: (context, state) =>
+                    ArchivedChatsScreen(botId: state.pathParameters['botId']!),
+              ),
+              GoRoute(
+                path: 'search',
+                builder: (context, state) =>
+                    SearchChatsScreen(botId: state.pathParameters['botId']!),
+              ),
+              GoRoute(
+                path: 'other',
+                builder: (context, state) =>
+                    OtherChatsScreen(botId: state.pathParameters['botId']!),
+                routes: [
+                  GoRoute(
+                    path: ':sessionId',
+                    builder: (context, state) => OtherChatScreen(
+                      botId: state.pathParameters['botId']!,
+                      sessionId: state.pathParameters['sessionId']!,
+                      source: state.uri.queryParameters['source'] ?? '',
+                      title: state.uri.queryParameters['title'],
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           GoRoute(
             path: 'profile',

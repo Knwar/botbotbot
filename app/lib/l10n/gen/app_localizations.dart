@@ -1978,6 +1978,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =0{None on} =1{1 skill on} other{{count} skills on}}'**
   String controlSettingsSkillsOn(int count);
 
+  /// Settings row: the messaging platforms and MCP servers the bots are connected to.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get controlSettingsConnections;
+
   /// Value of a settings row when there is nothing to list.
   ///
   /// In en, this message translates to:
@@ -4077,6 +4083,786 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Who the bot is and how it talks (SOUL.md). Leave empty for Hermes\'s default.'**
   String get chatsPersonaHint;
+
+  /// Tooltip of the button that stops the bot's reply in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get chatStop;
+
+  /// The stop request failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t stop the reply. Try again.'**
+  String get chatStopFailed;
+
+  /// Stop was pressed before the bot's turn had started on the server.
+  ///
+  /// In en, this message translates to:
+  /// **'The reply is still starting. Try again in a moment.'**
+  String get chatStopNotStarted;
+
+  /// Under a bot reply the user stopped; the text so far stays.
+  ///
+  /// In en, this message translates to:
+  /// **'You stopped this reply.'**
+  String get chatReplyStopped;
+
+  /// Title of the sheet that asks what to do with a message sent while the bot replies.
+  ///
+  /// In en, this message translates to:
+  /// **'{botName} is still replying'**
+  String chatBusyTitle(String botName);
+
+  /// Sheet option: send the message when the reply ends (the default).
+  ///
+  /// In en, this message translates to:
+  /// **'Queue'**
+  String get chatBusyQueue;
+
+  /// Explains the Queue option.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends it when this reply ends'**
+  String get chatBusyQueueAbout;
+
+  /// Sheet option: add the message to the reply in progress, steering it.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect now'**
+  String get chatBusyRedirect;
+
+  /// Explains the Redirect now option.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds it to the reply in progress, so the bot changes course'**
+  String get chatBusyRedirectAbout;
+
+  /// Shown instead of the Redirect explanation while the turn has no run yet.
+  ///
+  /// In en, this message translates to:
+  /// **'The reply has not started yet, so it can only be queued'**
+  String get chatBusyRedirectUnavailable;
+
+  /// Snackbar: steering failed and the message went into the queue instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t redirect the reply now, so your message was queued.'**
+  String get chatRedirectQueued;
+
+  /// Snackbar: steering a queued message failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t redirect the reply. It stays queued.'**
+  String get chatRedirectFailed;
+
+  /// Heading of the queued messages above the composer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 queued message} other{{count} queued messages}}'**
+  String chatQueueTitle(int count);
+
+  /// Shown on the queue after the user pressed Stop.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused because you stopped the reply'**
+  String get chatQueuePaused;
+
+  /// Button that lets a paused queue send its messages.
+  ///
+  /// In en, this message translates to:
+  /// **'Send now'**
+  String get chatQueueResume;
+
+  /// Menu item: edit a queued message.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get chatQueueEdit;
+
+  /// Menu item: remove a queued message.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get chatQueueRemove;
+
+  /// Menu item: send a queued message as a redirect of the reply in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect now'**
+  String get chatQueueRedirect;
+
+  /// Title of the dialog that edits a queued message.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit queued message'**
+  String get chatQueueEditTitle;
+
+  /// Tooltip of a queued message's menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued message actions'**
+  String get chatQueueActions;
+
+  /// Tooltip of a side chat's menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat actions'**
+  String get chatsChatActions;
+
+  /// Menu item: rename a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get chatsRename;
+
+  /// Title of the rename dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename chat'**
+  String get chatsRenameTitle;
+
+  /// Hint of the rename field.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat name'**
+  String get chatsRenameHint;
+
+  /// Menu item: pin a side chat to the top of the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin'**
+  String get chatsPin;
+
+  /// Menu item: unpin a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get chatsUnpin;
+
+  /// Accessibility label of the pin mark on a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get chatsPinned;
+
+  /// Menu item: archive a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get chatsArchive;
+
+  /// Snackbar after archiving a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat archived'**
+  String get chatsArchivedNote;
+
+  /// Snackbar action that undoes the last change.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get chatsUndo;
+
+  /// Button/menu item: bring an archived chat back.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get chatsRestore;
+
+  /// Snackbar after restoring an archived chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat restored'**
+  String get chatsRestoredNote;
+
+  /// Menu item: delete a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get chatsDelete;
+
+  /// Title of the delete confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this chat?'**
+  String get chatsDeleteTitle;
+
+  /// Body of the delete confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'“{title}” and its messages are deleted for good, on {botName} too.'**
+  String chatsDeleteMessage(String title, String botName);
+
+  /// Delete refused because a turn is running in the chat.
+  ///
+  /// In en, this message translates to:
+  /// **'{botName} is replying in this chat. Stop the reply or let it finish, then delete it.'**
+  String chatsDeleteBusy(String botName);
+
+  /// Tooltip/menu item that opens the archived chats.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived chats'**
+  String get chatsArchivedAction;
+
+  /// Title of the archived chats screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived chats'**
+  String get chatsArchivedTitle;
+
+  /// Empty state of the archived chats screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived chats'**
+  String get chatsNoArchivedTitle;
+
+  /// Empty state message of the archived chats screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats you archive wait here, ready to restore.'**
+  String get chatsNoArchivedMessage;
+
+  /// Note on the archived chats screen when the server cannot list them.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing chats archived on this phone. Chats archived elsewhere show up once Hermes management is set up.'**
+  String get chatsArchivedLocalOnly;
+
+  /// Tooltip of the button that opens side chat search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats'**
+  String get chatsSideChatSearch;
+
+  /// Hint of the side chat search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search side chats'**
+  String get chatsSideChatSearchHint;
+
+  /// Explains what side chat search covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Searches chat names and the messages synced on this phone.'**
+  String get chatsSideChatSearchNote;
+
+  /// No search results.
+  ///
+  /// In en, this message translates to:
+  /// **'No chats match “{query}”'**
+  String chatsSideChatSearchEmpty(String query);
+
+  /// Subtitle of a search result whose chat name matched.
+  ///
+  /// In en, this message translates to:
+  /// **'Name matches'**
+  String get chatsSideChatSearchNameMatch;
+
+  /// Tag on a search result from an archived chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get chatsSideChatSearchArchived;
+
+  /// Button that stops the task's run in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get tasksStop;
+
+  /// Snackbar after stopping a task run.
+  ///
+  /// In en, this message translates to:
+  /// **'Run stopped'**
+  String get tasksStopped;
+
+  /// Snackbar when Stop found no run in progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was running'**
+  String get tasksNothingToStop;
+
+  /// Tooltip of the composer button that adds photos or files to a message.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach'**
+  String get chatAttach;
+
+  /// Attach sheet: pick photos from the phone library.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo library'**
+  String get chatAttachPhotos;
+
+  /// Attach sheet: take a photo with the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get chatAttachCamera;
+
+  /// Attach sheet: pick any file.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get chatAttachFile;
+
+  /// Attach sheet: what happens to a file that is attached.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes to the bot\'s machine, where the bot can open it'**
+  String get chatAttachFileAbout;
+
+  /// Tooltip of the button that removes an attachment before sending.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String chatAttachRemove(String name);
+
+  /// Shown when the user picks more attachments than one message can carry.
+  ///
+  /// In en, this message translates to:
+  /// **'A message can carry {count} attachments at most.'**
+  String chatAttachTooMany(int count);
+
+  /// Shown when a picked file is over the size limit, even after a photo was made smaller.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is too big to send (the limit is {limit}).'**
+  String chatAttachTooLarge(String name, String limit);
+
+  /// Shown when the photos of one message together are over the request size Hermes takes.
+  ///
+  /// In en, this message translates to:
+  /// **'These photos are too big to send together. Send the rest in another message.'**
+  String get chatAttachImagesTooLarge;
+
+  /// Shown when a picked file cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read {name}.'**
+  String chatAttachUnreadable(String name);
+
+  /// Shown when the photo, camera or file picker fails to open (often a denied permission).
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the picker. Check botbotbot\'s permissions in system settings.'**
+  String get chatAttachPickFailed;
+
+  /// Shown instead of an image of a sent message whose local copy is gone.
+  ///
+  /// In en, this message translates to:
+  /// **'This attachment is no longer on this phone.'**
+  String get chatAttachmentMissing;
+
+  /// A file size in bytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} B'**
+  String chatFileSizeBytes(String size);
+
+  /// A file size in kilobytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} KB'**
+  String chatFileSizeKb(String size);
+
+  /// A file size in megabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String chatFileSizeMb(String size);
+
+  /// In the queue panel: how many attachments a queued message carries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 attachment} other{{count} attachments}}'**
+  String chatQueuedAttachments(int count);
+
+  /// Busy sheet: why Redirect is unavailable for a message with attachments.
+  ///
+  /// In en, this message translates to:
+  /// **'A message with attachments can only be queued'**
+  String get chatBusyRedirectNoAttachments;
+
+  /// Tooltip of the composer microphone button.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input'**
+  String get chatVoice;
+
+  /// Composer while recording a voice message; time is elapsed m:ss.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording {time}'**
+  String chatVoiceRecording(String time);
+
+  /// Tooltip of the button that stops recording and turns it into text.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn into text'**
+  String get chatVoiceDone;
+
+  /// Tooltip of the button that throws a recording away.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel recording'**
+  String get chatVoiceCancel;
+
+  /// Composer while the recording is transcribed.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning speech into text…'**
+  String get chatVoiceTranscribing;
+
+  /// Shown when microphone permission was denied.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the microphone for botbotbot in system settings to talk to your bot.'**
+  String get chatVoiceNoPermission;
+
+  /// Shown when the recorder fails to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start recording.'**
+  String get chatVoiceStartFailed;
+
+  /// Shown when the transcript of a recording is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Didn\'t catch anything. Try again a little closer to the phone.'**
+  String get chatVoiceNothingHeard;
+
+  /// Shown when transcription fails without a reason from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t turn the recording into text.'**
+  String get chatVoiceFailed;
+
+  /// Shown when a recording reached its length limit and was stopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording stopped at {minutes} minutes.'**
+  String chatVoiceLimit(int minutes);
+
+  /// Title of the sheet shown when the bot machine has speech to text turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech to text is off'**
+  String get chatVoiceOffTitle;
+
+  /// Body of the sheet when speech to text is turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot}\'s machine has speech to text turned off (stt.enabled in its config). Turn it on in Config to talk instead of typing.'**
+  String chatVoiceOffMessage(String bot);
+
+  /// Title of the sheet shown when no speech-to-text provider can run on the bot machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech to text is not set up'**
+  String get chatVoiceNotSetUpTitle;
+
+  /// Body of the sheet when no speech-to-text provider is set up.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot}\'s machine has no speech-to-text provider it can use. Add a key for one (such as OpenAI, Groq or Mistral) in API keys, or install local Whisper on the machine.'**
+  String chatVoiceNotSetUpMessage(String bot);
+
+  /// Button that opens Settings, Models, API keys.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys'**
+  String get chatVoiceOpenKeys;
+
+  /// Button that opens Settings, Config.
+  ///
+  /// In en, this message translates to:
+  /// **'Config'**
+  String get chatVoiceOpenConfig;
+
+  /// Button that closes the voice setup sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get chatVoiceNotNow;
+
+  /// Tooltip of the button that reads a bot reply aloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get chatReadAloud;
+
+  /// Tooltip of the button that stops reading a reply aloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get chatReadAloudStop;
+
+  /// Tooltip while the audio of a reply is on its way.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting the audio…'**
+  String get chatReadAloudLoading;
+
+  /// Title of the sheet shown when text to speech cannot run on the bot machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud is not set up'**
+  String get chatReadAloudOffTitle;
+
+  /// Body of the sheet when text to speech is not available.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot}\'s machine has no text-to-speech provider it can use. Add a key for one (such as OpenAI or ElevenLabs) in API keys, or set tts.provider in its config (Edge needs no key).'**
+  String chatReadAloudOffMessage(String bot);
+
+  /// Shown when Read aloud fails without a reason from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this aloud.'**
+  String get chatReadAloudFailed;
+
+  /// Label of the block showing what a tool was asked (its command or arguments), in a turn's activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get chatToolInput;
+
+  /// Label of the block showing what a tool answered, in a turn's activity.
+  ///
+  /// In en, this message translates to:
+  /// **'Output'**
+  String get chatToolOutput;
+
+  /// Button under a folded tool output: shows the rest.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show 1 more line} other{Show {count} more lines}}'**
+  String chatToolShowAll(int count);
+
+  /// Accessibility hint of a tool row that opens its details.
+  ///
+  /// In en, this message translates to:
+  /// **'Show input and output'**
+  String get chatToolShowDetails;
+
+  /// Title of the screen listing a bot's conversations from other places (Telegram, Slack, the command line, scheduled runs).
+  ///
+  /// In en, this message translates to:
+  /// **'Other conversations'**
+  String get otherChatsTitle;
+
+  /// Tooltip of the threads screen button that opens the bot's conversations from other places.
+  ///
+  /// In en, this message translates to:
+  /// **'Other conversations'**
+  String get otherChatsAction;
+
+  /// Note at the top of the list of a bot's conversations from other places.
+  ///
+  /// In en, this message translates to:
+  /// **'What {bot} talked about outside the app: on messaging apps, the command line and in scheduled runs. Read them here; to follow one up, continue it in a side chat.'**
+  String otherChatsAbout(String bot);
+
+  /// Empty state title: the bot has no conversations outside the app.
+  ///
+  /// In en, this message translates to:
+  /// **'No other conversations'**
+  String get otherChatsEmptyTitle;
+
+  /// Empty state message of the list of a bot's conversations from other places.
+  ///
+  /// In en, this message translates to:
+  /// **'When {bot} talks on Telegram, Slack, the command line or in scheduled runs, those conversations show up here.'**
+  String otherChatsEmptyMessage(String bot);
+
+  /// Button at the end of the list of other conversations: loads the next page.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get otherChatsMore;
+
+  /// Where a conversation happened, from Hermes's session source. Brand names stay as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, acp{Editor} bluebubbles{iMessage} cli{Command line} codex{Codex} cron{Scheduled task} desktop{Hermes desktop} dingtalk{DingTalk} discord{Discord} email{Email} feishu{Feishu} google_chat{Google Chat} googlechat{Google Chat} homeassistant{Home Assistant} irc{IRC} kanban{Kanban} line{LINE} local{This machine} matrix{Matrix} mattermost{Mattermost} ntfy{ntfy} oneshot{One-off run} qqbot{QQ} signal{Signal} simplex{SimpleX Chat} slack{Slack} sms{SMS} teams{Microsoft Teams} telegram{Telegram} tui{Terminal} webhook{Webhook} wecom{WeCom} weixin{WeChat} whatsapp{WhatsApp} whatsapp_cloud{WhatsApp} other{Elsewhere}}'**
+  String otherChatSource(String source);
+
+  /// How many messages a conversation from another place has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 message} other{{count} messages}}'**
+  String otherChatMessages(int count);
+
+  /// Note at the bottom of a conversation from another place, above Continue in a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation happened on {source}. A reply from the app would not reach it there, so it is read-only here.'**
+  String otherChatReadOnly(String source);
+
+  /// Button under a conversation from another place: starts a new side chat about it.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue in a side chat'**
+  String get otherChatContinue;
+
+  /// Text a side chat started from another conversation begins with, for the person to finish.
+  ///
+  /// In en, this message translates to:
+  /// **'About our {source} conversation “{title}”: '**
+  String otherChatContinueDraft(String source, String title);
+
+  /// A conversation from another place has no messages Hermes can show.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages to show'**
+  String get otherChatEmpty;
+
+  /// Note at the top of a long conversation from another place: older messages are not shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the last {count} messages.'**
+  String otherChatLastRows(int count);
+
+  /// Tooltip of the composer pill that shows and changes the model a chat uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Model for this chat'**
+  String get chatModelPill;
+
+  /// Title of the model picker opened from a chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Model for this chat'**
+  String get chatModelPickTitle;
+
+  /// First row of a chat's model picker: the chat uses its bot's model, named.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the bot ({model})'**
+  String chatModelSameAsBot(String model);
+
+  /// First row of a chat's model picker when the bot's model is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the bot'**
+  String get chatModelSameAsBotNoModel;
+
+  /// Composer pill showing a chat's reasoning effort; level is already translated (Off, Low, High, Bot's default).
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning: {level}'**
+  String chatReasoningPill(String level);
+
+  /// Tooltip of the composer pill that changes a chat's reasoning effort.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning effort for this chat'**
+  String get chatReasoningPillTooltip;
+
+  /// A reasoning effort level, from Hermes's names.
+  ///
+  /// In en, this message translates to:
+  /// **'{level, select, none{Off} minimal{Minimal} low{Low} medium{Medium} high{High} xhigh{Extra high} max{Max} ultra{Ultra} other{{level}}}'**
+  String chatReasoningLevel(String level);
+
+  /// Reasoning effort when the chat uses its bot's setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot\'s default'**
+  String get chatReasoningDefault;
+
+  /// Title of the sheet that changes a chat's reasoning effort.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning effort'**
+  String get chatReasoningTitle;
+
+  /// Note under the title of the reasoning effort sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'How long the model thinks before it answers. More is slower and costs more. Applies from the next message.'**
+  String get chatReasoningAbout;
+
+  /// First row of the reasoning effort sheet: the chat uses the bot's setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the bot'**
+  String get chatReasoningSameAsBot;
+
+  /// Snackbar after a chat's model or reasoning effort changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies from the next message'**
+  String get chatSettingsSaved;
+
+  /// Slash command /new in the composer's suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new side chat'**
+  String get slashNew;
+
+  /// Slash command /model in the composer's suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Change this chat\'s model'**
+  String get slashModel;
+
+  /// Slash command /reasoning in the composer's suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Set how long the model thinks (off, low, medium, high…)'**
+  String get slashReasoning;
+
+  /// Slash command /stop in the composer's suggestions, while the bot replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop the reply'**
+  String get slashStop;
+
+  /// Slash command /queue in the composer's suggestions, while the bot replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a message after the reply'**
+  String get slashQueue;
+
+  /// Slash command /steer in the composer's suggestions, while the bot replies.
+  ///
+  /// In en, this message translates to:
+  /// **'Redirect the reply with a message'**
+  String get slashSteer;
+
+  /// Slash command /title in the composer's suggestions, in a side chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename this chat'**
+  String get slashTitle;
+
+  /// Slash command /skills in the composer's suggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'See and turn on the bot\'s skills'**
+  String get slashSkills;
+
+  /// What /reasoning takes after it, shown as <level>.
+  ///
+  /// In en, this message translates to:
+  /// **'level'**
+  String get slashArgLevel;
+
+  /// What /queue and /steer take after them, shown as <message>.
+  ///
+  /// In en, this message translates to:
+  /// **'message'**
+  String get slashArgMessage;
+
+  /// What /title takes after it, shown as <name>.
+  ///
+  /// In en, this message translates to:
+  /// **'name'**
+  String get slashArgName;
 
   /// Section label of the accent colour choice (Appearance).
   ///
