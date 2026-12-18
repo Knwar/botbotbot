@@ -153,7 +153,7 @@ function fakeDeps(opts: { jobs: () => unknown[]; runs: () => unknown; reply: str
     messages,
     appearance: new AppearanceStore(db, '/nowhere'),
     onBotMessage: (m) => { bot.push(m); },
-    push: { notifyTask },
+    push: { notifyTask, notifyPairing: () => Promise.resolve([]) },
     bus: { publish: (...args: unknown[]) => { published.push(args); } } as ControlDeps['bus'],
     now: () => opts.now ?? 1_700_000_100_000,
     fetch: () => Promise.resolve(Response.json({ data: [{ role: 'assistant', content: opts.reply }] })),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decide, type PolicyDevice, type PolicyEvent } from '../../src/policy/decide.ts';
+import { decide, decidePairing, type PolicyDevice, type PolicyEvent } from '../../src/policy/decide.ts';
 
 const NOW = Date.UTC(2026, 11, 14, 12);
 
@@ -99,5 +99,20 @@ describe('decide(): who is left out', () => {
     const a = decide(event, devices, NOW);
     expect(decide(event, devices, NOW)).toEqual(a);
     expect(devices).toEqual(all);
+  });
+});
+
+describe('decidePairing(): who hears that someone asked to talk to a bot', () => {
+  const dev = (id: string, scopes: PolicyDevice['scopes'], extra: Partial<PolicyDevice> = {}): PolicyDevice => ({ id, scopes, revoked: false, hasPush: true, alreadyPushed: false, ...extra });
+
+  it('only devices that may approve, can be pushed to and are not revoked', () => {
+    expect(
+      decidePairing([
+        dev('a', ['chat', 'approve']),
+        dev('b', ['chat']),
+        dev('c', ['approve'], { revoked: true }),
+        dev('d', ['approve'], { hasPush: false }),
+      ]),
+    ).toEqual(['a']);
   });
 });

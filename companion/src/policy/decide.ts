@@ -97,3 +97,12 @@ export function decide(event: PolicyEvent, devices: readonly PolicyDevice[], now
 export function decideMessage(devices: readonly PolicyDevice[]): string[] {
   return devices.filter((d) => !d.revoked && d.hasPush && d.scopes.includes('chat')).map((d) => d.id);
 }
+
+/**
+ * Which devices are told that someone asked to talk to a bot on a messaging
+ * platform (DM pairing): the devices that may approve, since approving gives
+ * a stranger the bot. One push per request, when it is first seen.
+ */
+export function decidePairing(devices: readonly PolicyDevice[]): string[] {
+  return devices.filter((d) => !d.revoked && d.hasPush && d.scopes.includes('approve')).map((d) => d.id);
+}

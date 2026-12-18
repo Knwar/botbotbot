@@ -27,7 +27,7 @@ export interface ControlDeps {
   /** Bots' pictures and backgrounds, and their photos. */
   appearance: AppearanceStore;
   onBotMessage: (m: BotMessage) => void;
-  push: Pick<PushService, 'notifyTask'>;
+  push: Pick<PushService, 'notifyTask' | 'notifyPairing'>;
   bus: Pick<EventBus, 'publish'>;
   now: () => number;
   log?: Pick<Logger, 'info' | 'warn'> | undefined;

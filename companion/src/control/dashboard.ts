@@ -150,6 +150,7 @@ function rejected(status: number, body: unknown): HttpProblem {
   if (status === 401 || status === 403) return new HttpProblem(502, 'hermes_auth_failed', 'Hermes refused the companion\'s management token (HERMES_DASHBOARD_TOKEN)');
   if (status === 404) return new HttpProblem(404, 'hermes_not_found', detail ?? 'Hermes has no such item');
   if (status === 409) return new HttpProblem(409, 'hermes_conflict', detail ?? 'Hermes refused: the item is busy');
+  if (status === 410) return new HttpProblem(410, 'expired', detail ?? 'Hermes no longer has this item');
   if (status === 503) return new HttpProblem(503, 'hermes_busy', detail ?? 'Hermes is busy; try again', { retryAfter: 5 });
   if (status >= 400 && status < 500) return new HttpProblem(400, 'hermes_rejected', detail ?? 'Hermes refused the request');
   return new HttpProblem(502, 'hermes_error', detail ?? `Hermes answered ${String(status)}`);

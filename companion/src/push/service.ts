@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Logger } from 'pino';
 import type { Db } from '../db/db.ts';
 import { parseScopes, type Clock } from '../devices/devices.ts';
-import { decide, decideMessage, type PolicyDevice, type PolicyEvent, type PushIntent } from '../policy/decide.ts';
+import { decide, decideMessage, decidePairing, type PolicyDevice, type PolicyEvent, type PushIntent } from '../policy/decide.ts';
 import { PREVIEWS, PushError, topicPath, type PushAction, type PushPayload, type PushProvider, type PushRegistration } from './provider.ts';
 import { parseKeys, type WebPushKeys } from './webpush.ts';
 import type { ActionTokenStore } from './tokens.ts';
@@ -155,6 +155,28 @@ export class PushService {
           await this.deliver(reg, payload, 'default', null);
         } catch (err) {
           this.deps.log?.warn({ deviceId, taskId, err: err instanceof Error ? err.message : String(err) }, 'push failed');
+        }
+      }),
+    );
+    return ids;
+  }
+
+  /**
+   * Someone asked to talk to a bot on a messaging platform: one push to each
+   * device that may approve. The lock screen says only that; the app shows
+   * who in Needs you.
+   */
+  async notifyPairing(botId: string): Promise<string[]> {
+    const ids = decidePairing(this.devicesFor({ kind: 'pairing.requested', inboxItemId: null, botId, runId: null, answerable: true, expiresAt: null }));
+    await Promise.all(
+      ids.map(async (deviceId) => {
+        const reg = this.registrationOf(deviceId);
+        if (reg === null) return;
+        const payload = this.payload({ kind: 'pairing', botId, inboxItemId: null, runId: null, expiresAt: null });
+        try {
+          await this.deliver(reg, payload, 'high', null);
+        } catch (err) {
+          this.deps.log?.warn({ deviceId, botId, err: err instanceof Error ? err.message : String(err) }, 'push failed');
         }
       }),
     );

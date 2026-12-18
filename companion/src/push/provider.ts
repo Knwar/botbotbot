@@ -9,7 +9,7 @@ export interface PushRegistration {
   webpushKeys: WebPushKeys | null;
 }
 
-export type PushKindName = 'approval' | 'clarify' | 'failure' | 'message' | 'task' | 'test';
+export type PushKindName = 'approval' | 'clarify' | 'failure' | 'message' | 'task' | 'pairing' | 'test';
 
 export interface PushAction {
   label: string;
@@ -49,6 +49,7 @@ export const PREVIEWS: Readonly<Record<PushKindName, string>> = {
   failure: 'A task did not finish',
   message: 'Sent you a message',
   task: 'A task has news',
+  pairing: 'Someone asked to talk to your bot',
   test: 'Test notification',
 };
 

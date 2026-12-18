@@ -1520,6 +1520,380 @@ paths:
                 format: binary
         default:
           $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging:
+    get:
+      operationId: getBotMessaging
+      summary: The bot's messaging platforms (Telegram, Discord, WhatsApp, ...)
+      description: >
+        Each bot is a Hermes profile with its own platform connections. Every
+        platform Hermes knows is listed, set up or not, with its settings
+        (`fields`): secrets are never sent, only whether they are set; an
+        allowlist (`list`) carries its value. `available` are platforms from
+        Hermes's catalog that must be installed before they can be set up.
+        The platforms the companion itself uses (the bots' API, webhooks) are
+        left out.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: The platforms.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Messaging'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/catalog/{name}/install:
+    post:
+      operationId: installMessagingPlatform
+      summary: Install a platform from Hermes's catalog for the bot
+      description: Can take a minute (Hermes downloads it). A refusal is `ok:false` with Hermes's reason.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagingInstall'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/telegram/setup:
+    post:
+      operationId: startTelegramSetup
+      summary: Start Telegram's guided setup (a new bot made for you in Telegram)
+      description: >
+        Open `deepLink` in Telegram (or scan `qrPayload` from another device)
+        and confirm; Telegram makes the bot. Then poll
+        `GET .../telegram/setup/{setupId}` until `ready`, and apply it. The
+        setup service is Hermes's (Nous Research); the token never reaches the phone.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelegramSetupStart'
+      responses:
+        '201':
+          description: Started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramSetup'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/telegram/setup/{setupId}:
+    get:
+      operationId: getTelegramSetup
+      summary: Where Telegram's guided setup is
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SetupId'
+      responses:
+        '200':
+          description: The setup.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramSetupStatus'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: cancelTelegramSetup
+      summary: Give up Telegram's guided setup
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SetupId'
+      responses:
+        '204':
+          description: Cancelled.
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/telegram/setup/{setupId}/apply:
+    post:
+      operationId: applyTelegramSetup
+      summary: Save the bot Telegram made, with who may message it
+      description: Hermes saves the token and restarts the gateway itself; `restartNeeded` when that restart did not start.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SetupId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelegramSetupApply'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagingApplied'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/whatsapp/setup:
+    post:
+      operationId: startWhatsAppSetup
+      summary: Start linking WhatsApp (QR pairing)
+      description: >
+        Hermes starts its WhatsApp bridge, which shows a QR code
+        (`qrPayload`, once `status` is `waiting`) to scan from WhatsApp on the
+        phone whose number the bot will use: Settings, Linked devices, Link a
+        device. Poll `GET .../whatsapp/setup/{setupId}` until `connected`, then
+        apply. A number already linked answers `connected` at once unless
+        `reset`.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WhatsAppSetupStart'
+      responses:
+        '201':
+          description: Started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppSetup'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/whatsapp/setup/{setupId}:
+    get:
+      operationId: getWhatsAppSetup
+      summary: Where WhatsApp linking is (the QR code to show)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SetupId'
+      responses:
+        '200':
+          description: The setup.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatsAppSetup'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: cancelWhatsAppSetup
+      summary: Give up WhatsApp linking
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SetupId'
+      responses:
+        '204':
+          description: Cancelled.
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/whatsapp/setup/{setupId}/apply:
+    post:
+      operationId: applyWhatsAppSetup
+      summary: Turn WhatsApp on with the linked number
+      description: >
+        DMs from people not allowed ask to pair (they show in Needs you).
+        Hermes restarts the gateway itself; `restartNeeded` when that restart
+        did not start.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/SetupId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WhatsAppSetupApply'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagingApplied'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/access:
+    get:
+      operationId: getBotAccess
+      summary: Who asked to message the bot, and who may
+      description: >
+        `pending`: people who messaged the bot on a platform and were sent a
+        pairing code (requests last an hour; ones denied in the app are left
+        out). `approved`: people paired with the bot. Allowlists are platform
+        settings (`GET /bots/{id}/messaging`).
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      responses:
+        '200':
+          description: The bot's access.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BotAccess'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/access/approve:
+    post:
+      operationId: approvePairing
+      summary: Let the person who asked talk to the bot
+      description: 410 `expired` when Hermes no longer has the request. Sends `pairing.changed`.
+      x-scope: approve
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PairingAnswer'
+      responses:
+        '204':
+          description: Approved.
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/access/deny:
+    post:
+      operationId: denyPairing
+      summary: Turn a request down
+      description: >
+        Hermes has no per-request refusal: the request leaves Needs you, is
+        never approved, and Hermes drops it when it expires. Sends
+        `pairing.changed`.
+      x-scope: approve
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PairingAnswer'
+      responses:
+        '204':
+          description: Denied.
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/access/revoke:
+    post:
+      operationId: revokePairing
+      summary: Take a paired person's access away
+      x-scope: approve
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PairingRevoke'
+      responses:
+        '204':
+          description: Revoked.
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/{platform}:
+    put:
+      operationId: updateMessagingPlatform
+      summary: Turn a platform on or off, and change its settings
+      description: >
+        `values` sets settings (an empty value keeps what is saved: secrets
+        are never sent back, so leave them empty to keep them); `clear`
+        removes them. Hermes applies the change to the running gateway when
+        it can; `restartNeeded` when only a gateway restart will.
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/PlatformId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessagingPlatformUpdate'
+      responses:
+        '200':
+          description: Saved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagingSaved'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: removeMessagingPlatform
+      summary: Disconnect a platform (off, and its saved settings removed)
+      x-scope: admin
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/PlatformId'
+      responses:
+        '200':
+          description: Removed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagingSaved'
+        default:
+          $ref: '#/components/responses/Problem'
+  /bots/{id}/messaging/{platform}/test:
+    post:
+      operationId: testMessagingPlatform
+      summary: Is the platform connected, and can anyone reach the bot on it
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/PlatformId'
+      responses:
+        '200':
+          description: Hermes's verdict.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagingTest'
+        default:
+          $ref: '#/components/responses/Problem'
+  /pairing-requests:
+    get:
+      operationId: listPairingRequests
+      summary: Every bot's open pairing requests (Needs you)
+      description: >
+        People who messaged a bot on a platform and wait to be let in. The
+        companion checks Hermes every 20 s and pushes each new request once
+        (kind `pairing`) to the devices with scope `approve`; `pairing.changed`
+        on `GET /events` says when to fetch again.
+      x-scope: chat
+      responses:
+        '200':
+          description: The requests, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PairingRequest'
+        default:
+          $ref: '#/components/responses/Problem'
   /tasks:
     get:
       operationId: listTasks
@@ -2308,6 +2682,21 @@ components:
       schema:
         type: string
         pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$'
+    PlatformId:
+      name: platform
+      in: path
+      required: true
+      description: A messaging platform as Hermes names it (`telegram`, `discord`, `whatsapp`, ...).
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9_]{0,63}$'
+    SetupId:
+      name: setupId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_-]{1,128}$'
     BotId:
       name: id
       in: path
@@ -2592,7 +2981,7 @@ components:
           type: string
         kind:
           type: string
-          enum: [approval, clarify, failure, message, task, test]
+          enum: [approval, clarify, failure, message, task, pairing, test]
         botId:
           type: string
         messageId:
@@ -2610,7 +2999,7 @@ components:
           format: date-time
         preview:
           type: string
-          enum: [Needs your approval, Has a question for you, A task did not finish, Sent you a message, A task has news, Test notification]
+          enum: [Needs your approval, Has a question for you, A task did not finish, Sent you a message, A task has news, Someone asked to talk to your bot, Test notification]
         actions:
           type: array
           maxItems: 2
@@ -2871,6 +3260,7 @@ components:
         - $ref: '#/components/schemas/CompanionTaskEvent'
         - $ref: '#/components/schemas/CompanionRoomEvent'
         - $ref: '#/components/schemas/CompanionAppearanceEvent'
+        - $ref: '#/components/schemas/CompanionPairingEvent'
       discriminator:
         propertyName: kind
         mapping:
@@ -2889,6 +3279,7 @@ components:
           task.run: '#/components/schemas/CompanionTaskEvent'
           room.changed: '#/components/schemas/CompanionRoomEvent'
           appearance.changed: '#/components/schemas/CompanionAppearanceEvent'
+          pairing.changed: '#/components/schemas/CompanionPairingEvent'
     # ── Proxied Hermes subset (x-proxied paths). Provisional: phase 0 copies
     # the real shapes from the pinned Hermes and the contract test checks
     # them. Until then they name the fields the app relies on and allow more.
@@ -4115,3 +4506,335 @@ components:
         roomId:
           type: [string, 'null']
           description: null = every room may have changed.
+    MessagingField:
+      type: object
+      description: One setting of a platform, as Hermes describes it.
+      required: [key, label, description, help, url, required, secret, list, advanced, set, value]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        help:
+          type: string
+        url:
+          type: [string, 'null']
+          description: Where to get the value (a developer console), when Hermes names one.
+        required:
+          type: boolean
+        secret:
+          type: boolean
+          description: A token or password; its value never leaves the machine.
+        list:
+          type: boolean
+          description: A comma-separated list of IDs (an allowlist), with its value.
+        advanced:
+          type: boolean
+        set:
+          type: boolean
+        value:
+          type: [string, 'null']
+          description: Only for `list` settings; null for every other one.
+    MessagingPlatform:
+      type: object
+      required: [id, name, description, docsUrl, enabled, configured, state, errorMessage, gatewayRunning, fields, whatsappMode]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        docsUrl:
+          type: [string, 'null']
+        enabled:
+          type: boolean
+        configured:
+          type: boolean
+          description: Every required setting is saved.
+        state:
+          type: string
+          description: >
+            Hermes's word: connected, connecting, retrying, disabled,
+            not_configured, pending_restart (saved, applies when the gateway
+            restarts), gateway_stopped, startup_failed, fatal, ...
+        errorMessage:
+          type: [string, 'null']
+        gatewayRunning:
+          type: boolean
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessagingField'
+        whatsappMode:
+          type: [string, 'null']
+          description: On WhatsApp, `bot` or `self-chat` once linked.
+    MessagingCatalogEntry:
+      type: object
+      required: [name, title, summary, badge, blockedReason]
+      properties:
+        name:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        badge:
+          type: [string, 'null']
+        blockedReason:
+          type: [string, 'null']
+          description: Why it cannot be installed from here; null when it can.
+    Messaging:
+      type: object
+      required: [gatewayRunning, platforms, available]
+      properties:
+        gatewayRunning:
+          type: boolean
+        platforms:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessagingPlatform'
+        available:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessagingCatalogEntry'
+    MessagingPlatformUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        enabled:
+          type: boolean
+        values:
+          type: object
+          maxProperties: 40
+          propertyNames:
+            pattern: '^[A-Z][A-Z0-9_]{0,99}$'
+          additionalProperties:
+            type: string
+            maxLength: 4000
+        clear:
+          type: array
+          maxItems: 40
+          items:
+            type: string
+            pattern: '^[A-Z][A-Z0-9_]{0,99}$'
+    MessagingSaved:
+      type: object
+      required: [restartNeeded, state, detail]
+      properties:
+        restartNeeded:
+          type: boolean
+          description: Hermes could not apply the change to the running gateway; it applies on the next restart.
+        state:
+          type: [string, 'null']
+        detail:
+          type: [string, 'null']
+    MessagingTest:
+      type: object
+      required: [ok, state, message, posture]
+      properties:
+        ok:
+          type: boolean
+        state:
+          type: [string, 'null']
+        message:
+          type: string
+        posture:
+          type: [string, 'null']
+          description: When connected, who can reach the bot (open, allowlist, pairing, deny_all).
+    MessagingInstall:
+      type: object
+      required: [ok, platforms, error]
+      properties:
+        ok:
+          type: boolean
+        platforms:
+          type: array
+          items:
+            type: string
+        error:
+          type: [string, 'null']
+    MessagingApplied:
+      type: object
+      required: [restartNeeded, botUsername]
+      properties:
+        restartNeeded:
+          type: boolean
+        botUsername:
+          type: [string, 'null']
+    TelegramSetupStart:
+      type: object
+      additionalProperties: false
+      properties:
+        botName:
+          type: string
+          maxLength: 64
+    TelegramSetup:
+      type: object
+      required: [setupId, deepLink, qrPayload, suggestedUsername, expiresAt]
+      properties:
+        setupId:
+          type: string
+        deepLink:
+          type: string
+        qrPayload:
+          type: string
+        suggestedUsername:
+          type: [string, 'null']
+        expiresAt:
+          type: [string, 'null']
+    TelegramSetupStatus:
+      type: object
+      required: [status, botUsername, ownerUserId, expiresAt]
+      properties:
+        status:
+          type: string
+          enum: [waiting, ready, expired]
+        botUsername:
+          type: [string, 'null']
+        ownerUserId:
+          type: [string, 'null']
+          description: The Telegram user who made the bot; the app suggests them as allowed.
+        expiresAt:
+          type: [string, 'null']
+    TelegramSetupApply:
+      type: object
+      additionalProperties: false
+      required: [allowedUserIds]
+      properties:
+        allowedUserIds:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            pattern: '^[0-9]{1,20}$'
+    WhatsAppSetupStart:
+      type: object
+      additionalProperties: false
+      properties:
+        mode:
+          type: string
+          enum: [bot, self-chat]
+          description: '`bot`: the bot has its own number. `self-chat`: you talk to it in your own "Message yourself" chat.'
+        allowedUsers:
+          type: string
+          maxLength: 2000
+        reset:
+          type: boolean
+          description: Unlink the number linked now and link again.
+    WhatsAppSetup:
+      type: object
+      required: [setupId, status, qrPayload, expiresAt, mode, accountName, accountPhone, error]
+      properties:
+        setupId:
+          type: string
+        status:
+          type: string
+          description: installing, starting, waiting (show `qrPayload`), connected, error, expired, cancelled.
+        qrPayload:
+          type: [string, 'null']
+        expiresAt:
+          type: [string, 'null']
+        mode:
+          type: [string, 'null']
+        accountName:
+          type: [string, 'null']
+        accountPhone:
+          type: [string, 'null']
+        error:
+          type: [string, 'null']
+    WhatsAppSetupApply:
+      type: object
+      additionalProperties: false
+      properties:
+        mode:
+          type: string
+          enum: [bot, self-chat]
+        allowedUsers:
+          type: string
+          maxLength: 2000
+    PairingRequest:
+      type: object
+      required: [botId, platform, requestId, userId, userName, firstSeenAt]
+      properties:
+        botId:
+          type: string
+        platform:
+          type: string
+        requestId:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: [string, 'null']
+        firstSeenAt:
+          type: string
+          format: date-time
+    PairedUser:
+      type: object
+      required: [platform, userId, userName, approvedAt]
+      properties:
+        platform:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: [string, 'null']
+        approvedAt:
+          type: [string, 'null']
+          format: date-time
+    BotAccess:
+      type: object
+      required: [pending, approved]
+      properties:
+        pending:
+          type: array
+          items:
+            $ref: '#/components/schemas/PairingRequest'
+        approved:
+          type: array
+          items:
+            $ref: '#/components/schemas/PairedUser'
+    PairingAnswer:
+      type: object
+      additionalProperties: false
+      required: [platform, requestId]
+      properties:
+        platform:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9_]{0,63}$'
+        requestId:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{1,128}$'
+    PairingRevoke:
+      type: object
+      additionalProperties: false
+      required: [platform, userId]
+      properties:
+        platform:
+          type: string
+          pattern: '^[a-z0-9][a-z0-9_]{0,63}$'
+        userId:
+          type: string
+          minLength: 1
+          maxLength: 200
+    CompanionPairingEvent:
+      type: object
+      required: [seq, kind, botId, runId, at]
+      additionalProperties: true
+      properties:
+        seq:
+          type: integer
+        kind:
+          type: string
+          const: pairing.changed
+        botId:
+          type: [string, 'null']
+        runId:
+          type: [string, 'null']
+        at:
+          type: string
+          format: date-time

@@ -8,9 +8,12 @@ import { activity } from './collector.ts';
 import * as cfg from './configfile.ts';
 import type { ControlDeps } from './deps.ts';
 import * as machine from './machine.ts';
+import * as messaging from './messaging.ts';
 import { getMedia } from './media.ts';
 import { requireBot } from './deps.ts';
 import * as models from './models.ts';
+import * as pairing from './pairing.ts';
+import type { PairingWatcher } from './pairing.ts';
 import * as rooms from './rooms.ts';
 import * as tasks from './tasks.ts';
 
@@ -26,8 +29,10 @@ const int = (v: string | undefined, fallback: number, max: number): number => {
   return Number.isInteger(n) && n > 0 ? Math.min(n, max) : fallback;
 };
 
-/** The management routes (bots, tasks, activity, machine, models, capabilities, config, rooms). */
-export function makeControlHandlers(d: ControlDeps): Handlers {
+/** The management routes (bots, tasks, activity, machine, models, capabilities, config, rooms, messaging). */
+export function makeControlHandlers(d: ControlDeps, watcher: PairingWatcher): Handlers {
+  const setups = new messaging.SetupOwners();
+  const deviceId = (req: Req): string => deviceOf(req).id;
   return {
     // ── bots ──
     getBotMedia: async (req: Req, reply: Rep) => {
@@ -115,6 +120,96 @@ export function makeControlHandlers(d: ControlDeps): Handlers {
         .header('cache-control', 'private, max-age=31536000, immutable')
         .header('x-content-type-options', 'nosniff')
         .send(img.bytes);
+    },
+
+    // ── messaging platforms ──
+    getBotMessaging: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return messaging.getMessaging(d, params(req).id ?? '');
+    },
+    updateMessagingPlatform: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', platform = '' } = params(req);
+      return messaging.updatePlatform(d, id, platform, body<messaging.PlatformUpdate>(req));
+    },
+    removeMessagingPlatform: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', platform = '' } = params(req);
+      return messaging.removePlatform(d, id, platform);
+    },
+    testMessagingPlatform: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', platform = '' } = params(req);
+      return messaging.testPlatform(d, id, platform);
+    },
+    installMessagingPlatform: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', name = '' } = params(req);
+      return messaging.installCatalog(d, id, name);
+    },
+    startTelegramSetup: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return reply.code(201).send(await messaging.startTelegram(d, setups, params(req).id ?? '', body<{ botName?: string }>(req).botName));
+    },
+    getTelegramSetup: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', setupId = '' } = params(req);
+      return messaging.telegramStatus(d, setups, id, setupId);
+    },
+    applyTelegramSetup: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', setupId = '' } = params(req);
+      return messaging.applyTelegram(d, setups, id, setupId, body<{ allowedUserIds: string[] }>(req).allowedUserIds);
+    },
+    cancelTelegramSetup: async (req: Req, reply: Rep) => {
+      const { id = '', setupId = '' } = params(req);
+      await messaging.cancelSetup(d, setups, id, 'telegram', setupId);
+      return reply.code(204).send();
+    },
+    startWhatsAppSetup: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return reply.code(201).send(await messaging.startWhatsApp(d, setups, params(req).id ?? '', body<messaging.WhatsAppStart>(req)));
+    },
+    getWhatsAppSetup: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', setupId = '' } = params(req);
+      return messaging.whatsappStatus(d, setups, id, setupId);
+    },
+    applyWhatsAppSetup: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      const { id = '', setupId = '' } = params(req);
+      return messaging.applyWhatsApp(d, setups, id, setupId, body<{ mode?: 'bot' | 'self-chat'; allowedUsers?: string }>(req));
+    },
+    cancelWhatsAppSetup: async (req: Req, reply: Rep) => {
+      const { id = '', setupId = '' } = params(req);
+      await messaging.cancelSetup(d, setups, id, 'whatsapp', setupId);
+      return reply.code(204).send();
+    },
+
+    // ── who may message a bot (DM pairing) ──
+    listPairingRequests: async (_req: Req, reply: Rep) => {
+      noStore(reply);
+      await watcher.tick();
+      return watcher.open();
+    },
+    getBotAccess: async (req: Req, reply: Rep) => {
+      noStore(reply);
+      return pairing.getAccess(d, watcher, params(req).id ?? '');
+    },
+    approvePairing: async (req: Req, reply: Rep) => {
+      const b = body<{ platform: string; requestId: string }>(req);
+      await pairing.approve(d, watcher, params(req).id ?? '', b.platform, b.requestId, deviceId(req));
+      return reply.code(204).send();
+    },
+    denyPairing: async (req: Req, reply: Rep) => {
+      const b = body<{ platform: string; requestId: string }>(req);
+      pairing.deny(d, watcher, params(req).id ?? '', b.platform, b.requestId, deviceId(req));
+      return reply.code(204).send();
+    },
+    revokePairing: async (req: Req, reply: Rep) => {
+      const b = body<{ platform: string; userId: string }>(req);
+      await pairing.revoke(d, params(req).id ?? '', b.platform, b.userId);
+      return reply.code(204).send();
     },
 
     // ── tasks ──

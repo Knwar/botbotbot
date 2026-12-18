@@ -34,6 +34,7 @@ import { RunCollector } from './control/collector.ts';
 import { DashboardClient } from './control/dashboard.ts';
 import type { ControlDeps } from './control/deps.ts';
 import { makeControlHandlers } from './control/handlers.ts';
+import { PairingWatcher } from './control/pairing.ts';
 import { watchRooms } from './control/rooms.ts';
 import { DashboardSocket } from './control/socket.ts';
 
@@ -76,6 +77,8 @@ export interface AppCore extends HandlerDeps {
   /** What the management routes share (Hermes's dashboard, its socket). */
   controlDeps: ControlDeps;
   collector: RunCollector;
+  /** Pairing requests from messaging platforms (Needs you, pushes). */
+  pairing: PairingWatcher;
 }
 
 declare module 'fastify' {
@@ -110,7 +113,7 @@ export interface AppDeps {
   controlFetch?: typeof fetch;
   /** Tests only: a WebSocket class for the dashboard socket. */
   WebSocketImpl?: typeof WebSocket;
-  /** The run collector's poll interval (default 30 s); 0 = do not start it (tests drive `core.collector.tick()`). */
+  /** The run collector's and pairing watcher's poll interval (default 30 s / 20 s); 0 = start neither (tests drive `tick()`). */
   collectorIntervalMs?: number;
   /** Tests only: another contract and its handlers (or a function of the core). */
   contract?: OpenApiDoc;
@@ -228,6 +231,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
   const collector = new RunCollector(controlDeps, deps.collectorIntervalMs || 30_000);
   if (deps.collectorIntervalMs !== 0) collector.start();
+  const pairing = new PairingWatcher(controlDeps, deps.collectorIntervalMs || 20_000);
+  if (deps.collectorIntervalMs !== 0) pairing.start();
   const unwatchRooms = dashboard.configured && deps.collectorIntervalMs !== 0 ? watchRooms(controlDeps) : () => undefined;
   const pushRoutes = makePushHandlers({
     push,
@@ -242,7 +247,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     pushRoutes,
     controlDeps,
     collector,
-    control: makeControlHandlers(controlDeps),
+    pairing,
+    control: makeControlHandlers(controlDeps, pairing),
     db,
     devices,
     streams,
@@ -264,6 +270,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.addHook('onClose', (_instance, done) => {
     clearInterval(pruneTimer);
     collector.stop();
+    pairing.stop();
     unwatchRooms();
     socket.close();
     streams.unwatch();
