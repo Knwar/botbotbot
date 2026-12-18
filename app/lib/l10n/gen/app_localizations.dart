@@ -4725,6 +4725,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Showing the last {count} messages.'**
   String otherChatLastRows(int count);
+
+  /// Tooltip of the composer pill that shows and changes the model a chat uses.
+  ///
+  /// In en, this message translates to:
+  /// **'Model for this chat'**
+  String get chatModelPill;
+
+  /// Title of the model picker opened from a chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Model for this chat'**
+  String get chatModelPickTitle;
+
+  /// First row of a chat's model picker: the chat uses its bot's model, named.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the bot ({model})'**
+  String chatModelSameAsBot(String model);
+
+  /// First row of a chat's model picker when the bot's model is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the bot'**
+  String get chatModelSameAsBotNoModel;
+
+  /// Composer pill showing a chat's reasoning effort; level is already translated (Off, Low, High, Bot's default).
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning: {level}'**
+  String chatReasoningPill(String level);
+
+  /// Tooltip of the composer pill that changes a chat's reasoning effort.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning effort for this chat'**
+  String get chatReasoningPillTooltip;
+
+  /// A reasoning effort level, from Hermes's names.
+  ///
+  /// In en, this message translates to:
+  /// **'{level, select, none{Off} minimal{Minimal} low{Low} medium{Medium} high{High} xhigh{Extra high} max{Max} ultra{Ultra} other{{level}}}'**
+  String chatReasoningLevel(String level);
+
+  /// Reasoning effort when the chat uses its bot's setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot\'s default'**
+  String get chatReasoningDefault;
+
+  /// Title of the sheet that changes a chat's reasoning effort.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning effort'**
+  String get chatReasoningTitle;
+
+  /// Note under the title of the reasoning effort sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'How long the model thinks before it answers. More is slower and costs more. Applies from the next message.'**
+  String get chatReasoningAbout;
+
+  /// First row of the reasoning effort sheet: the chat uses the bot's setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the bot'**
+  String get chatReasoningSameAsBot;
+
+  /// Snackbar after a chat's model or reasoning effort changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies from the next message'**
+  String get chatSettingsSaved;
 }
 
 class _AppLocalizationsDelegate

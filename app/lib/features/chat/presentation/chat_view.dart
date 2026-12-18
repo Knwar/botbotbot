@@ -23,6 +23,7 @@ import '../../chats/presentation/chats_format.dart' show failureText;
 import '../../inbox/presentation/inbox_card.dart';
 import 'activity_row.dart';
 import 'chat_markdown.dart';
+import 'chat_settings_bar.dart';
 import 'composer_media.dart';
 import 'side_chat_actions.dart' show TextEditDialog;
 
@@ -657,6 +658,7 @@ class _ChatViewState extends ConsumerState<ChatView> {
             }
           },
         ),
+        ChatSettingsBar(thread: (botId: _t.botId, sessionId: _t.sessionId)),
         _Composer(
           controller: _text,
           hint: l10n.chatComposerHint(_t.botName),

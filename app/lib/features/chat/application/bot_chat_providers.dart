@@ -163,3 +163,13 @@ final otherChatTranscriptProvider =
 
 /// How many messages of another conversation are read.
 const otherChatRows = 500;
+
+/// A chat's own model and reasoning effort, and its bot's model
+/// (`GET /bots/{id}/sessions/{sid}/settings`).
+final chatSettingsProvider = FutureProvider.family<api.ChatSettings, BotThread>(
+  (ref, thread) => manage(
+    () => ref
+        .watch(apiClientProvider)
+        .getChatSettings(id: thread.botId, sid: thread.sessionId!),
+  ),
+);

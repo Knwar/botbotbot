@@ -3971,5 +3971,68 @@
         "type": "int"
       }
     }
+  },
+  "chatModelPill": "Model for this chat",
+  "@chatModelPill": {
+    "description": "Tooltip of the composer pill that shows and changes the model a chat uses."
+  },
+  "chatModelPickTitle": "Model for this chat",
+  "@chatModelPickTitle": {
+    "description": "Title of the model picker opened from a chat."
+  },
+  "chatModelSameAsBot": "Same as the bot ({model})",
+  "@chatModelSameAsBot": {
+    "description": "First row of a chat's model picker: the chat uses its bot's model, named.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "chatModelSameAsBotNoModel": "Same as the bot",
+  "@chatModelSameAsBotNoModel": {
+    "description": "First row of a chat's model picker when the bot's model is unknown."
+  },
+  "chatReasoningPill": "Reasoning: {level}",
+  "@chatReasoningPill": {
+    "description": "Composer pill showing a chat's reasoning effort; level is already translated (Off, Low, High, Bot's default).",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReasoningPillTooltip": "Reasoning effort for this chat",
+  "@chatReasoningPillTooltip": {
+    "description": "Tooltip of the composer pill that changes a chat's reasoning effort."
+  },
+  "chatReasoningLevel": "{level, select, none{Off} minimal{Minimal} low{Low} medium{Medium} high{High} xhigh{Extra high} max{Max} ultra{Ultra} other{{level}}}",
+  "@chatReasoningLevel": {
+    "description": "A reasoning effort level, from Hermes's names.",
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReasoningDefault": "Bot's default",
+  "@chatReasoningDefault": {
+    "description": "Reasoning effort when the chat uses its bot's setting."
+  },
+  "chatReasoningTitle": "Reasoning effort",
+  "@chatReasoningTitle": {
+    "description": "Title of the sheet that changes a chat's reasoning effort."
+  },
+  "chatReasoningAbout": "How long the model thinks before it answers. More is slower and costs more. Applies from the next message.",
+  "@chatReasoningAbout": {
+    "description": "Note under the title of the reasoning effort sheet."
+  },
+  "chatReasoningSameAsBot": "Same as the bot",
+  "@chatReasoningSameAsBot": {
+    "description": "First row of the reasoning effort sheet: the chat uses the bot's setting."
+  },
+  "chatSettingsSaved": "Applies from the next message",
+  "@chatSettingsSaved": {
+    "description": "Snackbar after a chat's model or reasoning effort changed."
   }
 }

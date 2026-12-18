@@ -3035,4 +3035,58 @@ class AppLocalizationsEn extends AppLocalizations {
   String otherChatLastRows(int count) {
     return 'Showing the last $count messages.';
   }
+
+  @override
+  String get chatModelPill => 'Model for this chat';
+
+  @override
+  String get chatModelPickTitle => 'Model for this chat';
+
+  @override
+  String chatModelSameAsBot(String model) {
+    return 'Same as the bot ($model)';
+  }
+
+  @override
+  String get chatModelSameAsBotNoModel => 'Same as the bot';
+
+  @override
+  String chatReasoningPill(String level) {
+    return 'Reasoning: $level';
+  }
+
+  @override
+  String get chatReasoningPillTooltip => 'Reasoning effort for this chat';
+
+  @override
+  String chatReasoningLevel(String level) {
+    String _temp0 = intl.Intl.selectLogic(level, {
+      'none': 'Off',
+      'minimal': 'Minimal',
+      'low': 'Low',
+      'medium': 'Medium',
+      'high': 'High',
+      'xhigh': 'Extra high',
+      'max': 'Max',
+      'ultra': 'Ultra',
+      'other': '$level',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get chatReasoningDefault => 'Bot\'s default';
+
+  @override
+  String get chatReasoningTitle => 'Reasoning effort';
+
+  @override
+  String get chatReasoningAbout =>
+      'How long the model thinks before it answers. More is slower and costs more. Applies from the next message.';
+
+  @override
+  String get chatReasoningSameAsBot => 'Same as the bot';
+
+  @override
+  String get chatSettingsSaved => 'Applies from the next message';
 }

@@ -12,6 +12,7 @@ import 'package:botbotbot/features/chat/presentation/bot_chat_screen.dart';
 import 'package:botbotbot/features/chat/presentation/search_chats_screen.dart';
 import 'package:botbotbot/features/chat/presentation/threads_screen.dart';
 import 'package:companion_api/companion_api.dart' as api;
+import 'package:dio/dio.dart' show RequestOptions;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -27,8 +28,38 @@ void main() {
   late FakeGateway gateway;
   late SyncEngine engine;
   late GoRouter router;
+  late FakeCompanion companion;
+  late Map<String, Object?> settings;
 
   setUp(() {
+    settings = {
+      'model': null,
+      'provider': null,
+      'reasoningEffort': null,
+      'bot': {'provider': 'anthropic', 'model': 'claude-sonnet'},
+      'reasoning': true,
+      'efforts': ['none', 'low', 'medium', 'high'],
+    };
+    Object? settingsRoute(RequestOptions o) {
+      if (o.method == 'PUT') {
+        final b = FakeCompanion.body(o);
+        if (b.containsKey('model')) {
+          final m = b['model'] as String;
+          settings['model'] = m.isEmpty ? null : m;
+          settings['provider'] = m.isEmpty ? null : b['provider'];
+        }
+        if (b['reasoningEffort'] case final String e) {
+          settings['reasoningEffort'] = e.isEmpty ? null : e;
+        }
+      }
+      return settings;
+    }
+
+    companion = FakeCompanion({
+      'GET /bots/scout/sessions/bot-chat/settings': settingsRoute,
+      'PUT /bots/scout/sessions/bot-chat/settings': settingsRoute,
+      'GET /models': (o) => modelsJson(),
+    });
     db = memoryDatabase();
     gateway = FakeGateway();
     engine = SyncEngine(db: db, gateway: gateway, serverId: _server);
@@ -50,6 +81,7 @@ void main() {
   }
 
   List<Override> overrides({List<api.Task>? tasks}) => [
+    companion.override,
     serverUrlProvider.overrideWith(PairedUrl.new),
     syncEngineProvider.overrideWithValue(engine),
     gatewayProvider.overrideWithValue(gateway),
@@ -477,6 +509,125 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       await settle(tester);
       expect(find.text('No chats match “zebra”'), findsOneWidget);
+    });
+  });
+
+  group('Model and reasoning of a chat', () {
+    testWidgets('the pills show the bot\'s model and default effort', (
+      tester,
+    ) async {
+      await pump(tester, '/bots/scout');
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('chat-model-pill')),
+          matching: find.text('claude-sonnet'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text("Reasoning: Bot's default"), findsOneWidget);
+    });
+
+    testWidgets('a model picked for the chat is saved, and Same as the bot '
+        'goes back', (tester) async {
+      await pump(tester, '/bots/scout');
+      await tester.tap(find.byKey(const ValueKey('chat-model-pill')));
+      await settle(tester);
+      expect(find.text('Model for this chat'), findsWidgets);
+      expect(find.text('Same as the bot (claude-sonnet)'), findsOneWidget);
+      await tester.tap(find.text('small/model'));
+      await settle(tester);
+
+      final put = companion.sent('PUT /bots/scout/sessions/bot-chat/settings');
+      expect(FakeCompanion.body(put.single), {
+        'model': 'small/model',
+        'provider': 'openrouter',
+      });
+      expect(find.text('Applies from the next message'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('chat-model-pill')),
+          matching: find.text('small/model'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('chat-model-pill')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('model-follow-default')));
+      await settle(tester);
+      expect(
+        FakeCompanion.body(
+          companion.sent('PUT /bots/scout/sessions/bot-chat/settings').last,
+        ),
+        {'model': '', 'provider': ''},
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('chat-model-pill')),
+          matching: find.text('claude-sonnet'),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the effort offers the model\'s levels; Same as the bot '
+        'clears it', (tester) async {
+      await pump(tester, '/bots/scout');
+      await tester.tap(find.byKey(const ValueKey('chat-reasoning-pill')));
+      await settle(tester);
+      expect(find.text('Reasoning effort'), findsOneWidget);
+      expect(find.text('Off'), findsOneWidget);
+      expect(find.text('Extra high'), findsNothing);
+      await tester.tap(find.text('High'));
+      await settle(tester);
+      expect(
+        FakeCompanion.body(
+          companion.sent('PUT /bots/scout/sessions/bot-chat/settings').single,
+        ),
+        {'reasoningEffort': 'high'},
+      );
+      expect(find.text('Reasoning: High'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('chat-reasoning-pill')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('reasoning-bot')));
+      await settle(tester);
+      expect(
+        FakeCompanion.body(
+          companion.sent('PUT /bots/scout/sessions/bot-chat/settings').last,
+        ),
+        {'reasoningEffort': ''},
+      );
+      expect(find.text("Reasoning: Bot's default"), findsOneWidget);
+    });
+
+    testWidgets('a model without reasoning has no effort pill', (tester) async {
+      settings['reasoning'] = false;
+      settings['efforts'] = <String>[];
+      await pump(tester, '/bots/scout');
+      expect(find.byKey(const ValueKey('chat-model-pill')), findsOneWidget);
+      expect(find.byKey(const ValueKey('chat-reasoning-pill')), findsNothing);
+    });
+
+    testWidgets('a refused change says why and keeps the pill', (tester) async {
+      companion.routes['PUT /bots/scout/sessions/bot-chat/settings'] = (o) =>
+          refusal('Hermes did not take the model', status: 409);
+      await pump(tester, '/bots/scout');
+      await tester.tap(find.byKey(const ValueKey('chat-reasoning-pill')));
+      await settle(tester);
+      await tester.tap(find.text('Low'));
+      await settle(tester);
+      expect(find.text('Hermes did not take the model'), findsOneWidget);
+      expect(find.text("Reasoning: Bot's default"), findsOneWidget);
+    });
+
+    testWidgets('without the settings route there are no pills', (
+      tester,
+    ) async {
+      companion.routes.remove('GET /bots/scout/sessions/bot-chat/settings');
+      await pump(tester, '/bots/scout');
+      expect(find.byKey(const ValueKey('chat-model-pill')), findsNothing);
+      expect(find.byKey(const ValueKey('chat-reasoning-pill')), findsNothing);
     });
   });
 }
