@@ -100,6 +100,10 @@ export function makeControlHandlers(d: ControlDeps): Handlers {
       await tasks.runTask(d, id, jid);
       return reply.code(202).send(tasks.taskJson(d, await tasks.getJob(d, id, jid), id));
     },
+    stopTask: async (req: Req) => {
+      const { id = '', jid = '' } = params(req);
+      return tasks.stopTask(d, id, jid);
+    },
     listTaskRuns: async (req: Req, reply: Rep) => {
       noStore(reply);
       const { id = '', jid = '' } = params(req);

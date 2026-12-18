@@ -44,6 +44,9 @@ function fakeDashboard(): { fetch: typeof fetch; calls: Call[]; state: DashState
     if (url.origin !== DASH) return Response.json({ data: [] });
     if (new Headers(init?.headers).get('authorization') !== `Bearer ${TOKEN}`) return Response.json({ detail: 'no' }, { status: 401 });
     const route = `${method} ${url.pathname}`;
+    if (method === 'POST' && /^\/api\/cron\/jobs\/[^/]+\/cancel$/.test(url.pathname)) {
+      return Response.json({ cancelled: url.pathname.includes('b1'), job_id: 'x' });
+    }
     const modelPut = /^\/api\/profiles\/([^/]+)\/model$/.exec(url.pathname);
     if (method === 'PUT' && modelPut !== null) {
       state.models[decodeURIComponent(modelPut[1] ?? '')] = body as { provider: string; model: string };
@@ -124,6 +127,15 @@ describe('management routes against a fake Hermes dashboard', () => {
     await stub.close();
     db.close();
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('POST /bots/{id}/tasks/{jid}/stop cancels the live run through the dashboard', async () => {
+    const res = await app.inject({ method: 'POST', url: '/bots/research/tasks/0000000000b1/stop', headers: auth });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ stopped: true });
+    expect(dash.calls.at(-1)).toMatchObject({ method: 'POST', path: '/api/cron/jobs/0000000000b1/cancel', profile: 'research' });
+    const idle = await app.inject({ method: 'POST', url: '/bots/default/tasks/0000000000a1/stop', headers: auth });
+    expect(idle.json()).toEqual({ stopped: false });
   });
 
   it('GET /bots/{id}/sessions/archived lists the archived chats from the dashboard, for that profile only', async () => {

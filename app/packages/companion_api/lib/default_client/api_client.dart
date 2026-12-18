@@ -24,6 +24,7 @@ import 'models/accepted.dart' show Accepted;
 import 'models/ack_push_request.dart' show AckPushRequest;
 import 'models/action_outcome.dart' as models show ActionOutcome;
 import 'models/activity.dart' show Activity;
+import 'models/archived_sessions.dart' show ArchivedSessions;
 import 'models/bot.dart' show Bot;
 import 'models/bot_chat_ref.dart' show BotChatRef;
 import 'models/bot_create.dart' show BotCreate;
@@ -93,6 +94,7 @@ import 'models/start_provider_sign_in_provider.dart'
 import 'models/task.dart' show Task;
 import 'models/task_create.dart' show TaskCreate;
 import 'models/task_run.dart' as models show TaskRun;
+import 'models/task_stop.dart' show TaskStop;
 import 'models/task_update.dart' show TaskUpdate;
 
 part 'api_client.g.dart';
@@ -1848,6 +1850,69 @@ abstract class ApiClient {
     /// The bot (Hermes profile) ID, `default` for the root profile.
     @Path('id') required String id,
   });
+  Future<ArchivedSessions> _listArchivedSessionsWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/sessions/archived",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return ArchivedSessions.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// The bot's archived chats
+  ///
+  /// Hermes's session list leaves archived sessions out; this asks Hermes's dashboard for them (chats made through the API only). 503 `dashboard_not_configured` without Hermes management.
+  @GET('/bots/{id}/sessions/archived')
+  Future<ArchivedSessions> listArchivedSessions({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+  });
 
   /// A file a bot named in a reply (`MEDIA:<path>`)
   ///
@@ -2249,6 +2314,71 @@ abstract class ApiClient {
   /// Run the task now (on the scheduler's next tick, within a minute)
   @POST('/bots/{id}/tasks/{jid}/run')
   Future<Task> runTask({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+    @Path('jid') required String jid,
+  });
+  Future<TaskStop> _stopTaskWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String jid,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/tasks/" + jid.toString() + "/stop",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return TaskStop.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Stop the task's run in progress (its schedule is untouched)
+  ///
+  /// Hermes's dashboard cancels the job's live run. `stopped` is false when nothing was running.
+  @POST('/bots/{id}/tasks/{jid}/stop')
+  Future<TaskStop> stopTask({
     @Extras()
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -4953,6 +5083,43 @@ class _ApiClientWithOptions extends _ApiClient {
   }
 
   @override
+  Future<ArchivedSessions> listArchivedSessions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+  }) {
+    return options == null
+        ? super.listArchivedSessions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+          )
+        : _listArchivedSessionsWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+          );
+  }
+
+  @override
   Future<Task> createTask({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -5147,6 +5314,46 @@ class _ApiClientWithOptions extends _ApiClient {
             jid: jid,
           )
         : _runTaskWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            jid: jid,
+          );
+  }
+
+  @override
+  Future<TaskStop> stopTask({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String jid,
+  }) {
+    return options == null
+        ? super.stopTask(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            jid: jid,
+          )
+        : _stopTaskWithOptions(
             extra: extra,
             cancelToken: cancelToken,
             options: options,

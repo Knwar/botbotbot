@@ -28,6 +28,7 @@ import 'models/run.dart' show Run;
 import 'models/run_create.dart' show RunCreate;
 import 'models/session_chat_request.dart' as models show SessionChatRequest;
 import 'models/session_message.dart' as models show SessionMessage;
+import 'models/session_update.dart' as models show SessionUpdate;
 
 part 'hermes_client.g.dart';
 
@@ -324,7 +325,60 @@ abstract class HermesClient {
     return models.HermesObject.fromJson(response.data);
   }
 
-  /// Update a session (passthrough)
+  /// Delete a session and its messages (passthrough)
+  ///
+  /// Hermes's DELETE /api/sessions/{sid}. Hermes answers 409 (`session_active_turn`) while a turn is running in it; that comes back as it is. On success the companion dismisses the session's open inbox items (its runs' approvals and questions can no longer be answered) and publishes `inbox.changed` when there were any.
+  Future<models.HermesObject> hermesDeleteSession({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    required String id,
+    required String sid,
+  }) async {
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    if (const {'', '.', '..'}.contains(Uri.encodeComponent(sid))) {
+      throw ArgumentError('Invalid path segment.');
+    }
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/bots/" +
+          Uri.encodeComponent(id) +
+          "/hermes/api/sessions/" +
+          Uri.encodeComponent(sid),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return models.HermesObject.fromJson(response.data);
+  }
+
+  /// Rename, pin, archive, hide or mark a session read (passthrough)
+  ///
+  /// Hermes's PATCH /api/sessions/{sid}. Only the fields below; Hermes answers `{object: hermes.session, session}`. An archived session leaves Hermes's session list (GET /bots/{id}/sessions/archived lists them); `archived: false` restores it.
   Future<models.HermesObject> hermesUpdateSession({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -348,7 +402,7 @@ abstract class HermesClient {
     /// The bot (Hermes profile) ID, `default` for the root profile.
     required String id,
     required String sid,
-    required models.HermesObject body,
+    required models.SessionUpdate body,
   }) async {
     if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
       throw ArgumentError('Invalid path segment.');
@@ -357,7 +411,7 @@ abstract class HermesClient {
       throw ArgumentError('Invalid path segment.');
     }
     final _options = (options ?? Options()).copyWith(
-      method: "POST",
+      method: "PATCH",
       responseType: ResponseType.json,
       extra: {...?options?.extra, ...extra},
       contentType: "application/json",
@@ -769,6 +823,8 @@ abstract class HermesClient {
   }
 
   /// Stop a run (passthrough; idempotent)
+  ///
+  /// Also stops a chat-stream turn. `rid` may be the turn's `X-Companion-Run-Id`; a local `chat:<sid>:<uuid>` key is sent to Hermes as the turn's Hermes run ID once its stream named one (409 `run_not_started` before that). A stopped turn ends with `run.cancelled` and its run becomes `stopped`, not failed.
   Future<models.HermesObject> hermesStopRun({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -819,6 +875,8 @@ abstract class HermesClient {
   }
 
   /// Steer a run (passthrough)
+  ///
+  /// Adds guidance to the running turn: `{"input": "<text>"}`. Hermes answers 409 (`steer_not_accepted`, or the run is not running) when it cannot take it. `rid` is resolved as for stop.
   Future<models.HermesObject> hermesSteerRun({
     Map<String, Object?> extra = const {
       "openapi.servers": [

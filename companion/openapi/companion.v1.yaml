@@ -1564,6 +1564,26 @@ paths:
                 $ref: '#/components/schemas/Task'
         default:
           $ref: '#/components/responses/Problem'
+  /bots/{id}/tasks/{jid}/stop:
+    post:
+      operationId: stopTask
+      summary: Stop the task's run in progress (its schedule is untouched)
+      description: >
+        Hermes's dashboard cancels the job's live run. `stopped` is false when
+        nothing was running.
+      x-scope: chat
+      parameters:
+        - $ref: '#/components/parameters/BotId'
+        - $ref: '#/components/parameters/JobId'
+      responses:
+        '200':
+          description: Whether a run was stopped.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskStop'
+        default:
+          $ref: '#/components/responses/Problem'
   /bots/{id}/tasks/{jid}/runs:
     get:
       operationId: listTaskRuns
@@ -3082,6 +3102,12 @@ components:
           type: string
           minLength: 1
           maxLength: 5000
+    TaskStop:
+      type: object
+      required: [stopped]
+      properties:
+        stopped:
+          type: boolean
     SessionUpdate:
       type: object
       description: The session fields Hermes lets a client change.
