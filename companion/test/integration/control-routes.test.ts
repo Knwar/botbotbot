@@ -22,11 +22,18 @@ interface Call {
 }
 
 /** Hermes's dashboard API, as far as these routes use it. */
-function fakeDashboard(): { fetch: typeof fetch; calls: Call[]; state: { yaml: string; jobs: Record<string, unknown>[] } } {
+interface DashState {
+  yaml: string;
+  jobs: Record<string, unknown>[];
+  models: Record<string, { provider: string; model: string }>;
+}
+
+function fakeDashboard(): { fetch: typeof fetch; calls: Call[]; state: DashState } {
   const calls: Call[] = [];
-  const state = {
+  const state: DashState = {
     yaml: 'model:\n  provider: custom\n  api_key: sk-abcdefghijklmnopqrstu\n',
-    jobs: [] as Record<string, unknown>[],
+    jobs: [],
+    models: { default: { provider: 'anthropic', model: 'claude-sonnet' }, research: { provider: '', model: '' } },
   };
   const impl = (input: string | URL | Request, init?: RequestInit): Promise<Response> => Promise.resolve(answer(input, init));
   const answer = (input: string | URL | Request, init?: RequestInit): Response => {
@@ -37,7 +44,16 @@ function fakeDashboard(): { fetch: typeof fetch; calls: Call[]; state: { yaml: s
     if (url.origin !== DASH) return Response.json({ data: [] });
     if (new Headers(init?.headers).get('authorization') !== `Bearer ${TOKEN}`) return Response.json({ detail: 'no' }, { status: 401 });
     const route = `${method} ${url.pathname}`;
+    const modelPut = /^\/api\/profiles\/([^/]+)\/model$/.exec(url.pathname);
+    if (method === 'PUT' && modelPut !== null) {
+      state.models[decodeURIComponent(modelPut[1] ?? '')] = body as { provider: string; model: string };
+      return Response.json({ ok: true });
+    }
     switch (route) {
+      case 'GET /api/profiles':
+        return Response.json({ profiles: Object.entries(state.models).map(([name, m]) => ({ name, ...m, description: '' })) });
+      case 'GET /api/config':
+        return Response.json({});
       case 'GET /api/status':
         return Response.json({ version: '1.0.3', overall: 'ok', gateway_running: true, gateway_state: 'running', active_sessions: 1, gateway_platforms: { api_server: { state: 'connected' } }, memory: { pressure: 'ok' }, disk: { pressure: 'ok' } });
       case 'GET /api/cron/jobs':
@@ -98,6 +114,30 @@ describe('management routes against a fake Hermes dashboard', () => {
     await stub.close();
     db.close();
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('PATCH /bots/{id}/setup pins a model, and an empty model puts the bot back on the default', async () => {
+    const pin = await app.inject({ method: 'PATCH', url: '/bots/research/setup', headers: auth, payload: { model: 'small/model', modelProvider: 'openrouter' } });
+    expect(pin.statusCode).toBe(200);
+    expect(dash.state.models.research).toEqual({ provider: 'openrouter', model: 'small/model' });
+    expect(pin.json()).toMatchObject({ model: { provider: 'openrouter', model: 'small/model', followsDefault: false } });
+
+    const back = await app.inject({ method: 'PATCH', url: '/bots/research/setup', headers: auth, payload: { model: '' } });
+    expect(back.statusCode).toBe(200);
+    expect(dash.state.models.research).toEqual({ provider: 'anthropic', model: 'claude-sonnet' });
+    expect(back.json()).toMatchObject({ model: { model: 'claude-sonnet', followsDefault: true } });
+  });
+
+  it('PATCH /bots/{id}/setup refuses "same as Hermes" when Hermes has no default model', async () => {
+    const saved = dash.state.models.default;
+    dash.state.models.default = { provider: '', model: '' };
+    try {
+      const res = await app.inject({ method: 'PATCH', url: '/bots/research/setup', headers: auth, payload: { model: null } });
+      expect(res.statusCode).toBe(409);
+      expect(res.json()).toMatchObject({ code: 'no_default_model' });
+    } finally {
+      dash.state.models.default = saved ?? { provider: '', model: '' };
+    }
   });
 
   it('GET /machine describes the machine', async () => {

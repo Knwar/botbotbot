@@ -9,6 +9,8 @@ import '../../../data/remote/companion_gateway.dart' show RemoteError;
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../chats/presentation/chats_format.dart';
+import '../../models/application/models_providers.dart';
+import '../../models/presentation/model_picker.dart';
 import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
 import '../application/bot_profile_providers.dart';
@@ -87,6 +89,46 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
     );
     ref.invalidate(botSetupProvider(_botId));
   });
+
+  /// Gives this bot a model of its own, or puts it back on Hermes's.
+  Future<void> _pickModel(api.Bot bot, api.BotSetup setup) async {
+    final l10n = AppLocalizations.of(context);
+    final api.Models models;
+    try {
+      models = await ref.read(modelsProvider.future);
+    } on RemoteError catch (e) {
+      if (mounted) _say(failureText(context, e, l10n.chatsChangeFailed));
+      return;
+    }
+    if (!mounted) return;
+    final def = models.default2.model;
+    final choice = await pickModel(
+      context,
+      title: l10n.chatsPickBotModel(bot.displayName),
+      models: models,
+      followLabel: l10n.chatsModelSameAsHermes(def),
+      current: setup.model.followsDefault
+          ? followDefault
+          : (setup.model.provider, setup.model.model),
+    );
+    if (choice == null) return;
+    await _change(() async {
+      await manage(
+        () => ref
+            .read(apiClientProvider)
+            .updateBotSetup(
+              id: _botId,
+              body: api.BotSetupUpdate(
+                model: choice.$2,
+                modelProvider: choice == followDefault ? null : choice.$1,
+              ),
+            ),
+      );
+      ref
+        ..invalidate(botSetupProvider(_botId))
+        ..invalidate(modelsProvider);
+    });
+  }
 
   Future<void> _setTaskEnabled(api.Task t, bool on) => _change(() async {
     await manage(
@@ -351,7 +393,13 @@ class _BotProfileScreenState extends ConsumerState<BotProfileScreen> {
                   value: setup.model.followsDefault
                       ? l10n.chatsModelSameAsHermes(setup.model.model)
                       : setup.model.model,
-                  onTap: () => context.push(Routes.models),
+                  monoValue: !setup.model.followsDefault,
+                  // The main bot's model is Hermes's default, set in Models.
+                  onTap: _busy
+                      ? null
+                      : isMain
+                      ? () => context.push(Routes.models)
+                      : () => _pickModel(bot, setup),
                 ),
                 DsNavRow(
                   key: const ValueKey('bot-persona'),

@@ -4017,6 +4017,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'File'**
   String get chatsFileOther;
+
+  /// A bot's model when it has none of its own and Hermes's model isn't known yet
+  ///
+  /// In en, this message translates to:
+  /// **'Same as Hermes'**
+  String get chatsModelSameAsHermesShort;
+
+  /// New bot copied from another: keep the copied bot's model
+  ///
+  /// In en, this message translates to:
+  /// **'Same as {bot}'**
+  String chatsModelSameAsBot(String bot);
+
+  /// Title of the sheet that picks one bot's model
+  ///
+  /// In en, this message translates to:
+  /// **'Model for {bot}'**
+  String chatsPickBotModel(String bot);
+
+  /// Title of the sheet that picks a new bot's model
+  ///
+  /// In en, this message translates to:
+  /// **'Model for the new bot'**
+  String get chatsPickNewBotModel;
 }
 
 class _AppLocalizationsDelegate

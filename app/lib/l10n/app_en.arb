@@ -3337,5 +3337,33 @@
   "chatsFileOther": "File",
   "@chatsFileOther": {
     "description": "Kind of an attached file."
+  },
+  "chatsModelSameAsHermesShort": "Same as Hermes",
+  "@chatsModelSameAsHermesShort": {
+    "description": "A bot's model when it has none of its own and Hermes's model isn't known yet"
+  },
+  "chatsModelSameAsBot": "Same as {bot}",
+  "@chatsModelSameAsBot": {
+    "description": "New bot copied from another: keep the copied bot's model",
+    "placeholders": {
+      "bot": {
+        "type": "String",
+        "example": "Research"
+      }
+    }
+  },
+  "chatsPickBotModel": "Model for {bot}",
+  "@chatsPickBotModel": {
+    "description": "Title of the sheet that picks one bot's model",
+    "placeholders": {
+      "bot": {
+        "type": "String",
+        "example": "Research"
+      }
+    }
+  },
+  "chatsPickNewBotModel": "Model for the new bot",
+  "@chatsPickNewBotModel": {
+    "description": "Title of the sheet that picks a new bot's model"
   }
 }

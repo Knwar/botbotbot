@@ -18,13 +18,14 @@ Map<String, Object?> setupJson(
   bool web = true,
   bool terminal = false,
   bool messageOtherBots = false,
+  String? pinned,
 }) => {
   'bot': botJson(id: id, name: name),
   'description': 'Tracks competitors.',
   'model': {
-    'provider': 'anthropic',
-    'model': 'claude-sonnet',
-    'followsDefault': true,
+    'provider': pinned == null ? 'anthropic' : 'openrouter',
+    'model': pinned ?? 'claude-sonnet',
+    'followsDefault': pinned == null,
   },
   'toolsets': [
     {'name': 'web', 'label': 'Web', 'enabled': web},
@@ -104,6 +105,58 @@ void main() {
       companion.sent('PATCH /bots/scout/setup').single,
     );
     expect(sent['toolsets'], containsAll(['web', 'memory', 'terminal']));
+  });
+
+  testWidgets('Model pins this bot to a model of its own', (tester) async {
+    final companion = await pump(
+      tester,
+      'scout',
+      extra: {
+        'GET /models': (_) => modelsJson(),
+        'PATCH /bots/scout/setup': (_) =>
+            setupJson('scout', 'Scout', pinned: 'small/model'),
+      },
+    );
+    await tester.scrollUntilVisible(
+      find.text('Same as Hermes (claude-sonnet)'),
+      200,
+    );
+    await tester.tap(find.text('Same as Hermes (claude-sonnet)'));
+    await settleScreen(tester);
+    expect(find.text('Model for Scout'), findsOneWidget);
+
+    await tester.tap(find.text('small/model'));
+    await settleScreen(tester);
+
+    final sent = FakeCompanion.body(
+      companion.sent('PATCH /bots/scout/setup').single,
+    );
+    expect(sent, {'model': 'small/model', 'modelProvider': 'openrouter'});
+  });
+
+  testWidgets('Same as Hermes puts a pinned bot back on the default', (
+    tester,
+  ) async {
+    final companion = await pump(
+      tester,
+      'scout',
+      setup: () => setupJson('scout', 'Scout', pinned: 'small/model'),
+      extra: {
+        'GET /models': (_) => modelsJson(),
+        'PATCH /bots/scout/setup': (_) => setupJson('scout', 'Scout'),
+      },
+    );
+    await tester.scrollUntilVisible(find.text('small/model'), 200);
+    await tester.tap(find.text('small/model'));
+    await settleScreen(tester);
+
+    await tester.tap(find.byKey(const ValueKey('model-follow-default')));
+    await settleScreen(tester);
+
+    final sent = FakeCompanion.body(
+      companion.sent('PATCH /bots/scout/setup').single,
+    );
+    expect(sent, {'model': ''});
   });
 
   testWidgets('delete asks first, then deletes and goes home', (tester) async {

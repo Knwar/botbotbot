@@ -21,6 +21,7 @@ void main() {
     final companion = FakeCompanion({
       'GET /bots': (_) => [botJson(id: 'default', name: 'Hermes')],
       'POST /bots': (_) => create(),
+      'GET /models': (_) => modelsJson(),
     });
     await pumpChatsApp(
       tester,
@@ -79,7 +80,31 @@ void main() {
     expect(sent['displayName'], 'Market Scout');
     expect(sent['role'], 'Research analyst');
     expect(sent['toolsets'], ['web', 'browser', 'memory']);
+    expect(sent.containsKey('model'), isFalse);
     expect(landedAt('/bots/market-scout'), findsOneWidget);
+  });
+
+  testWidgets('a picked model is sent with the new bot', (tester) async {
+    final companion = await pump(
+      tester,
+      create: () => botJson(id: 'scout', name: 'Scout'),
+    );
+    await tester.enterText(field('new-bot-name'), 'Scout');
+    await settleScreen(tester);
+    expect(find.text('Same as Hermes (claude-sonnet)'), findsOneWidget);
+
+    await tester.ensureVisible(field('new-bot-model'));
+    await tester.tap(field('new-bot-model'));
+    await settleScreen(tester);
+    await tester.tap(find.text('big/model'));
+    await settleScreen(tester);
+    expect(find.text('big/model'), findsOneWidget);
+
+    await tester.tap(field('new-bot-create'));
+    await settleScreen(tester);
+    final sent = FakeCompanion.body(companion.sent('POST /bots').single);
+    expect(sent['model'], 'big/model');
+    expect(sent['modelProvider'], 'openrouter');
   });
 
   testWidgets('a refusal shows the server detail and keeps the form', (

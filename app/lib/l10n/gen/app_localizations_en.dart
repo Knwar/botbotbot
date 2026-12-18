@@ -2537,4 +2537,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatsFileOther => 'File';
+
+  @override
+  String get chatsModelSameAsHermesShort => 'Same as Hermes';
+
+  @override
+  String chatsModelSameAsBot(String bot) {
+    return 'Same as $bot';
+  }
+
+  @override
+  String chatsPickBotModel(String bot) {
+    return 'Model for $bot';
+  }
+
+  @override
+  String get chatsPickNewBotModel => 'Model for the new bot';
 }

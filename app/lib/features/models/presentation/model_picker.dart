@@ -5,13 +5,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../application/models_providers.dart';
 
+/// What [pickModel] returns for its [followLabel] row: no model of its own,
+/// the same as Hermes (the server reads an empty model that way).
+const followDefault = ('', '');
+
 /// Picks a model of a provider that can serve now (connected, key saved or
-/// signed in). Returns (provider id, model), or null when dismissed.
+/// signed in). Returns (provider id, model), or null when dismissed. With a
+/// [followLabel], a first row returns [followDefault]; pass it as [current]
+/// to mark that row.
 Future<(String, String)?> pickModel(
   BuildContext context, {
   required String title,
   required api.Models models,
   (String, String)? current,
+  String? followLabel,
 }) => showModalBottomSheet<(String, String)>(
   context: context,
   showDragHandle: true,
@@ -35,6 +42,16 @@ Future<(String, String)?> pickModel(
             title,
             style: DsTheme.display(context, size: 20, weight: FontWeight.w600),
           ),
+          if (followLabel != null)
+            ListTile(
+              key: const ValueKey('model-follow-default'),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              title: Text(followLabel),
+              trailing: current == followDefault
+                  ? Icon(Icons.check_rounded, color: p.accent)
+                  : null,
+              onTap: () => Navigator.pop(context, followDefault),
+            ),
           if (usable.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: DsSpacing.m),

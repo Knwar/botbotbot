@@ -9,6 +9,8 @@ import '../../../data/remote/companion_gateway.dart' show RemoteError;
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../chats/presentation/chats_format.dart';
+import '../../models/application/models_providers.dart';
+import '../../models/presentation/model_picker.dart';
 import '../application/bot_profile_providers.dart';
 import '../application/bots_providers.dart';
 import 'bot_look_picker.dart';
@@ -34,6 +36,7 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
   var _face = DsFace.shuffle(DsFace.smile);
   var _clone = false;
   String? _cloneFrom;
+  var _model = followDefault;
   final _tools = {
     api.BotCreateToolsetsItem.web,
     api.BotCreateToolsetsItem.browser,
@@ -92,6 +95,9 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
                           if (_tools.contains(t)) t,
                       ],
                 messageOtherBots: _clone ? null : _messageOtherBots,
+                // Unset: Hermes's model, or for a copy, the copied bot's.
+                model: _model == followDefault ? null : _model.$2,
+                modelProvider: _model == followDefault ? null : _model.$1,
               ),
             ),
       );
@@ -106,6 +112,30 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
     }
   }
 
+  Future<void> _pickModel(String followLabel) async {
+    final l10n = AppLocalizations.of(context);
+    final api.Models models;
+    try {
+      models = await ref.read(modelsProvider.future);
+    } on RemoteError catch (e) {
+      if (mounted) {
+        setState(
+          () => _failure = failureText(context, e, l10n.chatsChangeFailed),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    final choice = await pickModel(
+      context,
+      title: l10n.chatsPickNewBotModel,
+      models: models,
+      followLabel: followLabel,
+      current: _model,
+    );
+    if (choice != null) setState(() => _model = choice);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -113,6 +143,16 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
     final bots = ref.watch(botsProvider).value ?? const <api.Bot>[];
     final cloneFrom = _cloneFrom ?? bots.firstOrNull?.id;
     final canCreate = !_busy && (!_clone || cloneFrom != null);
+    final defaultModel = ref.watch(modelsProvider).value?.default2.model;
+    final cloneName = bots
+        .where((b) => b.id == cloneFrom)
+        .firstOrNull
+        ?.displayName;
+    final followLabel = _clone
+        ? l10n.chatsModelSameAsBot(cloneName ?? cloneFrom ?? '')
+        : defaultModel == null || defaultModel.isEmpty
+        ? l10n.chatsModelSameAsHermesShort
+        : l10n.chatsModelSameAsHermes(defaultModel);
     final toolLabels = {
       api.BotCreateToolsetsItem.web: l10n.chatsToolWeb,
       api.BotCreateToolsetsItem.browser: l10n.chatsToolBrowser,
@@ -254,7 +294,21 @@ class _NewBotScreenState extends ConsumerState<NewBotScreen> {
               l10n.chatsStartCloneNote,
               style: TextStyle(fontSize: 13, color: p.textMuted, height: 1.45),
             ),
-          ] else ...[
+          ],
+          const SizedBox(height: 14),
+          _Label(l10n.chatsSetupModel),
+          const SizedBox(height: 6),
+          DsCard(
+            padding: EdgeInsets.zero,
+            child: DsNavRow(
+              key: const ValueKey('new-bot-model'),
+              label: _model == followDefault ? followLabel : _model.$2,
+              monoLabel: _model != followDefault,
+              divider: false,
+              onTap: _busy ? null : () => _pickModel(followLabel),
+            ),
+          ),
+          if (!_clone) ...[
             const SizedBox(height: 14),
             _Label(l10n.chatsBotTools),
             const SizedBox(height: DsSpacing.s),

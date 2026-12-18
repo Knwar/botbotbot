@@ -158,3 +158,26 @@ Future<void> settleScreen(WidgetTester tester) async {
     await tester.pump(const Duration(milliseconds: 100));
   }
 }
+
+/// GET /models: Hermes on claude-sonnet; OpenRouter connected with two models.
+Map<String, Object?> modelsJson() => {
+  'default': {
+    'provider': 'anthropic',
+    'model': 'claude-sonnet',
+    'providerName': 'Anthropic',
+    'bots': ['default'],
+  },
+  'scheduled': {'mode': 'default'},
+  'providers': [
+    {
+      'id': 'openrouter',
+      'name': 'OpenRouter',
+      'kind': 'key',
+      'status': 'connected',
+      'keyName': 'OPENROUTER_API_KEY',
+      'models': ['big/model', 'small/model'],
+      'isDefault': false,
+    },
+  ],
+  'botsOnOtherModel': <Object>[],
+};
