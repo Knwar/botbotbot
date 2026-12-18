@@ -2241,6 +2241,1146 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to see the result.'**
   String get tasksNotificationBody;
+
+  /// Button: closes a confirmation without doing anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get controlCancel;
+
+  /// Button: saves a change (a key, config.yaml).
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get controlSave;
+
+  /// Button: closes a result dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get controlDone;
+
+  /// Tooltip of a back arrow inside a sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get controlBack;
+
+  /// Tooltip of a button that copies a value to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get controlCopy;
+
+  /// Snackbar after copying a value to the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get controlCopied;
+
+  /// Snackbar when a settings change failed without a reason from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make that change. Try again.'**
+  String get controlChangeFailed;
+
+  /// Short line where a section of a settings screen failed to load.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this.'**
+  String get controlLoadFailed;
+
+  /// One item of a bulleted list (health check issues).
+  ///
+  /// In en, this message translates to:
+  /// **'• {text}'**
+  String controlBullet(String text);
+
+  /// How many scheduled jobs (tasks) the machine has.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No jobs} =1{1 job} other{{count} jobs}}'**
+  String controlJobs(int count);
+
+  /// Button: restarts the Hermes gateway.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get controlRestart;
+
+  /// Title of the dialog confirming a gateway restart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the gateway?'**
+  String get controlRestartTitle;
+
+  /// Body of the dialog confirming a gateway restart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots finish what they are doing first, then the gateway restarts. Chats reconnect on their own.'**
+  String get controlRestartMessage;
+
+  /// Snackbar after the gateway restart was accepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Gateway restarting'**
+  String get controlRestarting;
+
+  /// Settings section: what the machine runs with.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes'**
+  String get controlSettingsHermes;
+
+  /// Settings row and screen title: the default model and the providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Models and providers'**
+  String get controlSettingsModels;
+
+  /// Settings row: opens skills, plugins and MCP servers.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills, plugins and MCP'**
+  String get controlSettingsSkills;
+
+  /// Value of the skills row: how many skills are on for at least one bot.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None on} =1{1 skill on} other{{count} skills on}}'**
+  String controlSettingsSkillsOn(int count);
+
+  /// Settings row: the messaging platforms and MCP servers the bots are connected to.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections'**
+  String get controlSettingsConnections;
+
+  /// Value of a settings row when there is nothing to list.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get controlSettingsNone;
+
+  /// Settings row and section heading: the API keys kept on the machine.
+  ///
+  /// In en, this message translates to:
+  /// **'API keys'**
+  String get controlSettingsKeys;
+
+  /// Value of the API keys row: how many keys are set.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None stored} =1{1 stored} other{{count} stored}}'**
+  String controlSettingsKeysStored(int count);
+
+  /// Settings row: what bots remember, per bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get controlSettingsMemory;
+
+  /// Value of the Memory row: memory is kept per bot.
+  ///
+  /// In en, this message translates to:
+  /// **'Per bot'**
+  String get controlSettingsMemoryValue;
+
+  /// Settings row and screen title: the Hermes config file. A file name; do not translate.
+  ///
+  /// In en, this message translates to:
+  /// **'config.yaml'**
+  String get controlSettingsConfig;
+
+  /// Value of the config.yaml row.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get controlSettingsConfigValue;
+
+  /// Settings row: opens the machine screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Gateway and scheduler'**
+  String get controlSettingsGateway;
+
+  /// Settings section: settings of the app itself.
+  ///
+  /// In en, this message translates to:
+  /// **'This app'**
+  String get controlSettingsThisApp;
+
+  /// Settings row and sheet title: theme and app lock.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance and app lock'**
+  String get controlSettingsAppearance;
+
+  /// Settings section: which server and build this is.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get controlSettingsAbout;
+
+  /// Action on the machine card in settings: opens the machines list.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get controlSettingsSwitch;
+
+  /// Status line of the machine card: the machine answers; state is the gateway state from Hermes.
+  ///
+  /// In en, this message translates to:
+  /// **'{state, select, running{Online · gateway running} stopped{Online · gateway stopped} starting{Online · gateway starting} other{Online · gateway {state}}}'**
+  String controlSettingsMachineOnline(String state);
+
+  /// Title of the sheet that picks a bot to see its memory.
+  ///
+  /// In en, this message translates to:
+  /// **'Whose memory?'**
+  String get controlMemoryPickTitle;
+
+  /// Name of a theme choice.
+  ///
+  /// In en, this message translates to:
+  /// **'{mode, select, system{System} dark{Dark} light{Light} other{Dark}}'**
+  String controlTheme(String mode);
+
+  /// Section label of the theme choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get controlThemeLabel;
+
+  /// Section label of the app lock settings.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get controlLockSection;
+
+  /// Switch: ask for the phone lock to open the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock the app'**
+  String get controlLockTitleSetting;
+
+  /// Under the app lock switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for your fingerprint, face or phone PIN to open the app.'**
+  String get controlLockSubtitle;
+
+  /// Label of the choice of how long the app may stay in the background before it locks.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock again after'**
+  String get controlLockAfter;
+
+  /// A choice of how long the app may stay in the background before it locks.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =0{Right away} =1{1 min} other{{minutes} min}}'**
+  String controlLockAfterMinutes(int minutes);
+
+  /// Snackbar when the phone has no fingerprint, face or PIN to lock the app with.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a screen lock on this phone first.'**
+  String get controlLockUnavailable;
+
+  /// Shown in the system fingerprint / face / PIN prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock botbotbot'**
+  String get controlLockReason;
+
+  /// Heading of the lock screen covering the app.
+  ///
+  /// In en, this message translates to:
+  /// **'botbotbot is locked'**
+  String get controlLockTitle;
+
+  /// Button on the lock screen: asks for the phone lock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get controlLockUnlock;
+
+  /// Title of the machines screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Machines'**
+  String get controlMachinesTitle;
+
+  /// Badge on the machine the app uses now.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get controlMachineActive;
+
+  /// Status of a machine while the app asks it how it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get controlMachineChecking;
+
+  /// Status of a machine that answers but did not say more.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get controlMachineOnline;
+
+  /// Status of a machine that answers, with its number of bots.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Online · 1 bot} other{Online · {count} bots}}'**
+  String controlMachineOnlineBots(int count);
+
+  /// Status of a machine that does not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get controlMachineOffline;
+
+  /// Status of the machine when it answered with an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the machine'**
+  String get controlMachineUnreachable;
+
+  /// Status of a machine that refused this phone: it must be paired again.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out · pair again'**
+  String get controlMachineSignedOut;
+
+  /// Status of a machine while the app makes it the active one.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching…'**
+  String get controlMachineSwitching;
+
+  /// Snackbar after switching to another machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Now using {name}'**
+  String controlMachineSwitched(String name);
+
+  /// Tooltip of the menu button on a machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Machine options'**
+  String get controlMachineMenu;
+
+  /// Menu item and button: unpairs this phone from a machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget this machine'**
+  String get controlMachineForget;
+
+  /// Title of the dialog confirming forgetting a machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget {name}?'**
+  String controlMachineForgetTitle(String name);
+
+  /// Body of the dialog confirming forgetting a machine.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is removed from the machine (when it answers) and from this list. Your bots stay on the machine; pair again to use them.'**
+  String get controlMachineForgetMessage;
+
+  /// Button: pairs again with a machine that signed this phone out.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair again'**
+  String get controlMachinePairAgain;
+
+  /// Button: pairs with another machine (the others stay paired).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a machine'**
+  String get controlMachineAdd;
+
+  /// Section heading on the machines screen: the active machine. name is the machine name.
+  ///
+  /// In en, this message translates to:
+  /// **'On {name}'**
+  String controlMachineOn(String name);
+
+  /// Row: the Hermes gateway.
+  ///
+  /// In en, this message translates to:
+  /// **'Gateway'**
+  String get controlGateway;
+
+  /// The state of the Hermes gateway.
+  ///
+  /// In en, this message translates to:
+  /// **'{state, select, running{Running} stopped{Stopped} starting{Starting} other{{state}}}'**
+  String controlGatewayState(String state);
+
+  /// Row and switch: the Hermes scheduler that runs tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduler'**
+  String get controlScheduler;
+
+  /// Under the scheduler when it is on. jobs is e.g. "6 jobs".
+  ///
+  /// In en, this message translates to:
+  /// **'{jobs} · checks every {seconds} s'**
+  String controlSchedulerOn(String jobs, int seconds);
+
+  /// Under the scheduler when it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off · tasks are paused'**
+  String get controlSchedulerOff;
+
+  /// Title of the dialog confirming turning the scheduler off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the scheduler off?'**
+  String get controlSchedulerOffTitle;
+
+  /// Body of the dialog confirming turning the scheduler off.
+  ///
+  /// In en, this message translates to:
+  /// **'Every running task is paused. Turning it on again resumes only those, not the ones you paused yourself.'**
+  String get controlSchedulerOffMessage;
+
+  /// Button: turns the scheduler off.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get controlSchedulerOffConfirm;
+
+  /// Row: runs hermes doctor on the machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Health check'**
+  String get controlHealth;
+
+  /// Button: starts the health check.
+  ///
+  /// In en, this message translates to:
+  /// **'Run'**
+  String get controlHealthRun;
+
+  /// Under the health check while it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get controlHealthRunning;
+
+  /// Under the health check when it never ran.
+  ///
+  /// In en, this message translates to:
+  /// **'Not run yet'**
+  String get controlHealthNever;
+
+  /// Under the health check when it passed.
+  ///
+  /// In en, this message translates to:
+  /// **'All checks passed at {time}'**
+  String controlHealthPassed(String time);
+
+  /// Under the health check when it found problems.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 issue found at {time}} other{{count} issues found at {time}}}'**
+  String controlHealthIssues(int count, String time);
+
+  /// Header of the card listing what the health check found.
+  ///
+  /// In en, this message translates to:
+  /// **'Issues'**
+  String get controlHealthIssuesHeader;
+
+  /// Row: the Hermes version on the machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes version'**
+  String get controlHermesVersion;
+
+  /// Row and screen title: the Hermes logs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get controlLogs;
+
+  /// Which Hermes log file to show.
+  ///
+  /// In en, this message translates to:
+  /// **'{file, select, agent{Agent} errors{Errors} gateway{Gateway} other{{file}}}'**
+  String controlLogsFile(String file);
+
+  /// Hint of the log search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the log'**
+  String get controlLogsSearch;
+
+  /// How many lines of the log to show.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} lines'**
+  String controlLogsLines(int count);
+
+  /// Tooltip of the menu choosing how many lines to show.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of lines'**
+  String get controlLogsLinesTooltip;
+
+  /// Tooltip of the button copying the log lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the log'**
+  String get controlLogsCopy;
+
+  /// Snackbar after copying the log.
+  ///
+  /// In en, this message translates to:
+  /// **'Log copied'**
+  String get controlLogsCopied;
+
+  /// Tooltip of the button loading the log again.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get controlLogsRefresh;
+
+  /// Shown when the log (or the search) has no lines.
+  ///
+  /// In en, this message translates to:
+  /// **'No lines'**
+  String get controlLogsEmpty;
+
+  /// Heading of the connect (pairing) screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect your Hermes'**
+  String get controlConnectTitle;
+
+  /// Under the connect heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bots live on a machine you run. This app is the remote control.'**
+  String get controlConnectIntro;
+
+  /// Section: machines this phone is paired with.
+  ///
+  /// In en, this message translates to:
+  /// **'Your machines'**
+  String get controlConnectKnown;
+
+  /// Section: the address and pairing code fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect manually'**
+  String get controlConnectManual;
+
+  /// Section above the fields when machines are already paired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a machine'**
+  String get controlConnectAnother;
+
+  /// Button: makes a paired machine the active one.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get controlConnectUse;
+
+  /// Label of the field for the companion server address.
+  ///
+  /// In en, this message translates to:
+  /// **'Companion address'**
+  String get controlConnectAddress;
+
+  /// Example address in the companion address field. A host name; keep as is.
+  ///
+  /// In en, this message translates to:
+  /// **'hermes.your-tailnet.ts.net'**
+  String get controlConnectAddressHint;
+
+  /// Hint of the pairing code field.
+  ///
+  /// In en, this message translates to:
+  /// **'From the pair command on the machine'**
+  String get controlConnectCodeHint;
+
+  /// Button: opens the camera to scan the pairing QR code.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan pairing code'**
+  String get controlConnectScan;
+
+  /// Main button of the connect screen: pairs with the address and code.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get controlConnect;
+
+  /// Link under the connect button.
+  ///
+  /// In en, this message translates to:
+  /// **'No Hermes yet? Read the setup guide'**
+  String get controlConnectGuide;
+
+  /// Title of the setup guide sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting up'**
+  String get controlConnectGuideTitle;
+
+  /// First paragraph of the setup guide sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Run Hermes and the botbotbot companion on a machine you own (see the project README). Then pair this phone with it.'**
+  String get controlConnectGuideBody;
+
+  /// Label of the default model card.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get controlModelsDefault;
+
+  /// Under the default model: its provider and how many bots use it.
+  ///
+  /// In en, this message translates to:
+  /// **'{provider} · {count, plural, =0{used by no bot} =1{used by 1 bot} other{used by {count} bots}}'**
+  String controlModelsDefaultLine(String provider, int count);
+
+  /// Button: picks another default model.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get controlModelsChange;
+
+  /// Title of the sheet picking the default model.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get controlModelsPickDefault;
+
+  /// Title of the sheet picking the model scheduled tasks use.
+  ///
+  /// In en, this message translates to:
+  /// **'Model for scheduled tasks'**
+  String get controlModelsPickScheduled;
+
+  /// In the model picker when no provider can serve a model.
+  ///
+  /// In en, this message translates to:
+  /// **'No provider is set up yet. Add a key or sign in first.'**
+  String get controlModelsNoneUsable;
+
+  /// Label of the choice of model for scheduled tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled tasks use'**
+  String get controlModelsScheduled;
+
+  /// Choice: scheduled tasks use the default model.
+  ///
+  /// In en, this message translates to:
+  /// **'The default'**
+  String get controlModelsScheduledDefault;
+
+  /// Choice: scheduled tasks use a model of their own.
+  ///
+  /// In en, this message translates to:
+  /// **'A pinned model'**
+  String get controlModelsScheduledPinned;
+
+  /// A model chosen instead of the default.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned to {model}'**
+  String controlModelsPinnedTo(String model);
+
+  /// Section: the model providers.
+  ///
+  /// In en, this message translates to:
+  /// **'Providers'**
+  String get controlModelsProviders;
+
+  /// Section: bots that do not use the default model.
+  ///
+  /// In en, this message translates to:
+  /// **'Bots on a different model'**
+  String get controlModelsOtherBots;
+
+  /// Note under the providers. .env is a file name.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys stay in .env on the machine. The app only shows whether one is set.'**
+  String get controlModelsKeysNote;
+
+  /// State of a local endpoint provider that answers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Connected} =1{Connected · 1 model} other{Connected · {count} models}}'**
+  String controlProviderConnected(int count);
+
+  /// State of a local endpoint provider that does not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach it'**
+  String get controlProviderUnreachable;
+
+  /// State of a provider whose API key is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Key saved'**
+  String get controlProviderKeySaved;
+
+  /// State of a provider without a key.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set up'**
+  String get controlProviderNotSetUp;
+
+  /// State of a sign-in provider that is signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get controlProviderSignedIn;
+
+  /// State of a sign-in provider that is not signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get controlProviderNotSignedIn;
+
+  /// Button: adds a provider by setting its key.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get controlProviderAdd;
+
+  /// Button: signs the machine in to a provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get controlProviderSignIn;
+
+  /// Button: sets an API key that is not set.
+  ///
+  /// In en, this message translates to:
+  /// **'Set'**
+  String get controlKeySet;
+
+  /// Button: replaces an API key that is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace'**
+  String get controlKeyReplace;
+
+  /// Button and tooltip: removes an API key.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get controlKeyClear;
+
+  /// Under a key that is set.
+  ///
+  /// In en, this message translates to:
+  /// **'Set · {description}'**
+  String controlKeySetLine(String description);
+
+  /// Under a key that is not set.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set · {description}'**
+  String controlKeyNotSetLine(String description);
+
+  /// Title of the dialog asking for a key value. name is the key name.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {name}'**
+  String controlKeyDialogTitle(String name);
+
+  /// Label of the (hidden) key value field.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get controlKeyValueLabel;
+
+  /// Under the key value field.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved in .env for every bot on the machine. It is never shown again.'**
+  String get controlKeyDialogNote;
+
+  /// Snackbar after saving a key.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} saved'**
+  String controlKeySaved(String name);
+
+  /// Snackbar after clearing a key.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} cleared'**
+  String controlKeyCleared(String name);
+
+  /// Title of the dialog confirming clearing a key.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear {name}?'**
+  String controlKeyClearTitle(String name);
+
+  /// Body of the dialog confirming clearing a key.
+  ///
+  /// In en, this message translates to:
+  /// **'It is removed from every bot on the machine. Providers that need it stop working.'**
+  String get controlKeyClearMessage;
+
+  /// Button: shows the advanced keys that are not set.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Show 1 more key} other{Show {count} more keys}}'**
+  String controlKeysShowAdvanced(int count);
+
+  /// Button: hides the advanced keys again.
+  ///
+  /// In en, this message translates to:
+  /// **'Show fewer keys'**
+  String get controlKeysHideAdvanced;
+
+  /// Title of the provider sign-in dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to {provider}'**
+  String controlSignInTitle(String provider);
+
+  /// Sign-in dialog: before the verification link.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this page (on any device):'**
+  String get controlSignInStep1;
+
+  /// Sign-in dialog: before the one-time code.
+  ///
+  /// In en, this message translates to:
+  /// **'And enter this code:'**
+  String get controlSignInStep2;
+
+  /// Sign-in dialog while it waits for the user.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you to finish…'**
+  String get controlSignInWaiting;
+
+  /// Sign-in dialog when the code ran out.
+  ///
+  /// In en, this message translates to:
+  /// **'The code expired. Try again.'**
+  String get controlSignInExpired;
+
+  /// Sign-in dialog when the provider refused.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in didn\'t go through. Try again.'**
+  String get controlSignInFailed;
+
+  /// Snackbar after a provider sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in to {provider}'**
+  String controlSignInDone(String provider);
+
+  /// Title of the capabilities screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills and tools'**
+  String get controlCapTitle;
+
+  /// Tab: skills.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills'**
+  String get controlCapSkills;
+
+  /// Tab: plugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins'**
+  String get controlCapPlugins;
+
+  /// Tab: MCP servers.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP servers'**
+  String get controlCapMcp;
+
+  /// Pill: the switches act on every bot.
+  ///
+  /// In en, this message translates to:
+  /// **'All bots'**
+  String get controlCapAllBots;
+
+  /// Accessibility label of a bot face: the switches act on that bot.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} only'**
+  String controlCapBotOnly(String name);
+
+  /// Hint of the skills search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search skills'**
+  String get controlCapSearch;
+
+  /// Under a capability on for some bots only. names is a list of bot names.
+  ///
+  /// In en, this message translates to:
+  /// **'Off for some · on for {names}'**
+  String controlCapOnFor(String names);
+
+  /// Empty skills list.
+  ///
+  /// In en, this message translates to:
+  /// **'No skills on this machine'**
+  String get controlCapNoSkills;
+
+  /// Empty search result.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches'**
+  String get controlCapNoMatch;
+
+  /// Empty plugins list.
+  ///
+  /// In en, this message translates to:
+  /// **'No plugins on this machine'**
+  String get controlCapNoPlugins;
+
+  /// Empty MCP servers list.
+  ///
+  /// In en, this message translates to:
+  /// **'No MCP servers on this machine'**
+  String get controlCapNoMcp;
+
+  /// Under a plugin that needs authentication.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a sign-in on the machine'**
+  String get controlCapNeedsAuth;
+
+  /// How many tools an MCP server offers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 tool} other{{count} tools}}'**
+  String controlCapTools(int count);
+
+  /// Banner after a plugin or MCP server change.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the gateway to apply the change.'**
+  String get controlCapRestartNeeded;
+
+  /// Button: connects to an MCP server and lists its tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get controlMcpTest;
+
+  /// Title of the MCP test result when it connected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Connected · 1 tool} other{Connected · {count} tools}}'**
+  String controlMcpTestOk(int count);
+
+  /// Title of the MCP test result when it failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect'**
+  String get controlMcpTestFailed;
+
+  /// MCP test failure without a message.
+  ///
+  /// In en, this message translates to:
+  /// **'The server gave no reason.'**
+  String get controlMcpTestNoDetail;
+
+  /// Button: opens the skills hub.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse the skills hub'**
+  String get controlHubBrowse;
+
+  /// Title of the skills hub sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Skills hub'**
+  String get controlHubTitle;
+
+  /// Hint of the hub search field.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the hub'**
+  String get controlHubSearch;
+
+  /// Button: installs a hub skill.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get controlHubInstall;
+
+  /// Snackbar after starting a hub skill install.
+  ///
+  /// In en, this message translates to:
+  /// **'Installing {name}. It shows in the list when done.'**
+  String controlHubInstalling(String name);
+
+  /// In the config.yaml app bar: the machine name.
+  ///
+  /// In en, this message translates to:
+  /// **'on {machine}'**
+  String controlConfigOn(String machine);
+
+  /// Label of the bot (Hermes profile) selector on config.yaml.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get controlConfigProfile;
+
+  /// Status bar when Hermes has no warnings about config.yaml.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems found'**
+  String get controlConfigNoIssues;
+
+  /// Header of the config.yaml warnings card.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 problem} other{{count} problems}}'**
+  String controlConfigIssues(int count);
+
+  /// One warning Hermes has about config.yaml.
+  ///
+  /// In en, this message translates to:
+  /// **'{severity}: {message}'**
+  String controlConfigIssueLine(String severity, String message);
+
+  /// Shown when config.yaml was edited and not saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get controlConfigUnsaved;
+
+  /// Button and sheet title: earlier versions of config.yaml.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get controlConfigHistory;
+
+  /// Empty history of config.yaml.
+  ///
+  /// In en, this message translates to:
+  /// **'No earlier versions'**
+  String get controlConfigHistoryEmpty;
+
+  /// Under the empty history.
+  ///
+  /// In en, this message translates to:
+  /// **'A version is kept each time you save from the app.'**
+  String get controlConfigHistoryEmptyMessage;
+
+  /// Size of an earlier version of config.yaml.
+  ///
+  /// In en, this message translates to:
+  /// **'{bytes} bytes'**
+  String controlConfigRevisionSize(int bytes);
+
+  /// Button: puts an earlier version in the editor (not saved yet).
+  ///
+  /// In en, this message translates to:
+  /// **'Restore into the editor'**
+  String get controlConfigRestore;
+
+  /// Note under the config.yaml editor. <kept on the machine> is literal text in the file.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Secrets are kept out of this file. Change them under API keys.} =1{1 secret shows as <kept on the machine>: leave it where it is to keep it. Change keys under API keys.} other{{count} secrets show as <kept on the machine>: leave them where they are to keep them. Change keys under API keys.}}'**
+  String controlConfigSecretsNote(int count);
+
+  /// Note under the config.yaml editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes rewrites the file when it saves: comments and formatting are not kept.'**
+  String get controlConfigCommentsNote;
+
+  /// Switch: restart the gateway when config.yaml is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the gateway after saving'**
+  String get controlConfigRestartAfter;
+
+  /// Button: drops the unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Revert'**
+  String get controlConfigRevert;
+
+  /// Button: saves config.yaml and restarts the gateway.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and restart gateway'**
+  String get controlConfigSaveRestart;
+
+  /// Snackbar after saving config.yaml.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get controlConfigSaved;
+
+  /// Snackbar after saving config.yaml with a restart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved · gateway restarting'**
+  String get controlConfigSavedRestart;
+
+  /// Header of the card explaining why config.yaml was not saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved'**
+  String get controlConfigNotSaved;
+
+  /// Why config.yaml was not saved. detail is the parser message.
+  ///
+  /// In en, this message translates to:
+  /// **'The text is not valid YAML. {detail}'**
+  String controlConfigInvalidYaml(String detail);
+
+  /// Why config.yaml was not saved: a masked secret moved.
+  ///
+  /// In en, this message translates to:
+  /// **'A <kept on the machine> value was moved or changed. Put it back where it was, or set the key under API keys.'**
+  String get controlConfigSecretMoved;
+
+  /// Title of the dialog when leaving config.yaml with unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard your changes?'**
+  String get controlConfigDiscardTitle;
+
+  /// Body of the dialog when leaving config.yaml with unsaved changes.
+  ///
+  /// In en, this message translates to:
+  /// **'The edits to config.yaml are not saved.'**
+  String get controlConfigDiscardMessage;
+
+  /// Button: drops the unsaved changes and leaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get controlConfigDiscard;
 }
 
 class _AppLocalizationsDelegate

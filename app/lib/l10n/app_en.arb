@@ -1861,5 +1861,977 @@
   "tasksNotificationBody": "Tap to see the result.",
   "@tasksNotificationBody": {
     "description": "Push notification body for a task's result."
+  },
+  "controlCancel": "Cancel",
+  "@controlCancel": {
+    "description": "Button: closes a confirmation without doing anything."
+  },
+  "controlSave": "Save",
+  "@controlSave": {
+    "description": "Button: saves a change (a key, config.yaml)."
+  },
+  "controlDone": "Done",
+  "@controlDone": {
+    "description": "Button: closes a result dialog."
+  },
+  "controlBack": "Back",
+  "@controlBack": {
+    "description": "Tooltip of a back arrow inside a sheet."
+  },
+  "controlCopy": "Copy",
+  "@controlCopy": {
+    "description": "Tooltip of a button that copies a value to the clipboard."
+  },
+  "controlCopied": "Copied",
+  "@controlCopied": {
+    "description": "Snackbar after copying a value to the clipboard."
+  },
+  "controlChangeFailed": "Couldn't make that change. Try again.",
+  "@controlChangeFailed": {
+    "description": "Snackbar when a settings change failed without a reason from the server."
+  },
+  "controlLoadFailed": "Couldn't load this.",
+  "@controlLoadFailed": {
+    "description": "Short line where a section of a settings screen failed to load."
+  },
+  "controlBullet": "• {text}",
+  "@controlBullet": {
+    "description": "One item of a bulleted list (health check issues).",
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "controlJobs": "{count, plural, =0{No jobs} =1{1 job} other{{count} jobs}}",
+  "@controlJobs": {
+    "description": "How many scheduled jobs (tasks) the machine has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlRestart": "Restart",
+  "@controlRestart": {
+    "description": "Button: restarts the Hermes gateway."
+  },
+  "controlRestartTitle": "Restart the gateway?",
+  "@controlRestartTitle": {
+    "description": "Title of the dialog confirming a gateway restart."
+  },
+  "controlRestartMessage": "Bots finish what they are doing first, then the gateway restarts. Chats reconnect on their own.",
+  "@controlRestartMessage": {
+    "description": "Body of the dialog confirming a gateway restart."
+  },
+  "controlRestarting": "Gateway restarting",
+  "@controlRestarting": {
+    "description": "Snackbar after the gateway restart was accepted."
+  },
+  "controlSettingsHermes": "Hermes",
+  "@controlSettingsHermes": {
+    "description": "Settings section: what the machine runs with."
+  },
+  "controlSettingsModels": "Models and providers",
+  "@controlSettingsModels": {
+    "description": "Settings row and screen title: the default model and the providers."
+  },
+  "controlSettingsSkills": "Skills, plugins and MCP",
+  "@controlSettingsSkills": {
+    "description": "Settings row: opens skills, plugins and MCP servers."
+  },
+  "controlSettingsSkillsOn": "{count, plural, =0{None on} =1{1 skill on} other{{count} skills on}}",
+  "@controlSettingsSkillsOn": {
+    "description": "Value of the skills row: how many skills are on for at least one bot.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlSettingsConnections": "Connections",
+  "@controlSettingsConnections": {
+    "description": "Settings row: the messaging platforms and MCP servers the bots are connected to."
+  },
+  "controlSettingsNone": "None",
+  "@controlSettingsNone": {
+    "description": "Value of a settings row when there is nothing to list."
+  },
+  "controlSettingsKeys": "API keys",
+  "@controlSettingsKeys": {
+    "description": "Settings row and section heading: the API keys kept on the machine."
+  },
+  "controlSettingsKeysStored": "{count, plural, =0{None stored} =1{1 stored} other{{count} stored}}",
+  "@controlSettingsKeysStored": {
+    "description": "Value of the API keys row: how many keys are set.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlSettingsMemory": "Memory",
+  "@controlSettingsMemory": {
+    "description": "Settings row: what bots remember, per bot."
+  },
+  "controlSettingsMemoryValue": "Per bot",
+  "@controlSettingsMemoryValue": {
+    "description": "Value of the Memory row: memory is kept per bot."
+  },
+  "controlSettingsConfig": "config.yaml",
+  "@controlSettingsConfig": {
+    "description": "Settings row and screen title: the Hermes config file. A file name; do not translate."
+  },
+  "controlSettingsConfigValue": "Edit",
+  "@controlSettingsConfigValue": {
+    "description": "Value of the config.yaml row."
+  },
+  "controlSettingsGateway": "Gateway and scheduler",
+  "@controlSettingsGateway": {
+    "description": "Settings row: opens the machine screen."
+  },
+  "controlSettingsThisApp": "This app",
+  "@controlSettingsThisApp": {
+    "description": "Settings section: settings of the app itself."
+  },
+  "controlSettingsAppearance": "Appearance and app lock",
+  "@controlSettingsAppearance": {
+    "description": "Settings row and sheet title: theme and app lock."
+  },
+  "controlSettingsAbout": "About",
+  "@controlSettingsAbout": {
+    "description": "Settings section: which server and build this is."
+  },
+  "controlSettingsSwitch": "Switch",
+  "@controlSettingsSwitch": {
+    "description": "Action on the machine card in settings: opens the machines list."
+  },
+  "controlSettingsMachineOnline": "{state, select, running{Online · gateway running} stopped{Online · gateway stopped} starting{Online · gateway starting} other{Online · gateway {state}}}",
+  "@controlSettingsMachineOnline": {
+    "description": "Status line of the machine card: the machine answers; state is the gateway state from Hermes.",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "controlMemoryPickTitle": "Whose memory?",
+  "@controlMemoryPickTitle": {
+    "description": "Title of the sheet that picks a bot to see its memory."
+  },
+  "controlTheme": "{mode, select, system{System} dark{Dark} light{Light} other{Dark}}",
+  "@controlTheme": {
+    "description": "Name of a theme choice.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "controlThemeLabel": "Theme",
+  "@controlThemeLabel": {
+    "description": "Section label of the theme choice."
+  },
+  "controlLockSection": "App lock",
+  "@controlLockSection": {
+    "description": "Section label of the app lock settings."
+  },
+  "controlLockTitleSetting": "Lock the app",
+  "@controlLockTitleSetting": {
+    "description": "Switch: ask for the phone lock to open the app."
+  },
+  "controlLockSubtitle": "Ask for your fingerprint, face or phone PIN to open the app.",
+  "@controlLockSubtitle": {
+    "description": "Under the app lock switch."
+  },
+  "controlLockAfter": "Lock again after",
+  "@controlLockAfter": {
+    "description": "Label of the choice of how long the app may stay in the background before it locks."
+  },
+  "controlLockAfterMinutes": "{minutes, plural, =0{Right away} =1{1 min} other{{minutes} min}}",
+  "@controlLockAfterMinutes": {
+    "description": "A choice of how long the app may stay in the background before it locks.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "controlLockUnavailable": "Set a screen lock on this phone first.",
+  "@controlLockUnavailable": {
+    "description": "Snackbar when the phone has no fingerprint, face or PIN to lock the app with."
+  },
+  "controlLockReason": "Unlock botbotbot",
+  "@controlLockReason": {
+    "description": "Shown in the system fingerprint / face / PIN prompt."
+  },
+  "controlLockTitle": "botbotbot is locked",
+  "@controlLockTitle": {
+    "description": "Heading of the lock screen covering the app."
+  },
+  "controlLockUnlock": "Unlock",
+  "@controlLockUnlock": {
+    "description": "Button on the lock screen: asks for the phone lock."
+  },
+  "controlMachinesTitle": "Machines",
+  "@controlMachinesTitle": {
+    "description": "Title of the machines screen."
+  },
+  "controlMachineActive": "Active",
+  "@controlMachineActive": {
+    "description": "Badge on the machine the app uses now."
+  },
+  "controlMachineChecking": "Checking…",
+  "@controlMachineChecking": {
+    "description": "Status of a machine while the app asks it how it is."
+  },
+  "controlMachineOnline": "Online",
+  "@controlMachineOnline": {
+    "description": "Status of a machine that answers but did not say more."
+  },
+  "controlMachineOnlineBots": "{count, plural, =1{Online · 1 bot} other{Online · {count} bots}}",
+  "@controlMachineOnlineBots": {
+    "description": "Status of a machine that answers, with its number of bots.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlMachineOffline": "Offline",
+  "@controlMachineOffline": {
+    "description": "Status of a machine that does not answer."
+  },
+  "controlMachineUnreachable": "Can't reach the machine",
+  "@controlMachineUnreachable": {
+    "description": "Status of the machine when it answered with an error."
+  },
+  "controlMachineSignedOut": "Signed out · pair again",
+  "@controlMachineSignedOut": {
+    "description": "Status of a machine that refused this phone: it must be paired again."
+  },
+  "controlMachineSwitching": "Switching…",
+  "@controlMachineSwitching": {
+    "description": "Status of a machine while the app makes it the active one."
+  },
+  "controlMachineSwitched": "Now using {name}",
+  "@controlMachineSwitched": {
+    "description": "Snackbar after switching to another machine.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlMachineMenu": "Machine options",
+  "@controlMachineMenu": {
+    "description": "Tooltip of the menu button on a machine."
+  },
+  "controlMachineForget": "Forget this machine",
+  "@controlMachineForget": {
+    "description": "Menu item and button: unpairs this phone from a machine."
+  },
+  "controlMachineForgetTitle": "Forget {name}?",
+  "@controlMachineForgetTitle": {
+    "description": "Title of the dialog confirming forgetting a machine.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlMachineForgetMessage": "This phone is removed from the machine (when it answers) and from this list. Your bots stay on the machine; pair again to use them.",
+  "@controlMachineForgetMessage": {
+    "description": "Body of the dialog confirming forgetting a machine."
+  },
+  "controlMachinePairAgain": "Pair again",
+  "@controlMachinePairAgain": {
+    "description": "Button: pairs again with a machine that signed this phone out."
+  },
+  "controlMachineAdd": "Add a machine",
+  "@controlMachineAdd": {
+    "description": "Button: pairs with another machine (the others stay paired)."
+  },
+  "controlMachineOn": "On {name}",
+  "@controlMachineOn": {
+    "description": "Section heading on the machines screen: the active machine. name is the machine name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlGateway": "Gateway",
+  "@controlGateway": {
+    "description": "Row: the Hermes gateway."
+  },
+  "controlGatewayState": "{state, select, running{Running} stopped{Stopped} starting{Starting} other{{state}}}",
+  "@controlGatewayState": {
+    "description": "The state of the Hermes gateway.",
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "controlScheduler": "Scheduler",
+  "@controlScheduler": {
+    "description": "Row and switch: the Hermes scheduler that runs tasks."
+  },
+  "controlSchedulerOn": "{jobs} · checks every {seconds} s",
+  "@controlSchedulerOn": {
+    "description": "Under the scheduler when it is on. jobs is e.g. \"6 jobs\".",
+    "placeholders": {
+      "jobs": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "controlSchedulerOff": "Off · tasks are paused",
+  "@controlSchedulerOff": {
+    "description": "Under the scheduler when it is off."
+  },
+  "controlSchedulerOffTitle": "Turn the scheduler off?",
+  "@controlSchedulerOffTitle": {
+    "description": "Title of the dialog confirming turning the scheduler off."
+  },
+  "controlSchedulerOffMessage": "Every running task is paused. Turning it on again resumes only those, not the ones you paused yourself.",
+  "@controlSchedulerOffMessage": {
+    "description": "Body of the dialog confirming turning the scheduler off."
+  },
+  "controlSchedulerOffConfirm": "Turn off",
+  "@controlSchedulerOffConfirm": {
+    "description": "Button: turns the scheduler off."
+  },
+  "controlHealth": "Health check",
+  "@controlHealth": {
+    "description": "Row: runs hermes doctor on the machine."
+  },
+  "controlHealthRun": "Run",
+  "@controlHealthRun": {
+    "description": "Button: starts the health check."
+  },
+  "controlHealthRunning": "Checking…",
+  "@controlHealthRunning": {
+    "description": "Under the health check while it runs."
+  },
+  "controlHealthNever": "Not run yet",
+  "@controlHealthNever": {
+    "description": "Under the health check when it never ran."
+  },
+  "controlHealthPassed": "All checks passed at {time}",
+  "@controlHealthPassed": {
+    "description": "Under the health check when it passed.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "controlHealthIssues": "{count, plural, =1{1 issue found at {time}} other{{count} issues found at {time}}}",
+  "@controlHealthIssues": {
+    "description": "Under the health check when it found problems.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "controlHealthIssuesHeader": "Issues",
+  "@controlHealthIssuesHeader": {
+    "description": "Header of the card listing what the health check found."
+  },
+  "controlHermesVersion": "Hermes version",
+  "@controlHermesVersion": {
+    "description": "Row: the Hermes version on the machine."
+  },
+  "controlLogs": "Logs",
+  "@controlLogs": {
+    "description": "Row and screen title: the Hermes logs."
+  },
+  "controlLogsFile": "{file, select, agent{Agent} errors{Errors} gateway{Gateway} other{{file}}}",
+  "@controlLogsFile": {
+    "description": "Which Hermes log file to show.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "controlLogsSearch": "Search the log",
+  "@controlLogsSearch": {
+    "description": "Hint of the log search field."
+  },
+  "controlLogsLines": "{count} lines",
+  "@controlLogsLines": {
+    "description": "How many lines of the log to show.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlLogsLinesTooltip": "Number of lines",
+  "@controlLogsLinesTooltip": {
+    "description": "Tooltip of the menu choosing how many lines to show."
+  },
+  "controlLogsCopy": "Copy the log",
+  "@controlLogsCopy": {
+    "description": "Tooltip of the button copying the log lines."
+  },
+  "controlLogsCopied": "Log copied",
+  "@controlLogsCopied": {
+    "description": "Snackbar after copying the log."
+  },
+  "controlLogsRefresh": "Refresh",
+  "@controlLogsRefresh": {
+    "description": "Tooltip of the button loading the log again."
+  },
+  "controlLogsEmpty": "No lines",
+  "@controlLogsEmpty": {
+    "description": "Shown when the log (or the search) has no lines."
+  },
+  "controlConnectTitle": "Connect your Hermes",
+  "@controlConnectTitle": {
+    "description": "Heading of the connect (pairing) screen."
+  },
+  "controlConnectIntro": "Your bots live on a machine you run. This app is the remote control.",
+  "@controlConnectIntro": {
+    "description": "Under the connect heading."
+  },
+  "controlConnectKnown": "Your machines",
+  "@controlConnectKnown": {
+    "description": "Section: machines this phone is paired with."
+  },
+  "controlConnectManual": "Connect manually",
+  "@controlConnectManual": {
+    "description": "Section: the address and pairing code fields."
+  },
+  "controlConnectAnother": "Add a machine",
+  "@controlConnectAnother": {
+    "description": "Section above the fields when machines are already paired."
+  },
+  "controlConnectUse": "Use",
+  "@controlConnectUse": {
+    "description": "Button: makes a paired machine the active one."
+  },
+  "controlConnectAddress": "Companion address",
+  "@controlConnectAddress": {
+    "description": "Label of the field for the companion server address."
+  },
+  "controlConnectAddressHint": "hermes.your-tailnet.ts.net",
+  "@controlConnectAddressHint": {
+    "description": "Example address in the companion address field. A host name; keep as is."
+  },
+  "controlConnectCodeHint": "From the pair command on the machine",
+  "@controlConnectCodeHint": {
+    "description": "Hint of the pairing code field."
+  },
+  "controlConnectScan": "Scan pairing code",
+  "@controlConnectScan": {
+    "description": "Button: opens the camera to scan the pairing QR code."
+  },
+  "controlConnect": "Connect",
+  "@controlConnect": {
+    "description": "Main button of the connect screen: pairs with the address and code."
+  },
+  "controlConnectGuide": "No Hermes yet? Read the setup guide",
+  "@controlConnectGuide": {
+    "description": "Link under the connect button."
+  },
+  "controlConnectGuideTitle": "Setting up",
+  "@controlConnectGuideTitle": {
+    "description": "Title of the setup guide sheet."
+  },
+  "controlConnectGuideBody": "Run Hermes and the botbotbot companion on a machine you own (see the project README). Then pair this phone with it.",
+  "@controlConnectGuideBody": {
+    "description": "First paragraph of the setup guide sheet."
+  },
+  "controlModelsDefault": "Default model",
+  "@controlModelsDefault": {
+    "description": "Label of the default model card."
+  },
+  "controlModelsDefaultLine": "{provider} · {count, plural, =0{used by no bot} =1{used by 1 bot} other{used by {count} bots}}",
+  "@controlModelsDefaultLine": {
+    "description": "Under the default model: its provider and how many bots use it.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlModelsChange": "Change",
+  "@controlModelsChange": {
+    "description": "Button: picks another default model."
+  },
+  "controlModelsPickDefault": "Default model",
+  "@controlModelsPickDefault": {
+    "description": "Title of the sheet picking the default model."
+  },
+  "controlModelsPickScheduled": "Model for scheduled tasks",
+  "@controlModelsPickScheduled": {
+    "description": "Title of the sheet picking the model scheduled tasks use."
+  },
+  "controlModelsNoneUsable": "No provider is set up yet. Add a key or sign in first.",
+  "@controlModelsNoneUsable": {
+    "description": "In the model picker when no provider can serve a model."
+  },
+  "controlModelsScheduled": "Scheduled tasks use",
+  "@controlModelsScheduled": {
+    "description": "Label of the choice of model for scheduled tasks."
+  },
+  "controlModelsScheduledDefault": "The default",
+  "@controlModelsScheduledDefault": {
+    "description": "Choice: scheduled tasks use the default model."
+  },
+  "controlModelsScheduledPinned": "A pinned model",
+  "@controlModelsScheduledPinned": {
+    "description": "Choice: scheduled tasks use a model of their own."
+  },
+  "controlModelsPinnedTo": "Pinned to {model}",
+  "@controlModelsPinnedTo": {
+    "description": "A model chosen instead of the default.",
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
+  "controlModelsProviders": "Providers",
+  "@controlModelsProviders": {
+    "description": "Section: the model providers."
+  },
+  "controlModelsOtherBots": "Bots on a different model",
+  "@controlModelsOtherBots": {
+    "description": "Section: bots that do not use the default model."
+  },
+  "controlModelsKeysNote": "Keys stay in .env on the machine. The app only shows whether one is set.",
+  "@controlModelsKeysNote": {
+    "description": "Note under the providers. .env is a file name."
+  },
+  "controlProviderConnected": "{count, plural, =0{Connected} =1{Connected · 1 model} other{Connected · {count} models}}",
+  "@controlProviderConnected": {
+    "description": "State of a local endpoint provider that answers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlProviderUnreachable": "Can't reach it",
+  "@controlProviderUnreachable": {
+    "description": "State of a local endpoint provider that does not answer."
+  },
+  "controlProviderKeySaved": "Key saved",
+  "@controlProviderKeySaved": {
+    "description": "State of a provider whose API key is set."
+  },
+  "controlProviderNotSetUp": "Not set up",
+  "@controlProviderNotSetUp": {
+    "description": "State of a provider without a key."
+  },
+  "controlProviderSignedIn": "Signed in",
+  "@controlProviderSignedIn": {
+    "description": "State of a sign-in provider that is signed in."
+  },
+  "controlProviderNotSignedIn": "Not signed in",
+  "@controlProviderNotSignedIn": {
+    "description": "State of a sign-in provider that is not signed in."
+  },
+  "controlProviderAdd": "Add",
+  "@controlProviderAdd": {
+    "description": "Button: adds a provider by setting its key."
+  },
+  "controlProviderSignIn": "Sign in",
+  "@controlProviderSignIn": {
+    "description": "Button: signs the machine in to a provider."
+  },
+  "controlKeySet": "Set",
+  "@controlKeySet": {
+    "description": "Button: sets an API key that is not set."
+  },
+  "controlKeyReplace": "Replace",
+  "@controlKeyReplace": {
+    "description": "Button: replaces an API key that is set."
+  },
+  "controlKeyClear": "Clear",
+  "@controlKeyClear": {
+    "description": "Button and tooltip: removes an API key."
+  },
+  "controlKeySetLine": "Set · {description}",
+  "@controlKeySetLine": {
+    "description": "Under a key that is set.",
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "controlKeyNotSetLine": "Not set · {description}",
+  "@controlKeyNotSetLine": {
+    "description": "Under a key that is not set.",
+    "placeholders": {
+      "description": {
+        "type": "String"
+      }
+    }
+  },
+  "controlKeyDialogTitle": "Set {name}",
+  "@controlKeyDialogTitle": {
+    "description": "Title of the dialog asking for a key value. name is the key name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlKeyValueLabel": "Value",
+  "@controlKeyValueLabel": {
+    "description": "Label of the (hidden) key value field."
+  },
+  "controlKeyDialogNote": "Saved in .env for every bot on the machine. It is never shown again.",
+  "@controlKeyDialogNote": {
+    "description": "Under the key value field."
+  },
+  "controlKeySaved": "{name} saved",
+  "@controlKeySaved": {
+    "description": "Snackbar after saving a key.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlKeyCleared": "{name} cleared",
+  "@controlKeyCleared": {
+    "description": "Snackbar after clearing a key.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlKeyClearTitle": "Clear {name}?",
+  "@controlKeyClearTitle": {
+    "description": "Title of the dialog confirming clearing a key.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlKeyClearMessage": "It is removed from every bot on the machine. Providers that need it stop working.",
+  "@controlKeyClearMessage": {
+    "description": "Body of the dialog confirming clearing a key."
+  },
+  "controlKeysShowAdvanced": "{count, plural, =1{Show 1 more key} other{Show {count} more keys}}",
+  "@controlKeysShowAdvanced": {
+    "description": "Button: shows the advanced keys that are not set.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlKeysHideAdvanced": "Show fewer keys",
+  "@controlKeysHideAdvanced": {
+    "description": "Button: hides the advanced keys again."
+  },
+  "controlSignInTitle": "Sign in to {provider}",
+  "@controlSignInTitle": {
+    "description": "Title of the provider sign-in dialog.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "controlSignInStep1": "Open this page (on any device):",
+  "@controlSignInStep1": {
+    "description": "Sign-in dialog: before the verification link."
+  },
+  "controlSignInStep2": "And enter this code:",
+  "@controlSignInStep2": {
+    "description": "Sign-in dialog: before the one-time code."
+  },
+  "controlSignInWaiting": "Waiting for you to finish…",
+  "@controlSignInWaiting": {
+    "description": "Sign-in dialog while it waits for the user."
+  },
+  "controlSignInExpired": "The code expired. Try again.",
+  "@controlSignInExpired": {
+    "description": "Sign-in dialog when the code ran out."
+  },
+  "controlSignInFailed": "The sign-in didn't go through. Try again.",
+  "@controlSignInFailed": {
+    "description": "Sign-in dialog when the provider refused."
+  },
+  "controlSignInDone": "Signed in to {provider}",
+  "@controlSignInDone": {
+    "description": "Snackbar after a provider sign-in.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "controlCapTitle": "Skills and tools",
+  "@controlCapTitle": {
+    "description": "Title of the capabilities screen."
+  },
+  "controlCapSkills": "Skills",
+  "@controlCapSkills": {
+    "description": "Tab: skills."
+  },
+  "controlCapPlugins": "Plugins",
+  "@controlCapPlugins": {
+    "description": "Tab: plugins."
+  },
+  "controlCapMcp": "MCP servers",
+  "@controlCapMcp": {
+    "description": "Tab: MCP servers."
+  },
+  "controlCapAllBots": "All bots",
+  "@controlCapAllBots": {
+    "description": "Pill: the switches act on every bot."
+  },
+  "controlCapBotOnly": "{name} only",
+  "@controlCapBotOnly": {
+    "description": "Accessibility label of a bot face: the switches act on that bot.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlCapSearch": "Search skills",
+  "@controlCapSearch": {
+    "description": "Hint of the skills search field."
+  },
+  "controlCapOnFor": "Off for some · on for {names}",
+  "@controlCapOnFor": {
+    "description": "Under a capability on for some bots only. names is a list of bot names.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "controlCapNoSkills": "No skills on this machine",
+  "@controlCapNoSkills": {
+    "description": "Empty skills list."
+  },
+  "controlCapNoMatch": "Nothing matches",
+  "@controlCapNoMatch": {
+    "description": "Empty search result."
+  },
+  "controlCapNoPlugins": "No plugins on this machine",
+  "@controlCapNoPlugins": {
+    "description": "Empty plugins list."
+  },
+  "controlCapNoMcp": "No MCP servers on this machine",
+  "@controlCapNoMcp": {
+    "description": "Empty MCP servers list."
+  },
+  "controlCapNeedsAuth": "Needs a sign-in on the machine",
+  "@controlCapNeedsAuth": {
+    "description": "Under a plugin that needs authentication."
+  },
+  "controlCapTools": "{count, plural, =1{1 tool} other{{count} tools}}",
+  "@controlCapTools": {
+    "description": "How many tools an MCP server offers.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlCapRestartNeeded": "Restart the gateway to apply the change.",
+  "@controlCapRestartNeeded": {
+    "description": "Banner after a plugin or MCP server change."
+  },
+  "controlMcpTest": "Test",
+  "@controlMcpTest": {
+    "description": "Button: connects to an MCP server and lists its tools."
+  },
+  "controlMcpTestOk": "{count, plural, =1{Connected · 1 tool} other{Connected · {count} tools}}",
+  "@controlMcpTestOk": {
+    "description": "Title of the MCP test result when it connected.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlMcpTestFailed": "Couldn't connect",
+  "@controlMcpTestFailed": {
+    "description": "Title of the MCP test result when it failed."
+  },
+  "controlMcpTestNoDetail": "The server gave no reason.",
+  "@controlMcpTestNoDetail": {
+    "description": "MCP test failure without a message."
+  },
+  "controlHubBrowse": "Browse the skills hub",
+  "@controlHubBrowse": {
+    "description": "Button: opens the skills hub."
+  },
+  "controlHubTitle": "Skills hub",
+  "@controlHubTitle": {
+    "description": "Title of the skills hub sheet."
+  },
+  "controlHubSearch": "Search the hub",
+  "@controlHubSearch": {
+    "description": "Hint of the hub search field."
+  },
+  "controlHubInstall": "Install",
+  "@controlHubInstall": {
+    "description": "Button: installs a hub skill."
+  },
+  "controlHubInstalling": "Installing {name}. It shows in the list when done.",
+  "@controlHubInstalling": {
+    "description": "Snackbar after starting a hub skill install.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "controlConfigOn": "on {machine}",
+  "@controlConfigOn": {
+    "description": "In the config.yaml app bar: the machine name.",
+    "placeholders": {
+      "machine": {
+        "type": "String"
+      }
+    }
+  },
+  "controlConfigProfile": "Profile",
+  "@controlConfigProfile": {
+    "description": "Label of the bot (Hermes profile) selector on config.yaml."
+  },
+  "controlConfigNoIssues": "No problems found",
+  "@controlConfigNoIssues": {
+    "description": "Status bar when Hermes has no warnings about config.yaml."
+  },
+  "controlConfigIssues": "{count, plural, =1{1 problem} other{{count} problems}}",
+  "@controlConfigIssues": {
+    "description": "Header of the config.yaml warnings card.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlConfigIssueLine": "{severity}: {message}",
+  "@controlConfigIssueLine": {
+    "description": "One warning Hermes has about config.yaml.",
+    "placeholders": {
+      "severity": {
+        "type": "String"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "controlConfigUnsaved": "Unsaved changes",
+  "@controlConfigUnsaved": {
+    "description": "Shown when config.yaml was edited and not saved."
+  },
+  "controlConfigHistory": "History",
+  "@controlConfigHistory": {
+    "description": "Button and sheet title: earlier versions of config.yaml."
+  },
+  "controlConfigHistoryEmpty": "No earlier versions",
+  "@controlConfigHistoryEmpty": {
+    "description": "Empty history of config.yaml."
+  },
+  "controlConfigHistoryEmptyMessage": "A version is kept each time you save from the app.",
+  "@controlConfigHistoryEmptyMessage": {
+    "description": "Under the empty history."
+  },
+  "controlConfigRevisionSize": "{bytes} bytes",
+  "@controlConfigRevisionSize": {
+    "description": "Size of an earlier version of config.yaml.",
+    "placeholders": {
+      "bytes": {
+        "type": "int"
+      }
+    }
+  },
+  "controlConfigRestore": "Restore into the editor",
+  "@controlConfigRestore": {
+    "description": "Button: puts an earlier version in the editor (not saved yet)."
+  },
+  "controlConfigSecretsNote": "{count, plural, =0{Secrets are kept out of this file. Change them under API keys.} =1{1 secret shows as <kept on the machine>: leave it where it is to keep it. Change keys under API keys.} other{{count} secrets show as <kept on the machine>: leave them where they are to keep them. Change keys under API keys.}}",
+  "@controlConfigSecretsNote": {
+    "description": "Note under the config.yaml editor. <kept on the machine> is literal text in the file.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "controlConfigCommentsNote": "Hermes rewrites the file when it saves: comments and formatting are not kept.",
+  "@controlConfigCommentsNote": {
+    "description": "Note under the config.yaml editor."
+  },
+  "controlConfigRestartAfter": "Restart the gateway after saving",
+  "@controlConfigRestartAfter": {
+    "description": "Switch: restart the gateway when config.yaml is saved."
+  },
+  "controlConfigRevert": "Revert",
+  "@controlConfigRevert": {
+    "description": "Button: drops the unsaved changes."
+  },
+  "controlConfigSaveRestart": "Save and restart gateway",
+  "@controlConfigSaveRestart": {
+    "description": "Button: saves config.yaml and restarts the gateway."
+  },
+  "controlConfigSaved": "Saved",
+  "@controlConfigSaved": {
+    "description": "Snackbar after saving config.yaml."
+  },
+  "controlConfigSavedRestart": "Saved · gateway restarting",
+  "@controlConfigSavedRestart": {
+    "description": "Snackbar after saving config.yaml with a restart."
+  },
+  "controlConfigNotSaved": "Not saved",
+  "@controlConfigNotSaved": {
+    "description": "Header of the card explaining why config.yaml was not saved."
+  },
+  "controlConfigInvalidYaml": "The text is not valid YAML. {detail}",
+  "@controlConfigInvalidYaml": {
+    "description": "Why config.yaml was not saved. detail is the parser message.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "controlConfigSecretMoved": "A <kept on the machine> value was moved or changed. Put it back where it was, or set the key under API keys.",
+  "@controlConfigSecretMoved": {
+    "description": "Why config.yaml was not saved: a masked secret moved."
+  },
+  "controlConfigDiscardTitle": "Discard your changes?",
+  "@controlConfigDiscardTitle": {
+    "description": "Title of the dialog when leaving config.yaml with unsaved changes."
+  },
+  "controlConfigDiscardMessage": "The edits to config.yaml are not saved.",
+  "@controlConfigDiscardMessage": {
+    "description": "Body of the dialog when leaving config.yaml with unsaved changes."
+  },
+  "controlConfigDiscard": "Discard",
+  "@controlConfigDiscard": {
+    "description": "Button: drops the unsaved changes and leaves."
   }
 }

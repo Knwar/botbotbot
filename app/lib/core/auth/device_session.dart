@@ -24,9 +24,13 @@ enum PairingState {
 /// token and sends the app back to pairing. Queued outbox entries are kept
 /// for after re-pairing.
 class DeviceSession extends ChangeNotifier {
-  DeviceSession(this._tokens);
+  DeviceSession(this._tokens, [this._machines]);
 
+  /// The active machine's token.
   final DeviceTokenStore _tokens;
+
+  /// The paired machines: a refused token is forgotten for its machine only.
+  final ServerStore? _machines;
 
   PairingState _state = PairingState.unknown;
   PairingState get state => _state;
@@ -71,12 +75,30 @@ class DeviceSession extends ChangeNotifier {
     _set(PairingState.paired);
   }
 
-  /// The token was refused: forget it and go back to pairing.
-  Future<void> authLost({bool revoked = false}) async {
+  /// [server]'s token was refused (the active machine's when null): forget
+  /// it. Only the active machine's loss goes back to pairing; the other
+  /// paired machines keep their tokens.
+  Future<void> authLost({bool revoked = false, String? server}) async {
+    final machines = _machines;
+    if (machines != null) {
+      final active = await machines.readUrl();
+      final lost = server ?? active;
+      if (lost != null) await machines.forgetToken(lost);
+      if (server != null && server != active) return;
+    }
     if (_state == PairingState.unpaired) return;
     await _tokens.clear();
     this.revoked = revoked;
     lost = true;
+    _set(PairingState.unpaired);
+  }
+
+  /// No machine is paired any more (the last one was forgotten): back to
+  /// pairing, without the "signed out" banner.
+  Future<void> signOut() async {
+    await _tokens.clear();
+    revoked = false;
+    lost = false;
     _set(PairingState.unpaired);
   }
 
@@ -88,7 +110,10 @@ class DeviceSession extends ChangeNotifier {
 }
 
 final deviceSessionProvider = Provider<DeviceSession>((ref) {
-  final session = DeviceSession(ref.watch(deviceTokenStoreProvider));
+  final session = DeviceSession(
+    ref.watch(deviceTokenStoreProvider),
+    ref.watch(serverStoreProvider),
+  );
   unawaited(session.load());
   ref.onDispose(session.dispose);
   return session;

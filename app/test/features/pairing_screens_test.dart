@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:botbotbot/app/app.dart';
+import 'package:botbotbot/app/router.dart';
 import 'package:botbotbot/core/auth/device_session.dart';
 import 'package:botbotbot/core/auth/device_token_store.dart';
 import 'package:botbotbot/core/auth/pairing_link.dart';
@@ -96,7 +97,11 @@ void main() {
   late _FakeDevices devices;
   late ProviderContainer container;
 
-  Future<void> pump(WidgetTester tester, {required bool paired}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    required bool paired,
+    Map<String, String> stored = const {},
+  }) async {
     // A phone screen (Pixel-sized), not the default 800x600.
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
@@ -104,6 +109,7 @@ void main() {
     // ignore: invalid_use_of_visible_for_testing_member
     FlutterSecureStorage.setMockInitialValues({
       if (paired) DeviceTokenStore.key: 'bbb_old',
+      ...stored,
     });
     devices = _FakeDevices()
       ..devices = [_device('d1', 'Pixel'), _device('d2', 'Old tablet')];
@@ -153,25 +159,37 @@ void main() {
     String url = 'bots.example.com',
     String code = 'AB-CD',
   }) async {
-    await tester.tap(find.text('Enter code'));
-    await tester.pumpAndSettle();
     await tester.enterText(
-      find.widgetWithText(TextField, 'Server address'),
+      find.widgetWithText(TextField, 'Companion address'),
       url,
     );
     await tester.enterText(
       find.widgetWithText(TextField, 'Pairing code'),
       code,
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Pair'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
   }
 
+  Future<void> openScanner(WidgetTester tester) async {
+    await tester.tap(find.text('Scan pairing code'));
+    await tester.pumpAndSettle();
+  }
+
+  String location() => container
+      .read(routerProvider)
+      .routerDelegate
+      .currentConfiguration
+      .uri
+      .path;
+
   group('pairing screen', () {
-    testWidgets('an unpaired phone lands on pairing with the camera tab', (
+    testWidgets('an unpaired phone lands on Connect; the scanner opens', (
       tester,
     ) async {
       await pump(tester, paired: false);
-      expect(find.text('Scan QR code'), findsWidgets);
+      expect(find.text('Connect your Hermes'), findsOneWidget);
+      expect(find.text('fake scan good'), findsNothing);
+      await openScanner(tester);
       expect(find.text('fake scan good'), findsOneWidget);
       expect(find.text('This phone was removed'), findsNothing);
     });
@@ -188,22 +206,60 @@ void main() {
       expect(find.text('Do this later'), findsOneWidget);
       await tester.tap(find.text('Do this later'));
       await tester.pumpAndSettle();
-      expect(find.text('No bot yet'), findsOneWidget);
+      expect(location(), Routes.home);
+    });
+
+    testWidgets('lists the machines paired before: Use, or Pair again', (
+      tester,
+    ) async {
+      // The active machine's token was refused; another is still paired.
+      await pump(
+        tester,
+        paired: false,
+        stored: {
+          ServerStore.urlKey: 'https://a.example.com',
+          ServerStore.machinesKey:
+              '[{"url":"https://a.example.com","name":"mac-mini"},'
+              '{"url":"https://b.example.com","name":"studio"}]',
+          DeviceTokenStore.keyFor('https://b.example.com'): 'bbb_b',
+        },
+      );
+
+      expect(find.text('YOUR MACHINES'), findsOneWidget);
+      expect(find.text('mac-mini'), findsOneWidget);
+      expect(find.text('Signed out · pair again'), findsOneWidget);
+      expect(find.text('studio'), findsOneWidget);
+      expect(find.text('ADD A MACHINE'), findsOneWidget);
+
+      // Pair again fills in its address for a new code.
+      await tester.tap(find.widgetWithText(FilledButton, 'Pair again'));
+      await tester.pumpAndSettle();
+      expect(find.text('https://a.example.com'), findsWidgets);
+
+      // Use switches to the other machine, without pairing.
+      await tester.tap(find.widgetWithText(FilledButton, 'Use'));
+      await tester.pumpAndSettle();
+      expect(location(), Routes.home);
+      expect(pairing.links, isEmpty);
+      expect(await DeviceTokenStore().read(), 'bbb_b');
+      expect(await ServerStore().readUrl(), 'https://b.example.com');
     });
 
     testWidgets('a scanned QR pairs', (tester) async {
       await pump(tester, paired: false);
+      await openScanner(tester);
       await tester.tap(find.text('fake scan good'));
       await tester.pumpAndSettle();
 
       expect(pairing.links.single.code, 'QR-CODE'.replaceAll('-', ''));
       await tester.tap(find.text('Do this later'));
       await tester.pumpAndSettle();
-      expect(find.text('No bot yet'), findsOneWidget);
+      expect(location(), Routes.home);
     });
 
     testWidgets('a QR that is not a pairing code is explained', (tester) async {
       await pump(tester, paired: false);
+      await openScanner(tester);
       await tester.tap(find.text('fake scan bad'));
       await tester.pumpAndSettle();
 
@@ -269,6 +325,7 @@ void main() {
       await pump(tester, paired: false);
       pairing.handler = (_) async =>
           throw const Unknown(code: 'pairing_code_used');
+      await openScanner(tester);
       await tester.tap(find.text('fake scan good'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('fake scan good'));
@@ -315,14 +372,14 @@ void main() {
       );
       await tester.tap(find.text('Try again'));
       await tester.pumpAndSettle();
-      expect(find.text('Enter code'), findsOneWidget);
+      expect(find.text('Companion address'), findsOneWidget);
     });
 
     testWidgets('a revoked token returns to pairing with a banner', (
       tester,
     ) async {
       await pump(tester, paired: true);
-      expect(find.text('No bot yet'), findsOneWidget);
+      expect(location(), Routes.home);
 
       await container.read(deviceSessionProvider).authLost(revoked: true);
       await tester.pumpAndSettle();

@@ -1,5 +1,7 @@
 package dev.botbotbot.app
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// A FragmentActivity: local_auth (app lock) shows the system biometric prompt
+// as a fragment.
+class MainActivity : FlutterFragmentActivity()

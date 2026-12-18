@@ -26,7 +26,8 @@ final class UpdateNeeded extends PairingOutcome {
   final String? minAppVersion;
 }
 
-/// `POST /pair`, then `GET /capabilities`, then keeps the token (spec §8).
+/// `POST /pair`, then `GET /capabilities`, then keeps the token (spec §8) and
+/// makes the machine the active one; machines paired before stay paired.
 /// Failures are thrown as [Failure].
 class PairingService {
   PairingService({
@@ -82,6 +83,11 @@ class PairingService {
             .then<void>((_) {}, onError: (Object _) {});
         return UpdateNeeded(minAppVersion: c.minAppVersion);
       }
+      // Added to the machines already paired, and made the active one.
+      await _store.addMachine(
+        PairedMachine(url: link.baseUrl, deviceId: paired.deviceId),
+        paired.token,
+      );
       await _store.write(url: link.baseUrl, deviceId: paired.deviceId);
       _onUrl(link.baseUrl);
       await _session.storeToken(paired.token);

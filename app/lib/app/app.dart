@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/flavor/flavor.dart';
 import '../data/providers.dart';
+import '../features/settings/application/appearance.dart';
+import '../features/settings/presentation/app_lock_gate.dart';
 import '../l10n/gen/app_localizations.dart';
 import 'router.dart';
 
@@ -20,10 +22,11 @@ class BotbotbotApp extends ConsumerWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: DsTheme.light(),
       darkTheme: DsTheme.dark(),
-      // The app is designed dark first; the light palette follows later.
-      themeMode: ThemeMode.dark,
+      // Dark unless the user chose otherwise (Settings, Appearance).
+      themeMode: ref.watch(appearanceThemeProvider),
       debugShowCheckedModeBanner: flavor.showDebugBanner,
       routerConfig: ref.watch(routerProvider),
+      builder: (context, child) => AppLockGate(child: child!),
       // material_ui's own Material localizations, not the deprecated ones in
       // flutter_localizations (see README, "Material UI").
       localizationsDelegates: const [

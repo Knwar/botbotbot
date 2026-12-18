@@ -44,7 +44,8 @@ void main() {
   testWidgets('an unpaired phone starts on pairing', (tester) async {
     await pumpApp(tester, Flavor.foss, paired: false);
 
-    expect(find.text('Scan QR code'), findsWidgets);
+    expect(find.text('Connect your Hermes'), findsOneWidget);
+    expect(find.text('Scan pairing code'), findsOneWidget);
     expect(find.text('No bot yet'), findsNothing);
   });
 
@@ -54,7 +55,7 @@ void main() {
     await tester.tap(find.text('Pair with your server'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Meet your bot'), findsOneWidget);
+    expect(find.text('Connect your Hermes'), findsOneWidget);
   });
 
   for (final (flavor, build, push) in [

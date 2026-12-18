@@ -7,17 +7,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/auth/device_session.dart';
+import '../../../core/auth/device_token_store.dart';
 import '../../../core/auth/pairing_link.dart';
 import '../../../core/flavor/flavor.dart';
 import '../../../core/network/failure.dart';
+import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
+import '../../machine/application/machine_providers.dart';
+import '../../settings/presentation/control_widgets.dart';
 import '../data/pairing_service.dart';
-import 'onboarding_header.dart';
 import 'qr_scanner.dart';
 
-/// Pairing with the companion: scan the QR, or paste the address and code
-/// (spec §8). States: working (loading), the form with an error line
-/// (error, offline), update needed, and the revoked / signed-out banner.
+/// Connect (design: Connect): pairs this phone with a machine's companion,
+/// from its address and one-time pairing code or from the QR it shows, and
+/// lists the machines already paired (one is used again with a tap; one
+/// whose token was refused is paired again). Pairing adds a machine: the
+/// others stay paired. States: working (loading), the form with an error
+/// line (error, offline), update needed, and the revoked / signed-out banner.
 class PairingScreen extends ConsumerStatefulWidget {
   const PairingScreen({super.key});
 
@@ -31,12 +37,13 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
   final _url = TextEditingController();
   final _code = TextEditingController();
   final _name = TextEditingController();
-  bool _scan = true;
+  final _codeFocus = FocusNode();
+  bool _scan = false;
   bool _working = false;
   bool _offline = false;
   _Problem? _problem;
   // The scan that last failed: the camera keeps seeing the same QR, so it is
-  // ignored until the user taps "Scan again" or switches tabs.
+  // ignored until the user taps "Scan again" or leaves the scanner.
   String? _failedScan;
   UpdateNeeded? _update;
 
@@ -45,6 +52,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     _url.dispose();
     _code.dispose();
     _name.dispose();
+    _codeFocus.dispose();
     super.dispose();
   }
 
@@ -71,6 +79,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     final name = _name.text.trim().isEmpty
         ? AppLocalizations.of(context).pairingDefaultDeviceName
         : _name.text.trim();
+    final previous = ref.read(serverUrlProvider).value;
     setState(() {
       _working = true;
       _problem = null;
@@ -83,6 +92,10 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
       if (!mounted) return;
       switch (outcome) {
         case Paired():
+          ref.invalidate(pairedMachinesProvider);
+          if (previous != null && previous != link.baseUrl) {
+            ref.read(machineSwitcherProvider).movePush(previous).ignore();
+          }
           context.go(
             ref.read(flavorProvider) == Flavor.store
                 ? Routes.home
@@ -100,6 +113,26 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     } finally {
       if (mounted) setState(() => _working = false);
     }
+  }
+
+  /// Uses a machine paired before; one without a token is paired again from
+  /// its address.
+  Future<void> _useMachine(PairedMachine m) async {
+    try {
+      if (await ref.read(machineSwitcherProvider).activate(m.url)) {
+        if (mounted) context.go(Routes.home);
+        return;
+      }
+    } on Object catch (e) {
+      if (mounted) showControlError(context, e);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _scan = false;
+      _url.text = m.url;
+    });
+    _codeFocus.requestFocus();
   }
 
   static String _platform() {
@@ -127,11 +160,18 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     _Problem.other => l10n.pairingErrorUnreachable,
   };
 
+  void _setScan(bool scan) => setState(() {
+    _scan = scan;
+    _failedScan = null;
+    _problem = null;
+    _offline = false;
+  });
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final Widget body;
     final update = _update;
+    final Widget body;
     if (_working) {
       body = DsStateView.loading(title: l10n.pairingWorking);
     } else if (update != null) {
@@ -145,35 +185,84 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     } else {
       body = _form(context, l10n);
     }
-    return Scaffold(body: SafeArea(child: body));
+    final busy = _working || update != null;
+    return Scaffold(
+      // Reached from Machines ("Add a machine"): back returns there.
+      appBar: context.canPop() ? AppBar() : null,
+      body: SafeArea(child: body),
+      bottomNavigationBar: busy ? null : _footer(context, l10n),
+    );
+  }
+
+  Widget _footer(BuildContext context, AppLocalizations l10n) {
+    final p = DsPalette.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!_scan)
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: p.text,
+                  foregroundColor: p.background,
+                  minimumSize: const Size.fromHeight(52),
+                ),
+                onPressed: () =>
+                    _submit(PairingLink.fromFields(_url.text, _code.text)),
+                child: Text(l10n.controlConnect),
+              ),
+            TextButton(
+              onPressed: () => _showGuide(context),
+              child: Text(l10n.controlConnectGuide),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _form(BuildContext context, AppLocalizations l10n) {
     final session = ref.watch(deviceSessionProvider);
     final problem = _problem;
-    final theme = Theme.of(context);
     final p = DsPalette.of(context);
-    const command = 'docker compose exec companion companion pair';
+    final active = ref.watch(serverUrlProvider).value;
+    final known = ref.watch(pairedMachinesProvider).value ?? const [];
     return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        DsSpacing.screen,
-        DsSpacing.m,
-        DsSpacing.screen,
-        DsSpacing.l,
-      ),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, DsSpacing.l),
       children: [
-        const OnboardingProgress(step: 1),
-        const SizedBox(height: DsSpacing.xl),
-        OnboardingIntro(
-          title: l10n.pairingHeadline,
-          body: Text.rich(
-            _withCode(l10n.pairingIntro(command), command, context),
+        Row(
+          children: [
+            const BotFace(
+              color: DsBotColors.yellow,
+              face: DsFace.zigzag,
+              size: 48,
+            ),
+            const SizedBox(width: 12),
+            Text(l10n.appTitle, style: DsTheme.display(context, size: 22)),
+          ],
+        ),
+        const SizedBox(height: 28),
+        Semantics(
+          header: true,
+          child: Text(
+            l10n.controlConnectTitle,
+            style: DsTheme.display(context, size: 32),
           ),
         ),
-        const SizedBox(height: DsSpacing.l),
-        if (session.state == PairingState.unpaired && _wasLost(session))
-          Card(
+        const SizedBox(height: DsSpacing.s),
+        Text(
+          l10n.controlConnectIntro,
+          style: TextStyle(fontSize: 15, height: 1.45, color: p.textMuted),
+        ),
+        if (session.state == PairingState.unpaired && session.lost) ...[
+          const SizedBox(height: DsSpacing.m),
+          DsCard(
+            tone: DsTone.warn,
             child: ListTile(
+              contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.phonelink_erase),
               title: Text(
                 session.revoked
@@ -187,135 +276,241 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
               ),
             ),
           ),
-        const SizedBox(height: DsSpacing.s),
-        SegmentedButton<bool>(
-          segments: [
-            ButtonSegment(
-              value: true,
-              icon: const Icon(Icons.qr_code_scanner),
-              label: Text(l10n.pairingTabScan),
+        ],
+        if (known.isNotEmpty) ...[
+          DsSectionLabel(l10n.controlConnectKnown),
+          for (final m in known)
+            Padding(
+              padding: const EdgeInsets.only(bottom: DsSpacing.s),
+              child: _KnownMachine(
+                machine: m,
+                active: m.url == active && session.state == PairingState.paired,
+                onUse: () => _useMachine(m),
+              ),
             ),
-            ButtonSegment(
-              value: false,
-              icon: const Icon(Icons.keyboard),
-              label: Text(l10n.pairingTabEnter),
-            ),
-          ],
-          selected: {_scan},
-          onSelectionChanged: (s) => setState(() {
-            _scan = s.first;
-            _failedScan = null;
-            _problem = null;
-            _offline = false;
-          }),
+        ],
+        DsSectionLabel(
+          known.isEmpty
+              ? l10n.controlConnectManual
+              : l10n.controlConnectAnother,
         ),
-        if (_offline) ...[
-          const SizedBox(height: DsSpacing.m),
+        if (_offline)
           _ErrorLine(
             icon: Icons.cloud_off,
             title: l10n.stateOfflineTitle,
             message: l10n.pairingErrorUnreachable,
-          ),
-        ] else if (problem != null) ...[
-          const SizedBox(height: DsSpacing.m),
+          )
+        else if (problem != null)
           _ErrorLine(
             icon: Icons.error_outline,
             title: l10n.stateErrorTitle,
             message: _message(l10n, problem),
           ),
-        ],
-        if (_scan && _failedScan != null) ...[
-          const SizedBox(height: DsSpacing.s),
-          OutlinedButton.icon(
-            icon: const Icon(Icons.qr_code_scanner),
-            label: Text(l10n.pairingScanAgain),
-            onPressed: () => setState(() {
-              _failedScan = null;
-              _problem = null;
-              _offline = false;
-            }),
-          ),
-        ],
-        const SizedBox(height: DsSpacing.m),
-        if (_scan) ...[
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 300),
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(DsRadius.sheet),
-                    border: Border.all(color: p.border),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(DsRadius.sheet),
-                    child: ref.watch(qrScannerBuilderProvider)(
-                      context,
-                      _onScan,
-                    ),
-                  ),
-                ),
+        if (_offline || problem != null) const SizedBox(height: DsSpacing.s),
+        if (_scan) ..._scanner(context, l10n) else ..._fields(context, l10n),
+      ],
+    );
+  }
+
+  List<Widget> _fields(BuildContext context, AppLocalizations l10n) => [
+    TextField(
+      controller: _url,
+      keyboardType: TextInputType.url,
+      autocorrect: false,
+      style: DsTheme.mono(context, size: 14),
+      decoration: InputDecoration(
+        labelText: l10n.controlConnectAddress,
+        hintText: l10n.controlConnectAddressHint,
+      ),
+    ),
+    const SizedBox(height: DsSpacing.s + 4),
+    TextField(
+      controller: _code,
+      focusNode: _codeFocus,
+      autocorrect: false,
+      textCapitalization: TextCapitalization.characters,
+      decoration: InputDecoration(
+        labelText: l10n.pairingCodeLabel,
+        hintText: l10n.controlConnectCodeHint,
+      ),
+    ),
+    const SizedBox(height: DsSpacing.s + 4),
+    TextField(
+      controller: _name,
+      decoration: InputDecoration(
+        labelText: l10n.pairingDeviceNameLabel,
+        hintText: l10n.pairingDefaultDeviceName,
+      ),
+    ),
+    const SizedBox(height: DsSpacing.s + 4),
+    OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DsRadius.field),
+        ),
+      ),
+      icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+      label: Text(l10n.controlConnectScan),
+      onPressed: () => _setScan(true),
+    ),
+  ];
+
+  List<Widget> _scanner(BuildContext context, AppLocalizations l10n) {
+    final p = DsPalette.of(context);
+    return [
+      if (_failedScan != null) ...[
+        OutlinedButton.icon(
+          icon: const Icon(Icons.qr_code_scanner),
+          label: Text(l10n.pairingScanAgain),
+          onPressed: () => setState(() {
+            _failedScan = null;
+            _problem = null;
+            _offline = false;
+          }),
+        ),
+        const SizedBox(height: DsSpacing.s),
+      ],
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(DsRadius.sheet),
+                border: Border.all(color: p.border),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(DsRadius.sheet),
+                child: ref.watch(qrScannerBuilderProvider)(context, _onScan),
               ),
             ),
           ),
-          const SizedBox(height: DsSpacing.s),
-          Text(l10n.pairingScanHint, style: theme.textTheme.bodyMedium),
-        ] else ...[
-          TextField(
-            controller: _url,
-            keyboardType: TextInputType.url,
-            autocorrect: false,
-            decoration: InputDecoration(labelText: l10n.pairingUrlLabel),
+        ),
+      ),
+      const SizedBox(height: DsSpacing.s),
+      Text(l10n.pairingScanHint, style: TextStyle(color: p.textMuted)),
+      const SizedBox(height: DsSpacing.s),
+      TextButton(
+        onPressed: () => _setScan(false),
+        child: Text(l10n.pairingTypeInstead),
+      ),
+    ];
+  }
+
+  /// The setup guide: what to run on the machine to get a pairing code.
+  void _showGuide(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    const command = 'docker compose exec companion companion pair';
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.controlConnectGuideTitle,
+                style: DsTheme.display(
+                  context,
+                  size: 20,
+                  weight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: DsSpacing.s),
+              Text(l10n.controlConnectGuideBody),
+              const SizedBox(height: DsSpacing.m),
+              Text(l10n.pairingIntro(command)),
+              const SizedBox(height: DsSpacing.s),
+              SelectableText(command, style: DsTheme.mono(context, size: 13)),
+              const SizedBox(height: DsSpacing.m),
+              Text(
+                l10n.pairingPrivacy,
+                style: TextStyle(color: DsPalette.of(context).textMuted),
+              ),
+            ],
           ),
-          const SizedBox(height: DsSpacing.m),
-          TextField(
-            controller: _code,
-            autocorrect: false,
-            textCapitalization: TextCapitalization.characters,
-            decoration: InputDecoration(labelText: l10n.pairingCodeLabel),
+        ),
+      ),
+    );
+  }
+}
+
+/// A machine paired before: used again with a tap when its token is still
+/// good, paired again from its address otherwise.
+class _KnownMachine extends ConsumerWidget {
+  const _KnownMachine({
+    required this.machine,
+    required this.active,
+    required this.onUse,
+  });
+
+  final PairedMachine machine;
+  final bool active;
+  final VoidCallback onUse;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final p = DsPalette.of(context);
+    final signedIn =
+        ref.watch(machineSignedInProvider(machine.url)).value ?? true;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(DsRadius.card),
+      ),
+      child: Row(
+        children: [
+          DsIconTile(
+            icon: Icons.computer_rounded,
+            tone: signedIn ? DsTone.neutral : DsTone.warn,
           ),
-          const SizedBox(height: DsSpacing.m),
-          TextField(
-            controller: _name,
-            decoration: InputDecoration(
-              labelText: l10n.pairingDeviceNameLabel,
-              hintText: l10n.pairingDefaultDeviceName,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  machineLabel(machine),
+                  style: DsTheme.mono(
+                    context,
+                    size: 15,
+                    weight: FontWeight.w500,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  active
+                      ? l10n.controlMachineActive
+                      : signedIn
+                      ? serverHost(machine.url)
+                      : l10n.controlMachineSignedOut,
+                  style: TextStyle(fontSize: 13, color: p.textMuted),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: DsSpacing.m),
-          FilledButton(
-            onPressed: () =>
-                _submit(PairingLink.fromFields(_url.text, _code.text)),
-            child: Text(l10n.pairingSubmit),
-          ),
+          if (!active)
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
+              onPressed: onUse,
+              child: Text(
+                signedIn
+                    ? l10n.controlConnectUse
+                    : l10n.controlMachinePairAgain,
+              ),
+            ),
         ],
-      ],
+      ),
     );
   }
-
-  /// [text] with [code] set in the mono face.
-  static TextSpan _withCode(String text, String code, BuildContext context) {
-    final i = text.indexOf(code);
-    if (i < 0) return TextSpan(text: text);
-    return TextSpan(
-      children: [
-        TextSpan(text: text.substring(0, i)),
-        TextSpan(
-          text: code,
-          style: DsTheme.mono(
-            context,
-            size: 14,
-          ).copyWith(color: DsPalette.of(context).text),
-        ),
-        TextSpan(text: text.substring(i + code.length)),
-      ],
-    );
-  }
-
-  /// The banner shows after the server turned this phone away, not on a
-  /// first launch.
-  bool _wasLost(DeviceSession s) => s.lost;
 }
 
 class _ErrorLine extends StatelessWidget {
@@ -332,8 +527,9 @@ class _ErrorLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
-    child: Card(
-      color: Theme.of(context).colorScheme.errorContainer,
+    child: DsCard(
+      tone: DsTone.danger,
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: ListTile(
         leading: Icon(icon),
         title: Text(title),

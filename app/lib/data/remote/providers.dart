@@ -17,6 +17,9 @@ class ServerUrl extends AsyncNotifier<String?> {
   Future<String?> build() => ref.watch(serverStoreProvider).readUrl();
 
   void set(String url) => state = AsyncData(url);
+
+  /// No machine is active (the last one was forgotten).
+  void clear() => state = const AsyncData(null);
 }
 
 final serverUrlProvider = AsyncNotifierProvider<ServerUrl, String?>(
@@ -24,23 +27,25 @@ final serverUrlProvider = AsyncNotifierProvider<ServerUrl, String?>(
 );
 
 /// This device's id on the companion (for "this phone" in the device list).
-final deviceIdProvider = FutureProvider<String?>(
-  (ref) => ref.watch(serverStoreProvider).readDeviceId(),
-);
+final deviceIdProvider = FutureProvider<String?>((ref) {
+  // Read again when the active machine changes.
+  ref.watch(serverUrlProvider);
+  return ref.watch(serverStoreProvider).readDeviceId();
+});
 
-/// The dio for the paired companion. A refused token (401, or
-/// `device_revoked`) sends the app back to pairing from whichever call
-/// noticed it first.
+/// The dio for the active machine's companion, carrying that machine's own
+/// token. A refused token (401, or `device_revoked`) sends the app back to
+/// pairing (for that machine) from whichever call noticed it first.
 final companionDioProvider = Provider<Dio>((ref) {
   final url = ref.watch(serverUrlProvider).value;
   if (url == null) throw StateError('Not paired: no companion URL yet.');
   final session = ref.read(deviceSessionProvider);
   final dio = createCompanionDio(
     baseUrl: url,
-    tokens: ref.watch(deviceTokenStoreProvider),
+    tokens: DeviceTokenStore.forServer(url),
     logNetwork: ref.watch(flavorProvider).logNetwork,
     onAuthLost: ({required revoked}) =>
-        session.authLost(revoked: revoked).ignore(),
+        session.authLost(revoked: revoked, server: url).ignore(),
   );
   ref.onDispose(dio.close);
   return dio;

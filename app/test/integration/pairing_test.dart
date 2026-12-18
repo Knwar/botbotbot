@@ -119,6 +119,43 @@ void main() {
     expect(mock.devices.last.revokedAt, isNotNull);
   });
 
+  test(
+    'pairing a second machine keeps the first; the new one is active',
+    () async {
+      final second = MockCompanion(
+        Fixtures.fromEnvironment(),
+        token: 'bbb_two',
+      );
+      await second.start();
+      addTearDown(second.close);
+
+      await service().pair(
+        link(MockCompanion.pairingCode),
+        deviceName: 'Pixel',
+        platform: 'android',
+      );
+      final firstToken = await DeviceTokenStore().read();
+      final outcome = await service().pair(
+        PairingLink(baseUrl: second.baseUrl, code: MockCompanion.pairingCode),
+        deviceName: 'Pixel',
+        platform: 'android',
+      );
+
+      expect(outcome, isA<Paired>());
+      final machines = await store.machines();
+      expect([for (final m in machines) m.url], [mock.baseUrl, second.baseUrl]);
+      // Each keeps its own token; the second is the active one.
+      expect(await DeviceTokenStore.forServer(mock.baseUrl).read(), firstToken);
+      final secondToken = await DeviceTokenStore.forServer(second.baseUrl)
+          .read();
+      expect(secondToken, startsWith('bbb_paired'));
+      expect(await DeviceTokenStore().read(), secondToken);
+      expect(await store.readUrl(), second.baseUrl);
+      expect(urlSet, second.baseUrl);
+      expect(session.state, PairingState.paired);
+    },
+  );
+
   group('after pairing', () {
     late DioCompanionGateway gateway;
 

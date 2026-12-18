@@ -1426,4 +1426,780 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tasksNotificationBody => 'Tap to see the result.';
+
+  @override
+  String get controlCancel => 'Cancel';
+
+  @override
+  String get controlSave => 'Save';
+
+  @override
+  String get controlDone => 'Done';
+
+  @override
+  String get controlBack => 'Back';
+
+  @override
+  String get controlCopy => 'Copy';
+
+  @override
+  String get controlCopied => 'Copied';
+
+  @override
+  String get controlChangeFailed => 'Couldn\'t make that change. Try again.';
+
+  @override
+  String get controlLoadFailed => 'Couldn\'t load this.';
+
+  @override
+  String controlBullet(String text) {
+    return '• $text';
+  }
+
+  @override
+  String controlJobs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count jobs',
+      one: '1 job',
+      zero: 'No jobs',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlRestart => 'Restart';
+
+  @override
+  String get controlRestartTitle => 'Restart the gateway?';
+
+  @override
+  String get controlRestartMessage =>
+      'Bots finish what they are doing first, then the gateway restarts. Chats reconnect on their own.';
+
+  @override
+  String get controlRestarting => 'Gateway restarting';
+
+  @override
+  String get controlSettingsHermes => 'Hermes';
+
+  @override
+  String get controlSettingsModels => 'Models and providers';
+
+  @override
+  String get controlSettingsSkills => 'Skills, plugins and MCP';
+
+  @override
+  String controlSettingsSkillsOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count skills on',
+      one: '1 skill on',
+      zero: 'None on',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlSettingsConnections => 'Connections';
+
+  @override
+  String get controlSettingsNone => 'None';
+
+  @override
+  String get controlSettingsKeys => 'API keys';
+
+  @override
+  String controlSettingsKeysStored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stored',
+      one: '1 stored',
+      zero: 'None stored',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlSettingsMemory => 'Memory';
+
+  @override
+  String get controlSettingsMemoryValue => 'Per bot';
+
+  @override
+  String get controlSettingsConfig => 'config.yaml';
+
+  @override
+  String get controlSettingsConfigValue => 'Edit';
+
+  @override
+  String get controlSettingsGateway => 'Gateway and scheduler';
+
+  @override
+  String get controlSettingsThisApp => 'This app';
+
+  @override
+  String get controlSettingsAppearance => 'Appearance and app lock';
+
+  @override
+  String get controlSettingsAbout => 'About';
+
+  @override
+  String get controlSettingsSwitch => 'Switch';
+
+  @override
+  String controlSettingsMachineOnline(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'running': 'Online · gateway running',
+      'stopped': 'Online · gateway stopped',
+      'starting': 'Online · gateway starting',
+      'other': 'Online · gateway $state',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get controlMemoryPickTitle => 'Whose memory?';
+
+  @override
+  String controlTheme(String mode) {
+    String _temp0 = intl.Intl.selectLogic(mode, {
+      'system': 'System',
+      'dark': 'Dark',
+      'light': 'Light',
+      'other': 'Dark',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get controlThemeLabel => 'Theme';
+
+  @override
+  String get controlLockSection => 'App lock';
+
+  @override
+  String get controlLockTitleSetting => 'Lock the app';
+
+  @override
+  String get controlLockSubtitle =>
+      'Ask for your fingerprint, face or phone PIN to open the app.';
+
+  @override
+  String get controlLockAfter => 'Lock again after';
+
+  @override
+  String controlLockAfterMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes min',
+      one: '1 min',
+      zero: 'Right away',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlLockUnavailable => 'Set a screen lock on this phone first.';
+
+  @override
+  String get controlLockReason => 'Unlock botbotbot';
+
+  @override
+  String get controlLockTitle => 'botbotbot is locked';
+
+  @override
+  String get controlLockUnlock => 'Unlock';
+
+  @override
+  String get controlMachinesTitle => 'Machines';
+
+  @override
+  String get controlMachineActive => 'Active';
+
+  @override
+  String get controlMachineChecking => 'Checking…';
+
+  @override
+  String get controlMachineOnline => 'Online';
+
+  @override
+  String controlMachineOnlineBots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Online · $count bots',
+      one: 'Online · 1 bot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlMachineOffline => 'Offline';
+
+  @override
+  String get controlMachineUnreachable => 'Can\'t reach the machine';
+
+  @override
+  String get controlMachineSignedOut => 'Signed out · pair again';
+
+  @override
+  String get controlMachineSwitching => 'Switching…';
+
+  @override
+  String controlMachineSwitched(String name) {
+    return 'Now using $name';
+  }
+
+  @override
+  String get controlMachineMenu => 'Machine options';
+
+  @override
+  String get controlMachineForget => 'Forget this machine';
+
+  @override
+  String controlMachineForgetTitle(String name) {
+    return 'Forget $name?';
+  }
+
+  @override
+  String get controlMachineForgetMessage =>
+      'This phone is removed from the machine (when it answers) and from this list. Your bots stay on the machine; pair again to use them.';
+
+  @override
+  String get controlMachinePairAgain => 'Pair again';
+
+  @override
+  String get controlMachineAdd => 'Add a machine';
+
+  @override
+  String controlMachineOn(String name) {
+    return 'On $name';
+  }
+
+  @override
+  String get controlGateway => 'Gateway';
+
+  @override
+  String controlGatewayState(String state) {
+    String _temp0 = intl.Intl.selectLogic(state, {
+      'running': 'Running',
+      'stopped': 'Stopped',
+      'starting': 'Starting',
+      'other': '$state',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get controlScheduler => 'Scheduler';
+
+  @override
+  String controlSchedulerOn(String jobs, int seconds) {
+    return '$jobs · checks every $seconds s';
+  }
+
+  @override
+  String get controlSchedulerOff => 'Off · tasks are paused';
+
+  @override
+  String get controlSchedulerOffTitle => 'Turn the scheduler off?';
+
+  @override
+  String get controlSchedulerOffMessage =>
+      'Every running task is paused. Turning it on again resumes only those, not the ones you paused yourself.';
+
+  @override
+  String get controlSchedulerOffConfirm => 'Turn off';
+
+  @override
+  String get controlHealth => 'Health check';
+
+  @override
+  String get controlHealthRun => 'Run';
+
+  @override
+  String get controlHealthRunning => 'Checking…';
+
+  @override
+  String get controlHealthNever => 'Not run yet';
+
+  @override
+  String controlHealthPassed(String time) {
+    return 'All checks passed at $time';
+  }
+
+  @override
+  String controlHealthIssues(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count issues found at $time',
+      one: '1 issue found at $time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlHealthIssuesHeader => 'Issues';
+
+  @override
+  String get controlHermesVersion => 'Hermes version';
+
+  @override
+  String get controlLogs => 'Logs';
+
+  @override
+  String controlLogsFile(String file) {
+    String _temp0 = intl.Intl.selectLogic(file, {
+      'agent': 'Agent',
+      'errors': 'Errors',
+      'gateway': 'Gateway',
+      'other': '$file',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get controlLogsSearch => 'Search the log';
+
+  @override
+  String controlLogsLines(int count) {
+    return '$count lines';
+  }
+
+  @override
+  String get controlLogsLinesTooltip => 'Number of lines';
+
+  @override
+  String get controlLogsCopy => 'Copy the log';
+
+  @override
+  String get controlLogsCopied => 'Log copied';
+
+  @override
+  String get controlLogsRefresh => 'Refresh';
+
+  @override
+  String get controlLogsEmpty => 'No lines';
+
+  @override
+  String get controlConnectTitle => 'Connect your Hermes';
+
+  @override
+  String get controlConnectIntro =>
+      'Your bots live on a machine you run. This app is the remote control.';
+
+  @override
+  String get controlConnectKnown => 'Your machines';
+
+  @override
+  String get controlConnectManual => 'Connect manually';
+
+  @override
+  String get controlConnectAnother => 'Add a machine';
+
+  @override
+  String get controlConnectUse => 'Use';
+
+  @override
+  String get controlConnectAddress => 'Companion address';
+
+  @override
+  String get controlConnectAddressHint => 'hermes.your-tailnet.ts.net';
+
+  @override
+  String get controlConnectCodeHint => 'From the pair command on the machine';
+
+  @override
+  String get controlConnectScan => 'Scan pairing code';
+
+  @override
+  String get controlConnect => 'Connect';
+
+  @override
+  String get controlConnectGuide => 'No Hermes yet? Read the setup guide';
+
+  @override
+  String get controlConnectGuideTitle => 'Setting up';
+
+  @override
+  String get controlConnectGuideBody =>
+      'Run Hermes and the botbotbot companion on a machine you own (see the project README). Then pair this phone with it.';
+
+  @override
+  String get controlModelsDefault => 'Default model';
+
+  @override
+  String controlModelsDefaultLine(String provider, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'used by $count bots',
+      one: 'used by 1 bot',
+      zero: 'used by no bot',
+    );
+    return '$provider · $_temp0';
+  }
+
+  @override
+  String get controlModelsChange => 'Change';
+
+  @override
+  String get controlModelsPickDefault => 'Default model';
+
+  @override
+  String get controlModelsPickScheduled => 'Model for scheduled tasks';
+
+  @override
+  String get controlModelsNoneUsable =>
+      'No provider is set up yet. Add a key or sign in first.';
+
+  @override
+  String get controlModelsScheduled => 'Scheduled tasks use';
+
+  @override
+  String get controlModelsScheduledDefault => 'The default';
+
+  @override
+  String get controlModelsScheduledPinned => 'A pinned model';
+
+  @override
+  String controlModelsPinnedTo(String model) {
+    return 'Pinned to $model';
+  }
+
+  @override
+  String get controlModelsProviders => 'Providers';
+
+  @override
+  String get controlModelsOtherBots => 'Bots on a different model';
+
+  @override
+  String get controlModelsKeysNote =>
+      'Keys stay in .env on the machine. The app only shows whether one is set.';
+
+  @override
+  String controlProviderConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Connected · $count models',
+      one: 'Connected · 1 model',
+      zero: 'Connected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlProviderUnreachable => 'Can\'t reach it';
+
+  @override
+  String get controlProviderKeySaved => 'Key saved';
+
+  @override
+  String get controlProviderNotSetUp => 'Not set up';
+
+  @override
+  String get controlProviderSignedIn => 'Signed in';
+
+  @override
+  String get controlProviderNotSignedIn => 'Not signed in';
+
+  @override
+  String get controlProviderAdd => 'Add';
+
+  @override
+  String get controlProviderSignIn => 'Sign in';
+
+  @override
+  String get controlKeySet => 'Set';
+
+  @override
+  String get controlKeyReplace => 'Replace';
+
+  @override
+  String get controlKeyClear => 'Clear';
+
+  @override
+  String controlKeySetLine(String description) {
+    return 'Set · $description';
+  }
+
+  @override
+  String controlKeyNotSetLine(String description) {
+    return 'Not set · $description';
+  }
+
+  @override
+  String controlKeyDialogTitle(String name) {
+    return 'Set $name';
+  }
+
+  @override
+  String get controlKeyValueLabel => 'Value';
+
+  @override
+  String get controlKeyDialogNote =>
+      'Saved in .env for every bot on the machine. It is never shown again.';
+
+  @override
+  String controlKeySaved(String name) {
+    return '$name saved';
+  }
+
+  @override
+  String controlKeyCleared(String name) {
+    return '$name cleared';
+  }
+
+  @override
+  String controlKeyClearTitle(String name) {
+    return 'Clear $name?';
+  }
+
+  @override
+  String get controlKeyClearMessage =>
+      'It is removed from every bot on the machine. Providers that need it stop working.';
+
+  @override
+  String controlKeysShowAdvanced(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Show $count more keys',
+      one: 'Show 1 more key',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlKeysHideAdvanced => 'Show fewer keys';
+
+  @override
+  String controlSignInTitle(String provider) {
+    return 'Sign in to $provider';
+  }
+
+  @override
+  String get controlSignInStep1 => 'Open this page (on any device):';
+
+  @override
+  String get controlSignInStep2 => 'And enter this code:';
+
+  @override
+  String get controlSignInWaiting => 'Waiting for you to finish…';
+
+  @override
+  String get controlSignInExpired => 'The code expired. Try again.';
+
+  @override
+  String get controlSignInFailed =>
+      'The sign-in didn\'t go through. Try again.';
+
+  @override
+  String controlSignInDone(String provider) {
+    return 'Signed in to $provider';
+  }
+
+  @override
+  String get controlCapTitle => 'Skills and tools';
+
+  @override
+  String get controlCapSkills => 'Skills';
+
+  @override
+  String get controlCapPlugins => 'Plugins';
+
+  @override
+  String get controlCapMcp => 'MCP servers';
+
+  @override
+  String get controlCapAllBots => 'All bots';
+
+  @override
+  String controlCapBotOnly(String name) {
+    return '$name only';
+  }
+
+  @override
+  String get controlCapSearch => 'Search skills';
+
+  @override
+  String controlCapOnFor(String names) {
+    return 'Off for some · on for $names';
+  }
+
+  @override
+  String get controlCapNoSkills => 'No skills on this machine';
+
+  @override
+  String get controlCapNoMatch => 'Nothing matches';
+
+  @override
+  String get controlCapNoPlugins => 'No plugins on this machine';
+
+  @override
+  String get controlCapNoMcp => 'No MCP servers on this machine';
+
+  @override
+  String get controlCapNeedsAuth => 'Needs a sign-in on the machine';
+
+  @override
+  String controlCapTools(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tools',
+      one: '1 tool',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlCapRestartNeeded =>
+      'Restart the gateway to apply the change.';
+
+  @override
+  String get controlMcpTest => 'Test';
+
+  @override
+  String controlMcpTestOk(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Connected · $count tools',
+      one: 'Connected · 1 tool',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlMcpTestFailed => 'Couldn\'t connect';
+
+  @override
+  String get controlMcpTestNoDetail => 'The server gave no reason.';
+
+  @override
+  String get controlHubBrowse => 'Browse the skills hub';
+
+  @override
+  String get controlHubTitle => 'Skills hub';
+
+  @override
+  String get controlHubSearch => 'Search the hub';
+
+  @override
+  String get controlHubInstall => 'Install';
+
+  @override
+  String controlHubInstalling(String name) {
+    return 'Installing $name. It shows in the list when done.';
+  }
+
+  @override
+  String controlConfigOn(String machine) {
+    return 'on $machine';
+  }
+
+  @override
+  String get controlConfigProfile => 'Profile';
+
+  @override
+  String get controlConfigNoIssues => 'No problems found';
+
+  @override
+  String controlConfigIssues(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count problems',
+      one: '1 problem',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String controlConfigIssueLine(String severity, String message) {
+    return '$severity: $message';
+  }
+
+  @override
+  String get controlConfigUnsaved => 'Unsaved changes';
+
+  @override
+  String get controlConfigHistory => 'History';
+
+  @override
+  String get controlConfigHistoryEmpty => 'No earlier versions';
+
+  @override
+  String get controlConfigHistoryEmptyMessage =>
+      'A version is kept each time you save from the app.';
+
+  @override
+  String controlConfigRevisionSize(int bytes) {
+    return '$bytes bytes';
+  }
+
+  @override
+  String get controlConfigRestore => 'Restore into the editor';
+
+  @override
+  String controlConfigSecretsNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count secrets show as <kept on the machine>: leave them where they are to keep them. Change keys under API keys.',
+      one: '1 secret shows as <kept on the machine>: leave it where it is to keep it. Change keys under API keys.',
+      zero: 'Secrets are kept out of this file. Change them under API keys.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get controlConfigCommentsNote =>
+      'Hermes rewrites the file when it saves: comments and formatting are not kept.';
+
+  @override
+  String get controlConfigRestartAfter => 'Restart the gateway after saving';
+
+  @override
+  String get controlConfigRevert => 'Revert';
+
+  @override
+  String get controlConfigSaveRestart => 'Save and restart gateway';
+
+  @override
+  String get controlConfigSaved => 'Saved';
+
+  @override
+  String get controlConfigSavedRestart => 'Saved · gateway restarting';
+
+  @override
+  String get controlConfigNotSaved => 'Not saved';
+
+  @override
+  String controlConfigInvalidYaml(String detail) {
+    return 'The text is not valid YAML. $detail';
+  }
+
+  @override
+  String get controlConfigSecretMoved =>
+      'A <kept on the machine> value was moved or changed. Put it back where it was, or set the key under API keys.';
+
+  @override
+  String get controlConfigDiscardTitle => 'Discard your changes?';
+
+  @override
+  String get controlConfigDiscardMessage =>
+      'The edits to config.yaml are not saved.';
+
+  @override
+  String get controlConfigDiscard => 'Discard';
 }
