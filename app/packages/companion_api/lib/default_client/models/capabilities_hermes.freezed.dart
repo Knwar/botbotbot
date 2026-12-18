@@ -27,20 +27,20 @@ $CapabilitiesHermesCopyWith<CapabilitiesHermes> get copyWith => _$CapabilitiesHe
 @override
 bool operator ==(Object other) {
   final _this = this as CapabilitiesHermes;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CapabilitiesHermes&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.testedRange, _this.testedRange) || other.testedRange == _this.testedRange)&&(identical(other.inRange, _this.inRange) || other.inRange == _this.inRange)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CapabilitiesHermes&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.testedRange, _this.testedRange) || other.testedRange == _this.testedRange)&&(identical(other.inRange, _this.inRange) || other.inRange == _this.inRange)&&(identical(other.standing, _this.standing) || other.standing == _this.standing)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as CapabilitiesHermes;
-  return Object.hash(runtimeType,_this.version,_this.testedRange,_this.inRange,const DeepCollectionEquality().hash(_this.additionalProperties));
+  return Object.hash(runtimeType,_this.version,_this.testedRange,_this.inRange,_this.standing,const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as CapabilitiesHermes;
-  return 'CapabilitiesHermes(version: ${_this.version}, testedRange: ${_this.testedRange}, inRange: ${_this.inRange}, additionalProperties: ${_this.additionalProperties})';
+  return 'CapabilitiesHermes(version: ${_this.version}, testedRange: ${_this.testedRange}, inRange: ${_this.inRange}, standing: ${_this.standing}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $CapabilitiesHermesCopyWith<$Res>  {
   factory $CapabilitiesHermesCopyWith(CapabilitiesHermes value, $Res Function(CapabilitiesHermes) _then) = _$CapabilitiesHermesCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true) String version,@JsonKey(required: true, disallowNullValue: true) CapabilitiesHermesTestedRange testedRange,@JsonKey(required: true, disallowNullValue: true) bool inRange,@JsonKey(readValue: CapabilitiesHermes._extras, fromJson: CapabilitiesHermes._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, disallowNullValue: true) String version,@JsonKey(required: true, disallowNullValue: true) CapabilitiesHermesTestedRange testedRange,@JsonKey(required: true, disallowNullValue: true) bool inRange,@JsonKey(disallowNullValue: true, includeIfNull: false, fromJson: CapabilitiesHermes._read_standing, toJson: CapabilitiesHermes._write_standing) CapabilitiesHermesStanding? standing,@JsonKey(readValue: CapabilitiesHermes._extras, fromJson: CapabilitiesHermes._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,12 +68,13 @@ class _$CapabilitiesHermesCopyWithImpl<$Res>
 
 /// Create a copy of CapabilitiesHermes
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? version = null,Object? testedRange = null,Object? inRange = null,Object? additionalProperties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? version = null,Object? testedRange = null,Object? inRange = null,Object? standing = freezed,Object? additionalProperties = null,}) {
   return _then(CapabilitiesHermes(
 version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
 as String,testedRange: null == testedRange ? _self.testedRange : testedRange // ignore: cast_nullable_to_non_nullable
 as CapabilitiesHermesTestedRange,inRange: null == inRange ? _self.inRange : inRange // ignore: cast_nullable_to_non_nullable
-as bool,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as bool,standing: freezed == standing ? _self.standing : standing // ignore: cast_nullable_to_non_nullable
+as CapabilitiesHermesStanding?,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
 }

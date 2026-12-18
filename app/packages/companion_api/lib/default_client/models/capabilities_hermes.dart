@@ -2,6 +2,7 @@
 
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'capabilities_hermes_standing.dart';
 import 'capabilities_hermes_tested_range.dart';
 
 part 'capabilities_hermes.freezed.dart';
@@ -23,6 +24,15 @@ class const CapabilitiesHermes({
 
   @JsonKey(required: true, disallowNullValue: true) required final bool inRange,
 
+  /// Where the version stands against tested.json (newer versions run with their features probed).
+  @JsonKey(
+    disallowNullValue: true,
+    includeIfNull: false,
+    fromJson: CapabilitiesHermes._read_standing,
+    toJson: CapabilitiesHermes._write_standing,
+  )
+  final CapabilitiesHermesStanding? standing,
+
   @JsonKey(
     readValue: CapabilitiesHermes._extras,
     fromJson: CapabilitiesHermes._readExtras,
@@ -30,11 +40,20 @@ class const CapabilitiesHermes({
   )
   final Map<String, Object?> additionalProperties = const {},
 }) with _$CapabilitiesHermes {
-  static const _knownKeys = <String>{"version", "testedRange", "inRange"};
+  static const _knownKeys = <String>{
+    "version",
+    "testedRange",
+    "inRange",
+    "standing",
+  };
 
   factory CapabilitiesHermes.fromJson(Map<String, Object?> json) =>
       _$CapabilitiesHermesFromJson(json);
 
+  static CapabilitiesHermesStanding? _read_standing(Object? value) =>
+      value == null ? null : CapabilitiesHermesStanding.fromJson(value);
+  static Object? _write_standing(CapabilitiesHermesStanding? value) =>
+      value?.toJson();
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
       if (!_knownKeys.contains(entry.key)) entry.key as String: entry.value,

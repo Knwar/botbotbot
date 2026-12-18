@@ -4,6 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'capabilities_features_chat_transport.dart';
 import 'capabilities_features_push_item.dart';
+import 'hermes_feature.dart';
 
 part 'capabilities_features.freezed.dart';
 part 'capabilities_features.g.dart';
@@ -42,6 +43,10 @@ class const CapabilitiesFeatures({
   /// The ntfy server as phones reach it, for push setup; null when not configured.
   @JsonKey(required: true) required final String? ntfyUrl,
 
+  /// What this Hermes has, probed (not assumed from its version). Empty before the first probe: the app then treats every feature as available.
+  @JsonKey(disallowNullValue: true, includeIfNull: false)
+  final List<HermesFeature>? hermes,
+
   @JsonKey(
     readValue: CapabilitiesFeatures._extras,
     fromJson: CapabilitiesFeatures._readExtras,
@@ -56,6 +61,7 @@ class const CapabilitiesFeatures({
     "chatTransport",
     "push",
     "ntfyUrl",
+    "hermes",
   };
 
   factory CapabilitiesFeatures.fromJson(Map<String, Object?> json) =>
