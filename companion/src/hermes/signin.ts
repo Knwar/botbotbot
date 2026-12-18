@@ -59,6 +59,7 @@ interface Row {
   user_name: string | null;
   provider: string | null;
   expires_at: number | null;
+  updated_at: number;
 }
 
 interface Pending {
@@ -125,7 +126,7 @@ export class HermesSignIn implements TokenSource {
 
   private load(): { row: Row; stored: Stored } | null {
     if (this.cached !== undefined) return this.cached;
-    const row = this.o.db.prepare('SELECT kind, sealed, user_name, provider, expires_at FROM hermes_auth WHERE id = 1').get() as Row | undefined;
+    const row = this.o.db.prepare('SELECT kind, sealed, user_name, provider, expires_at, updated_at FROM hermes_auth WHERE id = 1').get() as Row | undefined;
     let found: { row: Row; stored: Stored } | null = null;
     if (row !== undefined && row.kind === this.kind) {
       const text = this.o.box.open(row.sealed);
@@ -141,14 +142,15 @@ export class HermesSignIn implements TokenSource {
     return found;
   }
 
-  private save(kind: HermesAuthKind, stored: Stored, meta: { user?: string | null; provider?: string | null; expiresAt?: number | null }): void {
+  /** `renewed`: the same sign-in with new tokens (nothing for others to redo). */
+  private save(kind: HermesAuthKind, stored: Stored, meta: { user?: string | null; provider?: string | null; expiresAt?: number | null }, renewed = false): void {
     this.o.db
       .prepare(
         'INSERT INTO hermes_auth (id, kind, sealed, user_name, provider, expires_at, updated_at) VALUES (1, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, sealed = excluded.sealed, user_name = excluded.user_name, provider = excluded.provider, expires_at = excluded.expires_at, updated_at = excluded.updated_at',
       )
       .run(kind, this.o.box.seal(JSON.stringify(stored)), meta.user ?? null, meta.provider ?? null, meta.expiresAt ?? null, this.now());
     this.cached = undefined;
-    this.o.onChange?.();
+    if (!renewed) this.o.onChange?.();
   }
 
   current(): string | null {
@@ -158,7 +160,11 @@ export class HermesSignIn implements TokenSource {
 
   async fresh(): Promise<string | null> {
     const found = this.kind === 'token' ? null : this.load();
-    if (found !== null && found.row.expires_at !== null && found.row.expires_at - RENEW_BEFORE_MS <= this.now()) await this.renew();
+    if (found?.row.expires_at != null) {
+      // A minute early, or half way for short-lived tokens.
+      const early = Math.min(RENEW_BEFORE_MS, Math.max(0, (found.row.expires_at - found.row.updated_at) / 2));
+      if (found.row.expires_at - early <= this.now()) await this.renew();
+    }
     return this.current();
   }
 
@@ -184,7 +190,7 @@ export class HermesSignIn implements TokenSource {
       return false;
     }
     if (!res.ok) return false;
-    this.store(this.kind, await res.json(), found.row.user_name);
+    this.store(this.kind, await res.json(), found.row.user_name, true);
     return true;
   }
 
@@ -295,7 +301,7 @@ export class HermesSignIn implements TokenSource {
     this.store(this.kind, await res.json(), user);
   }
 
-  private store(kind: HermesAuthKind, body: unknown, user: string | null): void {
+  private store(kind: HermesAuthKind, body: unknown, user: string | null, renewed = false): void {
     const b = (body ?? {}) as Record<string, unknown>;
     if (typeof b.access_token !== 'string' || b.access_token === '') throw new HttpProblem(502, 'hermes_error', 'Hermes returned no access token');
     const expires = typeof b.expires_at === 'number' && b.expires_at > 0 ? b.expires_at * 1000 : null;
@@ -303,8 +309,9 @@ export class HermesSignIn implements TokenSource {
       kind,
       { accessToken: b.access_token, refreshToken: typeof b.refresh_token === 'string' && b.refresh_token !== '' ? b.refresh_token : null },
       { user: typeof b.user_id === 'string' && b.user_id !== '' ? b.user_id : user, provider: typeof b.provider === 'string' ? b.provider : null, expiresAt: expires },
+      renewed,
     );
-    this.o.log?.info({ kind, provider: b.provider }, 'signed in to hermes');
+    this.o.log?.info({ kind, provider: b.provider }, renewed ? 'hermes sign-in renewed' : 'signed in to hermes');
   }
 
   private refusal(status: number, body: unknown, fallback: string): HttpProblem {

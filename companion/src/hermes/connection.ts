@@ -307,12 +307,12 @@ export class HermesConnection {
     switch (name) {
       case 'approvals':
         await this.d.dashboard.put('/api/config', { profile: DEFAULT_BOT_ID, body: { config: { approvals: { mode: 'manual' } } } });
-        remote.refresh('approvals fixed');
+        await remote.load('approvals fixed');
         return { restarting: false };
       case 'multiplex':
         await this.d.dashboard.put('/api/config', { profile: DEFAULT_BOT_ID, body: { config: { gateway: { multiplex_profiles: true } } } });
         await this.restart();
-        remote.refresh('multiplex fixed');
+        await remote.load('multiplex fixed');
         return { restarting: true };
       case 'api_server': {
         if (this.d.config.hermesRemote?.apiKey != null) throw new HttpProblem(409, 'api_key_from_env', 'HERMES_API_KEY is set: the API server key is managed by hand');
@@ -321,7 +321,7 @@ export class HermesConnection {
         await this.d.dashboard.put('/api/env', { body: { key: 'API_SERVER_HOST', value: '0.0.0.0', profile: DEFAULT_BOT_ID } });
         remote.remember(DEFAULT_BOT_ID, key);
         await this.restart();
-        remote.refresh('api server fixed');
+        await remote.load('api server fixed');
         return { restarting: true };
       }
       default:

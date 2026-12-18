@@ -1,12 +1,18 @@
 import type { Config } from '../config.ts';
 import { openDb, type Db } from '../db/db.ts';
 import { probeHermesVersion, type FetchFn } from '../hermes/gate.ts';
-import { readProfiles } from '../hermes/profiles.ts';
-import { chatTransport, inTestedRange, loadTested, type TestedHermes } from '../hermes/tested.ts';
+import { join } from 'node:path';
+import { DashboardClient } from '../control/dashboard.ts';
+import { readProfiles, type ProfileSnapshot } from '../hermes/profiles.ts';
+import { RemoteProfiles } from '../hermes/remote-profiles.ts';
+import { SECRET_KEY_FILE, SecretBox } from '../hermes/secretbox.ts';
+import { HermesSignIn } from '../hermes/signin.ts';
+import { chatTransport, loadTested, standingRuns, versionStanding, type TestedHermes } from '../hermes/tested.ts';
 
 /**
  * `companion doctor` (spec §4): checks that Hermes is reachable, its version
- * is in range and its keys load (and are accepted), that ntfy is reachable
+ * is supported and its keys load (and are accepted; read over Hermes's API
+ * with the companion's sign-in in HERMES_MODE=remote), that ntfy is reachable
  * and the `companion` user can publish, that the DB can be written, that the
  * public URL serves HTTPS, and that the model endpoint answers. One line per
  * check; exits non-zero on any FAIL. An empty NTFY_COMPANION_PASSWORD is a FAIL; SKIP (not configured) and WARN do not.
@@ -47,10 +53,35 @@ async function request(deps: DoctorDeps, url: string, init: RequestInit = {}): P
   return (deps.fetch ?? fetch)(url, { ...init, signal: AbortSignal.timeout(deps.timeoutMs ?? 5000) });
 }
 
+/** HERMES_MODE=remote: the bots and keys come from Hermes's API with the companion's sign-in, not from a folder. */
+async function remoteProfiles(deps: DoctorDeps, checks: Check[]): Promise<ProfileSnapshot> {
+  const remote = deps.config.hermesRemote;
+  if (remote === null) return readProfiles(deps.config.hermesDataDir);
+  const db = (deps.openDb ?? ((p: string) => openDb(p)))(deps.config.dbPath);
+  try {
+    const signIn = new HermesSignIn({ remote, db, box: SecretBox.fromFile(join(deps.config.dataDir, SECRET_KEY_FILE)), ...(deps.fetch === undefined ? {} : { fetch: deps.fetch }) });
+    const status = signIn.status();
+    checks.push(
+      status.signedIn
+        ? { name: 'hermes sign-in', status: 'OK', detail: `${remote.webUrl} (${status.fromEnv ? 'HERMES_WEB_TOKEN' : `${status.kind}${status.user === null ? '' : `, ${status.user}`}`})` }
+        : { name: 'hermes sign-in', status: 'FAIL', detail: `not signed in to ${remote.webUrl}: sign in from the app (Settings → Your Hermes)${remote.auth === 'token' ? ' or set HERMES_WEB_TOKEN' : ''}` },
+    );
+    const dashboard = new DashboardClient({ url: remote.webUrl, token: signIn, timeoutMs: deps.timeoutMs ?? 5000, ...(deps.fetch === undefined ? {} : { fetch: deps.fetch }) });
+    const source = new RemoteProfiles({ dashboard, apiKey: remote.apiKey, intervalMs: 0 });
+    try {
+      return await source.load('doctor');
+    } finally {
+      source.stop();
+    }
+  } finally {
+    db.close();
+  }
+}
+
 async function checkHermes(deps: DoctorDeps, tested: TestedHermes): Promise<Check[]> {
   const { config } = deps;
   const checks: Check[] = [];
-  const snap = readProfiles(config.hermesDataDir);
+  const snap = await remoteProfiles(deps, checks);
   const rootKey = snap.profiles[0]?.key ?? null;
 
   const probe = await probeHermesVersion(config.hermesUrl, rootKey, { fetch: deps.fetch, timeoutMs: deps.timeoutMs });
@@ -65,13 +96,20 @@ async function checkHermes(deps: DoctorDeps, tested: TestedHermes): Promise<Chec
     checks.push({ name: 'hermes version', status: 'FAIL', detail: `not checked: Hermes is unreachable (${range})` });
   } else if (probe.version === null) {
     checks.push({ name: 'hermes version', status: config.allowUntestedHermes ? 'WARN' : 'FAIL', detail: `Hermes reports no version (${probe.error ?? ''})` });
-  } else if (inTestedRange(probe.version, tested)) {
-    checks.push({ name: 'hermes version', status: 'OK', detail: `${probe.version} (${range})` });
   } else {
+    const standing = versionStanding(probe.version, tested);
+    const runs = standingRuns(standing, config.allowUntestedHermes);
+    const note: Record<typeof standing, string> = {
+      tested: '',
+      newer: ' is newer than tested; the companion uses the features it reports',
+      untested_older: ' is older than tested but supported',
+      older: ` is older than this companion supports (${tested.supportedMin ?? tested.min} or later)`,
+      unknown: ' cannot be compared with the tested range',
+    };
     checks.push({
       name: 'hermes version',
-      status: config.allowUntestedHermes ? 'WARN' : 'FAIL',
-      detail: `${probe.version} is outside ${range}${config.allowUntestedHermes ? '; allowed by COMPANION_ALLOW_UNTESTED_HERMES=1' : ''}`,
+      status: standing === 'tested' ? 'OK' : runs ? 'WARN' : 'FAIL',
+      detail: `${probe.version}${note[standing]} (${range})${!standingRuns(standing, false) && runs ? '; allowed by COMPANION_ALLOW_UNTESTED_HERMES=1' : ''}`,
     });
   }
   checks.push({
