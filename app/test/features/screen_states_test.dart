@@ -6,7 +6,6 @@ import 'package:botbotbot/features/inbox/presentation/inbox_screen.dart';
 import 'package:botbotbot/data/providers.dart';
 import 'package:botbotbot/data/remote/companion_gateway.dart';
 import 'package:botbotbot/data/remote/providers.dart';
-import 'package:botbotbot/features/bots/presentation/home_screen.dart';
 import 'package:botbotbot/features/runs/presentation/runs_screen.dart';
 import 'package:botbotbot/l10n/gen/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,11 +47,6 @@ void main() {
       runs: true,
     ),
   );
-
-  testWidgets('the home screen has an inbox entry', (tester) async {
-    await pump(tester, const HomeScreen(), []);
-    expect(find.byKey(const ValueKey('home-inbox')), findsOneWidget);
-  });
 
   group('inbox', () {
     const screen = InboxScreen();

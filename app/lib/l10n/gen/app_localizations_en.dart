@@ -1015,4 +1015,568 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenComingSoon => 'Not built yet';
+
+  @override
+  String get chatsTitle => 'Chats';
+
+  @override
+  String get chatsMachine => 'Machine';
+
+  @override
+  String get chatsMachineOnline => 'online';
+
+  @override
+  String get chatsMachineOffline => 'offline';
+
+  @override
+  String get chatsSearchHint => 'Search bots and rooms';
+
+  @override
+  String get chatsSearchClear => 'Clear search';
+
+  @override
+  String get chatsFilterAll => 'All';
+
+  @override
+  String chatsFilterRunning(int count) {
+    return 'Running $count';
+  }
+
+  @override
+  String chatsFilterNeedsYou(int count) {
+    return 'Needs you $count';
+  }
+
+  @override
+  String get chatsFilterRooms => 'Rooms';
+
+  @override
+  String get chatsLoading => 'Loading your bots…';
+
+  @override
+  String get chatsLoadingShort => 'Loading…';
+
+  @override
+  String chatsRunning(String task) {
+    return 'Running: $task';
+  }
+
+  @override
+  String chatsRunningStep(String task, int step, int steps) {
+    return 'Running: $task, step $step of $steps';
+  }
+
+  @override
+  String get chatsNeedsYou => 'Needs you';
+
+  @override
+  String chatsYouSaid(String text) {
+    return 'You: $text';
+  }
+
+  @override
+  String chatsAuthorSaid(String author, String text) {
+    return '$author: $text';
+  }
+
+  @override
+  String get chatsSayHi => 'Say hi';
+
+  @override
+  String get chatsRoomEmpty => 'No messages yet';
+
+  @override
+  String get chatsNewBot => 'New bot';
+
+  @override
+  String get chatsNewRoom => 'New room';
+
+  @override
+  String get chatsNoRoomsTitle => 'No rooms yet';
+
+  @override
+  String get chatsNoRoomsMessage =>
+      'A room is a group chat of two to six bots and you.';
+
+  @override
+  String chatsNoMatch(String query) {
+    return 'Nothing matches “$query”';
+  }
+
+  @override
+  String get chatsNoneRunning => 'Nothing is running right now';
+
+  @override
+  String get chatsNoneWaiting => 'Nothing needs you right now';
+
+  @override
+  String get chatsNoBotsTitle => 'No bots on this machine';
+
+  @override
+  String get chatsNoBotsMessage => 'Make one to get started.';
+
+  @override
+  String get chatsTimeNow => 'now';
+
+  @override
+  String get chatsTimeYesterday => 'Yesterday';
+
+  @override
+  String get chatsClose => 'Close';
+
+  @override
+  String get chatsCreate => 'Create';
+
+  @override
+  String get chatsNewBotTitle => 'New bot';
+
+  @override
+  String chatsNewBotCreating(String name) {
+    return 'Setting up $name. This takes a few seconds.';
+  }
+
+  @override
+  String get chatsNewBotFailed => 'Couldn\'t make the bot. Try again.';
+
+  @override
+  String get chatsNewBotFootnote =>
+      'Each bot is its own Hermes profile, with separate memory, skills and keys.';
+
+  @override
+  String get chatsBotName => 'Name';
+
+  @override
+  String get chatsBotNameMissing => 'Give it a name.';
+
+  @override
+  String get chatsBotRole => 'Role';
+
+  @override
+  String get chatsBotRoleHint => 'Research analyst';
+
+  @override
+  String get chatsBotId => 'ID';
+
+  @override
+  String get chatsBotIdHelp =>
+      'Letters, digits, - and _. It can\'t be changed later.';
+
+  @override
+  String get chatsBotIdMissing => 'Give it an ID.';
+
+  @override
+  String get chatsBotIdInvalid =>
+      'Start with a letter or digit; then letters, digits, - and _ (up to 64).';
+
+  @override
+  String get chatsBotIdTaken => 'That ID belongs to the main bot.';
+
+  @override
+  String get chatsBotWhat => 'What it does';
+
+  @override
+  String get chatsBotWhatHint =>
+      'Tracks competitors and reports back with sources.';
+
+  @override
+  String get chatsStartFrom => 'Start from';
+
+  @override
+  String get chatsStartFresh => 'Fresh';
+
+  @override
+  String get chatsStartClone => 'Copy a bot';
+
+  @override
+  String get chatsStartCloneNote =>
+      'The copy gets that bot\'s persona, skills, memory, keys and tools.';
+
+  @override
+  String get chatsBotTools => 'Tools it can use';
+
+  @override
+  String get chatsToolWeb => 'Web search';
+
+  @override
+  String get chatsToolBrowser => 'Browser';
+
+  @override
+  String get chatsToolMemory => 'Memory';
+
+  @override
+  String get chatsToolFiles => 'Files';
+
+  @override
+  String get chatsToolTerminal => 'Terminal';
+
+  @override
+  String get chatsToolOtherBots => 'Message other bots';
+
+  @override
+  String get chatsShuffleFace => 'Shuffle face';
+
+  @override
+  String get chatsColorYellow => 'Yellow';
+
+  @override
+  String get chatsColorBlue => 'Blue';
+
+  @override
+  String get chatsColorOrange => 'Orange';
+
+  @override
+  String get chatsColorPurple => 'Purple';
+
+  @override
+  String get chatsColorGreen => 'Green';
+
+  @override
+  String get chatsBackToChats => 'Back to chats';
+
+  @override
+  String get chatsAllThreads => 'All threads';
+
+  @override
+  String chatsTasksRunning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count tasks running',
+      one: '1 task running',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatsBotChat => 'Bot Chat';
+
+  @override
+  String get chatsBotChatAbout =>
+      'The always-on conversation. Pinned, never forks.';
+
+  @override
+  String get chatsSideChat => 'Side chat';
+
+  @override
+  String get chatsComposerChat => 'Chat';
+
+  @override
+  String get chatsComposerTask => 'Task';
+
+  @override
+  String get chatsComposerTaskHint => 'Describe the task';
+
+  @override
+  String get chatsComposerMakeTask => 'Make a task';
+
+  @override
+  String chatsThreadsTitle(String bot) {
+    return '$bot\'s threads';
+  }
+
+  @override
+  String chatsTaskThreads(int count) {
+    return 'Task threads · $count';
+  }
+
+  @override
+  String chatsSideChats(int count) {
+    return 'Side chats · $count';
+  }
+
+  @override
+  String get chatsNoTaskThreads =>
+      'No tasks yet. Switch the composer to Task to make one.';
+
+  @override
+  String get chatsNoSideChats => 'No side chats.';
+
+  @override
+  String get chatsUntitledChat => 'Untitled chat';
+
+  @override
+  String get chatsLoadFailed => 'Couldn\'t load this.';
+
+  @override
+  String get chatsNewChat => 'New chat';
+
+  @override
+  String get chatsNewChatFailed => 'Couldn\'t open a new chat.';
+
+  @override
+  String get chatsNewTask => 'New task';
+
+  @override
+  String get chatsTaskRunning => 'Running now';
+
+  @override
+  String chatsTaskRunningStep(int step, int steps) {
+    return 'Running now · step $step of $steps';
+  }
+
+  @override
+  String get chatsTaskPaused => 'paused';
+
+  @override
+  String get chatsTaskLastOk => 'last run OK';
+
+  @override
+  String get chatsTaskLastFailed => 'last run failed';
+
+  @override
+  String get chatsTaskNotRun => 'not run yet';
+
+  @override
+  String get chatsProfileLoading => 'Loading the bot…';
+
+  @override
+  String get chatsEdit => 'Edit';
+
+  @override
+  String get chatsEditBotTitle => 'Edit bot';
+
+  @override
+  String get chatsSave => 'Save';
+
+  @override
+  String get chatsCancel => 'Cancel';
+
+  @override
+  String get chatsChangeFailed => 'Couldn\'t save that. Try again.';
+
+  @override
+  String get chatsRunningTask => 'Running a task';
+
+  @override
+  String get chatsRunningOn => 'Running a task on';
+
+  @override
+  String get chatsStatTasks => 'Tasks';
+
+  @override
+  String get chatsStatThreads => 'Threads';
+
+  @override
+  String get chatsStatMemories => 'Memories';
+
+  @override
+  String get chatsSectionTasks => 'Tasks';
+
+  @override
+  String get chatsSectionSetup => 'Setup';
+
+  @override
+  String get chatsSectionTools => 'Tools';
+
+  @override
+  String chatsTaskPausedSchedule(String schedule) {
+    return '$schedule · paused';
+  }
+
+  @override
+  String chatsTaskEnabled(String task) {
+    return '$task enabled';
+  }
+
+  @override
+  String get chatsSetupModel => 'Model';
+
+  @override
+  String chatsModelSameAsHermes(String model) {
+    return 'Same as Hermes ($model)';
+  }
+
+  @override
+  String get chatsSetupPersona => 'Persona';
+
+  @override
+  String get chatsSetupSkills => 'Skills and tools';
+
+  @override
+  String chatsSkillsSummary(int skills, int mcp) {
+    return '$skills on · $mcp MCP';
+  }
+
+  @override
+  String get chatsSetupMemory => 'Memory';
+
+  @override
+  String get chatsMemoryViewEdit => 'View and edit';
+
+  @override
+  String get chatsDuplicate => 'Duplicate';
+
+  @override
+  String chatsDuplicateTitle(String bot) {
+    return 'Duplicate $bot';
+  }
+
+  @override
+  String chatsCopyName(String bot) {
+    return '$bot copy';
+  }
+
+  @override
+  String chatsDuplicated(String bot) {
+    return 'Made $bot';
+  }
+
+  @override
+  String get chatsHide => 'Hide from chats';
+
+  @override
+  String get chatsHidden => 'Hidden from Chats';
+
+  @override
+  String get chatsDeleteBot => 'Delete bot';
+
+  @override
+  String chatsDeleteBotTitle(String bot) {
+    return 'Delete $bot?';
+  }
+
+  @override
+  String get chatsDeleteBotMessage =>
+      'Its memory, skills, keys and tasks are deleted too. This can\'t be undone.';
+
+  @override
+  String chatsDeleted(String bot) {
+    return 'Deleted $bot';
+  }
+
+  @override
+  String get chatsMainBotNote => 'The main bot can\'t be hidden or deleted.';
+
+  @override
+  String get chatsPersonaHelp =>
+      'Who the bot is and how it talks (its SOUL.md).';
+
+  @override
+  String get chatsPersonaSaved => 'Persona saved';
+
+  @override
+  String chatsMemoriesTitle(String bot) {
+    return 'What $bot remembers';
+  }
+
+  @override
+  String get chatsMemoriesAboutBot => 'Its notes';
+
+  @override
+  String get chatsMemoriesAboutYou => 'About you';
+
+  @override
+  String get chatsNoMemoriesTitle => 'Nothing remembered yet';
+
+  @override
+  String chatsNoMemoriesMessage(String bot) {
+    return '$bot saves what it learns here as you talk.';
+  }
+
+  @override
+  String get chatsEditMemoryTitle => 'Edit memory';
+
+  @override
+  String get chatsForget => 'Forget';
+
+  @override
+  String get chatsForgetTitle => 'Forget this?';
+
+  @override
+  String get chatsMore => 'More';
+
+  @override
+  String get chatsRoomName => 'Name';
+
+  @override
+  String get chatsRoomNameHint => 'Launch room';
+
+  @override
+  String chatsRoomPick(int count, int min, int max) {
+    return 'Bots · $count picked ($min to $max)';
+  }
+
+  @override
+  String get chatsNewRoomFailed => 'Couldn\'t make the room. Try again.';
+
+  @override
+  String get chatsRoomStart =>
+      'Say something to start. @name talks to one bot.';
+
+  @override
+  String chatsRoomThinking(String bot) {
+    return '$bot is thinking…';
+  }
+
+  @override
+  String get chatsRoomComposerHint => 'Message the room';
+
+  @override
+  String get chatsRoomSendFailed => 'Couldn\'t send that. Try again.';
+
+  @override
+  String get chatsRoomReconnecting => 'Can\'t reach the room. Trying again…';
+
+  @override
+  String get chatsDeleteRoom => 'Delete room';
+
+  @override
+  String chatsDeleteRoomTitle(String room) {
+    return 'Delete $room?';
+  }
+
+  @override
+  String get chatsDeleteRoomMessage =>
+      'Its messages are deleted and its bots stop.';
+
+  @override
+  String get chatsImageUnavailable => 'Image unavailable';
+
+  @override
+  String get chatsOpenImage => 'Open image';
+
+  @override
+  String get chatsCopyPath => 'Copy path';
+
+  @override
+  String get chatsPathCopied => 'Path copied';
+
+  @override
+  String get chatsCopyCode => 'Copy code';
+
+  @override
+  String get chatsCopyAsText => 'Copy as text';
+
+  @override
+  String get chatsSelectText => 'Select text';
+
+  @override
+  String get chatsDone => 'Done';
+
+  @override
+  String get chatsFileFailed => 'Couldn\'t open the file.';
+
+  @override
+  String get chatsFileOnMachine => 'On the machine';
+
+  @override
+  String get chatsFileImage => 'Image';
+
+  @override
+  String get chatsFileAudio => 'Audio';
+
+  @override
+  String get chatsFileVideo => 'Video';
+
+  @override
+  String get chatsFilePdf => 'PDF';
+
+  @override
+  String get chatsFileText => 'Text';
+
+  @override
+  String get chatsFileArchive => 'Archive';
+
+  @override
+  String get chatsFileOther => 'File';
 }

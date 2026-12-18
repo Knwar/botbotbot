@@ -34,6 +34,10 @@ class MessagesRepository {
             ..orderBy([(m) => OrderingTerm.asc(m.createdAt)]))
           .watch();
 
+  Future<List<Message>> session(String sessionId) => (_db.select(
+    _db.messages,
+  )..where((m) => m.sessionId.equals(sessionId))).get();
+
   /// Sends a main-thread message: shows it at once as `sending` and queues it.
   ///
   /// The transport follows the server's `chatTransport` (§5, §8): under
@@ -96,6 +100,7 @@ class MessagesRepository {
               createdAt: _now(),
             ),
           );
+      await hidePrompt(sessionId, introPrompt);
       await _enqueue(serverId, botId, sessionId, introPrompt, localId: null);
       return true;
     });
@@ -120,6 +125,119 @@ class MessagesRepository {
       'localId': ?localId,
     });
   }
+
+  /// The settings key of the prompt the app sent in [sessionId] without
+  /// showing it (the intro turn of [greet]).
+  static String hiddenPromptKey(String sessionId) => 'thread.hidden.$sessionId';
+
+  /// Remembers that [content] was sent in [sessionId] without a row of its
+  /// own, so [mergeTranscript] does not bring it in as the user's message.
+  Future<void> hidePrompt(String sessionId, String content) => _db
+      .into(_db.settings)
+      .insertOnConflictUpdate(
+        SettingsCompanion.insert(
+          key: hiddenPromptKey(sessionId),
+          value: content.trim(),
+        ),
+      );
+
+  /// The ID a message read from Hermes's transcript is stored under: the
+  /// same row read twice is stored once.
+  static String transcriptMessageId(String sessionId, TranscriptRow row) =>
+      'h:$sessionId:${row.at.microsecondsSinceEpoch}:${row.role}';
+
+  /// Brings [sessionId] in step with Hermes's transcript [rows] (oldest
+  /// first): every message of the user and every final answer the thread
+  /// lacks is added at its server time. Returns how many were added, and
+  /// the IDs of the local messages the rows matched.
+  ///
+  /// A row is already here when a local message has the same role and text
+  /// within [window] of it (the nearest one counts, each local message once),
+  /// or, for an answer, when a turn's reply ended within [replySkew] of it
+  /// (its streamed text may differ from Hermes's final wording). Rows from
+  /// the first message still on its way (sending, or a reply streaming)
+  /// onwards are left to the send and the stream, so nothing is doubled.
+  /// The hidden intro prompt ([hidePrompt]) is never added.
+  Future<({int added, Set<String> matched})> mergeTranscript(
+    String sessionId,
+    List<TranscriptRow> rows, {
+    Duration window = const Duration(hours: 24),
+    Duration replySkew = const Duration(minutes: 2),
+  }) => _db.transaction(() async {
+    final local = await (_db.select(
+      _db.messages,
+    )..where((m) => m.sessionId.equals(sessionId))).get();
+    final hidden =
+        (await (_db.select(_db.settings)
+                  ..where((s) => s.key.equals(hiddenPromptKey(sessionId))))
+                .getSingleOrNull())
+            ?.value;
+    DateTime? cutoff;
+    for (final m in local) {
+      if (m.status == MessageStatus.sending ||
+          m.status == MessageStatus.streaming) {
+        final at = m.createdAt.toUtc();
+        if (cutoff == null || at.isBefore(cutoff)) cutoff = at;
+      }
+    }
+    final used = <String>{};
+    Message? nearest(
+      TranscriptRow r,
+      bool Function(Message) fits,
+      Duration max,
+    ) {
+      Message? best;
+      Duration? bestGap;
+      for (final m in local) {
+        if (used.contains(m.id) || m.role != r.role || !fits(m)) continue;
+        final gap = m.createdAt.toUtc().difference(r.at).abs();
+        if (gap > max || (bestGap != null && gap >= bestGap)) continue;
+        best = m;
+        bestGap = gap;
+      }
+      return best;
+    }
+
+    var added = 0;
+    for (final r in rows) {
+      final text = r.content.trim();
+      final isMessage =
+          text.isNotEmpty &&
+          (r.role == 'user' ||
+              (r.role == 'assistant' &&
+                  (r.endsTurn ||
+                      (r.finishReason == null && r.toolCalls.isEmpty))));
+      if (!isMessage) continue;
+      if (cutoff != null && !r.at.isBefore(cutoff)) continue;
+      if (r.role == 'user' && text == hidden) continue;
+      final match =
+          nearest(r, (m) => m.content.trim() == text, window) ??
+          (r.role == 'assistant'
+              ? nearest(r, (m) => m.runId != null, replySkew)
+              : null);
+      if (match != null) {
+        used.add(match.id);
+        continue;
+      }
+      await _db
+          .into(_db.messages)
+          .insert(
+            MessagesCompanion.insert(
+              id: transcriptMessageId(sessionId, r),
+              sessionId: sessionId,
+              role: r.role,
+              content: r.content,
+              status: r.role == 'user'
+                  ? MessageStatus.sent
+                  : MessageStatus.done,
+              createdAt: r.at.toLocal(),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+      added++;
+    }
+    return (added: added, matched: used);
+  });
 
   /// The local ID of a message a bot sent on its own.
   static String botMessageId(int id) => 'bot:$id';

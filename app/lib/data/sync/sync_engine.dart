@@ -67,6 +67,15 @@ class SyncEngine {
 
   /// How often a lost reply Hermes is still working on is looked for again.
   static const lostTurnPoll = Duration(seconds: 5);
+
+  /// Sessions a chat screen shows now (session → bot, with how many screens
+  /// show it): [reconcile] brings each in step with Hermes's transcript.
+  final Map<String, ({String botId, int screens})> _openSessions = {};
+  final Map<String, Future<int>> _backfills = {};
+
+  /// The transcript sizes [backfillSession] reads, a bigger one only while
+  /// the smaller showed nothing the thread already has.
+  static const transcriptPages = [100, 500, 2000];
   StreamSubscription<void>? _outboxWatch;
   StreamSubscription<void>? _events;
   final Map<String, StreamSubscription<void>> _runStreams = {};
@@ -214,7 +223,13 @@ class SyncEngine {
         // stream is finished from Hermes's transcript.
         unawaited(
           chat.record(turn, botId: botId, sessionId: sessionId).then((lost) {
-            if (lost) _scheduleRecovery(Duration.zero);
+            if (lost) {
+              _scheduleRecovery(Duration.zero);
+            } else {
+              // Anything else said in the session meanwhile, if a screen
+              // shows it.
+              unawaited(_backfillIfOpen(botId, sessionId));
+            }
           }),
         );
       case OutboxKind.runCreate:
@@ -340,6 +355,88 @@ class SyncEngine {
   }
 
   // ---------------------------------------------------------------------------
+  // Conversation sync
+
+  /// A chat screen shows [sessionId]: bring it in step now, and on every
+  /// [reconcile] (app resumed, network back) until [closeSession]. Returns
+  /// how many messages the first backfill added; throws [RemoteError] when
+  /// Hermes could not be read (the session stays open, so the next
+  /// reconcile tries again).
+  Future<int> openSession(String botId, String sessionId) {
+    final open = _openSessions[sessionId];
+    _openSessions[sessionId] = (
+      botId: botId,
+      screens: (open?.screens ?? 0) + 1,
+    );
+    return backfillSession(botId, sessionId);
+  }
+
+  /// Whether a chat screen shows [sessionId].
+  bool isSessionOpen(String sessionId) => _openSessions.containsKey(sessionId);
+
+  /// A chat screen showing [sessionId] closed.
+  void closeSession(String sessionId) {
+    final open = _openSessions[sessionId];
+    if (open == null) return;
+    if (open.screens <= 1) {
+      _openSessions.remove(sessionId);
+    } else {
+      _openSessions[sessionId] = (botId: open.botId, screens: open.screens - 1);
+    }
+  }
+
+  /// Adds to [sessionId] the messages Hermes has and the phone lacks (said
+  /// on another device, or while the connection was down); see
+  /// [MessagesRepository.mergeTranscript]. Reads the latest
+  /// [transcriptPages] rows, more only while none of them is one the thread
+  /// already has. Returns how many were added. Concurrent calls for one
+  /// session coalesce.
+  Future<int> backfillSession(String botId, String sessionId) =>
+      _backfills[sessionId] ??= _backfill(
+        botId,
+        sessionId,
+      ).whenComplete(() => _backfills.remove(sessionId));
+
+  Future<int> _backfill(String botId, String sessionId) async {
+    final known = {
+      for (final m in await messages.session(sessionId))
+        if (!m.id.startsWith('greeting:')) m.id,
+    };
+    var added = 0;
+    for (final limit in transcriptPages) {
+      final rows = await _gateway.listSessionTranscript(
+        botId,
+        sessionId,
+        limit: limit,
+      );
+      final merged = await messages.mergeTranscript(sessionId, rows);
+      added += merged.added;
+      // The whole session read, a thread new to this phone (the latest are
+      // enough), or the rows reach back to what the thread has: done.
+      if (rows.length < limit ||
+          known.isEmpty ||
+          merged.matched.any(known.contains)) {
+        break;
+      }
+    }
+    return added;
+  }
+
+  Future<void> _backfillIfOpen(String botId, String sessionId) =>
+      isSessionOpen(sessionId)
+      ? _backfillQuietly(botId, sessionId)
+      : Future.value();
+
+  Future<void> _backfillQuietly(String botId, String sessionId) =>
+      backfillSession(botId, sessionId).then(
+        (_) {},
+        // Offline or refused: the next reconcile tries again.
+        onError: (Object e) {
+          if (e is! RemoteError) throw e;
+        },
+      );
+
+  // ---------------------------------------------------------------------------
   // Reconcile
 
   /// The reconcile steps of spec §8, in order.
@@ -354,6 +451,10 @@ class SyncEngine {
     await refreshInbox();
     await refreshBotMessages();
     await recoverTurns();
+    // Open conversations: what was said while the app was away.
+    for (final e in [..._openSessions.entries]) {
+      await _backfillQuietly(e.value.botId, e.key);
+    }
     // 3. Every local run that is not terminal.
     for (final run in await runs.activeRuns()) {
       try {
@@ -447,6 +548,9 @@ class SyncEngine {
           await runs.applyStreamEvent(id, event);
           final now = await runs.run(id);
           if (now != null && RunStatus.isTerminal(now.status)) {
+            if (now.isChatTurn && now.sessionId != null) {
+              unawaited(_backfillIfOpen(now.botId, now.sessionId!));
+            }
             // Not awaited: this runs inside the subscription being cancelled.
             final sub = _runStreams.remove(id);
             if (sub != null) unawaited(sub.cancel());

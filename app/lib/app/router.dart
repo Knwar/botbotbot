@@ -16,7 +16,6 @@ import '../features/rooms/presentation/new_room_screen.dart';
 import '../features/rooms/presentation/room_screen.dart';
 import '../features/tasks/presentation/new_task_screen.dart';
 import '../features/tasks/presentation/task_thread_screen.dart';
-import '../features/chat/presentation/chat_screen.dart';
 import '../features/inbox/presentation/inbox_screen.dart';
 import '../features/pairing/presentation/pairing_screen.dart';
 import '../features/routines/presentation/routines_screen.dart';
@@ -146,7 +145,7 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: Routes.chat,
         builder: (context, state) =>
-            ChatScreen(draft: state.uri.queryParameters['draft']),
+            MainBotChatScreen(draft: state.uri.queryParameters['draft']),
       ),
       GoRoute(
         path: Routes.routines,
