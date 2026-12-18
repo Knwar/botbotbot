@@ -76,19 +76,23 @@ class FixedUrl extends ServerUrl {
 
 /// Pumps [screen] as the app's first page, with [companion] behind
 /// `apiClientProvider`. Pushed routes that the test router does not know
-/// show `route:<location>`.
+/// show `route:<location>`; [routes] adds more.
 Future<void> pumpControl(
   WidgetTester tester,
   Widget screen, {
   required FakeCompanion companion,
   List overrides = const [],
   String url = 'https://m1.test',
+  List<RouteBase> routes = const [],
 }) async {
   tester.view.physicalSize = const Size(1080, 2400);
   tester.view.devicePixelRatio = 2.75;
   addTearDown(tester.view.reset);
   final router = GoRouter(
-    routes: [GoRoute(path: '/', builder: (context, state) => screen)],
+    routes: [
+      GoRoute(path: '/', builder: (context, state) => screen),
+      ...routes,
+    ],
     errorBuilder: (context, state) =>
         Scaffold(body: Text('route:${state.uri}')),
   );

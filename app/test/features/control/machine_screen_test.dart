@@ -33,9 +33,8 @@ void main() {
     testWidgets('restarts the gateway after confirming', (tester) async {
       final c = FakeCompanion({
         'GET /machine': (_) => machineJson(),
-        'POST /machine/gateway/restart': (_) => jsonBody(202, {
-          'accepted': true,
-        }),
+        'POST /machine/gateway/restart': (_) =>
+            jsonBody(202, {'accepted': true}),
       });
       await pumpControl(tester, const MachineScreen(), companion: c);
 
@@ -114,9 +113,7 @@ void main() {
       expect(find.text('• Disk almost full'), findsOneWidget);
     });
 
-    testWidgets('an unreachable machine shows the error state', (
-      tester,
-    ) async {
+    testWidgets('an unreachable machine shows the error state', (tester) async {
       final c = FakeCompanion({
         'GET /machine': (o) => throw connectionError(o),
       });

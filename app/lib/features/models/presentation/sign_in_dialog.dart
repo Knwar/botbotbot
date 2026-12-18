@@ -126,7 +126,8 @@ class _SignInDialogState extends ConsumerState<SignInDialog> {
     final Widget content;
     if (error != null) {
       content = SizedBox(
-        height: 260,
+        width: double.maxFinite,
+        height: 320,
         child: ErrorStateView(error: error, onRetry: _start),
       );
     } else if (ended != null) {
