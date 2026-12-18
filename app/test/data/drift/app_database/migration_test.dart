@@ -9,6 +9,7 @@ import 'generated/schema.dart';
 
 import 'generated/schema_v1.dart' as v1;
 import 'generated/schema_v2.dart' as v2;
+import 'generated/schema_v3.dart' as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -71,6 +72,31 @@ void main() {
         expect(rows.single.summary, 'rm -rf build/');
         expect(rows.single.sessionId, isNull);
         expect(rows.single.promptId, isNull);
+      },
+    );
+  });
+
+  test('migration from v2 to v3 keeps sessions, unpinned and unarchived, '
+      'with an empty queue', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.sessions, const [
+          v2.SessionsData(id: 's1', botId: 'scout', title: 'Ideas', isMain: 0),
+        ]);
+      },
+      validateItems: (newDb) async {
+        final s = (await newDb.select(newDb.sessions).get()).single;
+        expect(s.id, 's1');
+        expect(s.title, 'Ideas');
+        expect(s.pinned, 0);
+        expect(s.archived, 0);
+        expect(s.lastActive, isNull);
+        expect(await newDb.select(newDb.queuedMessages).get(), isEmpty);
       },
     );
   });

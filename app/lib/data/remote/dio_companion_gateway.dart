@@ -12,6 +12,7 @@ import '../../core/sse/sse_client.dart';
 import '../../core/sse/sse_parser.dart';
 import 'companion_gateway.dart';
 import 'device_directory.dart';
+import 'management.dart' show manage;
 
 /// [CompanionGateway] over the app's dio stack (`createCompanionDio`): the
 /// generated client where companion.v1.yaml describes the call, plain dio and
@@ -237,6 +238,58 @@ class DioCompanionGateway implements CompanionGateway, DeviceDirectory {
     );
   });
 
+  @override
+  Future<void> steerRun(String botId, String runId, String text) =>
+      _guard(() async {
+        await _dio.post<void>(
+          _hermes(botId, 'v1/runs/${Uri.encodeComponent(runId)}/steer'),
+          data: {'input': text},
+          // Not idempotent: Hermes would add the text twice.
+          options: Options(extra: {NetExtra.noRetry: true}),
+        );
+      });
+
+  @override
+  Future<SessionDto> updateSession(
+    String botId,
+    String sessionId, {
+    String? title,
+    bool? pinned,
+    bool? archived,
+  }) => _guard(() async {
+    final r = await _dio.patch<Object?>(
+      _hermes(botId, 'api/sessions/${Uri.encodeComponent(sessionId)}'),
+      data: {'title': ?title, 'pinned': ?pinned, 'archived': ?archived},
+    );
+    final m = _map(r.data);
+    return sessionFromJson(m['session'] is Map ? _map(m['session']) : m) ??
+        SessionDto(id: sessionId, title: title);
+  });
+
+  @override
+  Future<void> deleteSession(String botId, String sessionId) =>
+      _guard(() async {
+        await _dio.delete<void>(
+          _hermes(botId, 'api/sessions/${Uri.encodeComponent(sessionId)}'),
+        );
+      });
+
+  @override
+  Future<List<SessionDto>> listArchivedSessions(String botId) =>
+      // A management route: `dashboard_not_configured` stays a refusal.
+      manage(() async {
+        final list = await _api.listArchivedSessions(id: botId);
+        return [
+          for (final s in list.sessions)
+            SessionDto(
+              id: s.id,
+              title: s.title,
+              archived: true,
+              lastActive: s.lastActive,
+            ),
+        ];
+      });
+
   // ---------------------------------------------------------------------------
   // Streams
 
@@ -393,7 +446,13 @@ List<SessionDto> sessionsFromJson(Object? body) {
 SessionDto? sessionFromJson(Map<String, Object?> j) {
   final id = j['id'] ?? j['session_id'] ?? j['sessionId'];
   return id is String && id.isNotEmpty
-      ? SessionDto(id: id, title: j['title'] as String?)
+      ? SessionDto(
+          id: id,
+          title: j['title'] as String?,
+          pinned: j['pinned'] == true,
+          archived: j['archived'] == true,
+          lastActive: _time(j['last_active'] ?? j['started_at']),
+        )
       : null;
 }
 
@@ -433,6 +492,8 @@ ChatStreamEvent? chatEventFrom(SseEvent e) {
           : null;
     case 'run.completed':
       return ChatDone(reasoning: reasoningOf(data['messages']));
+    case 'run.cancelled' || 'run.stopped':
+      return const ChatDone(stopped: true);
     case 'run.failed' || 'error':
       return const ChatDone(failed: true);
   }

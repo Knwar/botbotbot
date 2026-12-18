@@ -211,9 +211,22 @@ class BotDto {
 
 /// A Hermes session (PROVISIONAL shape: Hermes passes it through).
 class SessionDto {
-  const SessionDto({required this.id, this.title});
+  const SessionDto({
+    required this.id,
+    this.title,
+    this.pinned = false,
+    this.archived = false,
+    this.lastActive,
+  });
   final String id;
   final String? title;
+
+  /// Hermes's sidebar flags (`PATCH .../api/sessions/{id}`).
+  final bool pinned;
+  final bool archived;
+
+  /// When the session was last used, if Hermes says.
+  final DateTime? lastActive;
 }
 
 /// One event of a chat-stream turn's reply (PROVISIONAL, the same names as
@@ -255,12 +268,18 @@ final class ChatThinking extends ChatStreamEvent {
   final String text;
 }
 
-/// The turn ended: [failed] when Hermes reported an error. [reasoning] is
-/// the full thinking of each step, in order, when Hermes includes the turn's
+/// The turn ended: [failed] when Hermes reported an error, [stopped] when
+/// it was stopped on request (`run.cancelled`). [reasoning] is the full
+/// thinking of each step, in order, when Hermes includes the turn's
 /// transcript (`run.completed.messages`).
 final class ChatDone extends ChatStreamEvent {
-  const ChatDone({this.failed = false, this.reasoning = const []});
+  const ChatDone({
+    this.failed = false,
+    this.stopped = false,
+    this.reasoning = const [],
+  });
   final bool failed;
+  final bool stopped;
   final List<String> reasoning;
 }
 
@@ -345,6 +364,27 @@ abstract interface class CompanionGateway {
   /// new run's id, or null when the re-ask went as a chat-stream turn.
   Future<String?> retryInboxItem(String itemId);
 
-  /// `POST .../v1/runs/{runId}/stop` (idempotent).
+  /// `POST .../v1/runs/{runId}/stop` (idempotent). [runId] may be a chat
+  /// turn's `X-Companion-Run-Id`: the companion stops its Hermes run.
   Future<void> stopRun(String botId, String runId);
+
+  /// `POST .../v1/runs/{runId}/steer`: adds [text] to the running turn.
+  /// [RejectedError] (409) when Hermes cannot take it now.
+  Future<void> steerRun(String botId, String runId, String text);
+
+  /// `PATCH .../api/sessions/{sessionId}`: only the fields given change.
+  Future<SessionDto> updateSession(
+    String botId,
+    String sessionId, {
+    String? title,
+    bool? pinned,
+    bool? archived,
+  });
+
+  /// `DELETE .../api/sessions/{sessionId}`. [RejectedError] with status 409
+  /// while a turn is running in it.
+  Future<void> deleteSession(String botId, String sessionId);
+
+  /// `GET /bots/{botId}/sessions/archived`: the bot's archived chats.
+  Future<List<SessionDto>> listArchivedSessions(String botId);
 }

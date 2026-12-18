@@ -12,6 +12,12 @@ abstract final class MessageStatus {
   static const failed = 'failed';
   static const streaming = 'streaming';
   static const done = 'done';
+
+  /// A reply the user stopped: what streamed until then stays.
+  static const stopped = 'stopped';
+
+  /// A message still on its way: the bot is busy in its session.
+  static const pending = [sending, streaming];
 }
 
 class MessagesRepository {
@@ -257,6 +263,34 @@ class MessagesRepository {
           createdAt: m.createdAt.toLocal(),
         ),
         mode: InsertMode.insertOrIgnore,
+      );
+
+  /// Whether [sessionId] has a message on its way (sending) or a reply
+  /// still streaming: the bot is busy there.
+  Future<bool> busy(String sessionId) async =>
+      (await (_db.select(_db.messages)
+                ..where(
+                  (m) =>
+                      m.sessionId.equals(sessionId) &
+                      m.status.isIn(MessageStatus.pending),
+                )
+                ..limit(1))
+              .get())
+          .isNotEmpty;
+
+  /// Shows a redirect ([text] steered into the running turn) as the user's
+  /// message, already sent: it is not queued.
+  Future<void> addSteer(String sessionId, String text) => _db
+      .into(_db.messages)
+      .insert(
+        MessagesCompanion.insert(
+          id: 'steer:${_uuid.v4()}',
+          sessionId: sessionId,
+          role: 'user',
+          content: text,
+          status: MessageStatus.sent,
+          createdAt: _now(),
+        ),
       );
 
   /// Sends a failed message again, at the end of the queue.

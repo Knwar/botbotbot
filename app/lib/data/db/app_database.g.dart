@@ -791,8 +791,55 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _pinnedMeta = const VerificationMeta('pinned');
   @override
-  List<GeneratedColumn> get $columns => [id, botId, title, isMain];
+  late final GeneratedColumn<bool> pinned = GeneratedColumn<bool>(
+    'pinned',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pinned" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  @override
+  late final GeneratedColumn<bool> archived = GeneratedColumn<bool>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("archived" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastActiveMeta = const VerificationMeta(
+    'lastActive',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastActive = GeneratedColumn<DateTime>(
+    'last_active',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    botId,
+    title,
+    isMain,
+    pinned,
+    archived,
+    lastActive,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -830,6 +877,24 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         isMain.isAcceptableOrUnknown(data['is_main']!, _isMainMeta),
       );
     }
+    if (data.containsKey('pinned')) {
+      context.handle(
+        _pinnedMeta,
+        pinned.isAcceptableOrUnknown(data['pinned']!, _pinnedMeta),
+      );
+    }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
+    if (data.containsKey('last_active')) {
+      context.handle(
+        _lastActiveMeta,
+        lastActive.isAcceptableOrUnknown(data['last_active']!, _lastActiveMeta),
+      );
+    }
     return context;
   }
 
@@ -855,6 +920,18 @@ class $SessionsTable extends Sessions with TableInfo<$SessionsTable, Session> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_main'],
       )!,
+      pinned: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pinned'],
+      )!,
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}archived'],
+      )!,
+      lastActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_active'],
+      ),
     );
   }
 
@@ -869,11 +946,22 @@ class Session extends DataClass implements Insertable<Session> {
   final String botId;
   final String? title;
   final bool isMain;
+
+  /// A side chat's place in its bot's list (v3): pinned ones first;
+  /// archived ones only in the Archived view.
+  final bool pinned;
+  final bool archived;
+
+  /// When the chat was last used, as Hermes says (v3).
+  final DateTime? lastActive;
   const Session({
     required this.id,
     required this.botId,
     this.title,
     required this.isMain,
+    required this.pinned,
+    required this.archived,
+    this.lastActive,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -884,6 +972,11 @@ class Session extends DataClass implements Insertable<Session> {
       map['title'] = Variable<String>(title);
     }
     map['is_main'] = Variable<bool>(isMain);
+    map['pinned'] = Variable<bool>(pinned);
+    map['archived'] = Variable<bool>(archived);
+    if (!nullToAbsent || lastActive != null) {
+      map['last_active'] = Variable<DateTime>(lastActive);
+    }
     return map;
   }
 
@@ -895,6 +988,11 @@ class Session extends DataClass implements Insertable<Session> {
           ? const Value.absent()
           : Value(title),
       isMain: Value(isMain),
+      pinned: Value(pinned),
+      archived: Value(archived),
+      lastActive: lastActive == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastActive),
     );
   }
 
@@ -908,6 +1006,9 @@ class Session extends DataClass implements Insertable<Session> {
       botId: serializer.fromJson<String>(json['botId']),
       title: serializer.fromJson<String?>(json['title']),
       isMain: serializer.fromJson<bool>(json['isMain']),
+      pinned: serializer.fromJson<bool>(json['pinned']),
+      archived: serializer.fromJson<bool>(json['archived']),
+      lastActive: serializer.fromJson<DateTime?>(json['lastActive']),
     );
   }
   @override
@@ -918,6 +1019,9 @@ class Session extends DataClass implements Insertable<Session> {
       'botId': serializer.toJson<String>(botId),
       'title': serializer.toJson<String?>(title),
       'isMain': serializer.toJson<bool>(isMain),
+      'pinned': serializer.toJson<bool>(pinned),
+      'archived': serializer.toJson<bool>(archived),
+      'lastActive': serializer.toJson<DateTime?>(lastActive),
     };
   }
 
@@ -926,11 +1030,17 @@ class Session extends DataClass implements Insertable<Session> {
     String? botId,
     Value<String?> title = const Value.absent(),
     bool? isMain,
+    bool? pinned,
+    bool? archived,
+    Value<DateTime?> lastActive = const Value.absent(),
   }) => Session(
     id: id ?? this.id,
     botId: botId ?? this.botId,
     title: title.present ? title.value : this.title,
     isMain: isMain ?? this.isMain,
+    pinned: pinned ?? this.pinned,
+    archived: archived ?? this.archived,
+    lastActive: lastActive.present ? lastActive.value : this.lastActive,
   );
   Session copyWithCompanion(SessionsCompanion data) {
     return Session(
@@ -938,6 +1048,11 @@ class Session extends DataClass implements Insertable<Session> {
       botId: data.botId.present ? data.botId.value : this.botId,
       title: data.title.present ? data.title.value : this.title,
       isMain: data.isMain.present ? data.isMain.value : this.isMain,
+      pinned: data.pinned.present ? data.pinned.value : this.pinned,
+      archived: data.archived.present ? data.archived.value : this.archived,
+      lastActive: data.lastActive.present
+          ? data.lastActive.value
+          : this.lastActive,
     );
   }
 
@@ -947,13 +1062,17 @@ class Session extends DataClass implements Insertable<Session> {
           ..write('id: $id, ')
           ..write('botId: $botId, ')
           ..write('title: $title, ')
-          ..write('isMain: $isMain')
+          ..write('isMain: $isMain, ')
+          ..write('pinned: $pinned, ')
+          ..write('archived: $archived, ')
+          ..write('lastActive: $lastActive')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, botId, title, isMain);
+  int get hashCode =>
+      Object.hash(id, botId, title, isMain, pinned, archived, lastActive);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -961,7 +1080,10 @@ class Session extends DataClass implements Insertable<Session> {
           other.id == this.id &&
           other.botId == this.botId &&
           other.title == this.title &&
-          other.isMain == this.isMain);
+          other.isMain == this.isMain &&
+          other.pinned == this.pinned &&
+          other.archived == this.archived &&
+          other.lastActive == this.lastActive);
 }
 
 class SessionsCompanion extends UpdateCompanion<Session> {
@@ -969,12 +1091,18 @@ class SessionsCompanion extends UpdateCompanion<Session> {
   final Value<String> botId;
   final Value<String?> title;
   final Value<bool> isMain;
+  final Value<bool> pinned;
+  final Value<bool> archived;
+  final Value<DateTime?> lastActive;
   final Value<int> rowid;
   const SessionsCompanion({
     this.id = const Value.absent(),
     this.botId = const Value.absent(),
     this.title = const Value.absent(),
     this.isMain = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.lastActive = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SessionsCompanion.insert({
@@ -982,6 +1110,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     required String botId,
     this.title = const Value.absent(),
     this.isMain = const Value.absent(),
+    this.pinned = const Value.absent(),
+    this.archived = const Value.absent(),
+    this.lastActive = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        botId = Value(botId);
@@ -990,6 +1121,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Expression<String>? botId,
     Expression<String>? title,
     Expression<bool>? isMain,
+    Expression<bool>? pinned,
+    Expression<bool>? archived,
+    Expression<DateTime>? lastActive,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -997,6 +1131,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       if (botId != null) 'bot_id': botId,
       if (title != null) 'title': title,
       if (isMain != null) 'is_main': isMain,
+      if (pinned != null) 'pinned': pinned,
+      if (archived != null) 'archived': archived,
+      if (lastActive != null) 'last_active': lastActive,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1006,6 +1143,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     Value<String>? botId,
     Value<String?>? title,
     Value<bool>? isMain,
+    Value<bool>? pinned,
+    Value<bool>? archived,
+    Value<DateTime?>? lastActive,
     Value<int>? rowid,
   }) {
     return SessionsCompanion(
@@ -1013,6 +1153,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
       botId: botId ?? this.botId,
       title: title ?? this.title,
       isMain: isMain ?? this.isMain,
+      pinned: pinned ?? this.pinned,
+      archived: archived ?? this.archived,
+      lastActive: lastActive ?? this.lastActive,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1032,6 +1175,15 @@ class SessionsCompanion extends UpdateCompanion<Session> {
     if (isMain.present) {
       map['is_main'] = Variable<bool>(isMain.value);
     }
+    if (pinned.present) {
+      map['pinned'] = Variable<bool>(pinned.value);
+    }
+    if (archived.present) {
+      map['archived'] = Variable<bool>(archived.value);
+    }
+    if (lastActive.present) {
+      map['last_active'] = Variable<DateTime>(lastActive.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1045,6 +1197,9 @@ class SessionsCompanion extends UpdateCompanion<Session> {
           ..write('botId: $botId, ')
           ..write('title: $title, ')
           ..write('isMain: $isMain, ')
+          ..write('pinned: $pinned, ')
+          ..write('archived: $archived, ')
+          ..write('lastActive: $lastActive, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4044,6 +4199,405 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   }
 }
 
+class $QueuedMessagesTable extends QueuedMessages
+    with TableInfo<$QueuedMessagesTable, QueuedMessage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $QueuedMessagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _botIdMeta = const VerificationMeta('botId');
+  @override
+  late final GeneratedColumn<String> botId = GeneratedColumn<String>(
+    'bot_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contentMeta = const VerificationMeta(
+    'content',
+  );
+  @override
+  late final GeneratedColumn<String> content = GeneratedColumn<String>(
+    'content',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    serverId,
+    botId,
+    sessionId,
+    content,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'queued_messages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QueuedMessage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    if (data.containsKey('bot_id')) {
+      context.handle(
+        _botIdMeta,
+        botId.isAcceptableOrUnknown(data['bot_id']!, _botIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_botIdMeta);
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('content')) {
+      context.handle(
+        _contentMeta,
+        content.isAcceptableOrUnknown(data['content']!, _contentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_contentMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  QueuedMessage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QueuedMessage(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      botId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bot_id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      content: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $QueuedMessagesTable createAlias(String alias) {
+    return $QueuedMessagesTable(attachedDatabase, alias);
+  }
+}
+
+class QueuedMessage extends DataClass implements Insertable<QueuedMessage> {
+  /// Insertion order is send order.
+  final int id;
+  final String serverId;
+  final String botId;
+  final String sessionId;
+  final String content;
+  final DateTime createdAt;
+  const QueuedMessage({
+    required this.id,
+    required this.serverId,
+    required this.botId,
+    required this.sessionId,
+    required this.content,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['server_id'] = Variable<String>(serverId);
+    map['bot_id'] = Variable<String>(botId);
+    map['session_id'] = Variable<String>(sessionId);
+    map['content'] = Variable<String>(content);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  QueuedMessagesCompanion toCompanion(bool nullToAbsent) {
+    return QueuedMessagesCompanion(
+      id: Value(id),
+      serverId: Value(serverId),
+      botId: Value(botId),
+      sessionId: Value(sessionId),
+      content: Value(content),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory QueuedMessage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QueuedMessage(
+      id: serializer.fromJson<int>(json['id']),
+      serverId: serializer.fromJson<String>(json['serverId']),
+      botId: serializer.fromJson<String>(json['botId']),
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      content: serializer.fromJson<String>(json['content']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'serverId': serializer.toJson<String>(serverId),
+      'botId': serializer.toJson<String>(botId),
+      'sessionId': serializer.toJson<String>(sessionId),
+      'content': serializer.toJson<String>(content),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  QueuedMessage copyWith({
+    int? id,
+    String? serverId,
+    String? botId,
+    String? sessionId,
+    String? content,
+    DateTime? createdAt,
+  }) => QueuedMessage(
+    id: id ?? this.id,
+    serverId: serverId ?? this.serverId,
+    botId: botId ?? this.botId,
+    sessionId: sessionId ?? this.sessionId,
+    content: content ?? this.content,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  QueuedMessage copyWithCompanion(QueuedMessagesCompanion data) {
+    return QueuedMessage(
+      id: data.id.present ? data.id.value : this.id,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      botId: data.botId.present ? data.botId.value : this.botId,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      content: data.content.present ? data.content.value : this.content,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QueuedMessage(')
+          ..write('id: $id, ')
+          ..write('serverId: $serverId, ')
+          ..write('botId: $botId, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('content: $content, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, serverId, botId, sessionId, content, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QueuedMessage &&
+          other.id == this.id &&
+          other.serverId == this.serverId &&
+          other.botId == this.botId &&
+          other.sessionId == this.sessionId &&
+          other.content == this.content &&
+          other.createdAt == this.createdAt);
+}
+
+class QueuedMessagesCompanion extends UpdateCompanion<QueuedMessage> {
+  final Value<int> id;
+  final Value<String> serverId;
+  final Value<String> botId;
+  final Value<String> sessionId;
+  final Value<String> content;
+  final Value<DateTime> createdAt;
+  const QueuedMessagesCompanion({
+    this.id = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.botId = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.content = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  QueuedMessagesCompanion.insert({
+    this.id = const Value.absent(),
+    required String serverId,
+    required String botId,
+    required String sessionId,
+    required String content,
+    required DateTime createdAt,
+  }) : serverId = Value(serverId),
+       botId = Value(botId),
+       sessionId = Value(sessionId),
+       content = Value(content),
+       createdAt = Value(createdAt);
+  static Insertable<QueuedMessage> custom({
+    Expression<int>? id,
+    Expression<String>? serverId,
+    Expression<String>? botId,
+    Expression<String>? sessionId,
+    Expression<String>? content,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (serverId != null) 'server_id': serverId,
+      if (botId != null) 'bot_id': botId,
+      if (sessionId != null) 'session_id': sessionId,
+      if (content != null) 'content': content,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  QueuedMessagesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? serverId,
+    Value<String>? botId,
+    Value<String>? sessionId,
+    Value<String>? content,
+    Value<DateTime>? createdAt,
+  }) {
+    return QueuedMessagesCompanion(
+      id: id ?? this.id,
+      serverId: serverId ?? this.serverId,
+      botId: botId ?? this.botId,
+      sessionId: sessionId ?? this.sessionId,
+      content: content ?? this.content,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (botId.present) {
+      map['bot_id'] = Variable<String>(botId.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (content.present) {
+      map['content'] = Variable<String>(content.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QueuedMessagesCompanion(')
+          ..write('id: $id, ')
+          ..write('serverId: $serverId, ')
+          ..write('botId: $botId, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('content: $content, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4056,6 +4610,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $InboxItemsTable inboxItems = $InboxItemsTable(this);
   late final $OutboxTable outbox = $OutboxTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
+  late final $QueuedMessagesTable queuedMessages = $QueuedMessagesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4070,6 +4625,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     inboxItems,
     outbox,
     settings,
+    queuedMessages,
   ];
 }
 
@@ -4480,6 +5036,9 @@ typedef $$SessionsTableCreateCompanionBuilder = SessionsCompanion Function({
   required String botId,
   Value<String?> title,
   Value<bool> isMain,
+  Value<bool> pinned,
+  Value<bool> archived,
+  Value<DateTime?> lastActive,
   Value<int> rowid,
 });
 typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
@@ -4487,6 +5046,9 @@ typedef $$SessionsTableUpdateCompanionBuilder = SessionsCompanion Function({
   Value<String> botId,
   Value<String?> title,
   Value<bool> isMain,
+  Value<bool> pinned,
+  Value<bool> archived,
+  Value<DateTime?> lastActive,
   Value<int> rowid,
 });
 
@@ -4516,6 +5078,21 @@ class $$SessionsTableFilterComposer
 
   ColumnFilters<bool> get isMain => $composableBuilder(
     column: $table.isMain,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastActive => $composableBuilder(
+    column: $table.lastActive,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4548,6 +5125,21 @@ class $$SessionsTableOrderingComposer
     column: $table.isMain,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<bool> get pinned => $composableBuilder(
+    column: $table.pinned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastActive => $composableBuilder(
+    column: $table.lastActive,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SessionsTableAnnotationComposer
@@ -4570,6 +5162,17 @@ class $$SessionsTableAnnotationComposer
 
   GeneratedColumn<bool> get isMain =>
       $composableBuilder(column: $table.isMain, builder: (column) => column);
+
+  GeneratedColumn<bool> get pinned =>
+      $composableBuilder(column: $table.pinned, builder: (column) => column);
+
+  GeneratedColumn<bool> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastActive => $composableBuilder(
+    column: $table.lastActive,
+    builder: (column) => column,
+  );
 }
 
 class $$SessionsTableTableManager
@@ -4604,12 +5207,18 @@ class $$SessionsTableTableManager
                 Value<String> botId = const Value.absent(),
                 Value<String?> title = const Value.absent(),
                 Value<bool> isMain = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<DateTime?> lastActive = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionsCompanion(
                 id: id,
                 botId: botId,
                 title: title,
                 isMain: isMain,
+                pinned: pinned,
+                archived: archived,
+                lastActive: lastActive,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4618,12 +5227,18 @@ class $$SessionsTableTableManager
                 required String botId,
                 Value<String?> title = const Value.absent(),
                 Value<bool> isMain = const Value.absent(),
+                Value<bool> pinned = const Value.absent(),
+                Value<bool> archived = const Value.absent(),
+                Value<DateTime?> lastActive = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SessionsCompanion.insert(
                 id: id,
                 botId: botId,
                 title: title,
                 isMain: isMain,
+                pinned: pinned,
+                archived: archived,
+                lastActive: lastActive,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6167,6 +6782,230 @@ typedef $$SettingsTableProcessedTableManager =
       Setting,
       PrefetchHooks Function()
     >;
+typedef $$QueuedMessagesTableCreateCompanionBuilder =
+    QueuedMessagesCompanion Function({
+      Value<int> id,
+      required String serverId,
+      required String botId,
+      required String sessionId,
+      required String content,
+      required DateTime createdAt,
+    });
+typedef $$QueuedMessagesTableUpdateCompanionBuilder =
+    QueuedMessagesCompanion Function({
+      Value<int> id,
+      Value<String> serverId,
+      Value<String> botId,
+      Value<String> sessionId,
+      Value<String> content,
+      Value<DateTime> createdAt,
+    });
+
+class $$QueuedMessagesTableFilterComposer
+    extends Composer<_$AppDatabase, $QueuedMessagesTable> {
+  $$QueuedMessagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get botId => $composableBuilder(
+    column: $table.botId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$QueuedMessagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $QueuedMessagesTable> {
+  $$QueuedMessagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get botId => $composableBuilder(
+    column: $table.botId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get content => $composableBuilder(
+    column: $table.content,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$QueuedMessagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $QueuedMessagesTable> {
+  $$QueuedMessagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get botId =>
+      $composableBuilder(column: $table.botId, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionId =>
+      $composableBuilder(column: $table.sessionId, builder: (column) => column);
+
+  GeneratedColumn<String> get content =>
+      $composableBuilder(column: $table.content, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$QueuedMessagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $QueuedMessagesTable,
+          QueuedMessage,
+          $$QueuedMessagesTableFilterComposer,
+          $$QueuedMessagesTableOrderingComposer,
+          $$QueuedMessagesTableAnnotationComposer,
+          $$QueuedMessagesTableCreateCompanionBuilder,
+          $$QueuedMessagesTableUpdateCompanionBuilder,
+          (
+            QueuedMessage,
+            BaseReferences<_$AppDatabase, $QueuedMessagesTable, QueuedMessage>,
+          ),
+          QueuedMessage,
+          PrefetchHooks Function()
+        > {
+  $$QueuedMessagesTableTableManager(
+    _$AppDatabase db,
+    $QueuedMessagesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$QueuedMessagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$QueuedMessagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$QueuedMessagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> serverId = const Value.absent(),
+                Value<String> botId = const Value.absent(),
+                Value<String> sessionId = const Value.absent(),
+                Value<String> content = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => QueuedMessagesCompanion(
+                id: id,
+                serverId: serverId,
+                botId: botId,
+                sessionId: sessionId,
+                content: content,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String serverId,
+                required String botId,
+                required String sessionId,
+                required String content,
+                required DateTime createdAt,
+              }) => QueuedMessagesCompanion.insert(
+                id: id,
+                serverId: serverId,
+                botId: botId,
+                sessionId: sessionId,
+                content: content,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$QueuedMessagesTable, QueuedMessage>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $QueuedMessagesTable,
+                    QueuedMessage
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$QueuedMessagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $QueuedMessagesTable,
+      QueuedMessage,
+      $$QueuedMessagesTableFilterComposer,
+      $$QueuedMessagesTableOrderingComposer,
+      $$QueuedMessagesTableAnnotationComposer,
+      $$QueuedMessagesTableCreateCompanionBuilder,
+      $$QueuedMessagesTableUpdateCompanionBuilder,
+      (
+        QueuedMessage,
+        BaseReferences<_$AppDatabase, $QueuedMessagesTable, QueuedMessage>,
+      ),
+      QueuedMessage,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6187,4 +7026,6 @@ class $AppDatabaseManager {
       $$OutboxTableTableManager(_db, _db.outbox);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
+  $$QueuedMessagesTableTableManager get queuedMessages =>
+      $$QueuedMessagesTableTableManager(_db, _db.queuedMessages);
 }

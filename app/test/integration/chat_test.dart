@@ -227,7 +227,14 @@ void main() {
       'id as X-Hermes-Session-Id', () async {
     await start();
     await h.engine.servers.upsertSession(
-      const Session(id: 's1', botId: 'default', title: null, isMain: true),
+      const Session(
+        id: 's1',
+        botId: 'default',
+        title: null,
+        isMain: true,
+        pinned: false,
+        archived: false,
+      ),
     );
     final main = (await h.engine.servers.mainSession('default'))!;
     await h.engine.runs.startTask(

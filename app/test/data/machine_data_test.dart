@@ -23,7 +23,13 @@ void main() {
   Future<void> storeMain(String serverId) async {
     await servers.upsertBot(Bot(id: 'default', serverId: serverId, name: 'H'));
     await servers.upsertSession(
-      const Session(id: 'a-chat', botId: 'default', isMain: true),
+      const Session(
+        id: 'a-chat',
+        botId: 'default',
+        isMain: true,
+        pinned: false,
+        archived: false,
+      ),
     );
   }
 

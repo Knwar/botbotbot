@@ -83,6 +83,15 @@ void main() {
       expect(e.reasoning, ['First, look.', 'Now answer.']);
     });
 
+    test('run.cancelled ends a stopped turn, not a failed one', () {
+      for (final name in ['run.cancelled', 'run.stopped']) {
+        final e = chatEventFrom(SseEvent(event: name, data: '{}'))!;
+        expect(e, isA<ChatDone>());
+        expect((e as ChatDone).stopped, isTrue);
+        expect(e.failed, isFalse);
+      }
+    });
+
     test('run.completed ends the turn', () {
       final e = chatEventFrom(
         const SseEvent(event: 'run.completed', data: '{"completed":true}'),

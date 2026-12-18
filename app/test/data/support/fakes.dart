@@ -157,17 +157,24 @@ class FakeGateway implements CompanionGateway {
   List<ChatStreamEvent> chatReply = const [];
   String? chatRunKey;
 
+  /// Set before a send: the next turn's reply streams from it instead of
+  /// [chatReply], so a test decides when it ends.
+  StreamController<ChatStreamEvent>? chatReplyCtl;
+
   @override
   Future<ChatTurn> sendChatMessage({
     required String botId,
     required String sessionId,
     required String content,
     required String idempotencyKey,
-  }) => _call(
-    'message',
-    content,
-    () => ChatTurn(runKey: chatRunKey, events: Stream.fromIterable(chatReply)),
-  );
+  }) => _call('message', content, () {
+    final held = chatReplyCtl;
+    chatReplyCtl = null;
+    return ChatTurn(
+      runKey: chatRunKey,
+      events: held?.stream ?? Stream.fromIterable(chatReply),
+    );
+  });
 
   List<BotDto> bots = const [BotDto(id: 'default', name: 'Hermes')];
   List<SessionDto> sessions = const [SessionDto(id: 's1')];
@@ -209,4 +216,76 @@ class FakeGateway implements CompanionGateway {
   @override
   Future<void> stopRun(String botId, String runId) =>
       _call('stop', runId, () {});
+
+  @override
+  Future<void> steerRun(String botId, String runId, String text) =>
+      _call('steer', '$runId:$text', () {});
+
+  /// Applies the change to [sessions] and [archivedSessions], as Hermes
+  /// would: an archived chat leaves the list and shows up in Archived.
+  @override
+  Future<SessionDto> updateSession(
+    String botId,
+    String sessionId, {
+    String? title,
+    bool? pinned,
+    bool? archived,
+  }) => _call(
+    'updateSession',
+    [
+      sessionId,
+      if (title != null) 'title=$title',
+      if (pinned != null) 'pinned=$pinned',
+      if (archived != null) 'archived=$archived',
+    ].join(','),
+    () {
+      final old = [
+        ...sessions,
+        ...archivedSessions,
+      ].where((s) => s.id == sessionId).firstOrNull;
+      final next = SessionDto(
+        id: sessionId,
+        title: title ?? old?.title,
+        pinned: pinned ?? old?.pinned ?? false,
+        archived: archived ?? old?.archived ?? false,
+        lastActive: old?.lastActive,
+      );
+      if (old != null) {
+        sessions = [
+          for (final s in sessions)
+            if (s.id != sessionId) s,
+        ];
+        archivedSessions = [
+          for (final s in archivedSessions)
+            if (s.id != sessionId) s,
+        ];
+        if (next.archived) {
+          archivedSessions = [next, ...archivedSessions];
+        } else {
+          sessions = [next, ...sessions];
+        }
+      }
+      return next;
+    },
+  );
+
+  @override
+  Future<void> deleteSession(String botId, String sessionId) =>
+      _call('deleteSession', sessionId, () {
+        sessions = [
+          for (final s in sessions)
+            if (s.id != sessionId) s,
+        ];
+        archivedSessions = [
+          for (final s in archivedSessions)
+            if (s.id != sessionId) s,
+        ];
+      });
+
+  /// What `listArchivedSessions` serves.
+  List<SessionDto> archivedSessions = const [];
+
+  @override
+  Future<List<SessionDto>> listArchivedSessions(String botId) =>
+      _call('archived', botId, () => archivedSessions);
 }

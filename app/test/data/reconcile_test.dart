@@ -237,8 +237,16 @@ void main() {
     Future<List<Message>> thread() =>
         engine.messages.watchSession('main').first;
 
-    Future<void> addMain(String botId, String sessionId) => engine.servers
-        .upsertSession(Session(id: sessionId, botId: botId, isMain: true));
+    Future<void> addMain(String botId, String sessionId) =>
+        engine.servers.upsertSession(
+          Session(
+            id: sessionId,
+            botId: botId,
+            isMain: true,
+            pinned: false,
+            archived: false,
+          ),
+        );
 
     test(
       'land in the main thread as finished bot messages, page by page, once',

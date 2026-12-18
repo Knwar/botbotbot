@@ -36,6 +36,14 @@ class Sessions extends Table {
   TextColumn get title => text().nullable()();
   BoolColumn get isMain => boolean().withDefault(const Constant(false))();
 
+  /// A side chat's place in its bot's list (v3): pinned ones first;
+  /// archived ones only in the Archived view.
+  BoolColumn get pinned => boolean().withDefault(const Constant(false))();
+  BoolColumn get archived => boolean().withDefault(const Constant(false))();
+
+  /// When the chat was last used, as Hermes says (v3).
+  DateTimeColumn get lastActive => dateTime().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {id};
 }
@@ -163,4 +171,17 @@ class Settings extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {key};
+}
+
+/// Messages written while the bot was busy, sent one by one when its reply
+/// ends (v3). Each becomes an ordinary message (and outbox entry) then.
+@DataClassName('QueuedMessage')
+class QueuedMessages extends Table {
+  /// Insertion order is send order.
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get serverId => text()();
+  TextColumn get botId => text()();
+  TextColumn get sessionId => text()();
+  TextColumn get content => text()();
+  DateTimeColumn get createdAt => dateTime()();
 }

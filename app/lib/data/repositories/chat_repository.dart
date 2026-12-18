@@ -182,12 +182,12 @@ class ChatRepository {
             );
           case ChatThinking(:final text):
             await _step(runId, ++seq, ChatStepKind.thinking, text);
-          case ChatDone(:final failed, :final reasoning):
+          case ChatDone(:final failed, :final stopped, :final reasoning):
             ended = true;
             for (final r in reasoning) {
               await _step(runId, ++seq, ChatStepKind.reasoning, r);
             }
-            await finish(runId, failed: failed);
+            await finish(runId, failed: failed, stopped: stopped);
         }
       }
       // The stream closed without saying why: take what arrived as the reply.
@@ -215,12 +215,17 @@ class ChatRepository {
         mode: InsertMode.insertOrIgnore,
       );
 
-  /// Ends a turn's reply: `done`, or `failed` when it was cut or errored.
+  /// Ends a turn's reply: `done`, `failed` when it was cut or errored, or
+  /// `stopped` when the user stopped it (what streamed until then stays).
   ///
   /// The reply is placed at its end (`createdAt` becomes now): it was shown
   /// last while it streamed, so it stays below anything that arrived
   /// meanwhile instead of jumping back up.
-  Future<void> finish(String runId, {bool failed = false}) async {
+  Future<void> finish(
+    String runId, {
+    bool failed = false,
+    bool stopped = false,
+  }) async {
     await (_db.update(_db.messages)..where(
           (m) =>
               m.id.equals(assistantId(runId)) &
@@ -228,7 +233,13 @@ class ChatRepository {
         ))
         .write(
           MessagesCompanion(
-            status: Value(failed ? MessageStatus.failed : MessageStatus.done),
+            status: Value(
+              stopped
+                  ? MessageStatus.stopped
+                  : failed
+                  ? MessageStatus.failed
+                  : MessageStatus.done,
+            ),
             createdAt: Value(_now()),
           ),
         );
@@ -238,12 +249,21 @@ class ChatRepository {
     if (run != null && !RunStatus.isTerminal(run.status)) {
       await (_db.update(_db.runs)..where((r) => r.runId.equals(runId))).write(
         RunsCompanion(
-          status: Value(failed ? RunStatus.failed : RunStatus.completed),
+          status: Value(
+            stopped
+                ? RunStatus.stopped
+                : failed
+                ? RunStatus.failed
+                : RunStatus.completed,
+          ),
           endedAt: Value(_now()),
         ),
       );
     }
   }
+
+  /// Whether the reply of [runId] is being read from its stream now.
+  bool isLive(String runId) => _live.contains(runId);
 
   /// Rebuilds a `runs`-transport reply from its stored delta steps.
   Future<void> syncRunText(String runId, {String? fallback}) async {

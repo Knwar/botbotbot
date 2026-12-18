@@ -226,7 +226,12 @@ class RunsRepository {
               runId,
               fallback: out is String ? out : null,
             );
-            await _chat.finish(runId, failed: status != RunStatus.completed);
+            await _chat.finish(
+              runId,
+              failed:
+                  status != RunStatus.completed && status != RunStatus.stopped,
+              stopped: status == RunStatus.stopped,
+            );
           }
           final last = (await run(runId))?.lastEventId;
           await (_db.update(
@@ -265,7 +270,7 @@ class RunsRepository {
 String? runStatusFor(String event) => switch (event) {
   'run.completed' => RunStatus.completed,
   'run.failed' => RunStatus.failed,
-  'run.stopped' => RunStatus.stopped,
+  'run.stopped' || 'run.cancelled' => RunStatus.stopped,
   'approval.request' || 'clarify.request' => RunStatus.waiting,
   'approval.responded' || 'clarify.responded' => RunStatus.running,
   _ => null,
