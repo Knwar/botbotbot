@@ -58,6 +58,8 @@ import 'models/install_plugin_request.dart' show InstallPluginRequest;
 import 'models/key_set.dart' show KeySet;
 import 'models/key_status.dart' as models show KeyStatus;
 import 'models/key_value.dart' show KeyValue;
+import 'models/library_item.dart' as models show LibraryItem;
+import 'models/library_kind.dart' as models show LibraryKind;
 import 'models/list_bots_include_hidden.dart'
     as models
     show ListBotsIncludeHidden;
@@ -123,6 +125,9 @@ import 'models/set_bot_tool_model_request.dart' show SetBotToolModelRequest;
 import 'models/set_bot_tool_provider_request.dart'
     show SetBotToolProviderRequest;
 import 'models/set_memory_provider_request.dart' show SetMemoryProviderRequest;
+import 'models/set_webhook_enabled_request.dart' show SetWebhookEnabledRequest;
+import 'models/set_webhook_enabled_response200.dart'
+    show SetWebhookEnabledResponse200;
 import 'models/setup_memory_provider_request.dart'
     show SetupMemoryProviderRequest;
 import 'models/sign_in.dart' as models show SignIn;
@@ -147,6 +152,11 @@ import 'models/toolset_provider_set.dart' show ToolsetProviderSet;
 import 'models/toolset_setup.dart' show ToolsetSetup;
 import 'models/toolset_summary.dart' as models show ToolsetSummary;
 import 'models/toolset_switched.dart' show ToolsetSwitched;
+import 'models/usage.dart' show Usage;
+import 'models/webhook_create.dart' show WebhookCreate;
+import 'models/webhook_created.dart' show WebhookCreated;
+import 'models/webhooks.dart' show Webhooks;
+import 'models/webhooks_enabled.dart' show WebhooksEnabled;
 import 'models/whats_app_setup.dart' show WhatsAppSetup;
 import 'models/whats_app_setup_apply.dart' show WhatsAppSetupApply;
 import 'models/whats_app_setup_start.dart' show WhatsAppSetupStart;
@@ -7741,6 +7751,515 @@ abstract class ApiClient {
     @Path('rid') required String rid,
     @Body() required RoomSend body,
   });
+
+  /// Files and images the bots made or received (the Library)
+  ///
+  /// Hermes keeps no index of them, so the companion builds one as Hermes's desktop app does: the files each bot's latest 30 chats name (`MEDIA:` files in replies, files that tools such as image generation report), plus the files in the bot's media folders (pictures and documents people sent, generated images, screenshots, voice). Only files inside the bot's Hermes home that `GET /bots/{id}/media` would serve are listed; open one through that route. Newest first.
+  Future<List<models.LibraryItem>> listLibrary({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+
+    /// One bot; every bot when absent.
+    String? bot,
+    models.LibraryKind? kind,
+
+    /// Only files from this time on.
+    String? since,
+    int? limit,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+      validateStatus: (status) => status != null && (status == 200),
+    );
+    final response = await _transport.request<dynamic>(
+      "/library",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (bot != null) "bot": bot,
+        if (kind != null) "kind": kind.toJson(),
+        if (since != null) "since": since,
+        if (limit != null) "limit": limit,
+      },
+      cancelToken: cancelToken,
+    );
+    return (response.data as List<Object?>)
+        .map(
+          (item) => models.LibraryItem.fromJson(item as Map<String, Object?>),
+        )
+        .toList();
+  }
+
+  Future<void> _deleteLibraryFileWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String path,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    await _transport.request<dynamic>(
+      "/bots/" + id.toString() + "/library",
+      options: _options,
+      queryParameters: <String, Object?>{"path": path},
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Delete one of the bot's files (through Hermes)
+  ///
+  /// Only a file the Library lists for this bot. Hermes deletes it (its managed-files route, which refuses secrets); chats that named it keep their text.
+  @DELETE('/bots/{id}/library')
+  Future<void> deleteLibraryFile({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+
+    /// The bot (Hermes profile) ID, `default` for the root profile.
+    @Path('id') required String id,
+
+    /// The file's path as the Library gives it.
+    @Query('path') required String path,
+  });
+  Future<Webhooks> _getWebhooksWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/webhooks",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return Webhooks.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Hermes's webhooks, whether they are on, and their latest runs
+  ///
+  /// Webhooks let outside services start a run by POSTing to Hermes's webhook listener, signed with the webhook's secret. The listener serves the main bot's webhooks (Hermes 1.0.3 serves only the gateway's own list), so each runs as the main bot. `url` is set when WEBHOOK_PUBLIC_URL says where outside services reach the listener; otherwise the app explains how to publish `listenerPort`.
+  @GET('/webhooks')
+  Future<Webhooks> getWebhooks({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+  });
+  Future<WebhookCreated> _createWebhookWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required WebhookCreate body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/webhooks",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return WebhookCreated.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Add a webhook; its secret is in this answer only
+  @POST('/webhooks')
+  @Headers({'Content-Type': 'application/json'})
+  Future<WebhookCreated> createWebhook({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Body() required WebhookCreate body,
+  });
+  Future<WebhooksEnabled> _enableWebhooksWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "POST",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/webhooks/enable",
+      options: _options,
+      cancelToken: cancelToken,
+    );
+    return WebhooksEnabled.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Turn Hermes's webhook listener on
+  ///
+  /// Hermes restarts its gateway to start the listener; `restartRequired` when it could not.
+  @POST('/webhooks/enable')
+  Future<WebhooksEnabled> enableWebhooks({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+  });
+  Future<void> _deleteWebhookWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "DELETE",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    await _transport.request<dynamic>(
+      "/webhooks/" + name.toString(),
+      options: _options,
+      cancelToken: cancelToken,
+    );
+  }
+
+  /// Delete a webhook
+  @DELETE('/webhooks/{name}')
+  Future<void> deleteWebhook({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('name') required String name,
+  });
+  Future<SetWebhookEnabledResponse200> _setWebhookEnabledWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    required SetWebhookEnabledRequest body,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "PUT",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      contentType: "application/json",
+      headers: {
+        for (final entry
+            in (options?.headers ?? const <String, Object?>{}).entries)
+          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
+        'Accept': "application/json",
+      },
+    );
+    final response = await _transport.request<dynamic>(
+      "/webhooks/" + name.toString() + "/enabled",
+      options: _options,
+      data: convert.jsonEncode(body),
+      cancelToken: cancelToken,
+    );
+    return SetWebhookEnabledResponse200.fromJson(
+      response.data as Map<String, Object?>,
+    );
+  }
+
+  /// Turn one webhook on or off (no restart)
+  ///
+  /// Hermes answers 403 to a webhook that is off.
+  @PUT('/webhooks/{name}/enabled')
+  @Headers({'Content-Type': 'application/json'})
+  Future<SetWebhookEnabledResponse200> setWebhookEnabled({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Path('name') required String name,
+    @Body() required SetWebhookEnabledRequest body,
+  });
+  Future<Usage> _getUsageWithOptions({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    int? days,
+    String? bot,
+  }) async {
+    final _options = (options ?? Options()).copyWith(
+      method: "GET",
+      responseType: ResponseType.json,
+      extra: {...?options?.extra, ...extra},
+      headers: {...?options?.headers, 'Accept': "application/json"},
+    );
+    final response = await _transport.request<dynamic>(
+      "/usage",
+      options: _options,
+      queryParameters: <String, Object?>{
+        if (days != null) "days": days,
+        if (bot != null) "bot": bot,
+      },
+      cancelToken: cancelToken,
+    );
+    return Usage.fromJson(response.data as Map<String, Object?>);
+  }
+
+  /// Tokens, cost and turns, per bot, per model and per day
+  ///
+  /// From Hermes's own counts, which Hermes calls a local estimate: daily numbers and totals count the bots' own turns (not auxiliary calls such as compression or titles, nor provider retries), so a provider's bill can be higher. Cost is Hermes's price estimate; a model it has no price for (local models among them) counts 0 and has `priced: false`. `days` is a rolling window (1 = the last 24 hours); days are the machine's calendar days.
+  @GET('/usage')
+  Future<Usage> getUsage({
+    @Extras()
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    @CancelRequest() CancelToken? cancelToken,
+    Options? options,
+    @Query('days') int? days,
+
+    /// One bot; every bot when absent.
+    @Query('bot') String? bot,
+  });
 }
 
 class _ApiClientWithOptions extends _ApiClient {
@@ -11442,6 +11961,268 @@ class _ApiClientWithOptions extends _ApiClient {
             options: options,
             rid: rid,
             body: body,
+          );
+  }
+
+  @override
+  Future<void> deleteLibraryFile({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String id,
+    required String path,
+  }) {
+    return options == null
+        ? super.deleteLibraryFile(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            path: path,
+          )
+        : _deleteLibraryFileWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            id: id,
+            path: path,
+          );
+  }
+
+  @override
+  Future<Webhooks> getWebhooks({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) {
+    return options == null
+        ? super.getWebhooks(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          )
+        : _getWebhooksWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          );
+  }
+
+  @override
+  Future<WebhookCreated> createWebhook({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required WebhookCreate body,
+  }) {
+    return options == null
+        ? super.createWebhook(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          )
+        : _createWebhookWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            body: body,
+          );
+  }
+
+  @override
+  Future<WebhooksEnabled> enableWebhooks({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+  }) {
+    return options == null
+        ? super.enableWebhooks(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          )
+        : _enableWebhooksWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+          );
+  }
+
+  @override
+  Future<void> deleteWebhook({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+  }) {
+    return options == null
+        ? super.deleteWebhook(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+          )
+        : _deleteWebhookWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+          );
+  }
+
+  @override
+  Future<SetWebhookEnabledResponse200> setWebhookEnabled({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    required String name,
+    required SetWebhookEnabledRequest body,
+  }) {
+    return options == null
+        ? super.setWebhookEnabled(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            body: body,
+          )
+        : _setWebhookEnabledWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            name: name,
+            body: body,
+          );
+  }
+
+  @override
+  Future<Usage> getUsage({
+    Map<String, Object?> extra = const {
+      "openapi.servers": [
+        {"url": "/"},
+      ],
+      "openapi.security": [
+        {"deviceToken": []},
+      ],
+      "openapi.securitySchemes": {
+        "deviceToken": {
+          "type": "http",
+          "scheme": "bearer",
+          "bearerFormat": "bbb_<43 chars base64url>",
+          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
+        },
+      },
+    },
+    CancelToken? cancelToken,
+    Options? options,
+    int? days,
+    String? bot,
+  }) {
+    return options == null
+        ? super.getUsage(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            days: days,
+            bot: bot,
+          )
+        : _getUsageWithOptions(
+            extra: extra,
+            cancelToken: cancelToken,
+            options: options,
+            days: days,
+            bot: bot,
           );
   }
 }

@@ -5,6 +5,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'activity_recent.dart';
 import 'activity_running.dart';
 import 'activity_up_next.dart';
+import 'webhook_run.dart';
 
 part 'activity.freezed.dart';
 part 'activity.g.dart';
@@ -16,6 +17,10 @@ part 'activity.g.dart';
   disallowUnrecognizedKeys: false,
 )
 class const Activity({
+  /// Runs outside services started through a webhook, newest first.
+  @JsonKey(required: true, disallowNullValue: true)
+  required final List<WebhookRun> webhookRuns,
+
   @JsonKey(required: true, disallowNullValue: true)
   required final List<ActivityRunning> running,
 
@@ -32,7 +37,12 @@ class const Activity({
   )
   final Map<String, Object?> additionalProperties = const {},
 }) with _$Activity {
-  static const _knownKeys = <String>{"running", "upNext", "recent"};
+  static const _knownKeys = <String>{
+    "webhookRuns",
+    "running",
+    "upNext",
+    "recent",
+  };
 
   factory Activity.fromJson(Map<String, Object?> json) =>
       _$ActivityFromJson(json);

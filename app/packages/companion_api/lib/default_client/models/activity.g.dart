@@ -9,10 +9,13 @@ part of 'activity.dart';
 Activity _$ActivityFromJson(Map<String, dynamic> json) {
   $checkKeys(
     json,
-    requiredKeys: const ['running', 'upNext', 'recent'],
-    disallowNullValues: const ['running', 'upNext', 'recent'],
+    requiredKeys: const ['webhookRuns', 'running', 'upNext', 'recent'],
+    disallowNullValues: const ['webhookRuns', 'running', 'upNext', 'recent'],
   );
   return Activity(
+    webhookRuns: (json['webhookRuns'] as List<dynamic>)
+        .map((e) => WebhookRun.fromJson(e as Map<String, dynamic>))
+        .toList(),
     running: (json['running'] as List<dynamic>)
         .map((e) => ActivityRunning.fromJson(e as Map<String, dynamic>))
         .toList(),
@@ -29,6 +32,7 @@ Activity _$ActivityFromJson(Map<String, dynamic> json) {
 }
 
 Map<String, dynamic> _$ActivityToJson(Activity instance) => <String, dynamic>{
+  'webhookRuns': instance.webhookRuns.map((e) => e.toJson()).toList(),
   'running': instance.running.map((e) => e.toJson()).toList(),
   'upNext': instance.upNext.map((e) => e.toJson()).toList(),
   'recent': instance.recent.map((e) => e.toJson()).toList(),
