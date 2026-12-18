@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:companion_api/companion_api.dart' as api;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 
 import '../../../data/remote/management.dart';
 import '../../bots/application/bots_providers.dart';
@@ -30,10 +31,22 @@ final taskModelsProvider = FutureProvider<api.Models>(
   (ref) => manage(() => ref.watch(apiClientProvider).getModels()),
 );
 
-/// The phone's IANA time zone when the platform tells it (the `TZ`
-/// variable on desktops); null otherwise, and the task then runs in the
-/// machine's zone.
+/// The phone's IANA time zone ("Europe/Paris"), from the platform
+/// (`flutter_timezone`); null while it is read or when the platform has none.
+final platformTimeZoneProvider = FutureProvider<String?>((ref) async {
+  try {
+    final zone = (await FlutterTimezone.getLocalTimezone()).identifier;
+    return zone.contains('/') ? zone : null;
+  } on Object {
+    return null;
+  }
+});
+
+/// The zone a new task runs in: the phone's (from the platform, else `TZ` or
+/// an IANA `timeZoneName` on desktops). Null means the machine's own zone.
 final deviceTimeZoneProvider = Provider<String?>((ref) {
+  final platform = ref.watch(platformTimeZoneProvider).value;
+  if (platform != null) return platform;
   bool iana(String? z) => z != null && z.contains('/');
   final tz = Platform.environment['TZ']?.replaceFirst(RegExp('^:'), '');
   if (iana(tz)) return tz;

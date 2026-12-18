@@ -15,6 +15,7 @@ import '../core/push/push_transport.dart';
 import '../data/background/push_notifications.dart';
 import '../data/db/open.dart';
 import '../data/providers.dart';
+import '../data/remote/companion_gateway.dart' show BusyError, TransientError;
 import '../data/remote/providers.dart';
 import 'app.dart';
 import 'router.dart';
@@ -41,6 +42,7 @@ Future<void> bootstrap(Flavor flavor, [List<String> args = const []]) async {
     onBackgroundResponse: pushNotificationBackgroundResponse,
   );
   container = ProviderContainer(
+    retry: retryPolicy,
     overrides: [
       flavorProvider.overrideWithValue(flavor),
       appDatabaseProvider.overrideWithValue(db),
@@ -94,4 +96,18 @@ Future<void> _runPushInBackground() async {
     ),
   );
   await service.start(register: false);
+}
+
+/// Which failed providers Riverpod tries again, and when. Its default retries
+/// everything for about 38 s, and a screen shows a spinner instead of its
+/// error all that time. Only failures that can pass on their own (a 5xx, a
+/// timeout, "busy") are retried, three times at most; offline, refusals and
+/// auth loss show at once (offline has its own reconnect).
+Duration? retryPolicy(int retryCount, Object error) {
+  if (retryCount >= 3) return null;
+  return switch (error) {
+    BusyError(:final retryAfter) => retryAfter,
+    TransientError() => Duration(milliseconds: 500 * (1 << retryCount)),
+    _ => null,
+  };
 }

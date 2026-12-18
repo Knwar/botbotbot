@@ -175,6 +175,13 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
   @override
   void initState() {
     super.initState();
+    // The platform answers asynchronously: a new task takes the phone's
+    // zone once known, unless one is set already.
+    if (_task == null) {
+      ref.listenManual(deviceTimeZoneProvider, (_, zone) {
+        if (_timezone == null && zone != null) setState(() => _timezone = zone);
+      });
+    }
     _prompt.addListener(_changed);
     _custom.addListener(() {
       _set(_draft.copyWith(custom: _custom.text));
