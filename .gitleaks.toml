@@ -7,7 +7,7 @@ title = "botbotbot"
 useDefault = true
 
 [allowlist]
-description = "Lockfiles hold integrity hashes, not secrets; RFC 8291 test vectors are public; relay fixtures hold throwaway test keys"
+description = "Lockfiles hold integrity hashes, not secrets; RFC 8291 test vectors are public; relay fixtures hold throwaway test keys; test scripts and tests use made-up keys"
 # RFC 8291 appendix A: the published example subscription keys (user agent
 # public key and auth secret), used as fixtures in the Web Push tests.
 regexes = [
@@ -19,6 +19,25 @@ regexes = [
   '''^puUeQiv/5ZUCD65sMZp375wg26xwDLWw5ZaJtLkYSIY=$''',
   '''^b9082ca0eef731387f5f92b7c85dda63ede1fd2063b1884f668f44565cef9575$''',
   '''^1a81cec4b8df0f2ea54eeedce43fd808dec5963063220f46d6009a609ca46276$''',
+  # Made-up keys and passwords of test fixtures, never used anywhere real:
+  # the throwaway Hermes containers of hermes-plugin/botbotbot/live/run.sh,
+  # hermes-plugin/native-check/run.sh and the removed hermes-plugin/spike/
+  # (the base64 ones decode to "hp-secret-...", "native-secret-...",
+  # "spike-secret-..."), the app's fake Hermes tests, and the removed
+  # companion's integration tests (still in history).
+  '''^hp-api-key-default-0123456789abcdef01$''',
+  '''^hp-secret-hp-secret-hp-secret-hp-1234567890$''',
+  '''^aHAtc2VjcmV0LWhwLXNlY3JldC1ocC1zZWNyZXQtaHAtMTIzNDU2Nzg5MA==$''',
+  '''^bmF0aXZlLXNlY3JldC1uYXRpdmUtc2VjcmV0LW5hdGl2ZS0xMjM0$''',
+  '''^spike-api-key-default-0123456789abcdef$''',
+  '''^c3Bpa2Utc2VjcmV0LXNwaWtlLXNlY3JldC1zcGlrZS0xMjM0$''',
+  '''^smoke-key-0123456789$''',
+  '''^sk-abcdefgh12345678$''',
+  '''^sk-secret-abcdef123456$''',
+  '''^el-secret-key-1234567890$''',
+  '''^sk-omlx-0123456789$''',
+  '''^key-from-env-0123456789$''',
+  '''^gsk-secret-key-123456$''',
 ]
 paths = [
   '''(^|/)pnpm-lock\.yaml$''',
