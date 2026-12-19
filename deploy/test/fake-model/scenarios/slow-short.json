@@ -1,0 +1,4 @@
+{
+  "description": "S8: a reply that takes 6 s, for the chat/stream client-disconnect check.",
+  "steps": [{ "content": "Done: slow-short scenario finished.", "delay_ms": 6000 }]
+}

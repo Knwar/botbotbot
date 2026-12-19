@@ -1,0 +1,28 @@
+{
+  "TCP": {
+    "443": { "HTTPS": true },
+    "8443": { "HTTPS": true },
+    "8444": { "HTTPS": true },
+    "10000": { "HTTPS": true }
+  },
+  "Web": {
+    "${TS_CERT_DOMAIN}:443": {
+      "Handlers": { "/": { "Proxy": "http://hermes:9120" } }
+    },
+    "${TS_CERT_DOMAIN}:8443": {
+      "Handlers": { "/": { "Proxy": "http://ntfy:80" } }
+    },
+    "${TS_CERT_DOMAIN}:8444": {
+      "Handlers": { "/": { "Proxy": "http://relay:8088" } }
+    },
+    "${TS_CERT_DOMAIN}:10000": {
+      "Handlers": { "/": { "Proxy": "http://hermes:8644" } }
+    }
+  },
+  "AllowFunnel": {
+    "${TS_CERT_DOMAIN}:443": false,
+    "${TS_CERT_DOMAIN}:8443": false,
+    "${TS_CERT_DOMAIN}:8444": false,
+    "${TS_CERT_DOMAIN}:10000": true
+  }
+}

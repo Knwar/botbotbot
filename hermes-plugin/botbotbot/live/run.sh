@@ -35,8 +35,10 @@ up)
   printf 'MODEL_API_KEY=fake\nNTFY_SERVER_URL=http://ntfy:8080\nNTFY_TOPIC=hermes-in\nNTFY_PUBLISH_TOPIC=hermes-out\nNTFY_ALLOWED_USERS=hermes-in\nNTFY_HOME_CHANNEL=hermes-out\nAPI_SERVER_ENABLED=true\nAPI_SERVER_HOST=0.0.0.0\nAPI_SERVER_PORT=8642\nAPI_SERVER_KEY=hp-api-key-default-0123456789abcdef01\n' > "$work/data/.env"
   printf 'MODEL_API_KEY=fake\nAPI_SERVER_KEY=hp-api-key-scout-0123456789abcdef0123\n' > "$work/data/profiles/scout/.env"
   chmod -R a+rwX "$work/data"
+  # Hermes refuses a home others may write to (see deploy/hermes/seed.sh).
+  chmod go-w "$work/data" "$work/data/profiles" "$work/data/profiles/scout"
   docker network create hpnet >/dev/null 2>&1 || true
-  fm="$repo/companion/test/contract/fake-model"
+  fm="$repo/deploy/test/fake-model"
   docker run -d --name hp-fake --network hpnet --network-alias fake-model -e PORT=8080 -e FAKE_MODEL_SCENARIOS=/scen/ \
     -v "$fm:/fake-model:ro" -v "$fm/scenarios:/scen:ro" "$node" node /fake-model/main.ts >/dev/null
   docker run -d --name hp-ntfy --network hpnet --network-alias ntfy -p 127.0.0.1:42080:8080 -v "$nc:/c:ro" "$node" node /c/ntfy-mini.mjs >/dev/null

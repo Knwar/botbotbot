@@ -44,11 +44,14 @@ printf 'MODEL_API_KEY=fake\n' > "$work/data/.env"
 cp -r "$CONNECTOR_SRC" "$work/data/plugins/hermes-mobile-app-connector"
 cp "$here"/*.py "$work/"
 chmod -R a+rwX "$work"
+# Hermes refuses a home others may write to (its private control socket, which a room
+# uses to reach a second bot, answers runtime_draining then): keep the homes go-w.
+chmod go-w "$work/data"
 
 echo "== containers ($P*)"
 docker network create "$net" >/dev/null
 docker run -d --name "${P}fake" --network "$net" --network-alias fake-model -e PORT=8080 -e FAKE_MODEL_SCENARIOS=/scen/ \
-  -v "$repo/companion/test/contract/fake-model:/fake-model:ro" -v "$repo/companion/test/contract/fake-model/scenarios:/scen:ro" \
+  -v "$repo/deploy/test/fake-model:/fake-model:ro" -v "$repo/deploy/test/fake-model/scenarios:/scen:ro" \
   "$node_image" node /fake-model/main.ts >/dev/null
 docker run -d --name "${P}ntfy" --network "$net" --network-alias ntfy -p "127.0.0.1:$ntfy_port:80" \
   -e NTFY_AUTH_FILE=/tmp/user.db -e NTFY_AUTH_DEFAULT_ACCESS=deny-all -e NTFY_ENABLE_LOGIN=true \

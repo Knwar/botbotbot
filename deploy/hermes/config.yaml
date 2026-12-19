@@ -1,12 +1,12 @@
 # Baseline Hermes config for botbotbot (spec §2 Deploy).
 #
 # Seeded once into deploy/data/hermes/config.yaml by the hermes-init service;
-# Hermes owns that copy afterwards (it migrates it on upgrades). To re-apply
-# this baseline, stop the stack and delete data/hermes/config.yaml.
+# Hermes owns that copy afterwards (it migrates it on upgrades, the app edits
+# it). On every start hermes-init only adds what botbotbot needs and is missing
+# (ensure_config.py: webapp, multiplex_profiles, the two plugins). To re-apply
+# this whole baseline, stop the stack and delete data/hermes/config.yaml.
 #
-# Keys checked against the v1.0.3 docs (user-guide/security.md,
-# configuration.mdx, features/api-server.md). P0-8 confirms them on the
-# pinned image.
+# Keys checked against Hermes 1.0.3's source and docs.
 
 model:
   provider: custom
@@ -55,7 +55,22 @@ database:
   # where WAL can corrupt the session database (user-guide/docker.md).
   journal_mode: delete
 
+# Serve every bot (profile) from this one gateway, so the app reaches them all
+# through Web Access with ?profile=<bot>.
 gateway:
   multiplex_profiles: true
   api_server:
     max_concurrent_runs: 4
+
+# Web Access: what the phone talks to (sign-in, the dashboard API, /api/ws).
+# On every network interface of the container, so the front (Tailscale or
+# Caddy) reaches it as hermes:9120; no host port is published. A sign-in is
+# required (deploy/setup.sh sets the username and password).
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120
+
+# The official push plugin and ours, copied into plugins/ by hermes-init.
+plugins:
+  enabled: [hermes-mobile-app-connector, botbotbot]

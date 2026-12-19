@@ -1,23 +1,34 @@
 #!/bin/sh
-# Smoke test of the test stack (cards "Compose v0 stack", "Compose v0 booted in CI"):
+# Smoke test of the test stack:
 #   1. the merged config points Hermes at the fake model and nowhere else;
-#   2. from a clean state, `up --wait` gets every service healthy, timed
-#      (budget: 120 s);
-#   3. a chat completion sent to Hermes is answered by the fake model, and the
+#   2. from a clean state, ./setup.sh sets the Web Access sign-in, then
+#      `up --wait` gets every service healthy, timed (budget: 180 s);
+#   3. both plugins are in the main bot and switched on, and Hermes's home is
+#      writable by the hermes user only;
+#   4. a chat completion sent to Hermes is answered by the fake model, and the
 #      fake model recorded Hermes's request, made with the fake model's id.
 # Usage: deploy/test/smoke.sh [--keep]   (--keep leaves the stack running, for
-# the spikes that run against it: deploy/test/run-spikes.sh)
+# deploy/test/ntfy-access.sh and deploy/test/front.sh)
+#
+# COMPOSE and HERMES_DATA_DIR may be set (deploy/test/e2e.sh does): the
+# defaults are the test project and deploy/data/test/hermes.
 set -eu
 
 cd "$(dirname "$0")/.."
-compose() { docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml "$@"; }
+COMPOSE=${COMPOSE:-docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml}
+export COMPOSE
+compose() { $COMPOSE "$@"; }
 fail() { echo "FAIL: $*"; exit 1; }
+data=${HERMES_DATA_DIR:-$(sed -n 's/^HERMES_DATA_DIR=//p' test/test.env)}
+password=$(sed -n 's/^WEB_PASSWORD=//p' test/test.env)
 
-# data/test is written by the containers (root, UID 10000); a CI runner's user
-# may not delete it, so fall back to sudo when it is there without a password.
+# The data folder is written by the containers (root, UID 10000); a CI
+# runner's user may not delete it, so fall back to sudo when it is there
+# without a password.
 wipe_data() {
-  rm -rf ./data/test 2>/dev/null || sudo -n rm -rf ./data/test 2>/dev/null || true
-  [ ! -e ./data/test ] || fail "cannot remove deploy/data/test; delete it and retry"
+  case "$data" in ./data/test/* | /*) ;; *) fail "refusing to delete $data" ;; esac
+  rm -rf "$data" 2>/dev/null || sudo -n rm -rf "$data" 2>/dev/null || true
+  [ ! -e "$data" ] || fail "cannot remove $data; delete it and retry"
 }
 
 echo "== Hermes is configured for the fake model"
@@ -34,36 +45,54 @@ echo "== clean state"
 compose down -v --remove-orphans >/dev/null 2>&1 || true
 wipe_data
 
-echo "== pull and build (not timed)"
+echo "== pull, build and sign-in set-up (not timed)"
 compose pull --quiet --ignore-buildable
-compose build --quiet
+printf '%s\n' "$password" | ENV_FILE=test/test.env ./setup.sh password --password-stdin
 
 echo "== up --wait"
 start=$(date +%s)
-compose up -d --wait --wait-timeout 120
+compose up -d --wait --wait-timeout 180
 elapsed=$(( $(date +%s) - start ))
 compose ps --format 'table {{.Service}}\t{{.Status}}'
-echo "all services healthy in ${elapsed}s (budget 120 s)"
-[ "$elapsed" -le 120 ] || fail "over budget"
+echo "all services healthy in ${elapsed}s (budget 180 s)"
+[ "$elapsed" -le 180 ] || fail "over budget"
 
 # Every long-running service of the test stack must be up and healthy, not
 # merely started: a service without a healthcheck would pass `--wait` silently.
-for svc in hermes companion relay ntfy fake-model; do
+for svc in hermes relay ntfy fake-model; do
   state=$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q "$svc")" 2>/dev/null || echo missing)
   [ "$state" = healthy ] || fail "$svc is $state"
   echo "$svc: healthy"
 done
 
+echo "== the plugins and the home"
+compose exec -T hermes sh -c '
+  set -e
+  for p in hermes-mobile-app-connector botbotbot; do
+    test -f /opt/data/plugins/$p/plugin.yaml && test -f /opt/data/plugins/$p/BOTBOTBOT_MANAGED
+    echo "$p: $(sed -n "s/^version: *//p" /opt/data/plugins/$p/plugin.yaml)"
+  done
+  /opt/hermes/.venv/bin/python -c "
+import yaml, sys
+c = yaml.safe_load(open(\"/opt/data/config.yaml\"))
+assert {\"hermes-mobile-app-connector\", \"botbotbot\"} <= set(c[\"plugins\"][\"enabled\"]), c[\"plugins\"]
+assert c[\"webapp\"][\"enabled\"] and c[\"gateway\"][\"multiplex_profiles\"]
+assert c[\"dashboard\"][\"basic_auth\"][\"password_hash\"].startswith(\"scrypt\$\")
+print(\"config.yaml: both plugins on, Web Access on with a password hash, multiplex_profiles on\")
+"
+  mode=$(stat -c %a /opt/data)
+  case "$mode" in *[2367]?|*?[2367]) echo "/opt/data is $mode: others may write to it"; exit 1 ;; esac
+  echo "/opt/data: $mode"
+' || fail "plugins or home"
+
 echo "== Hermes answers through the fake model"
-key=$(compose exec -T hermes sh -c 'grep "^API_SERVER_KEY=" /opt/data/.env | cut -d= -f2-')
-# Called from the companion container: the same path the real companion uses.
-reply=$(compose exec -T -e KEY="$key" companion node -e '
-  fetch("http://hermes:8642/v1/chat/completions", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: "Bearer " + process.env.KEY },
-    body: JSON.stringify({ model: "hermes-agent", messages: [{ role: "user", content: "ping from smoke test" }] }),
-  }).then(async (r) => { const t = await r.text(); if (!r.ok) { console.error(r.status, t); process.exit(1); } console.log(t); },
-          (e) => { console.error(e); process.exit(1); });
+reply=$(compose exec -T hermes /opt/hermes/.venv/bin/python -c '
+import json, urllib.request
+key = next(l.split("=", 1)[1].strip() for l in open("/opt/data/.env") if l.startswith("API_SERVER_KEY="))
+req = urllib.request.Request("http://127.0.0.1:8642/v1/chat/completions", method="POST",
+    data=json.dumps({"model": "hermes-agent", "messages": [{"role": "user", "content": "ping from smoke test"}]}).encode(),
+    headers={"content-type": "application/json", "authorization": "Bearer " + key})
+print(urllib.request.urlopen(req, timeout=60).read().decode())
 ')
 echo "$reply" | grep -q 'fake-model: .*ping from smoke test' || fail "unexpected reply: $reply"
 echo "reply carries the fake model's scripted text"

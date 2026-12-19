@@ -6,7 +6,7 @@
   },
   "Web": {
     "${TS_CERT_DOMAIN}:443": {
-      "Handlers": { "/": { "Proxy": "http://companion:8080" } }
+      "Handlers": { "/": { "Proxy": "http://hermes:9120" } }
     },
     "${TS_CERT_DOMAIN}:8443": {
       "Handlers": { "/": { "Proxy": "http://ntfy:80" } }

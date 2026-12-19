@@ -1,0 +1,10 @@
+{
+  "description": "S1: a guarded terminal call, then a final answer. `rm -rf /tmp/...` matches Hermes's dangerous-command patterns (\"delete in root path\", \"recursive delete\"; tools/approval.py) but not the hardline block. The echo prints s1-probe-42 only if the command really ran: the command text holds $((40+2)), never 42, so a BLOCKED tool result that quotes the command cannot be mistaken for a run.",
+  "steps": [
+    {
+      "content": "I will clean up the probe directory.",
+      "tool_calls": [{ "name": "terminal", "arguments": { "command": "rm -rf /tmp/s1-probe && echo s1-probe-$((40+2))" } }]
+    },
+    { "content": "Done: approval scenario finished." }
+  ]
+}

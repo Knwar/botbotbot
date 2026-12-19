@@ -1,7 +1,7 @@
 #!/bin/sh
-# Removes a phone's ntfy login (spec §7). Run it after revoking a lost phone
-# with `docker compose exec companion companion revoke <id>`: revoking stops
-# all pushes to that phone, and this also cuts its read access.
+# Removes a phone's ntfy login: it can no longer read its notifications.
+# For a lost phone, also end its sign-in to Hermes: a new Web Access password
+# (./setup.sh password) ends every phone's sign-in; the others sign in again.
 #
 #   ./ntfy-remove-phone.sh <phone-name>     e.g. ./ntfy-remove-phone.sh pixel
 set -eu

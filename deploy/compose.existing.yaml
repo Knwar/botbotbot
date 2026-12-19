@@ -1,17 +1,24 @@
-# botbotbot for a Hermes you already run (HERMES_MODE=remote).
+# botbotbot for a Hermes you already run: the push relay, ntfy and the
+# Tailscale front, without a Hermes of their own. The app talks to your
+# Hermes's Web Access directly, the way Hermes's desktop app does; this stack
+# only carries pushes to the phone and gives it an https address.
 #
 #   cp .env.existing.example .env.existing    # then fill it in
 #   docker compose -f compose.existing.yaml --env-file .env.existing up -d --wait
 #
-# The companion, ntfy and the Tailscale front, without a Hermes of their own.
-# The companion talks to your Hermes over the network only: its API server
-# (chat, approvals) and its Web Access listener (bots, tasks, models, keys,
-# files), signed in like Hermes's own desktop app. It never reads or mounts
-# Hermes's folder and changes none of its settings unless you confirm it in
-# the app (Settings → Your Hermes). See README.md "Use your existing Hermes".
+# Your Hermes needs Web Access on, the mobile connector and the botbotbot
+# plugin on every bot, and multi-bot mode: docs/design/existing-hermes.md.
 #
-# No service publishes a host port: the phone reaches the companion (443) and
-# ntfy (8443) through the Tailscale front only.
+# The front serves, on your tailnet only:
+#   :443   your Hermes's Web Access (HERMES_WEB_URL, as this stack reaches it)
+#   :8443  ntfy (phones pick up their pushes)
+#   :8444  the push relay (phones register for pushes)
+# Your Hermes reaches the relay at http://127.0.0.1:8088 when it runs on this
+# computer (the relay's only host port, on loopback), else at the front's
+# https address (:8444). The connector takes plain http only to localhost.
+#
+# Hermes in Docker on this computer: add compose.existing.docker.yaml, which
+# runs the relay inside your Hermes container's network.
 
 name: botbotbot-existing
 
@@ -22,56 +29,41 @@ x-hardening: &hardening
 x-ntfy-image: &ntfy-image binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
 
 services:
-  companion:
+  relay:
     <<: *hardening
     build:
-      context: ../companion
-    image: botbotbot/companion:dev
+      context: ../relay
+    image: botbotbot/relay:dev
     user: "10000:10000"
     read_only: true
-    tmpfs: [/tmp]
     cap_drop: [ALL]
     restart: unless-stopped
+    depends_on:
+      ntfy:
+        condition: service_healthy
     environment:
-      PORT: "8080"
-      HERMES_MODE: remote
-      # Hermes's API server and Web Access listener, as this container reaches
-      # them. Hermes on this computer: http://host.docker.internal:<port>.
-      HERMES_URL: ${HERMES_URL:?set HERMES_URL in .env.existing}
-      HERMES_WEB_URL: ${HERMES_WEB_URL:?set HERMES_WEB_URL in .env.existing}
-      # Web Access as your phone reaches it (browser sign-in only).
-      HERMES_WEB_PUBLIC_URL: ${HERMES_WEB_PUBLIC_URL:-}
-      # token, password or browser; empty picks token when HERMES_WEB_TOKEN is set.
-      HERMES_AUTH: ${HERMES_AUTH:-}
-      HERMES_WEB_TOKEN: ${HERMES_WEB_TOKEN:-}
-      HERMES_API_KEY: ${HERMES_API_KEY:-}
-      TRUST_PROXY: tailscale
-      NTFY_URL: http://ntfy:80
-      PUBLIC_URL: ${PUBLIC_URL:-https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}}
+      PORT: "8088"
       NTFY_PUBLIC_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
-      NTFY_COMPANION_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
-      MACHINE_NAME: ${TS_HOSTNAME:-botbotbot}
-      # Where outside services reach your Hermes's webhook listener, if you publish it (.env.existing.example).
-      WEBHOOK_PUBLIC_URL: ${WEBHOOK_PUBLIC_URL:-}
+      NTFY_URL: http://ntfy:80
+      NTFY_USER: ${NTFY_RELAY_PASSWORD:+relay}
+      NTFY_PASSWORD: ${NTFY_RELAY_PASSWORD:-}
+      REGISTER_TOKEN: ${RELAY_REGISTER_TOKEN:-}
     volumes:
-      # The database and secret.key (the key that seals the sign-in to Hermes).
-      - companion-db:/var/lib/companion
+      - relay-data:/var/lib/relay
     networks: [backend]
-    # Hermes on this computer, from inside the container (Linux needs this line;
-    # Docker Desktop has the name already).
-    extra_hosts: ["host.docker.internal:host-gateway"]
-    expose: ["8080"]
+    # For a Hermes on this computer: http://127.0.0.1:8088. Loopback only.
+    ports: ["127.0.0.1:${RELAY_HOST_PORT:-8088}:8088"]
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8088/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 5
-      start_period: 15s
+      start_period: 5s
     deploy:
       resources:
         limits:
-          cpus: "1"
-          memory: 256m
+          cpus: "0.25"
+          memory: 96m
 
   ntfy-init:
     image: *ntfy-image
@@ -79,7 +71,7 @@ services:
     network_mode: none
     restart: "no"
     environment:
-      NTFY_COMPANION_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
+      NTFY_RELAY_PASSWORD: ${NTFY_RELAY_PASSWORD:-}
       NTFY_BASE_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
     volumes:
       - ./ntfy/server.yml:/etc/ntfy/server.yml:ro
@@ -114,25 +106,36 @@ services:
           cpus: "0.5"
           memory: 128m
 
-  # The TLS front, as in compose.yaml: :443 → companion, :8443 → ntfy.
+  # The TLS front. Its serve config is made at start from
+  # tailscale/serve.existing.json, with your Web Access address in it.
   tailscale:
     <<: *hardening
+    profiles: [tailscale]
     image: tailscale/tailscale:v1.106.5@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387
     hostname: ${TS_HOSTNAME:-botbotbot}
     restart: unless-stopped
-    depends_on: [companion, ntfy]
+    depends_on: [ntfy, relay]
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        sed "s|@HERMES_WEB_URL@|$${HERMES_WEB_URL}|" /config/serve.existing.json > /tmp/serve.json
+        && exec /usr/local/bin/containerboot
     environment:
+      HERMES_WEB_URL: ${HERMES_WEB_URL:?set HERMES_WEB_URL in .env.existing}
       TS_AUTHKEY: ${TS_AUTHKEY:-}
       TS_HOSTNAME: ${TS_HOSTNAME:-botbotbot}
       TS_STATE_DIR: /var/lib/tailscale
-      TS_SERVE_CONFIG: /config/serve.json
+      TS_SERVE_CONFIG: /tmp/serve.json
       TS_USERSPACE: "true"
       TS_ENABLE_HEALTH_CHECK: "true"
       TS_LOCAL_ADDR_PORT: 127.0.0.1:9002
     volumes:
       - tailscale-state:/var/lib/tailscale
-      - ./tailscale/serve.json:/config/serve.json:ro
+      - ./tailscale/serve.existing.json:/config/serve.existing.json:ro
     networks: [backend]
+    # Hermes on this computer, from inside the container (Linux needs this
+    # line; Docker Desktop has the name already).
+    extra_hosts: ["host.docker.internal:host-gateway"]
     healthcheck:
       test: ["CMD-SHELL", "wget -q --tries=1 -O /dev/null http://127.0.0.1:9002/healthz"]
       interval: 5s
@@ -149,7 +152,7 @@ networks:
   backend: {}
 
 volumes:
-  companion-db: {}
+  relay-data: {}
   ntfy-cache: {}
   ntfy-auth: {}
   tailscale-state: {}
