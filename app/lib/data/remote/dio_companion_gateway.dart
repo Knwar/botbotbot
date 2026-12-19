@@ -394,6 +394,12 @@ RemoteError remoteErrorOf(Object error) {
     ServerUnavailable(:final code, :final statusCode) => TransientError(
       code ?? 'http_$statusCode',
     ),
+    // A call the app does not answer from Hermes yet: retrying cannot help.
+    Unknown(code: 'not_moved_yet', :final detail) => RejectedError(
+      'not_moved_yet',
+      status: 501,
+      detail: detail,
+    ),
     Unknown(:final statusCode, :final code, :final detail) =>
       statusCode != null && statusCode >= 400 && statusCode < 500
           ? RejectedError(code ?? 'http_$statusCode', status: statusCode)

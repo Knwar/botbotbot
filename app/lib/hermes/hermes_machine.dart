@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'auth/hermes_address.dart';
 import 'auth/hermes_credential.dart';
@@ -19,13 +18,13 @@ import 'socket/hermes_socket.dart';
 class HermesMachine {
   HermesMachine({
     required this.address,
-    FlutterSecureStorage? storage,
+    HermesCredentialStore? store,
     void Function()? onSignedOut,
     HttpClientAdapter? httpAdapter,
     HermesSocketConnector? connect,
     bool logNetwork = false,
     DateTime Function()? now,
-  }) : credentials = HermesCredentialStore(address, storage),
+  }) : credentials = store ?? HermesCredentialStore(address),
        signIn = HermesSignIn(address, adapter: httpAdapter, now: now) {
     rest = HermesRest(
       address: address,
@@ -64,11 +63,14 @@ class HermesMachine {
 
   /// The socket upgrade was refused: true when there is a new token to try
   /// at once. `/api/auth/me` tells a stale token (401: renewed, or the
-  /// sign-in is reported lost) from a refusal for another reason.
+  /// sign-in is reported lost and [HermesSignedOut] stops the socket) from
+  /// a refusal for another reason.
   Future<bool> _socketRefused() async {
     final before = (await credentials.read())?.accessToken;
     try {
       await rest.get('/api/auth/me');
+    } on HermesSignedOut {
+      rethrow;
     } on HermesException {
       return false;
     }

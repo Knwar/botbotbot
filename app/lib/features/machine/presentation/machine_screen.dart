@@ -107,7 +107,7 @@ class _MachineScreenState extends ConsumerState<MachineScreen> {
     return reported ?? machineLabel(m);
   }
 
-  /// Makes [m] the active machine; one whose token was refused is paired
+  /// Makes [m] the active machine; one whose sign-in ended is signed in to
   /// again instead.
   Future<void> _activate(PairedMachine m) async {
     final l10n = AppLocalizations.of(context);
@@ -119,7 +119,7 @@ class _MachineScreenState extends ConsumerState<MachineScreen> {
       if (ok) {
         showControlDone(context, l10n.controlMachineSwitched(name));
       } else {
-        await context.push(Routes.pair);
+        await context.push(Routes.signInAgain(m.url));
       }
     } on Object catch (e) {
       if (mounted) showControlError(context, e);

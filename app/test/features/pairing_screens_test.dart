@@ -4,14 +4,15 @@ import 'package:botbotbot/app/app.dart';
 import 'package:botbotbot/app/router.dart';
 import 'package:botbotbot/core/auth/device_session.dart';
 import 'package:botbotbot/core/auth/device_token_store.dart';
-import 'package:botbotbot/core/auth/pairing_link.dart';
 import 'package:botbotbot/core/flavor/flavor.dart';
 import 'package:botbotbot/core/push/push_providers.dart';
-import 'package:botbotbot/core/network/failure.dart';
 import 'package:botbotbot/data/remote/companion_gateway.dart';
 import 'package:botbotbot/data/remote/device_directory.dart';
 import 'package:botbotbot/data/remote/providers.dart';
-import 'package:botbotbot/features/pairing/data/pairing_service.dart';
+import 'package:botbotbot/features/pairing/presentation/pairing_screen.dart';
+import 'package:botbotbot/hermes/auth/hermes_credential.dart';
+import 'package:botbotbot/hermes/hermes_errors.dart';
+import 'package:botbotbot/hermes/hermes_providers.dart';
 import 'package:botbotbot/features/pairing/presentation/qr_scanner.dart';
 import 'package:companion_api/companion_api.dart' show Device, Scope;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,31 +22,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../test_support/push_fakes.dart';
 import '../../test_support/memory_db.dart';
-
-class _FakePairing implements PairingService {
-  _FakePairing(this.session);
-  final DeviceSession session;
-  Future<PairingOutcome> Function(PairingLink link)? handler;
-  final links = <PairingLink>[];
-  final names = <String>[];
-
-  @override
-  Future<PairingOutcome> pair(
-    PairingLink link, {
-    required String deviceName,
-    required String platform,
-  }) async {
-    links.add(link);
-    names.add(deviceName);
-    final h = handler;
-    if (h != null) return h(link);
-    await session.storeToken('bbb_new');
-    return const Paired();
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+import '../hermes/support/fake_hermes.dart';
 
 class _FakeDevices implements DeviceDirectory {
   List<Device> devices = [];
@@ -94,8 +71,10 @@ Device _device(String id, String name, {String platform = 'android'}) => Device(
 );
 
 void main() {
-  late _FakePairing pairing;
+  late FakeHermes hermes;
+  late FakeHermesAdapter adapter;
   late _FakeDevices devices;
+  late List<Uri> opened;
   late ProviderContainer container;
 
   Future<void> pump(
@@ -112,6 +91,9 @@ void main() {
       if (paired) DeviceTokenStore.key: 'bbb_old',
       ...stored,
     });
+    hermes = FakeHermes();
+    adapter = FakeHermesAdapter(hermes);
+    opened = [];
     devices = _FakeDevices()
       ..devices = [_device('d1', 'Pixel'), _device('d2', 'Old tablet')];
     container = ProviderContainer(
@@ -119,9 +101,15 @@ void main() {
         memoryDatabaseOverride,
         flavorProvider.overrideWithValue(Flavor.foss),
         pushServiceProvider.overrideWithValue(fakePushService()),
-        pairingServiceProvider.overrideWith(
-          (ref) => pairing = _FakePairing(ref.watch(deviceSessionProvider)),
+        hermesHttpAdapterProvider.overrideWithValue(adapter),
+        // No socket in widget tests: the home screen's calls fail fast.
+        hermesSocketConnectorProvider.overrideWithValue(
+          (uri) async => throw const HermesUnreachable('no socket in tests'),
         ),
+        hermesBrowserProvider.overrideWithValue((uri) async {
+          opened.add(uri);
+          throw const HermesSignInCancelled();
+        }),
         deviceDirectoryProvider.overrideWith((ref) => devices),
         deviceIdProvider.overrideWith((ref) async => 'd1'),
         qrScannerBuilderProvider.overrideWithValue(
@@ -131,7 +119,7 @@ void main() {
               children: [
                 TextButton(
                   onPressed: () => onCode(
-                    'botbotbot://pair?u=https%3A%2F%2Fbots.example.com&c=QR-CODE',
+                    'botbotbot://hermes?u=https%3A%2F%2Fh.example.com',
                   ),
                   child: const Text('fake scan good'),
                 ),
@@ -146,7 +134,6 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    container.read(pairingServiceProvider); // builds the fake
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -156,25 +143,46 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> enterForm(
+  Future<void> enterAddress(
+    WidgetTester tester, [
+    String address = 'h.example.com',
+  ]) async {
+    await tester.enterText(
+      find.byKey(const ValueKey('hermes-address')),
+      address,
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> enterPassword(
     WidgetTester tester, {
-    String url = 'bots.example.com',
-    String code = 'AB-CD',
+    String username = 'admin',
+    String password = 'secret-pw',
   }) async {
     await tester.enterText(
-      find.widgetWithText(TextField, 'Companion address'),
-      url,
+      find.byKey(const ValueKey('hermes-username')),
+      username,
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Pairing code'),
-      code,
+      find.byKey(const ValueKey('hermes-password')),
+      password,
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Connect'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+    await tester.pumpAndSettle();
   }
 
   Future<void> openScanner(WidgetTester tester) async {
-    await tester.tap(find.text('Scan pairing code'));
+    await tester.tap(find.text('Scan QR code'));
     await tester.pumpAndSettle();
+  }
+
+  /// Ends the test with the app gone, so the Hermes machine's socket and
+  /// timers stop.
+  Future<void> leave(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+    await tester.pump(const Duration(seconds: 1));
   }
 
   String location() => container
@@ -184,44 +192,251 @@ void main() {
       .uri
       .path;
 
-  group('pairing screen', () {
-    testWidgets('an unpaired phone lands on Connect; the scanner opens', (
+  group('add a Hermes machine', () {
+    testWidgets('an unpaired phone lands on it; the scanner opens', (
       tester,
     ) async {
       await pump(tester, paired: false);
-      expect(find.text('Connect your Hermes'), findsOneWidget);
+      expect(find.text('Add a Hermes machine'), findsOneWidget);
       expect(find.text('fake scan good'), findsNothing);
       await openScanner(tester);
       expect(find.text('fake scan good'), findsOneWidget);
-      expect(find.text('This phone was removed'), findsNothing);
+      expect(find.text('You were signed out'), findsNothing);
     });
 
-    testWidgets('pastes URL and code, pairs and opens home', (tester) async {
-      await pump(tester, paired: false);
-      await enterForm(tester);
-      await tester.pumpAndSettle();
-
-      expect(pairing.links.single.baseUrl, 'https://bots.example.com');
-      expect(pairing.links.single.code, 'ABCD');
-      expect(pairing.names.single, 'My phone');
-      // Pairing leads into push setup; skipping it opens home.
-      expect(find.text('Do this later'), findsOneWidget);
-      await tester.tap(find.text('Do this later'));
-      await tester.pumpAndSettle();
-      expect(location(), Routes.home);
-    });
-
-    testWidgets('lists the machines paired before: Use, or Pair again', (
+    testWidgets('an address leads to the sign-in Hermes offers', (
       tester,
     ) async {
-      // The active machine's token was refused; another is still paired.
+      await pump(tester, paired: false);
+      await enterAddress(tester);
+
+      expect(find.text('Sign in to Hermes'), findsOneWidget);
+      expect(find.text('h.example.com · Hermes 1.0.3'), findsOneWidget);
+      expect(find.byKey(const ValueKey('hermes-username')), findsOneWidget);
+      expect(find.text('Sign in with Company account'), findsOneWidget);
+      expect(find.text('Use an access token instead'), findsOneWidget);
+      expect(hermes.calls, ['GET /api/status', 'GET /api/auth/providers']);
+
+      await tester.tap(find.text('Use another address'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('hermes-address')), findsOneWidget);
+    });
+
+    testWidgets('signs in with a password and opens home', (tester) async {
+      await pump(tester, paired: false);
+      await enterAddress(tester);
+      await enterPassword(tester);
+
+      expect(location(), Routes.home);
+      final machines = await ServerStore().machines();
+      expect(machines.single.url, 'https://h.example.com');
+      expect(machines.single.hermes, isTrue);
+      expect(await ServerStore().readUrl(), 'https://h.example.com');
+      final c = HermesCredential.decode(await DeviceTokenStore().read());
+      expect(hermes.sessions.containsKey(c!.accessToken), isTrue);
+      expect(container.read(deviceSessionProvider).state, PairingState.paired);
+      await leave(tester);
+    });
+
+    testWidgets('a refused password is explained (error)', (tester) async {
+      await pump(tester, paired: false);
+      await enterAddress(tester);
+      await enterPassword(tester, password: 'wrong');
+
+      expect(
+        find.text('Hermes did not accept that username and password.'),
+        findsOneWidget,
+      );
+      expect(find.text('Something went wrong'), findsOneWidget);
+      expect(await ServerStore().machines(), isEmpty);
+    });
+
+    testWidgets('empty fields are not sent', (tester) async {
+      await pump(tester, paired: false);
+      await enterAddress(tester);
+      hermes.calls.clear();
+      await enterPassword(tester, username: '', password: '');
+
+      expect(find.text('Enter your username and password.'), findsOneWidget);
+      expect(hermes.calls, isEmpty);
+    });
+
+    testWidgets('too many tries is explained', (tester) async {
+      await pump(tester, paired: false);
+      await enterAddress(tester);
+      hermes.rateLimited = true;
+      await enterPassword(tester);
+      expect(
+        find.text('Too many tries. Wait a minute and try again.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('signs in with an access token', (tester) async {
+      await pump(tester, paired: false);
+      await enterAddress(tester);
+      await tester.tap(find.text('Use an access token instead'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('hermes-token')),
+        'wrong-token',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hermes did not accept that token.'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('hermes-token')),
+        hermes.deploymentToken,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await tester.pumpAndSettle();
+      expect(location(), Routes.home);
+      final c = HermesCredential.decode(await DeviceTokenStore().read());
+      expect(c!.kind, HermesSignInKind.token);
+      await leave(tester);
+    });
+
+    testWidgets('a browser sign-in that is not finished is explained', (
+      tester,
+    ) async {
+      await pump(tester, paired: false);
+      await enterAddress(tester);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Sign in with Company account'));
+        for (var i = 0; i < 50 && opened.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        // The loopback listener closes (real I/O).
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await tester.pumpAndSettle();
+
+      expect(opened.single.path, '/auth/native/authorize');
+      expect(opened.single.queryParameters['provider'], 'oidc');
+      expect(
+        find.text('The sign-in in the browser was not finished. Try again.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a scanned QR leads to sign-in', (tester) async {
+      await pump(tester, paired: false);
+      await openScanner(tester);
+      await tester.tap(find.text('fake scan good'));
+      await tester.pumpAndSettle();
+      expect(find.text('h.example.com · Hermes 1.0.3'), findsOneWidget);
+    });
+
+    testWidgets('a QR that holds no address is explained', (tester) async {
+      await pump(tester, paired: false);
+      await openScanner(tester);
+      await tester.tap(find.text('fake scan bad'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('That QR code does not hold a Hermes address.'),
+        findsOneWidget,
+      );
+      expect(hermes.calls, isEmpty);
+    });
+
+    testWidgets('a failed QR is not tried again until Scan again', (
+      tester,
+    ) async {
+      await pump(tester, paired: false);
+      hermes.notHermes = true;
+      await openScanner(tester);
+      await tester.tap(find.text('fake scan good'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('fake scan good'));
+      await tester.pumpAndSettle();
+      expect(hermes.calls.where((c) => c == 'GET /api/status'), hasLength(1));
+      await tester.tap(find.text('Scan again'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('fake scan good'));
+      await tester.pumpAndSettle();
+      expect(hermes.calls.where((c) => c == 'GET /api/status'), hasLength(2));
+    });
+
+    testWidgets('an address that is not Hermes is explained', (tester) async {
+      await pump(tester, paired: false);
+      hermes.notHermes = true;
+      await enterAddress(tester);
+      expect(
+        find.text(
+          'That address answered, but not as Hermes. Check the address, '
+          'and that Web Access is on.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('an old Hermes names its version', (tester) async {
+      await pump(tester, paired: false);
+      hermes.version = '0.9.1';
+      await enterAddress(tester);
+      expect(
+        find.text(
+          'This Hermes is version 0.9.1. The app needs 1.0.3 or newer.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('no connection shows the offline state', (tester) async {
+      await pump(tester, paired: false);
+      adapter.offline = true;
+      await enterAddress(tester);
+      expect(find.text("You're offline"), findsOneWidget);
+      expect(
+        find.text(
+          'Could not reach Hermes. Check the address and your connection.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('shows a spinner while looking (loading)', (tester) async {
+      await pump(tester, paired: false);
+      final gate = adapter.gate = Completer<void>();
+      await tester.enterText(
+        find.byKey(const ValueKey('hermes-address')),
+        'h.example.com',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+      await tester.pump();
+
+      expect(find.text('Looking for Hermes…'), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in to Hermes'), findsOneWidget);
+    });
+
+    testWidgets('an invalid address is not sent', (tester) async {
+      await pump(tester, paired: false);
+      await enterAddress(tester, '');
+      expect(
+        find.text('Enter the address of your Hermes, like hermes.example.com.'),
+        findsOneWidget,
+      );
+      expect(hermes.calls, isEmpty);
+    });
+
+    testWidgets('lists the machines added before: Use, or Sign in again', (
+      tester,
+    ) async {
+      // The active machine's sign-in ended; another is still signed in.
       await pump(
         tester,
         paired: false,
         stored: {
           ServerStore.urlKey: 'https://a.example.com',
           ServerStore.machinesKey:
-              '[{"url":"https://a.example.com","name":"mac-mini"},'
+              '[{"url":"https://a.example.com","name":"mac-mini",'
+              '"kind":"hermes"},'
               '{"url":"https://b.example.com","name":"studio"}]',
           DeviceTokenStore.keyFor('https://b.example.com'): 'bbb_b',
         },
@@ -229,165 +444,50 @@ void main() {
 
       expect(find.text('YOUR MACHINES'), findsOneWidget);
       expect(find.text('mac-mini'), findsOneWidget);
-      expect(find.text('Signed out · pair again'), findsOneWidget);
+      expect(find.text('Signed out · sign in again'), findsOneWidget);
       expect(find.text('studio'), findsOneWidget);
       expect(find.text('ADD A MACHINE'), findsOneWidget);
 
-      // Pair again fills in its address for a new code.
-      await tester.tap(find.widgetWithText(FilledButton, 'Pair again'));
+      // Sign in again goes to the sign-in for its address.
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in again'));
       await tester.pumpAndSettle();
-      expect(find.text('https://a.example.com'), findsWidgets);
+      expect(find.text('a.example.com · Hermes 1.0.3'), findsOneWidget);
+      await tester.tap(find.text('Use another address'));
+      await tester.pumpAndSettle();
 
-      // Use switches to the other machine, without pairing.
+      // Use switches to the other machine, without signing in.
       await tester.tap(find.widgetWithText(FilledButton, 'Use'));
       await tester.pumpAndSettle();
       expect(location(), Routes.home);
-      expect(pairing.links, isEmpty);
       expect(await DeviceTokenStore().read(), 'bbb_b');
       expect(await ServerStore().readUrl(), 'https://b.example.com');
     });
 
-    testWidgets('a scanned QR pairs', (tester) async {
-      await pump(tester, paired: false);
-      await openScanner(tester);
-      await tester.tap(find.text('fake scan good'));
-      await tester.pumpAndSettle();
-
-      expect(pairing.links.single.code, 'QR-CODE'.replaceAll('-', ''));
-      await tester.tap(find.text('Do this later'));
-      await tester.pumpAndSettle();
-      expect(location(), Routes.home);
-    });
-
-    testWidgets('a QR that is not a pairing code is explained', (tester) async {
-      await pump(tester, paired: false);
-      await openScanner(tester);
-      await tester.tap(find.text('fake scan bad'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('That QR code is not a botbotbot pairing code.'),
-        findsOneWidget,
-      );
-      expect(pairing.links, isEmpty);
-    });
-
-    testWidgets('empty fields are not sent', (tester) async {
-      await pump(tester, paired: false);
-      await enterForm(tester, url: '', code: '');
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Enter the server address and the pairing code.'),
-        findsOneWidget,
-      );
-      expect(pairing.links, isEmpty);
-    });
-
-    testWidgets('shows a spinner while pairing (loading)', (tester) async {
-      await pump(tester, paired: false);
-      final c = Completer<PairingOutcome>();
-      pairing.handler = (_) => c.future;
-      await enterForm(tester);
-      await tester.pump();
-
-      expect(find.text('Pairing…'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      c.complete(const UpdateNeeded());
-      await tester.pumpAndSettle();
-    });
-
-    for (final (code, text) in [
-      (
-        'pairing_code_invalid',
-        'That code is not right. Check it and try again.',
-      ),
-      (
-        'pairing_code_used',
-        'That code was already used. Ask your server for a new one.',
-      ),
-      (
-        'pairing_code_expired',
-        'That code has expired. Ask your server for a new one.',
-      ),
-    ]) {
-      testWidgets('$code shows its message (error)', (tester) async {
-        await pump(tester, paired: false);
-        pairing.handler = (_) async => throw Unknown(code: code);
-        await enterForm(tester);
-        await tester.pumpAndSettle();
-        expect(find.text(text), findsOneWidget);
-        expect(find.text('Something went wrong'), findsOneWidget);
-      });
-    }
-
-    testWidgets('a refused QR is not submitted again until Scan again', (
-      tester,
-    ) async {
-      await pump(tester, paired: false);
-      pairing.handler = (_) async =>
-          throw const Unknown(code: 'pairing_code_used');
-      await openScanner(tester);
-      await tester.tap(find.text('fake scan good'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('fake scan good'));
-      await tester.pumpAndSettle();
-      expect(pairing.links, hasLength(1));
-      await tester.tap(find.text('Scan again'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('fake scan good'));
-      await tester.pumpAndSettle();
-      expect(pairing.links, hasLength(2));
-    });
-
-    testWidgets('no connection shows the offline state', (tester) async {
-      await pump(tester, paired: false);
-      pairing.handler = (_) async => throw const Offline();
-      await enterForm(tester);
-      await tester.pumpAndSettle();
-      expect(find.text("You're offline"), findsOneWidget);
-    });
-
-    testWidgets('too many tries is explained', (tester) async {
-      await pump(tester, paired: false);
-      pairing.handler = (_) async => throw const Busy();
-      await enterForm(tester);
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Too many tries. Wait a minute and try again.'),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('update needed names the version', (tester) async {
-      await pump(tester, paired: false);
-      pairing.handler = (_) async => const UpdateNeeded(minAppVersion: '2.0.0');
-      await enterForm(tester);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Update needed'), findsOneWidget);
-      expect(
-        find.text(
-          'This server needs app version 2.0.0 or newer. Update the app and pair again.',
-        ),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('Try again'));
-      await tester.pumpAndSettle();
-      expect(find.text('Companion address'), findsOneWidget);
-    });
-
-    testWidgets('a revoked token returns to pairing with a banner', (
-      tester,
-    ) async {
+    testWidgets('a lost sign-in returns here with a banner', (tester) async {
       await pump(tester, paired: true);
       expect(location(), Routes.home);
 
-      await container.read(deviceSessionProvider).authLost(revoked: true);
+      await container.read(deviceSessionProvider).authLost();
       await tester.pumpAndSettle();
 
+      expect(find.text('You were signed out'), findsOneWidget);
+      expect(find.text('Sign in again to continue.'), findsOneWidget);
+    });
+
+    testWidgets('a revoked companion phone keeps its own banner', (
+      tester,
+    ) async {
+      await pump(tester, paired: true);
+      await container.read(deviceSessionProvider).authLost(revoked: true);
+      await tester.pumpAndSettle();
       expect(find.text('This phone was removed'), findsOneWidget);
-      expect(find.text('Pair again to keep using your bots.'), findsOneWidget);
+    });
+
+    testWidgets('the guide says what the machine needs', (tester) async {
+      await pump(tester, paired: false);
+      await tester.tap(find.text('No Hermes yet? Read the setup guide'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Turn on Web Access'), findsOneWidget);
     });
   });
 

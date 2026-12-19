@@ -42,24 +42,24 @@ void main() {
 
     expect(find.text('Chats'), findsWidgets);
     expect(find.text('No bot yet'), findsOneWidget);
-    expect(find.text('Pair with your server'), findsOneWidget);
+    expect(find.text('Add your Hermes machine'), findsOneWidget);
   });
 
   testWidgets('an unpaired phone starts on pairing', (tester) async {
     await pumpApp(tester, Flavor.foss, paired: false);
 
-    expect(find.text('Connect your Hermes'), findsOneWidget);
-    expect(find.text('Scan pairing code'), findsOneWidget);
+    expect(find.text('Add a Hermes machine'), findsOneWidget);
+    expect(find.text('Scan QR code'), findsOneWidget);
     expect(find.text('No bot yet'), findsNothing);
   });
 
   testWidgets('the pair button opens pairing', (tester) async {
     await pumpApp(tester, Flavor.foss);
 
-    await tester.tap(find.text('Pair with your server'));
+    await tester.tap(find.text('Add your Hermes machine'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Connect your Hermes'), findsOneWidget);
+    expect(find.text('Add a Hermes machine'), findsOneWidget);
   });
 
   for (final (flavor, build, push) in [

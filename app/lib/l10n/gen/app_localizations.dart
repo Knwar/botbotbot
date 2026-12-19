@@ -115,7 +115,7 @@ abstract class AppLocalizations {
   /// Button on the home screen that opens pairing.
   ///
   /// In en, this message translates to:
-  /// **'Pair with your server'**
+  /// **'Add your Hermes machine'**
   String get homePairButton;
 
   /// App bar title of the pairing screen.
@@ -2179,7 +2179,7 @@ abstract class AppLocalizations {
   /// Status of a machine that refused this phone: it must be paired again.
   ///
   /// In en, this message translates to:
-  /// **'Signed out · pair again'**
+  /// **'Signed out · sign in again'**
   String get controlMachineSignedOut;
 
   /// Status of a machine while the app makes it the active one.
@@ -2215,13 +2215,13 @@ abstract class AppLocalizations {
   /// Body of the dialog confirming forgetting a machine.
   ///
   /// In en, this message translates to:
-  /// **'This phone is removed from the machine (when it answers) and from this list. Your bots stay on the machine; pair again to use them.'**
+  /// **'This phone signs out of the machine (when it answers) and leaves this list. Your bots stay on the machine; sign in again to use them.'**
   String get controlMachineForgetMessage;
 
   /// Button: pairs again with a machine that signed this phone out.
   ///
   /// In en, this message translates to:
-  /// **'Pair again'**
+  /// **'Sign in again'**
   String get controlMachinePairAgain;
 
   /// Button: pairs with another machine (the others stay paired).
@@ -8277,6 +8277,228 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'30 days: {tokens} tokens · {cost}'**
   String usageBotValue(String tokens, String cost);
+
+  /// Add a machine screen: title (the phone signs in to Hermes on the machine directly).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Hermes machine'**
+  String get hermesConnectTitle;
+
+  /// Add a machine screen: intro under the title.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bots live in Hermes on a machine you run. Enter its Web Access address, or scan the QR code it shows.'**
+  String get hermesConnectIntro;
+
+  /// Add a machine screen: label of the address field (Hermes Web Access URL).
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes address'**
+  String get hermesConnectAddress;
+
+  /// Add a machine screen: button that opens the camera to scan the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get hermesConnectScan;
+
+  /// Add a machine screen: hint under the camera view.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the QR code that holds your Hermes address.'**
+  String get hermesConnectScanHint;
+
+  /// Add a machine screen: leaves the camera for the address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the address instead'**
+  String get hermesConnectTypeInstead;
+
+  /// Add a machine screen: button that looks up the address and shows the sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get hermesConnectContinue;
+
+  /// Add a machine screen: shown while the address is checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for Hermes…'**
+  String get hermesConnectChecking;
+
+  /// Add a machine screen: the address field is empty or not an address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the address of your Hermes, like hermes.example.com.'**
+  String get hermesConnectInvalidAddress;
+
+  /// Add a machine screen: the scanned QR code is not an address.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR code does not hold a Hermes address.'**
+  String get hermesConnectInvalidQr;
+
+  /// Add a machine screen: the address is not a Hermes Web Access.
+  ///
+  /// In en, this message translates to:
+  /// **'That address answered, but not as Hermes. Check the address, and that Web Access is on.'**
+  String get hermesConnectNotHermes;
+
+  /// Add a machine screen: the address did not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach Hermes. Check the address and your connection.'**
+  String get hermesConnectUnreachable;
+
+  /// Add a machine screen: the Hermes is too old.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes is version {version}. The app needs {min} or newer.'**
+  String hermesConnectTooOld(String version, String min);
+
+  /// Add a machine screen: the setup guide sheet text.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Web Access with sign-in in Hermes, and make it reachable from this phone (Tailscale works). Then enter its address here.'**
+  String get hermesConnectGuideBody;
+
+  /// Sign-in step: title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Hermes'**
+  String get hermesSignInTitle;
+
+  /// Sign-in step: which machine and Hermes version.
+  ///
+  /// In en, this message translates to:
+  /// **'{host} · Hermes {version}'**
+  String hermesSignInOn(String host, String version);
+
+  /// Sign-in step: username field.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get hermesSignInUsername;
+
+  /// Sign-in step: password field.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get hermesSignInPassword;
+
+  /// Sign-in step: button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get hermesSignInSubmit;
+
+  /// Sign-in step: button for a login provider that signs in in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with {provider}'**
+  String hermesSignInWith(String provider);
+
+  /// Sign-in step: shows the token field (for scripted setups).
+  ///
+  /// In en, this message translates to:
+  /// **'Use an access token instead'**
+  String get hermesSignInUseToken;
+
+  /// Sign-in step: back from the token field.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a username and password'**
+  String get hermesSignInUsePassword;
+
+  /// Sign-in step: token field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Access token'**
+  String get hermesSignInToken;
+
+  /// Sign-in step: where the token comes from (an environment variable name, not translated).
+  ///
+  /// In en, this message translates to:
+  /// **'HERMES_DASHBOARD_SESSION_TOKEN on the machine'**
+  String get hermesSignInTokenHint;
+
+  /// Sign-in step: shown while signing in.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get hermesSignInWorking;
+
+  /// Sign-in step: shown while the browser sign-in is open.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish signing in in your browser, then come back here.'**
+  String get hermesSignInBrowserWaiting;
+
+  /// Sign-in step: a field is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your username and password.'**
+  String get hermesSignInEmpty;
+
+  /// Sign-in step: wrong username or password.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes did not accept that username and password.'**
+  String get hermesSignInRefused;
+
+  /// Sign-in step: the token was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes did not accept that token.'**
+  String get hermesSignInTokenRefused;
+
+  /// Sign-in step: rate limited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Wait a minute and try again.'**
+  String get hermesSignInRateLimited;
+
+  /// Sign-in step: the browser sign-in timed out or was cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'The sign-in in the browser was not finished. Try again.'**
+  String get hermesSignInCancelled;
+
+  /// Sign-in step: Hermes lists no sign-in method.
+  ///
+  /// In en, this message translates to:
+  /// **'This Hermes offers no sign-in this app can use. Turn on Web Access sign-in on the machine.'**
+  String get hermesSignInNoOptions;
+
+  /// Sign-in step: any other failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in did not work. Try again.'**
+  String get hermesSignInFailed;
+
+  /// Sign-in step: back to the address step.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another address'**
+  String get hermesSignInOtherAddress;
+
+  /// The page the browser shows after a browser sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in'**
+  String get hermesSignInBrowserDoneTitle;
+
+  /// The page the browser shows after a browser sign-in: body.
+  ///
+  /// In en, this message translates to:
+  /// **'You can go back to botbotbot now.'**
+  String get hermesSignInBrowserDoneMessage;
+
+  /// Add a machine screen banner: Hermes ended this phone's sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again to continue.'**
+  String get hermesSignedOutMessage;
 }
 
 class _AppLocalizationsDelegate

@@ -54,6 +54,9 @@ void main() {
     // SQLCipher key in secure storage and places the database file (spec §8).
     // It never names the token key (checked below).
     const databaseOpenerPath = 'lib/data/db/open.dart';
+    // A Hermes machine's sign-in: kept in the machine's token slot through
+    // DeviceTokenStore; it only passes the storage on.
+    const hermesCredentialPath = 'lib/hermes/auth/hermes_credential.dart';
 
     String rel(File f) => f.path.replaceAll(r'\', '/');
 
@@ -64,7 +67,7 @@ void main() {
           if (f.readAsStringSync().contains('package:flutter_secure_storage/'))
             rel(f),
       ]..sort();
-      expect(importers, [storePath, databaseOpenerPath]);
+      expect(importers, [storePath, databaseOpenerPath, hermesCredentialPath]);
     });
 
     test('only the token store names the storage key', () {

@@ -121,6 +121,8 @@ Future<({List<Object?> list, bool complete})> _probe(HermesContext ctx) async {
         chat,
         'this Hermes cannot send approval requests to apps',
       );
+    } on HermesSignedOut {
+      rethrow;
     } on HermesException catch (e) {
       if (e is! HermesRpcError) complete = false;
       set('chat', false, 'the app channel cannot be reached (${e.message})');
@@ -144,6 +146,8 @@ Future<({List<Object?> list, bool complete})> _probe(HermesContext ctx) async {
             ? 'Hermes refused the sign-in'
             : 'Hermes answered $code',
       );
+    } on HermesSignedOut {
+      rethrow;
     } on HermesException catch (e) {
       complete = false;
       set(id, false, 'Hermes cannot be reached (${e.message})');
@@ -162,13 +166,16 @@ Future<({List<Object?> list, bool complete})> _probe(HermesContext ctx) async {
             ? 'this Hermes version cannot send files'
             : 'Hermes refused the sign-in',
       );
+    } on HermesSignedOut {
+      rethrow;
     } on HermesException catch (e) {
       complete = false;
       set('files', false, 'Hermes cannot be reached (${e.message})');
     }
   }
 
-  await Future.wait([
+  // Signed out: the call answers 401 at once.
+  await Future.wait(eagerError: true, [
     socket(),
     files(),
     for (final e in _featureRoutes.entries) route(e.key, e.value),

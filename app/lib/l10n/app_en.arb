@@ -12,7 +12,7 @@
   "@homeEmptyMessage": {
     "description": "Home screen empty state, under homeEmptyTitle."
   },
-  "homePairButton": "Pair with your server",
+  "homePairButton": "Add your Hermes machine",
   "@homePairButton": {
     "description": "Button on the home screen that opens pairing."
   },
@@ -1782,7 +1782,7 @@
   "@controlMachineUnreachable": {
     "description": "Status of the machine when it answered with an error."
   },
-  "controlMachineSignedOut": "Signed out · pair again",
+  "controlMachineSignedOut": "Signed out · sign in again",
   "@controlMachineSignedOut": {
     "description": "Status of a machine that refused this phone: it must be paired again."
   },
@@ -1816,11 +1816,11 @@
       }
     }
   },
-  "controlMachineForgetMessage": "This phone is removed from the machine (when it answers) and from this list. Your bots stay on the machine; pair again to use them.",
+  "controlMachineForgetMessage": "This phone signs out of the machine (when it answers) and leaves this list. Your bots stay on the machine; sign in again to use them.",
   "@controlMachineForgetMessage": {
     "description": "Body of the dialog confirming forgetting a machine."
   },
-  "controlMachinePairAgain": "Pair again",
+  "controlMachinePairAgain": "Sign in again",
   "@controlMachinePairAgain": {
     "description": "Button: pairs again with a machine that signed this phone out."
   },
@@ -6872,5 +6872,174 @@
         "type": "String"
       }
     }
+  },
+  "hermesConnectTitle": "Add a Hermes machine",
+  "@hermesConnectTitle": {
+    "description": "Add a machine screen: title (the phone signs in to Hermes on the machine directly)."
+  },
+  "hermesConnectIntro": "Your bots live in Hermes on a machine you run. Enter its Web Access address, or scan the QR code it shows.",
+  "@hermesConnectIntro": {
+    "description": "Add a machine screen: intro under the title."
+  },
+  "hermesConnectAddress": "Hermes address",
+  "@hermesConnectAddress": {
+    "description": "Add a machine screen: label of the address field (Hermes Web Access URL)."
+  },
+  "hermesConnectScan": "Scan QR code",
+  "@hermesConnectScan": {
+    "description": "Add a machine screen: button that opens the camera to scan the address."
+  },
+  "hermesConnectScanHint": "Point the camera at the QR code that holds your Hermes address.",
+  "@hermesConnectScanHint": {
+    "description": "Add a machine screen: hint under the camera view."
+  },
+  "hermesConnectTypeInstead": "Type the address instead",
+  "@hermesConnectTypeInstead": {
+    "description": "Add a machine screen: leaves the camera for the address field."
+  },
+  "hermesConnectContinue": "Continue",
+  "@hermesConnectContinue": {
+    "description": "Add a machine screen: button that looks up the address and shows the sign-in."
+  },
+  "hermesConnectChecking": "Looking for Hermes…",
+  "@hermesConnectChecking": {
+    "description": "Add a machine screen: shown while the address is checked."
+  },
+  "hermesConnectInvalidAddress": "Enter the address of your Hermes, like hermes.example.com.",
+  "@hermesConnectInvalidAddress": {
+    "description": "Add a machine screen: the address field is empty or not an address."
+  },
+  "hermesConnectInvalidQr": "That QR code does not hold a Hermes address.",
+  "@hermesConnectInvalidQr": {
+    "description": "Add a machine screen: the scanned QR code is not an address."
+  },
+  "hermesConnectNotHermes": "That address answered, but not as Hermes. Check the address, and that Web Access is on.",
+  "@hermesConnectNotHermes": {
+    "description": "Add a machine screen: the address is not a Hermes Web Access."
+  },
+  "hermesConnectUnreachable": "Could not reach Hermes. Check the address and your connection.",
+  "@hermesConnectUnreachable": {
+    "description": "Add a machine screen: the address did not answer."
+  },
+  "hermesConnectTooOld": "This Hermes is version {version}. The app needs {min} or newer.",
+  "@hermesConnectTooOld": {
+    "description": "Add a machine screen: the Hermes is too old.",
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesConnectGuideBody": "Turn on Web Access with sign-in in Hermes, and make it reachable from this phone (Tailscale works). Then enter its address here.",
+  "@hermesConnectGuideBody": {
+    "description": "Add a machine screen: the setup guide sheet text."
+  },
+  "hermesSignInTitle": "Sign in to Hermes",
+  "@hermesSignInTitle": {
+    "description": "Sign-in step: title."
+  },
+  "hermesSignInOn": "{host} · Hermes {version}",
+  "@hermesSignInOn": {
+    "description": "Sign-in step: which machine and Hermes version.",
+    "placeholders": {
+      "host": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesSignInUsername": "Username",
+  "@hermesSignInUsername": {
+    "description": "Sign-in step: username field."
+  },
+  "hermesSignInPassword": "Password",
+  "@hermesSignInPassword": {
+    "description": "Sign-in step: password field."
+  },
+  "hermesSignInSubmit": "Sign in",
+  "@hermesSignInSubmit": {
+    "description": "Sign-in step: button."
+  },
+  "hermesSignInWith": "Sign in with {provider}",
+  "@hermesSignInWith": {
+    "description": "Sign-in step: button for a login provider that signs in in the browser.",
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "hermesSignInUseToken": "Use an access token instead",
+  "@hermesSignInUseToken": {
+    "description": "Sign-in step: shows the token field (for scripted setups)."
+  },
+  "hermesSignInUsePassword": "Use a username and password",
+  "@hermesSignInUsePassword": {
+    "description": "Sign-in step: back from the token field."
+  },
+  "hermesSignInToken": "Access token",
+  "@hermesSignInToken": {
+    "description": "Sign-in step: token field label."
+  },
+  "hermesSignInTokenHint": "HERMES_DASHBOARD_SESSION_TOKEN on the machine",
+  "@hermesSignInTokenHint": {
+    "description": "Sign-in step: where the token comes from (an environment variable name, not translated)."
+  },
+  "hermesSignInWorking": "Signing in…",
+  "@hermesSignInWorking": {
+    "description": "Sign-in step: shown while signing in."
+  },
+  "hermesSignInBrowserWaiting": "Finish signing in in your browser, then come back here.",
+  "@hermesSignInBrowserWaiting": {
+    "description": "Sign-in step: shown while the browser sign-in is open."
+  },
+  "hermesSignInEmpty": "Enter your username and password.",
+  "@hermesSignInEmpty": {
+    "description": "Sign-in step: a field is empty."
+  },
+  "hermesSignInRefused": "Hermes did not accept that username and password.",
+  "@hermesSignInRefused": {
+    "description": "Sign-in step: wrong username or password."
+  },
+  "hermesSignInTokenRefused": "Hermes did not accept that token.",
+  "@hermesSignInTokenRefused": {
+    "description": "Sign-in step: the token was refused."
+  },
+  "hermesSignInRateLimited": "Too many tries. Wait a minute and try again.",
+  "@hermesSignInRateLimited": {
+    "description": "Sign-in step: rate limited."
+  },
+  "hermesSignInCancelled": "The sign-in in the browser was not finished. Try again.",
+  "@hermesSignInCancelled": {
+    "description": "Sign-in step: the browser sign-in timed out or was cancelled."
+  },
+  "hermesSignInNoOptions": "This Hermes offers no sign-in this app can use. Turn on Web Access sign-in on the machine.",
+  "@hermesSignInNoOptions": {
+    "description": "Sign-in step: Hermes lists no sign-in method."
+  },
+  "hermesSignInFailed": "Signing in did not work. Try again.",
+  "@hermesSignInFailed": {
+    "description": "Sign-in step: any other failure."
+  },
+  "hermesSignInOtherAddress": "Use another address",
+  "@hermesSignInOtherAddress": {
+    "description": "Sign-in step: back to the address step."
+  },
+  "hermesSignInBrowserDoneTitle": "Signed in",
+  "@hermesSignInBrowserDoneTitle": {
+    "description": "The page the browser shows after a browser sign-in."
+  },
+  "hermesSignInBrowserDoneMessage": "You can go back to botbotbot now.",
+  "@hermesSignInBrowserDoneMessage": {
+    "description": "The page the browser shows after a browser sign-in: body."
+  },
+  "hermesSignedOutMessage": "Sign in again to continue.",
+  "@hermesSignedOutMessage": {
+    "description": "Add a machine screen banner: Hermes ended this phone's sign-in."
   }
 }

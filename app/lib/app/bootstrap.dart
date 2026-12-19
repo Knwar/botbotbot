@@ -80,7 +80,13 @@ Future<void> _handleResponse(
 /// through the UnifiedPush plugin. Show it (and tell the companion it
 /// arrived), with no UI and no database.
 Future<void> _runPushInBackground() async {
-  final url = await ServerStore().readUrl();
+  final store = ServerStore();
+  final active = await store.readUrl();
+  // Push is not moved to Hermes yet: a Hermes machine has no push API here.
+  final hermes = (await store.machines()).any(
+    (m) => m.url == active && m.hermes,
+  );
+  final url = hermes ? null : active;
   Dio? dio;
   final service = PushService(
     transport: UnifiedPushTransport(),

@@ -1,122 +1,231 @@
-import 'dart:io' show Platform;
-
 import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/router.dart';
 import '../../../core/auth/device_session.dart';
 import '../../../core/auth/device_token_store.dart';
-import '../../../core/auth/pairing_link.dart';
-import '../../../core/flavor/flavor.dart';
-import '../../../core/network/failure.dart';
 import '../../../data/remote/providers.dart';
+import '../../../hermes/auth/hermes_address.dart';
+import '../../../hermes/auth/hermes_sign_in.dart';
+import '../../../hermes/auth/loopback_redirect.dart';
+import '../../../hermes/backend/handlers/capabilities_handler.dart'
+    show testedHermesMin;
+import '../../../hermes/hermes_errors.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../machine/application/machine_providers.dart';
 import '../../settings/presentation/control_widgets.dart';
-import '../data/pairing_service.dart';
+import '../data/hermes_connect.dart';
 import 'qr_scanner.dart';
 
-/// Connect (design: Connect): pairs this phone with a machine's companion,
-/// from its address and one-time pairing code or from the QR it shows, and
-/// lists the machines already paired (one is used again with a tap; one
-/// whose token was refused is paired again). Pairing adds a machine: the
-/// others stay paired. States: working (loading), the form with an error
-/// line (error, offline), update needed, and the revoked / signed-out banner.
+/// Opens Hermes's sign-in page in the system browser. Tests replace it.
+final hermesBrowserProvider = Provider<BrowserOpener>(
+  (ref) => (uri) async {
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      throw const HermesSignInUnavailable('no browser on this phone');
+    }
+  },
+);
+
+/// Add a Hermes machine (design: Connect): the machine's Web Access address
+/// (typed or from a QR code), then sign in there: username and password,
+/// a login provider in the browser, or an access token. The machines added
+/// before are listed (one is used again with a tap; one whose sign-in ended
+/// is signed in to again). Adding a machine keeps the others.
+///
+/// States: the address form, checking (loading), the sign-in form,
+/// signing in (loading), waiting for the browser, an error line on either
+/// form (offline, not Hermes, too old, refused, rate limited), and the
+/// signed-out banner.
 class PairingScreen extends ConsumerStatefulWidget {
-  const PairingScreen({super.key});
+  const PairingScreen({super.key, this.address});
+
+  /// Starts on the sign-in for this address (signing in again).
+  final String? address;
 
   @override
   ConsumerState<PairingScreen> createState() => _PairingScreenState();
 }
 
-enum _Problem { input, qr, codeInvalid, codeUsed, codeExpired, busy, other }
+enum _Problem {
+  address,
+  qr,
+  unreachable,
+  notHermes,
+  tooOld,
+  empty,
+  refused,
+  tokenRefused,
+  rateLimited,
+  cancelled,
+  noOptions,
+  other,
+}
+
+enum _Busy { checking, signingIn, browser }
 
 class _PairingScreenState extends ConsumerState<PairingScreen> {
-  final _url = TextEditingController();
-  final _code = TextEditingController();
-  final _name = TextEditingController();
-  final _codeFocus = FocusNode();
+  final _address = TextEditingController();
+  final _username = TextEditingController();
+  final _password = TextEditingController();
+  final _token = TextEditingController();
   bool _scan = false;
-  bool _working = false;
-  bool _offline = false;
+  bool _useToken = false;
+  _Busy? _busy;
   _Problem? _problem;
+  String? _tooOld;
   // The scan that last failed: the camera keeps seeing the same QR, so it is
   // ignored until the user taps "Scan again" or leaves the scanner.
   String? _failedScan;
-  UpdateNeeded? _update;
+
+  /// The machine being signed in to, once its address answered.
+  String? _machine;
+  HermesSignInOptions? _options;
+
+  @override
+  void initState() {
+    super.initState();
+    final address = widget.address;
+    if (address != null) {
+      _address.text = address;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _check(address));
+    }
+  }
 
   @override
   void dispose() {
-    _url.dispose();
-    _code.dispose();
-    _name.dispose();
-    _codeFocus.dispose();
+    _address.dispose();
+    _username.dispose();
+    _password.dispose();
+    _token.dispose();
     super.dispose();
   }
 
-  Future<void> _onScan(String text) async {
-    if (_working || text == _failedScan) return;
-    await _submit(PairingLink.fromQr(text), onInvalid: _Problem.qr);
-    if (mounted && (_problem != null || _offline)) {
-      setState(() => _failedScan = text);
-    }
-  }
+  HermesConnect get _connect => ref.read(hermesConnectProvider);
 
-  Future<void> _submit(
-    PairingLink? link, {
-    _Problem onInvalid = _Problem.input,
-  }) async {
-    if (_working) return;
-    if (link == null) {
+  Future<void> _onScan(String text) async {
+    if (_busy != null || text == _failedScan) return;
+    final address = HermesAddress.fromScan(text);
+    if (address == null) {
       setState(() {
-        _problem = onInvalid;
-        _offline = false;
+        _problem = _Problem.qr;
+        _failedScan = text;
       });
       return;
     }
-    final name = _name.text.trim().isEmpty
-        ? AppLocalizations.of(context).pairingDefaultDeviceName
-        : _name.text.trim();
-    final previous = ref.read(serverUrlProvider).value;
+    _address.text = address;
+    await _check(address);
+    if (mounted && _problem != null) setState(() => _failedScan = text);
+  }
+
+  /// Looks up what the machine at [input] offers, then shows its sign-in.
+  Future<void> _check(String input) async {
+    if (_busy != null) return;
+    final address = HermesAddress.normalize(input);
+    if (address == null) {
+      setState(() => _problem = _Problem.address);
+      return;
+    }
     setState(() {
-      _working = true;
+      _busy = _Busy.checking;
       _problem = null;
-      _offline = false;
     });
     try {
-      final outcome = await ref
-          .read(pairingServiceProvider)
-          .pair(link, deviceName: name, platform: _platform());
-      if (!mounted) return;
-      switch (outcome) {
-        case Paired():
-          ref.invalidate(pairedMachinesProvider);
-          if (previous != null && previous != link.baseUrl) {
-            ref.read(machineSwitcherProvider).movePush(previous).ignore();
-          }
-          context.go(
-            ref.read(flavorProvider) == Flavor.store
-                ? Routes.home
-                : Routes.pushSetupOnboarding,
-          );
-        case final UpdateNeeded u:
-          setState(() => _update = u);
-      }
-    } on Failure catch (f) {
+      final options = await _connect.discover(address);
       if (!mounted) return;
       setState(() {
-        _offline = f is Offline;
-        _problem = f is Offline ? null : _problemOf(f);
+        _machine = address;
+        _options = options;
+        _scan = false;
+        _useToken = options.providers.isEmpty && options.tokenAccepted;
+        if (options.providers.isEmpty && !options.tokenAccepted) {
+          _problem = _Problem.noOptions;
+        }
       });
+    } on HermesTooOld catch (e) {
+      if (mounted) {
+        setState(() {
+          _problem = _Problem.tooOld;
+          _tooOld = e.version;
+        });
+      }
+    } on HermesException catch (e) {
+      if (mounted) setState(() => _problem = _problemOf(e));
     } finally {
-      if (mounted) setState(() => _working = false);
+      if (mounted) setState(() => _busy = null);
     }
   }
 
-  /// Uses a machine paired before; one without a token is paired again from
-  /// its address.
+  Future<void> _signIn(
+    Future<void> Function(HermesConnect c, String address) run, {
+    _Busy busy = _Busy.signingIn,
+  }) async {
+    final address = _machine;
+    if (address == null || _busy != null) return;
+    final previous = ref.read(serverUrlProvider).value;
+    setState(() {
+      _busy = busy;
+      _problem = null;
+    });
+    try {
+      await run(_connect, address);
+      if (!mounted) return;
+      ref.invalidate(pairedMachinesProvider);
+      if (previous != null && previous != address) {
+        ref.read(machineSwitcherProvider).movePush(previous).ignore();
+      }
+      context.go(Routes.home);
+    } on HermesException catch (e) {
+      if (mounted) setState(() => _problem = _problemOf(e));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  void _withPassword(HermesLoginProvider provider) {
+    if (_username.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _problem = _Problem.empty);
+      return;
+    }
+    _signIn(
+      (c, a) => c.withPassword(
+        a,
+        username: _username.text.trim(),
+        password: _password.text,
+        provider: provider.name,
+      ),
+    );
+  }
+
+  void _withBrowser(HermesLoginProvider? provider) {
+    final l10n = AppLocalizations.of(context);
+    final open = ref.read(hermesBrowserProvider);
+    _signIn(
+      (c, a) => c.withBrowser(
+        a,
+        open: open,
+        provider: provider?.name,
+        donePage: BrowserDonePage(
+          title: l10n.hermesSignInBrowserDoneTitle,
+          message: l10n.hermesSignInBrowserDoneMessage,
+        ),
+      ),
+      busy: _Busy.browser,
+    );
+  }
+
+  void _withToken() {
+    if (_token.text.trim().isEmpty) {
+      setState(() => _problem = _Problem.tokenRefused);
+      return;
+    }
+    _signIn((c, a) => c.withToken(a, _token.text.trim()));
+  }
+
+  /// Uses a machine added before; one whose sign-in ended is signed in to
+  /// again.
   Future<void> _useMachine(PairedMachine m) async {
     try {
       if (await ref.read(machineSwitcherProvider).activate(m.url)) {
@@ -128,69 +237,75 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
       return;
     }
     if (!mounted) return;
-    setState(() {
-      _scan = false;
-      _url.text = m.url;
-    });
-    _codeFocus.requestFocus();
+    _address.text = m.url;
+    setState(() => _scan = false);
+    await _check(m.url);
   }
 
-  static String _platform() {
-    final os = Platform.operatingSystem.toLowerCase();
-    return RegExp(r'^[a-z0-9_-]{1,32}$').hasMatch(os) ? os : 'other';
-  }
-
-  static _Problem _problemOf(Failure f) => switch (f) {
-    Busy() => _Problem.busy,
-    _ => switch (f.code) {
-      'pairing_code_invalid' => _Problem.codeInvalid,
-      'pairing_code_used' => _Problem.codeUsed,
-      'pairing_code_expired' => _Problem.codeExpired,
-      _ => _Problem.other,
-    },
+  _Problem _problemOf(HermesException e) => switch (e) {
+    HermesUnreachable() || HermesTimeout() => _Problem.unreachable,
+    HermesNotHermes() => _Problem.notHermes,
+    HermesSignInRefused() =>
+      _useToken ? _Problem.tokenRefused : _Problem.refused,
+    HermesSignInRateLimited() => _Problem.rateLimited,
+    HermesSignInCancelled() => _Problem.cancelled,
+    HermesSignInUnavailable() => _Problem.noOptions,
+    _ => _Problem.other,
   };
 
   String _message(AppLocalizations l10n, _Problem p) => switch (p) {
-    _Problem.input => l10n.pairingInvalidInput,
-    _Problem.qr => l10n.pairingInvalidQr,
-    _Problem.codeInvalid => l10n.pairingErrorCodeInvalid,
-    _Problem.codeUsed => l10n.pairingErrorCodeUsed,
-    _Problem.codeExpired => l10n.pairingErrorCodeExpired,
-    _Problem.busy => l10n.pairingErrorBusy,
-    _Problem.other => l10n.pairingErrorUnreachable,
+    _Problem.address => l10n.hermesConnectInvalidAddress,
+    _Problem.qr => l10n.hermesConnectInvalidQr,
+    _Problem.unreachable => l10n.hermesConnectUnreachable,
+    _Problem.notHermes => l10n.hermesConnectNotHermes,
+    _Problem.tooOld => l10n.hermesConnectTooOld(
+      _tooOld ?? '?',
+      testedHermesMin,
+    ),
+    _Problem.empty => l10n.hermesSignInEmpty,
+    _Problem.refused => l10n.hermesSignInRefused,
+    _Problem.tokenRefused => l10n.hermesSignInTokenRefused,
+    _Problem.rateLimited => l10n.hermesSignInRateLimited,
+    _Problem.cancelled => l10n.hermesSignInCancelled,
+    _Problem.noOptions => l10n.hermesSignInNoOptions,
+    _Problem.other => l10n.hermesSignInFailed,
   };
 
   void _setScan(bool scan) => setState(() {
     _scan = scan;
     _failedScan = null;
     _problem = null;
-    _offline = false;
+  });
+
+  void _backToAddress() => setState(() {
+    _machine = null;
+    _options = null;
+    _problem = null;
+    _password.clear();
+    _token.clear();
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final update = _update;
-    final Widget body;
-    if (_working) {
-      body = DsStateView.loading(title: l10n.pairingWorking);
-    } else if (update != null) {
-      body = DsStateView(
-        icon: Icons.system_update,
-        title: l10n.pairingUpdateTitle,
-        message: l10n.pairingUpdateMessage(update.minAppVersion ?? 'none'),
-        actionLabel: l10n.stateRetry,
-        onAction: () => setState(() => _update = null),
-      );
-    } else {
-      body = _form(context, l10n);
-    }
-    final busy = _working || update != null;
+    final Widget body = switch (_busy) {
+      _Busy.checking => DsStateView.loading(title: l10n.hermesConnectChecking),
+      _Busy.signingIn => DsStateView.loading(title: l10n.hermesSignInWorking),
+      _Busy.browser => DsStateView.loading(
+        title: l10n.hermesSignInBrowserWaiting,
+      ),
+      null =>
+        _options == null
+            ? _addressForm(context, l10n)
+            : _signInForm(context, l10n),
+    };
     return Scaffold(
       // Reached from Machines ("Add a machine"): back returns there.
       appBar: context.canPop() ? AppBar() : null,
       body: SafeArea(child: body),
-      bottomNavigationBar: busy ? null : _footer(context, l10n),
+      bottomNavigationBar: _busy != null || _options != null
+          ? null
+          : _footer(context, l10n),
     );
   }
 
@@ -210,9 +325,8 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                   foregroundColor: p.background,
                   minimumSize: const Size.fromHeight(52),
                 ),
-                onPressed: () =>
-                    _submit(PairingLink.fromFields(_url.text, _code.text)),
-                child: Text(l10n.controlConnect),
+                onPressed: () => _check(_address.text),
+                child: Text(l10n.hermesConnectContinue),
               ),
             TextButton(
               onPressed: () => _showGuide(context),
@@ -224,14 +338,10 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     );
   }
 
-  Widget _form(BuildContext context, AppLocalizations l10n) {
-    final session = ref.watch(deviceSessionProvider);
-    final problem = _problem;
+  Widget _header(BuildContext context, String title, String intro) {
     final p = DsPalette.of(context);
-    final active = ref.watch(serverUrlProvider).value;
-    final known = ref.watch(pairedMachinesProvider).value ?? const [];
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, DsSpacing.l),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
@@ -241,22 +351,48 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
               size: 48,
             ),
             const SizedBox(width: 12),
-            Text(l10n.appTitle, style: DsTheme.display(context, size: 22)),
+            Text(
+              AppLocalizations.of(context).appTitle,
+              style: DsTheme.display(context, size: 22),
+            ),
           ],
         ),
         const SizedBox(height: 28),
         Semantics(
           header: true,
-          child: Text(
-            l10n.controlConnectTitle,
-            style: DsTheme.display(context, size: 32),
-          ),
+          child: Text(title, style: DsTheme.display(context, size: 32)),
         ),
         const SizedBox(height: DsSpacing.s),
         Text(
-          l10n.controlConnectIntro,
+          intro,
           style: TextStyle(fontSize: 15, height: 1.45, color: p.textMuted),
         ),
+      ],
+    );
+  }
+
+  Widget _problemLine(AppLocalizations l10n) {
+    final problem = _problem;
+    if (problem == null) return const SizedBox.shrink();
+    final offline = problem == _Problem.unreachable;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: DsSpacing.s),
+      child: _ErrorLine(
+        icon: offline ? Icons.cloud_off : Icons.error_outline,
+        title: offline ? l10n.stateOfflineTitle : l10n.stateErrorTitle,
+        message: _message(l10n, problem),
+      ),
+    );
+  }
+
+  Widget _addressForm(BuildContext context, AppLocalizations l10n) {
+    final session = ref.watch(deviceSessionProvider);
+    final active = ref.watch(serverUrlProvider).value;
+    final known = ref.watch(pairedMachinesProvider).value ?? const [];
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, DsSpacing.l),
+      children: [
+        _header(context, l10n.hermesConnectTitle, l10n.hermesConnectIntro),
         if (session.state == PairingState.unpaired && session.lost) ...[
           const SizedBox(height: DsSpacing.m),
           DsCard(
@@ -272,7 +408,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
               subtitle: Text(
                 session.revoked
                     ? l10n.pairingRevokedMessage
-                    : l10n.pairingSignedOutMessage,
+                    : l10n.hermesSignedOutMessage,
               ),
             ),
           ),
@@ -294,52 +430,26 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
               ? l10n.controlConnectManual
               : l10n.controlConnectAnother,
         ),
-        if (_offline)
-          _ErrorLine(
-            icon: Icons.cloud_off,
-            title: l10n.stateOfflineTitle,
-            message: l10n.pairingErrorUnreachable,
-          )
-        else if (problem != null)
-          _ErrorLine(
-            icon: Icons.error_outline,
-            title: l10n.stateErrorTitle,
-            message: _message(l10n, problem),
-          ),
-        if (_offline || problem != null) const SizedBox(height: DsSpacing.s),
-        if (_scan) ..._scanner(context, l10n) else ..._fields(context, l10n),
+        _problemLine(l10n),
+        if (_scan)
+          ..._scanner(context, l10n)
+        else
+          ..._addressField(context, l10n),
       ],
     );
   }
 
-  List<Widget> _fields(BuildContext context, AppLocalizations l10n) => [
+  List<Widget> _addressField(BuildContext context, AppLocalizations l10n) => [
     TextField(
-      controller: _url,
+      key: const ValueKey('hermes-address'),
+      controller: _address,
       keyboardType: TextInputType.url,
       autocorrect: false,
       style: DsTheme.mono(context, size: 14),
+      onSubmitted: _check,
       decoration: InputDecoration(
-        labelText: l10n.controlConnectAddress,
+        labelText: l10n.hermesConnectAddress,
         hintText: l10n.controlConnectAddressHint,
-      ),
-    ),
-    const SizedBox(height: DsSpacing.s + 4),
-    TextField(
-      controller: _code,
-      focusNode: _codeFocus,
-      autocorrect: false,
-      textCapitalization: TextCapitalization.characters,
-      decoration: InputDecoration(
-        labelText: l10n.pairingCodeLabel,
-        hintText: l10n.controlConnectCodeHint,
-      ),
-    ),
-    const SizedBox(height: DsSpacing.s + 4),
-    TextField(
-      controller: _name,
-      decoration: InputDecoration(
-        labelText: l10n.pairingDeviceNameLabel,
-        hintText: l10n.pairingDefaultDeviceName,
       ),
     ),
     const SizedBox(height: DsSpacing.s + 4),
@@ -351,7 +461,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
         ),
       ),
       icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
-      label: Text(l10n.controlConnectScan),
+      label: Text(l10n.hermesConnectScan),
       onPressed: () => _setScan(true),
     ),
   ];
@@ -366,7 +476,6 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
           onPressed: () => setState(() {
             _failedScan = null;
             _problem = null;
-            _offline = false;
           }),
         ),
         const SizedBox(height: DsSpacing.s),
@@ -390,19 +499,121 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
         ),
       ),
       const SizedBox(height: DsSpacing.s),
-      Text(l10n.pairingScanHint, style: TextStyle(color: p.textMuted)),
+      Text(l10n.hermesConnectScanHint, style: TextStyle(color: p.textMuted)),
       const SizedBox(height: DsSpacing.s),
       TextButton(
         onPressed: () => _setScan(false),
-        child: Text(l10n.pairingTypeInstead),
+        child: Text(l10n.hermesConnectTypeInstead),
       ),
     ];
   }
 
-  /// The setup guide: what to run on the machine to get a pairing code.
+  Widget _signInForm(BuildContext context, AppLocalizations l10n) {
+    final options = _options!;
+    final machine = _machine!;
+    final passwordProvider = options.passwordProviders.firstOrNull;
+    final browser = options.browserProviders.toList();
+    final p = DsPalette.of(context);
+    final button = FilledButton.styleFrom(
+      backgroundColor: p.text,
+      foregroundColor: p.background,
+      minimumSize: const Size.fromHeight(52),
+    );
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, DsSpacing.l),
+      children: [
+        _header(
+          context,
+          l10n.hermesSignInTitle,
+          l10n.hermesSignInOn(serverHost(machine), options.version),
+        ),
+        const SizedBox(height: DsSpacing.m),
+        _problemLine(l10n),
+        if (_useToken) ...[
+          TextField(
+            key: const ValueKey('hermes-token'),
+            controller: _token,
+            autocorrect: false,
+            obscureText: true,
+            style: DsTheme.mono(context, size: 14),
+            onSubmitted: (_) => _withToken(),
+            decoration: InputDecoration(
+              labelText: l10n.hermesSignInToken,
+              helperText: l10n.hermesSignInTokenHint,
+            ),
+          ),
+          const SizedBox(height: DsSpacing.m),
+          FilledButton(
+            style: button,
+            onPressed: _withToken,
+            child: Text(l10n.hermesSignInSubmit),
+          ),
+          if (options.providers.isNotEmpty)
+            TextButton(
+              onPressed: () => setState(() {
+                _useToken = false;
+                _problem = null;
+              }),
+              child: Text(l10n.hermesSignInUsePassword),
+            ),
+        ] else ...[
+          if (passwordProvider != null) ...[
+            TextField(
+              key: const ValueKey('hermes-username'),
+              controller: _username,
+              autocorrect: false,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.username],
+              decoration: InputDecoration(labelText: l10n.hermesSignInUsername),
+            ),
+            const SizedBox(height: DsSpacing.s + 4),
+            TextField(
+              key: const ValueKey('hermes-password'),
+              controller: _password,
+              obscureText: true,
+              autofillHints: const [AutofillHints.password],
+              onSubmitted: (_) => _withPassword(passwordProvider),
+              decoration: InputDecoration(labelText: l10n.hermesSignInPassword),
+            ),
+            const SizedBox(height: DsSpacing.m),
+            FilledButton(
+              style: button,
+              onPressed: () => _withPassword(passwordProvider),
+              child: Text(l10n.hermesSignInSubmit),
+            ),
+            const SizedBox(height: DsSpacing.s),
+          ],
+          for (final b in browser) ...[
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+              ),
+              icon: const Icon(Icons.open_in_browser, size: 18),
+              label: Text(l10n.hermesSignInWith(b.displayName)),
+              onPressed: () => _withBrowser(b),
+            ),
+            const SizedBox(height: DsSpacing.s),
+          ],
+          if (options.tokenAccepted)
+            TextButton(
+              onPressed: () => setState(() {
+                _useToken = true;
+                _problem = null;
+              }),
+              child: Text(l10n.hermesSignInUseToken),
+            ),
+        ],
+        TextButton(
+          onPressed: _backToAddress,
+          child: Text(l10n.hermesSignInOtherAddress),
+        ),
+      ],
+    );
+  }
+
+  /// The setup guide: what the machine needs before the phone can sign in.
   void _showGuide(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    const command = 'docker compose exec companion companion pair';
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -422,16 +633,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
                 ),
               ),
               const SizedBox(height: DsSpacing.s),
-              Text(l10n.controlConnectGuideBody),
-              const SizedBox(height: DsSpacing.m),
-              Text(l10n.pairingIntro(command)),
-              const SizedBox(height: DsSpacing.s),
-              SelectableText(command, style: DsTheme.mono(context, size: 13)),
-              const SizedBox(height: DsSpacing.m),
-              Text(
-                l10n.pairingPrivacy,
-                style: TextStyle(color: DsPalette.of(context).textMuted),
-              ),
+              Text(l10n.hermesConnectGuideBody),
             ],
           ),
         ),
@@ -440,8 +642,8 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
   }
 }
 
-/// A machine paired before: used again with a tap when its token is still
-/// good, paired again from its address otherwise.
+/// A machine added before: used again with a tap when its sign-in still
+/// holds, signed in to again otherwise.
 class _KnownMachine extends ConsumerWidget {
   const _KnownMachine({
     required this.machine,

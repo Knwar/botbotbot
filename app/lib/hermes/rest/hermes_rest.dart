@@ -242,6 +242,7 @@ class HermesRest {
     final status = res.statusCode ?? 0;
     final data = res.data;
     final detail = data is Map ? (data['detail'] ?? data['error']) : null;
+    final call = '${res.requestOptions.method} ${res.requestOptions.path}';
     return HermesHttpError(
       status,
       detail: switch (detail) {
@@ -251,7 +252,7 @@ class HermesRest {
         _ => null,
       },
       retryAfter: parseRetryAfter(res.headers.value('retry-after'), now),
-      message: '${res.requestOptions.method} ${res.requestOptions.path}',
+      message: call,
     );
   }
 

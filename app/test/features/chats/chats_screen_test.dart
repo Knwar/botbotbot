@@ -246,7 +246,7 @@ void main() {
 
     expect(find.text('No bot yet'), findsOneWidget);
     expect(find.byKey(const ValueKey('chats-new')), findsNothing);
-    await tester.tap(find.text('Pair with your server'));
+    await tester.tap(find.text('Add your Hermes machine'));
     await settleScreen(tester);
     expect(landedAt('/pair'), findsOneWidget);
   });

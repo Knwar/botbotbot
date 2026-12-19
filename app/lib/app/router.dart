@@ -53,8 +53,13 @@ abstract final class Routes {
   static const activity = '/activity';
   static const settings = '/settings';
 
-  /// Connect: pairing with a machine.
+  /// Connect: add a Hermes machine and sign in there.
   static const pair = '/pair';
+
+  /// Add a Hermes machine, starting on the sign-in for [address] (a machine
+  /// whose sign-in ended).
+  static String signInAgain(String address) =>
+      Uri(path: pair, queryParameters: {'address': address}).toString();
 
   /// The main bot's Bot Chat. A message notification opens it.
   static const chat = '/chat';
@@ -241,7 +246,8 @@ GoRouter router(Ref ref) {
       ),
       GoRoute(
         path: Routes.pair,
-        builder: (context, state) => const PairingScreen(),
+        builder: (context, state) =>
+            PairingScreen(address: state.uri.queryParameters['address']),
       ),
       GoRoute(
         path: Routes.chat,

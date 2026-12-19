@@ -20,7 +20,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pair this phone with your server to talk to your bots.';
 
   @override
-  String get homePairButton => 'Pair with your server';
+  String get homePairButton => 'Add your Hermes machine';
 
   @override
   String get pairingTitle => 'Pair';
@@ -1405,7 +1405,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get controlMachineUnreachable => 'Can\'t reach the machine';
 
   @override
-  String get controlMachineSignedOut => 'Signed out · pair again';
+  String get controlMachineSignedOut => 'Signed out · sign in again';
 
   @override
   String get controlMachineSwitching => 'Switching…';
@@ -1428,10 +1428,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get controlMachineForgetMessage =>
-      'This phone is removed from the machine (when it answers) and from this list. Your bots stay on the machine; pair again to use them.';
+      'This phone signs out of the machine (when it answers) and leaves this list. Your bots stay on the machine; sign in again to use them.';
 
   @override
-  String get controlMachinePairAgain => 'Pair again';
+  String get controlMachinePairAgain => 'Sign in again';
 
   @override
   String get controlMachineAdd => 'Add a machine';
@@ -5258,4 +5258,135 @@ class AppLocalizationsEn extends AppLocalizations {
   String usageBotValue(String tokens, String cost) {
     return '30 days: $tokens tokens · $cost';
   }
+
+  @override
+  String get hermesConnectTitle => 'Add a Hermes machine';
+
+  @override
+  String get hermesConnectIntro =>
+      'Your bots live in Hermes on a machine you run. Enter its Web Access address, or scan the QR code it shows.';
+
+  @override
+  String get hermesConnectAddress => 'Hermes address';
+
+  @override
+  String get hermesConnectScan => 'Scan QR code';
+
+  @override
+  String get hermesConnectScanHint =>
+      'Point the camera at the QR code that holds your Hermes address.';
+
+  @override
+  String get hermesConnectTypeInstead => 'Type the address instead';
+
+  @override
+  String get hermesConnectContinue => 'Continue';
+
+  @override
+  String get hermesConnectChecking => 'Looking for Hermes…';
+
+  @override
+  String get hermesConnectInvalidAddress =>
+      'Enter the address of your Hermes, like hermes.example.com.';
+
+  @override
+  String get hermesConnectInvalidQr =>
+      'That QR code does not hold a Hermes address.';
+
+  @override
+  String get hermesConnectNotHermes =>
+      'That address answered, but not as Hermes. Check the address, and that Web Access is on.';
+
+  @override
+  String get hermesConnectUnreachable =>
+      'Could not reach Hermes. Check the address and your connection.';
+
+  @override
+  String hermesConnectTooOld(String version, String min) {
+    return 'This Hermes is version $version. The app needs $min or newer.';
+  }
+
+  @override
+  String get hermesConnectGuideBody =>
+      'Turn on Web Access with sign-in in Hermes, and make it reachable from this phone (Tailscale works). Then enter its address here.';
+
+  @override
+  String get hermesSignInTitle => 'Sign in to Hermes';
+
+  @override
+  String hermesSignInOn(String host, String version) {
+    return '$host · Hermes $version';
+  }
+
+  @override
+  String get hermesSignInUsername => 'Username';
+
+  @override
+  String get hermesSignInPassword => 'Password';
+
+  @override
+  String get hermesSignInSubmit => 'Sign in';
+
+  @override
+  String hermesSignInWith(String provider) {
+    return 'Sign in with $provider';
+  }
+
+  @override
+  String get hermesSignInUseToken => 'Use an access token instead';
+
+  @override
+  String get hermesSignInUsePassword => 'Use a username and password';
+
+  @override
+  String get hermesSignInToken => 'Access token';
+
+  @override
+  String get hermesSignInTokenHint =>
+      'HERMES_DASHBOARD_SESSION_TOKEN on the machine';
+
+  @override
+  String get hermesSignInWorking => 'Signing in…';
+
+  @override
+  String get hermesSignInBrowserWaiting =>
+      'Finish signing in in your browser, then come back here.';
+
+  @override
+  String get hermesSignInEmpty => 'Enter your username and password.';
+
+  @override
+  String get hermesSignInRefused =>
+      'Hermes did not accept that username and password.';
+
+  @override
+  String get hermesSignInTokenRefused => 'Hermes did not accept that token.';
+
+  @override
+  String get hermesSignInRateLimited =>
+      'Too many tries. Wait a minute and try again.';
+
+  @override
+  String get hermesSignInCancelled =>
+      'The sign-in in the browser was not finished. Try again.';
+
+  @override
+  String get hermesSignInNoOptions =>
+      'This Hermes offers no sign-in this app can use. Turn on Web Access sign-in on the machine.';
+
+  @override
+  String get hermesSignInFailed => 'Signing in did not work. Try again.';
+
+  @override
+  String get hermesSignInOtherAddress => 'Use another address';
+
+  @override
+  String get hermesSignInBrowserDoneTitle => 'Signed in';
+
+  @override
+  String get hermesSignInBrowserDoneMessage =>
+      'You can go back to botbotbot now.';
+
+  @override
+  String get hermesSignedOutMessage => 'Sign in again to continue.';
 }

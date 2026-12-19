@@ -201,5 +201,12 @@ class HermesCredentialStore {
     }
   }
 
-  Future<void> clear() => DeviceTokenStore.forServer(machine, _storage).clear();
+  /// Forgets the sign-in, in the active slot too when the machine is the
+  /// active one (the machine's slot falls back to it).
+  Future<void> clear() async {
+    await DeviceTokenStore.forServer(machine, _storage).clear();
+    if (await ServerStore(_storage).readUrl() == machine) {
+      await DeviceTokenStore(_storage).clear();
+    }
+  }
 }

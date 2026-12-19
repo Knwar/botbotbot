@@ -87,11 +87,15 @@ final class HermesSocketRefused implements Exception {
 ///
 /// - [call] sends a request and completes with its `result`, or throws
 ///   [HermesRpcError] (its `error`), [HermesTimeout], [HermesSocketClosed]
-///   (the socket dropped first; whether Hermes ran it is not known).
+///   (the socket dropped first; whether Hermes ran it is not known), or
+///   [HermesUnreachable] (the socket could not open; it keeps trying with
+///   backoff, and a new call tries at once).
 /// - [events] carries every `event` notification.
 /// - It authenticates with the access token in `?token=` (the token
 ///   [HermesRest] holds; a refused upgrade asks [onRefused] to check and
-///   renew it, then tries again).
+///   renew it, then tries again). When there is no sign-in any more (no
+///   token, or [onRefused] throws [HermesSignedOut]) it stops trying and
+///   goes back to idle: the next [call] starts again.
 /// - `gateway.ping` every [heartbeatInterval] when `gateway.ready` says
 ///   `heartbeat: true`; no answer within [heartbeatDeadline] drops the
 ///   socket. A dropped socket reconnects with backoff.
@@ -128,7 +132,9 @@ class HermesSocket implements BackgroundPausable {
   final HermesSocketConnector _connect;
   final Backoff _backoff;
 
-  final _states = StreamController<HermesSocketState>.broadcast(sync: true);
+  // Not sync: a listener that awaits a state must not run inside the add
+  // (it may change the state again).
+  final _states = StreamController<HermesSocketState>.broadcast();
   final _events = StreamController<HermesEvent>.broadcast();
   final _serverRequests = StreamController<HermesServerRequest>.broadcast();
 
@@ -143,6 +149,10 @@ class HermesSocket implements BackgroundPausable {
 
   /// The last failure that kept the socket from opening (for logs).
   Object? lastError;
+
+  /// The last try to open failed (not a drop of an open socket): calls
+  /// waiting for it fail as unreachable instead of waiting for the next.
+  bool _openFailed = false;
 
   HermesSocketState get state => _state;
   Stream<HermesSocketState> get states => _states.stream;
@@ -167,6 +177,10 @@ class HermesSocket implements BackgroundPausable {
     final limit = timeout ?? requestTimeout;
     final watch = Stopwatch()..start();
     final conn = await _readyConnection(limit);
+    if (conn.closed.isCompleted) {
+      // Dropped or closed while this call waited for its turn: not sent.
+      throw HermesSocketClosed(_closed ? 'closed' : 'the socket closed');
+    }
     final left = limit - watch.elapsed;
     final id = ++_nextId;
     final done = Completer<Object?>();
@@ -238,13 +252,17 @@ class HermesSocket implements BackgroundPausable {
     final open = _conn;
     if (_state == HermesSocketState.ready && open != null) return open;
     _start();
+    // Waiting out a backoff: a call tries again now.
+    if (_state == HermesSocketState.waiting) _wakeUp();
     try {
       await states
           .firstWhere(
             (s) =>
                 s == HermesSocketState.ready ||
                 s == HermesSocketState.closed ||
-                s == HermesSocketState.paused,
+                s == HermesSocketState.paused ||
+                s == HermesSocketState.idle ||
+                (s == HermesSocketState.waiting && _openFailed),
           )
           .timeout(timeout);
     } on TimeoutException {
@@ -256,6 +274,12 @@ class HermesSocket implements BackgroundPausable {
       throw const HermesSocketClosed('closed');
     }
     final conn = _conn;
+    if (_state == HermesSocketState.idle && lastError is HermesSignedOut) {
+      throw lastError! as HermesSignedOut;
+    }
+    if (_state == HermesSocketState.waiting && _openFailed) {
+      throw HermesUnreachable('the socket could not open ($lastError)');
+    }
     if (_state != HermesSocketState.ready || conn == null) {
       throw HermesSocketClosed(
         _paused ? 'paused for the background' : 'closed',
@@ -272,9 +296,11 @@ class HermesSocket implements BackgroundPausable {
 
   Future<void> _run() async {
     var attempt = 0;
+    var signedOut = false;
     while (!_closed && !_paused) {
       _setState(HermesSocketState.connecting);
       var refusedAgain = false;
+      var opened = false;
       try {
         final token = await _token();
         if (token == null) throw const HermesSignedOut('not signed in');
@@ -293,6 +319,7 @@ class HermesSocket implements BackgroundPausable {
         _ready = conn.readyPayload;
         lastError = null;
         attempt = 0;
+        opened = true;
         _setState(HermesSocketState.ready);
         if (conn.readyPayload['heartbeat'] == true) conn.startHeartbeat();
         await conn.closed.future;
@@ -301,9 +328,17 @@ class HermesSocket implements BackgroundPausable {
         // A refused upgrade: the token may have expired. Retry at once when
         // it was renewed; otherwise back off like any other failure.
         final onRefused = _onRefused;
-        if (onRefused != null && await onRefused().catchError((_) => false)) {
-          refusedAgain = true;
+        try {
+          refusedAgain = onRefused != null && await onRefused();
+        } on HermesSignedOut catch (s) {
+          lastError = s;
+          signedOut = true;
+        } on Object {
+          // Could not check: back off and try again.
         }
+      } on HermesSignedOut catch (e) {
+        lastError = e;
+        signedOut = true;
       } on Object catch (e) {
         lastError = e;
       }
@@ -312,7 +347,13 @@ class HermesSocket implements BackgroundPausable {
       _ready = null;
       conn?.finish(const HermesSocketClosed('the socket closed'));
       if (_closed || _paused) break;
+      if (signedOut) {
+        // Nothing to connect with: callers waiting for ready are told now.
+        _setState(HermesSocketState.idle);
+        return;
+      }
       if (refusedAgain) continue;
+      _openFailed = !opened;
       _setState(HermesSocketState.waiting);
       await _sleep(_backoff.delay(attempt++));
     }
@@ -480,6 +521,11 @@ class _Connection {
   /// Ends this connection: pending calls fail with [why].
   void finish(HermesException why) {
     if (closed.isCompleted) return;
+    // Calls made from here on wait for the next connection.
+    if (owner._conn == this) {
+      owner._conn = null;
+      owner._ready = null;
+    }
     _heartbeat?.cancel();
     for (final w in pending.values) {
       if (!w.isCompleted) w.completeError(why);
