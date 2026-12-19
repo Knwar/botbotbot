@@ -174,6 +174,26 @@ void main() {
       expect(find.text('Quill is thinking…'), findsNothing);
     });
 
+    testWidgets('a bot that could not answer says so', (tester) async {
+      await pump(
+        tester,
+        (o) => {
+          'messages': [
+            said(1, null, 'What should we launch?'),
+            said(2, 'scout', 'The beta first.'),
+            // The backend's line for quill's failed turn.
+            said(3, 'quill', ''),
+          ],
+          'thinking': <String>[],
+          'latestSeq': 3,
+        },
+      );
+
+      expect(find.text('The beta first.'), findsOneWidget);
+      expect(find.text("Quill couldn't answer."), findsOneWidget);
+      expect(find.text('Quill is thinking…'), findsNothing);
+    });
+
     testWidgets('sending posts the text and shows it', (tester) async {
       final companion = await pump(
         tester,

@@ -2456,6 +2456,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String chatsRoomCouldNotAnswer(String bot) {
+    return '$bot couldn\'t answer.';
+  }
+
+  @override
   String get chatsRoomComposerHint => 'Message the room';
 
   @override

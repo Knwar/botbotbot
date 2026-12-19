@@ -20,5 +20,5 @@ compose up -d --wait caddy
 echo "== a phone's calls, from a client on the backend network, through the front"
 compose run --rm -T front-test || fail "front client"
 
-compose stop caddy >/dev/null
+compose rm -sf caddy >/dev/null 2>&1
 echo "PASS"

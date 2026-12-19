@@ -39,9 +39,31 @@ List<String> _members(Map<String, Object?> room) => [
 typedef _Message = ({int seq, String? author, String text, String? at});
 
 /// Chat messages, and which bots are mid-turn, from log events.
+///
+/// Turn events name a bot by its member id (its handle in the room: the main
+/// bot is `hermes`); a bot's messages also carry its profile, which is the
+/// bot id the app uses.
+///
+/// A bot's turn that failed (`turn.failed`: its model refused, it ran out
+/// of time, its gateway could not take it) is a message from that bot with
+/// empty text, so the room shows that it could not answer instead of
+/// nothing. A bot's real message is never empty: one with no text is
+/// dropped.
 ({List<_Message> messages, List<String> thinking, int latestSeq}) _readLog(
   List<Map<String, Object?>> events,
 ) {
+  final profiles = <String, String>{
+    for (final e in events)
+      if (str(e['kind']) == 'message.member')
+        ?str(obj(e['payload'])['member_id']): ?str(obj(e['actor'])['profile']),
+  };
+  String? botOf(Map<String, Object?> payload) {
+    if (str(payload['profile']) case final profile?) return profile;
+    final id = str(payload['member_id']);
+    if (id == null) return null;
+    return profiles[id] ?? (id == handleOf(defaultBotId) ? defaultBotId : id);
+  }
+
   final messages = <_Message>[];
   final turns = <String, bool>{};
   var latest = 0;
@@ -51,27 +73,25 @@ typedef _Message = ({int seq, String? author, String text, String? at});
     final kind = str(e['kind']) ?? '';
     final actor = obj(e['actor']);
     final payload = obj(e['payload']);
-    if (kind == 'message.user' || kind == 'message.member') {
+    final at = isoOf(e['created_at']);
+    if (kind == 'message.user') {
       final text = payload['text'] is String ? payload['text']! as String : '';
-      if (kind == 'message.member' && text.trim() == '(pass)') continue;
-      final who = kind == 'message.user'
-          ? null
-          : str(actor['profile']) ?? str(payload['member_id']);
-      messages.add((
-        seq: seq,
-        author: who,
-        text: text,
-        at: isoOf(e['created_at']),
-      ));
+      messages.add((seq: seq, author: null, text: text, at: at));
+    } else if (kind == 'message.member') {
+      final text = payload['text'] is String ? payload['text']! as String : '';
+      final who = str(actor['profile']) ?? botOf(payload);
       if (who != null) turns[who] = false;
+      if (text.trim() == '(pass)' || text.trim().isEmpty) continue;
+      messages.add((seq: seq, author: who, text: text, at: at));
     } else if (kind == 'turn.started') {
-      final who = str(payload['profile']) ?? str(payload['member_id']);
-      if (who != null) turns[who] = true;
-    } else if (kind == 'turn.settled' ||
-        kind == 'turn.failed' ||
-        kind == 'turn.cancelled') {
-      final who = str(payload['profile']) ?? str(payload['member_id']);
-      if (who != null) turns[who] = false;
+      if (botOf(payload) case final who?) turns[who] = true;
+    } else if (kind == 'turn.failed') {
+      if (botOf(payload) case final who?) {
+        turns[who] = false;
+        messages.add((seq: seq, author: who, text: '', at: at));
+      }
+    } else if (kind == 'turn.settled' || kind == 'turn.cancelled') {
+      if (botOf(payload) case final who?) turns[who] = false;
     }
   }
   return (

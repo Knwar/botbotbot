@@ -1,0 +1,26 @@
+# Overlay for deploy/test/e2e.sh, on top of compose.yaml and compose.test.yaml:
+# publishes Web Access, the push relay and ntfy on this computer's loopback
+# only, so the app's live smokes (app/tool/hermes_live/) can reach them, and
+# gives the test helpers in test/e2e/ to Hermes. Test use only.
+services:
+  hermes:
+    environment:
+      # A deployment token for the token sign-in smoke and the seed chat.
+      # e2e.sh makes a new one each run.
+      HERMES_DASHBOARD_SESSION_TOKEN: ${E2E_TOKEN:?e2e.sh sets E2E_TOKEN}
+    volumes:
+      - ./test/e2e:/e2e:ro
+
+  relay:
+    # Hermes is in the relay's network, so its port is published here.
+    ports:
+      - 127.0.0.1:${E2E_WEB_PORT:-48120}:9120   # Web Access
+      - 127.0.0.1:${E2E_RELAY_PORT:-48088}:8088   # the push relay
+    environment:
+      # The phone (the smoke) reads ntfy on loopback, so that is the address
+      # its topics are registered with.
+      NTFY_PUBLIC_URL: http://127.0.0.1:${E2E_NTFY_PORT:-48080}
+
+  ntfy:
+    ports:
+      - 127.0.0.1:${E2E_NTFY_PORT:-48080}:80

@@ -89,6 +89,14 @@ void main() {
             lastText: 'Draft is ready',
             lastAuthor: 'quill',
           ),
+          // Its last line is scout's failed turn.
+          room(
+            'r2',
+            'Ops room',
+            ['scout', 'quill'],
+            lastText: '',
+            lastAuthor: 'scout',
+          ),
         ],
       ),
     );
@@ -100,6 +108,7 @@ void main() {
     expect(find.text('Needs you'), findsOneWidget);
     expect(find.text('Launch room'), findsOneWidget);
     expect(find.text('Quill: Draft is ready'), findsOneWidget);
+    expect(find.text("Scout couldn't answer."), findsOneWidget);
     expect(find.text('Running 1'), findsOneWidget);
     expect(find.text('Needs you 1'), findsOneWidget);
     // The machine does not answer.

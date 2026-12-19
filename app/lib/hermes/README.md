@@ -141,13 +141,16 @@ never makes up data for a call that has not moved.
 | `GET /tasks`, `POST /bots/{id}/tasks`, `GET\|PATCH\|DELETE /bots/{id}/tasks/{jid}` | `tasks/tasks_handlers.dart` | `/api/cron/jobs` (`profile=all` for the list); `PUT {updates}`, `pause`, `resume`. Notify is the job's `deliver` (`push`, `local`) plus a `[SILENT]` line for "only on changes"; report to chat adds `bot-chat`; the follow-up chat is in `ui_meta.botbotbot.taskChats`. |
 | `POST /bots/{id}/tasks/{jid}/run`, `…/stop`, `…/runs` | same | `trigger` (waits 8 s), `cancel`, `runs`; a run's answer is the last assistant message of its session. |
 | `GET /activity` | `getActivity` | The jobs' live, next and latest runs; webhook runs from `/api/sessions?source=webhook`. |
-| `GET\|POST /rooms`, `DELETE /rooms/{rid}`, `GET\|POST /rooms/{rid}/messages` | `rooms/rooms_handlers.dart` | `groups.list`, `groups.create`, `groups.disband`, `groups.log`, `groups.send`. The room screen reads again on `groups.changed`. |
+| `GET\|POST /rooms`, `DELETE /rooms/{rid}`, `GET\|POST /rooms/{rid}/messages` | `rooms/rooms_handlers.dart` | `groups.list`, `groups.create`, `groups.disband`, `groups.log`, `groups.send`. The room screen reads again on `groups.changed`. A bot's `turn.failed` is a message from it with empty text (a real message is never empty); the room and the chat list show "<bot> couldn't answer". Turn events name a bot by member id (`hermes` for the main bot), mapped back to the bot id. |
 
 What these leave out for now:
 
 - `GET /capabilities`: `push` is `unifiedpush` when the connector is ready
   (`…/setup`); `ntfyUrl` is the machine's host on port 8443 unless set per
-  machine (`push/push_relay_settings.dart`).
+  machine (`push/push_relay_settings.dart`). The machine's setup QR code
+  (`deploy/setup.sh`: `botbotbot://hermes?u=…&relay=…&ntfy=…&hermes_relay=…`)
+  sets them: Add a Hermes machine keeps them for that machine once signed in
+  (`PushRelaySettings.fromLink`); a pasted link works too.
   `chatTransport` reads `chat_stream`; chat itself goes over `/api/ws`
   (`HermesChatGateway`).
 - Bots: Hermes installs a new profile's plugins from the network; the app

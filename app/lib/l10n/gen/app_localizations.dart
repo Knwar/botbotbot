@@ -3856,6 +3856,12 @@ abstract class AppLocalizations {
   /// **'{bot} is thinking…'**
   String chatsRoomThinking(String bot);
 
+  /// In a room, or as a room's last line in the chat list: this bot's turn failed (its model or its gateway could not take it), so it said nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'{bot} couldn\'t answer.'**
+  String chatsRoomCouldNotAnswer(String bot);
+
   /// Composer hint in a room.
   ///
   /// In en, this message translates to:

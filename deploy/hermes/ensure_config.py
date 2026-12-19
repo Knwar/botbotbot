@@ -5,6 +5,12 @@ Run by seed.sh (the hermes-init service) on every start, with Hermes's own Pytho
     ensure_config.py <config.yaml>
 
 It makes sure that:
+  - the model is written out: `${MODEL_NAME}` and `${MODEL_BASE_URL}` in
+    model.default and model.base_url (deploy/hermes/config.yaml) become the
+    values from deploy/.env. Hermes reads a `${VAR}` of a bot other than the
+    main one from that bot's own .env only, so a bot made by copying the main
+    bot's config would otherwise have no model. Only these placeholders are
+    replaced: a model chosen later, in the app or by hand, is kept;
   - Web Access is on, on every interface of the container, port 9120 (webapp.*);
   - every bot is served by this gateway (gateway.multiplex_profiles);
   - the main bot has both plugins switched on (plugins.enabled), unless the
@@ -15,6 +21,7 @@ A value the user set on purpose is kept when it does not stop the app working
 and said). The file is written only when something changed, with Hermes's own
 YAML library (ruamel.yaml), which keeps comments and layout.
 """
+import os
 import sys
 
 from ruamel.yaml import YAML
@@ -33,6 +40,14 @@ def ensure(cfg):
             changes.append(f"{section}.{key}: {sec.get(key)!r} -> {value!r}")
             sec[key] = value
         return sec
+
+    model = cfg.get("model")
+    if isinstance(model, dict):
+        for key, var in (("default", "MODEL_NAME"), ("base_url", "MODEL_BASE_URL")):
+            value = os.environ.get(var, "")
+            if model.get(key) == "${" + var + "}" and value:
+                model[key] = value
+                changes.append(f"model.{key}: {value!r} (from {var})")
 
     put("webapp", "enabled", True)
     put("webapp", "host", "0.0.0.0")

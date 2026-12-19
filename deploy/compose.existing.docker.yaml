@@ -10,8 +10,10 @@
 # The second line puts your Hermes container on this stack's network, under
 # the names `relay` (for the front, :8444) and `hermes` (set
 # HERMES_WEB_URL=http://hermes:9120, or :9119 for Hermes's dashboard service).
-# The relay then reaches ntfy there too. Run it again after you recreate your
-# Hermes container, and restart the relay (`... restart relay`).
+# The relay then reaches ntfy there too. The relay lives in your Hermes
+# container's network: after you restart that container, restart the relay
+# (`... restart relay`); after you recreate it, run the network line again
+# first. Until then no push goes out.
 
 services:
   relay:

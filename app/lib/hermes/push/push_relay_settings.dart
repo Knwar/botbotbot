@@ -1,8 +1,10 @@
 import 'dart:convert';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/auth/device_token_store.dart';
+import '../auth/hermes_address.dart';
 
 /// Where one Hermes machine's push relay and ntfy are.
 ///
@@ -49,6 +51,53 @@ class PushRelaySettings {
     );
   }
 
+  /// The addresses in a machine's link (its setup QR code, from
+  /// deploy/setup.sh):
+  ///
+  ///     botbotbot://hermes?u=<Web Access>&relay=<relay>&ntfy=<ntfy>
+  ///       &hermes_relay=<the relay as Hermes reaches it>&relay_token=<token>
+  ///
+  /// Each field is optional: one that is missing (or not an http(s) URL)
+  /// takes the bundled stack's value for `u`. Null when the text is not
+  /// such a link or carries none of these fields (the defaults apply then).
+  static PushRelaySettings? fromLink(String text) {
+    final uri = Uri.tryParse(text.trim());
+    if (uri == null || uri.scheme != 'botbotbot' || uri.host != 'hermes') {
+      return null;
+    }
+    final q = uri.queryParameters;
+    final address = HermesAddress.normalize(q['u'] ?? '');
+    if (address == null) return null;
+    String? url(String key) {
+      final v = q[key]?.trim();
+      final u = v == null ? null : Uri.tryParse(v);
+      if (u == null || !(u.scheme == 'http' || u.scheme == 'https')) {
+        return null;
+      }
+      if (u.host.isEmpty) return null;
+      return v!.endsWith('/') ? v.substring(0, v.length - 1) : v;
+    }
+
+    final phoneRelay = url('relay');
+    final hermesRelay = url('hermes_relay');
+    final ntfy = url('ntfy');
+    final token = q['relay_token']?.trim();
+    final registerToken = token == null || token.isEmpty ? null : token;
+    if (phoneRelay == null &&
+        hermesRelay == null &&
+        ntfy == null &&
+        registerToken == null) {
+      return null;
+    }
+    final d = PushRelaySettings.defaultsFor(address);
+    return PushRelaySettings(
+      phoneRelay: phoneRelay ?? d.phoneRelay,
+      hermesRelay: hermesRelay ?? d.hermesRelay,
+      ntfy: ntfy ?? d.ntfy,
+      registerToken: registerToken,
+    );
+  }
+
   Map<String, Object?> toJson() => {
     'phoneRelay': phoneRelay,
     'hermesRelay': hermesRelay,
@@ -56,6 +105,11 @@ class PushRelaySettings {
     'registerToken': ?registerToken,
   };
 }
+
+/// The store the app uses; tests replace it.
+final pushRelaySettingsStoreProvider = Provider<PushRelaySettingsStore>(
+  (ref) => PushRelaySettingsStore(),
+);
 
 /// The machines whose relay is not where [PushRelaySettings.defaultsFor]
 /// says, in secure storage (the register token is a secret).

@@ -5,7 +5,8 @@
 #   - no service publishes a host port except the optional Caddy fallback;
 #   - every long-running service has a healthcheck and CPU/memory limits;
 #   - Hermes is built from the pinned image, the connector from a pinned commit;
-#   - the relay runs as 10000:10000 with a read-only root, in Hermes's network;
+#   - the relay runs as 10000:10000 with a read-only root, and Hermes runs
+#     in the relay's network (aliased hermes on backend);
 #   - the Tailscale front serves only :443 (Web Access), :8443 (ntfy) and
 #     :8444 (relay), no Funnel; with compose.webhooks.yaml also :10000 (the
 #     webhook listener), the only port with Funnel;
@@ -35,7 +36,8 @@ let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => {
   if (!String(h?.build?.additional_contexts?.botbotbot ?? "").endsWith("hermes-plugin/botbotbot")) bad.push("the botbotbot plugin must come from hermes-plugin/botbotbot");
   const re = c.services.relay;
   if (re?.user !== "10000:10000" || re.read_only !== true) bad.push("relay must run as 10000:10000 with read_only");
-  if (re?.network_mode !== "service:hermes") bad.push("relay must share the hermes network (the connector takes http only to localhost)");
+  if (h?.network_mode !== "service:relay") bad.push("hermes must run in the relay network (the connector takes http only to localhost)");
+  if (!(re?.networks?.backend?.aliases ?? []).includes("hermes")) bad.push("the relay network must carry the name hermes on backend");
   const ntfyDeps = c.services.ntfy.depends_on ?? {};
   if (ntfyDeps["ntfy-init"]?.condition !== "service_completed_successfully") bad.push("ntfy must wait for ntfy-init");
   for (const n of ["hermes", "hermes-init", "relay", "ntfy", "tailscale", "caddy"]) if (!c.services[n]) bad.push(`service ${n} is missing`);

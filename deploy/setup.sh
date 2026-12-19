@@ -83,7 +83,9 @@ ensure_env() {
 }
 
 # --- Web Access sign-in (bundled only) -----------------------------------------
-hermes_py() { $COMPOSE run --rm --no-deps -T --entrypoint /opt/hermes/.venv/bin/python hermes "$@" </dev/null; }
+# One-off commands run in the hermes-init service: Hermes's image and home,
+# no network, so they work before the stack is up.
+hermes_py() { $COMPOSE run --rm --no-deps -T --entrypoint /opt/hermes/.venv/bin/python hermes-init "$@" </dev/null; }
 
 signin_is_set() {
   hermes_py -c '
@@ -115,7 +117,7 @@ set_password() {
   [ "${#pw}" -ge 8 ] || die "the password must have 8 characters or more"
   log=$(mktemp)
   if ! printf '%s\n' "$pw" | $COMPOSE run --rm --no-deps -T --user 10000:10000 \
-    --entrypoint /opt/hermes/bin/hermes hermes webapp password --username "$user" --password-stdin >"$log" 2>&1; then
+    --entrypoint /opt/hermes/bin/hermes hermes-init webapp password --username "$user" --password-stdin >"$log" 2>&1; then
     cat "$log" >&2; rm -f "$log"
     die "Hermes did not take the new sign-in"
   fi

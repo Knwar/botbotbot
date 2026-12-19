@@ -15,11 +15,11 @@ mkdir -p "$DATA"
 if [ ! -f "$DATA/config.yaml" ]; then
   cp /seed/config.yaml "$DATA/config.yaml"
   echo "hermes-init: seeded config.yaml from deploy/hermes/config.yaml"
-else
-  # An older or hand-made config: add Web Access, multi-bot mode and the two
-  # plugins if they are missing. Nothing else is touched.
-  "$PY" /seed/ensure_config.py "$DATA/config.yaml"
 fi
+# Writes the model from deploy/.env into a new config; on an older or
+# hand-made one, adds Web Access, multi-bot mode and the two plugins if they
+# are missing. Nothing else is touched (ensure_config.py).
+"$PY" /seed/ensure_config.py "$DATA/config.yaml"
 chown "$UIDGID" "$DATA/config.yaml"
 
 # --- .env: the API server key ----------------------------------------------
@@ -39,6 +39,17 @@ if [ ! -f "$DATA/.env" ]; then
   echo "hermes-init: generated data/hermes/.env with a new API server key"
 fi
 
+# The model key from deploy/.env, in the main bot's .env: a bot made as a
+# copy of the main bot gets it with the rest of its .env (each bot reads its
+# keys from its own .env). Written once; change it later in the app.
+add_model_key() { # add_model_key <.env>
+  case "${MODEL_API_KEY:-}" in "" | none) return ;; esac
+  grep -q '^MODEL_API_KEY=' "$1" 2>/dev/null && return
+  printf 'MODEL_API_KEY=%s\n' "$MODEL_API_KEY" >> "$1"
+  echo "hermes-init: MODEL_API_KEY from deploy/.env added to $1"
+}
+add_model_key "$DATA/.env"
+
 # Profiles placed under data/hermes/profiles/<name>/ by hand (for example the
 # eval profile) get their own API server key.
 for dir in "$DATA"/profiles/*/; do
@@ -47,6 +58,7 @@ for dir in "$DATA"/profiles/*/; do
   umask 077
   key=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')
   echo "API_SERVER_KEY=$key" > "$dir/.env"
+  add_model_key "$dir/.env" >/dev/null
   chown "$UIDGID" "$dir/.env"
   chmod 600 "$dir/.env"
   echo "hermes-init: generated an API server key for profile $(basename "$dir")"

@@ -345,12 +345,17 @@ Future<void> _run() async {
       for (final m in page.messages)
         '${m.seq} ${m.author ?? 'you'}: ${short(m.text)}',
     ]);
-    // Every bot that answered is in the log. On Hermes 1.0.3 a bot the
-    // default gateway multiplexes can end its room turn with
-    // `runtime_draining` (the room log's turn.failed), so only the default
-    // bot is required here.
+    // Both bots answered. A failed turn (the room log's turn.failed) is a
+    // line with no text, which the room shows as "<bot> couldn't answer":
+    // it does not count. (A home others may write to made the second bot's
+    // turns fail with `runtime_draining`; deploy/hermes/seed.sh keeps it
+    // go-w.)
+    final answered = {
+      for (final m in page.messages)
+        if (m.author != null && m.text.trim().isNotEmpty) m.author,
+    };
     log('room authors', authors());
-    expect(authors(), contains('default'));
+    expect(answered, containsAll(['default', 'scout']));
     log(
       'groups.changed',
       '${changed.length} events, first: ${changed.firstOrNull}',

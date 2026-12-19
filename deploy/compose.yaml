@@ -45,6 +45,12 @@ services:
     user: "0:0"
     network_mode: none
     restart: "no"
+    # Written into a new config.yaml and .env (seed.sh); later changes are
+    # made in the app, or in data/hermes by hand.
+    environment:
+      MODEL_BASE_URL: ${MODEL_BASE_URL:?set MODEL_BASE_URL in deploy/.env}
+      MODEL_NAME: ${MODEL_NAME:?set MODEL_NAME in deploy/.env}
+      MODEL_API_KEY: ${MODEL_API_KEY:-none}
     volumes:
       - ${HERMES_DATA_DIR:-./data/hermes}:/opt/data
       - ./hermes:/seed:ro
@@ -57,32 +63,24 @@ services:
     depends_on:
       hermes-init:
         condition: service_completed_successfully
+      relay:
+        condition: service_started
     restart: unless-stopped
     environment:
       HERMES_UID: "10000"
       HERMES_GID: "10000"
-      MODEL_BASE_URL: ${MODEL_BASE_URL:?set MODEL_BASE_URL in deploy/.env}
-      MODEL_NAME: ${MODEL_NAME:?set MODEL_NAME in deploy/.env}
-      MODEL_API_KEY: ${MODEL_API_KEY:-none}
       # Web Access as the phone reaches it (through the front, over https).
       # Hermes checks a browser's Origin against it and builds sign-in
       # redirects from it.
       HERMES_DASHBOARD_PUBLIC_URL: ${PUBLIC_URL:-https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}}
     volumes:
       - ${HERMES_DATA_DIR:-./data/hermes}:/opt/data
-    # `relay` is the push relay, which runs in this container's network (see
-    # the relay service): the front reaches it as relay:8088.
-    networks:
-      backend:
-        aliases: [relay]
-    # A model server on this computer (oMLX, Ollama, LM Studio, ...): bots
-    # reach it at http://host.docker.internal:<port>/v1, not localhost, which
-    # is this container. Docker Desktop has the name already; this line gives
-    # it on Linux too. The server must listen on 0.0.0.0, not 127.0.0.1.
-    extra_hosts: ["host.docker.internal:host-gateway"]
-    # 9120 Web Access (the front), 8088 the relay, 8644 the webhook listener
-    # (published only with compose.webhooks.yaml), 8642 the API server (evals).
-    expose: ["9120", "8088", "8644", "8642"]
+    # Hermes runs in the relay's network (see the relay service), so the
+    # connector reaches the relay at http://127.0.0.1:8088, and the rest of
+    # the stack reaches Hermes as hermes:9120. The relay holds the network
+    # because Hermes restarts more often (a new sign-in, an update): a
+    # container that joins another's network loses it when that one restarts.
+    network_mode: "service:relay"
     healthcheck:
       test:
         - CMD
@@ -144,7 +142,7 @@ services:
 
   # The push relay (relay/): takes the pushes of Hermes's mobile connector
   # (POST /notify) and posts them, still sealed, to each phone's UnifiedPush
-  # topic on ntfy. It shares Hermes's network, so the connector reaches it at
+  # topic on ntfy. Hermes shares its network, so the connector reaches it at
   # http://127.0.0.1:8088: the connector takes plain http only to localhost.
   # Phones register their topic through the front (:8444). It writes to
   # ntfy as the write-only `relay` user (ntfy-init).
@@ -157,12 +155,22 @@ services:
     read_only: true
     cap_drop: [ALL]
     restart: unless-stopped
-    network_mode: "service:hermes"
     depends_on:
-      hermes:
-        condition: service_started
       ntfy:
         condition: service_healthy
+    # This network is Hermes's too: `hermes` is its name on it, for the front.
+    networks:
+      backend:
+        aliases: [hermes]
+    # A model server on this computer (oMLX, Ollama, LM Studio, ...): bots
+    # reach it at http://host.docker.internal:<port>/v1, not localhost, which
+    # is this container. Docker Desktop has the name already; this line gives
+    # it on Linux too. The server must listen on 0.0.0.0, not 127.0.0.1.
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    # 8088 the relay; Hermes's ports: 9120 Web Access (the front), 8644 the
+    # webhook listener (published only with compose.webhooks.yaml), 8642 the
+    # API server (evals).
+    expose: ["8088", "9120", "8644", "8642"]
     environment:
       PORT: "8088"
       NTFY_PUBLIC_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443

@@ -33,14 +33,16 @@ services:
       retries: 10
       start_period: 5s
 
-  hermes:
-    depends_on:
-      fake-model:
-        condition: service_healthy
+  hermes-init:
     environment:
       MODEL_BASE_URL: http://fake-model:8080/v1
       MODEL_NAME: fake-model
       MODEL_API_KEY: fake-model-needs-no-key
+
+  hermes:
+    depends_on:
+      fake-model:
+        condition: service_healthy
 
   tailscale:
     profiles: [never-in-tests]

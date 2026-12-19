@@ -14,6 +14,7 @@ import '../../../hermes/auth/loopback_redirect.dart';
 import '../../../hermes/backend/handlers/capabilities_handler.dart'
     show testedHermesMin;
 import '../../../hermes/hermes_errors.dart';
+import '../../../hermes/push/push_relay_settings.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../machine/application/machine_providers.dart';
 import '../../settings/presentation/control_widgets.dart';
@@ -84,6 +85,10 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
   String? _machine;
   HermesSignInOptions? _options;
 
+  /// The relay and ntfy addresses a machine link (scanned or pasted) gave,
+  /// kept for that machine once signed in.
+  ({String address, PushRelaySettings settings})? _linkPush;
+
   @override
   void initState() {
     super.initState();
@@ -116,17 +121,26 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
       return;
     }
     _address.text = address;
-    await _check(address);
+    await _check(text);
     if (mounted && _problem != null) setState(() => _failedScan = text);
   }
 
   /// Looks up what the machine at [input] offers, then shows its sign-in.
+  /// [input] is an address, or a machine link (the setup QR code's text,
+  /// also pasted into the address field), whose relay and ntfy addresses
+  /// are kept for the sign-in.
   Future<void> _check(String input) async {
     if (_busy != null) return;
-    final address = HermesAddress.normalize(input);
+    final address =
+        HermesAddress.fromScan(input) ?? HermesAddress.normalize(input);
     if (address == null) {
       setState(() => _problem = _Problem.address);
       return;
+    }
+    final push = PushRelaySettings.fromLink(input);
+    if (push != null) {
+      _linkPush = (address: address, settings: push);
+      _address.text = address;
     }
     setState(() {
       _busy = _Busy.checking;
@@ -171,6 +185,12 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     });
     try {
       await run(_connect, address);
+      final push = _linkPush;
+      if (push != null && push.address == address) {
+        await ref
+            .read(pushRelaySettingsStoreProvider)
+            .write(address, push.settings);
+      }
       if (!mounted) return;
       ref.invalidate(pairedMachinesProvider);
       if (previous != null && previous != address) {
