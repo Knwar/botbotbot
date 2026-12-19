@@ -178,11 +178,14 @@ void main() {
   }
 
   /// Ends the test with the app gone, so the Hermes machine's socket and
-  /// timers stop.
+  /// timers stop. Waits out the retry back-off of calls home made against
+  /// the fake (up to a few seconds, with jitter).
   Future<void> leave(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
     container.dispose();
-    await tester.pump(const Duration(seconds: 1));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
   }
 
   String location() => container
