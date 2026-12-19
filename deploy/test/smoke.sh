@@ -48,7 +48,7 @@ echo "all services healthy in ${elapsed}s (budget 120 s)"
 
 # Every long-running service of the test stack must be up and healthy, not
 # merely started: a service without a healthcheck would pass `--wait` silently.
-for svc in hermes companion ntfy fake-model; do
+for svc in hermes companion relay ntfy fake-model; do
   state=$(docker inspect -f '{{.State.Health.Status}}' "$(compose ps -q "$svc")" 2>/dev/null || echo missing)
   [ "$state" = healthy ] || fail "$svc is $state"
   echo "$svc: healthy"
