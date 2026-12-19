@@ -53,18 +53,19 @@ from that profile's own `plugins/` folder, enabled by that profile's `plugins.en
 it on every bot that should notify:
 
 ```
-hermes plugins install <git url or owner/repo>/hermes-plugin/botbotbot --enable              # default bot
-hermes -p <bot> plugins install <git url or owner/repo>/hermes-plugin/botbotbot --enable     # each other bot
+hermes plugins install Knwar/botbotbot/hermes-plugin/botbotbot --enable           # default bot
+hermes -p <bot> plugins install Knwar/botbotbot/hermes-plugin/botbotbot --enable  # each other bot
 ```
 
-Or copy this folder to `<bot home>/plugins/botbotbot/` (`~/.hermes/plugins/botbotbot/` for the
-default bot, `~/.hermes/profiles/<bot>/plugins/botbotbot/` for the others; only `plugin.yaml` and
-the `*.py` files are needed) and add `botbotbot` to that bot's `plugins.enabled` in `config.yaml`.
-Then restart the gateway.
+(`owner/repo/path` shorthand; for any other Git URL write `<url>#hermes-plugin/botbotbot`.) A
+running gateway loads it at once. Or copy this folder to `<bot home>/plugins/botbotbot/`
+(`~/.hermes/plugins/botbotbot/` for the default bot, `~/.hermes/profiles/<bot>/plugins/botbotbot/`
+for the others; only `plugin.yaml` and the `*.py` files are needed), add `botbotbot` to that bot's
+`plugins.enabled` in `config.yaml`, and restart the gateway.
 
 The plugin must run inside the gateway process (the default, `plugins.isolation: in_process`): it
-reaches the connector's live `push` platform there. Under `plugins.isolation: host` it loads but
-sends nothing.
+reaches the connector's live `push` platform there. Under `plugins.isolation: host` it would load
+but send nothing (the plugin host process has no gateway; from Hermes's source, not tried).
 
 If the connector is missing, disabled or not paired, the plugin sends nothing and logs one line
 saying so. Pairing a phone starts the connector's push platform in the running gateway; no
