@@ -1,0 +1,31 @@
+name: botbotbot
+label: botbotbot
+kind: platform
+version: 0.0.1
+description: >
+  SPIKE. The botbotbot phone app as a Hermes messaging platform: one WebSocket
+  the phone connects to, chat with streaming, approvals and clarify answered
+  from the phone, pushes through ntfy, and an event log for offline catch-up.
+author: botbotbot
+requires_env:
+  - name: BOTBOTBOT_TOKEN
+    description: "Bearer token the phone presents (spike: one shared token)"
+    prompt: "botbotbot phone token"
+    password: true
+optional_env:
+  - name: BOTBOTBOT_PORT
+    description: "Port the phone connects to (default 8765)"
+    prompt: "botbotbot port"
+    password: false
+  - name: BOTBOTBOT_NTFY_URL
+    description: "ntfy server used for pushes (empty: no pushes)"
+    prompt: "ntfy URL"
+    password: false
+  - name: BOTBOTBOT_NTFY_TOPIC
+    description: "ntfy topic the phone subscribes to"
+    prompt: "ntfy topic"
+    password: false
+  - name: BOTBOTBOT_ALLOWED_USERS
+    description: "Allowed phone user ids (spike: phone)"
+    prompt: "allowed users"
+    password: false

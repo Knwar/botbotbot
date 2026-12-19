@@ -1,0 +1,1 @@
+{ "name": "botbotbot", "label": "botbotbot", "description": "Phone app storage (spike)", "api": "api.py", "tab": { "hidden": true } }

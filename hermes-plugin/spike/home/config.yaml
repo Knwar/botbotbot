@@ -1,0 +1,38 @@
+# SPIKE Hermes home (default profile). The model is the scripted fake model, re-streamed word by word.
+model:
+  provider: custom
+  default: fake-model
+  base_url: http://stream-model:8081/v1
+  key_env: MODEL_API_KEY
+approvals:
+  mode: manual
+  timeout: 900
+  cron_mode: deny
+terminal:
+  backend: local
+database:
+  journal_mode: delete
+gateway:
+  multiplex_profiles: true
+streaming:
+  enabled: true
+  transport: edit
+  edit_interval: 0.3
+plugins:
+  enabled: [botbotbot]
+# Design B: the default profile's adapter routes a bot's chats (guild_id = bot) to its profile.
+# Read at gateway start only: a new route needs a restart.
+profile_routes:
+  - name: scout-on-phone
+    platform: botbotbot
+    guild_id: scout
+    profile: scout
+# Web Access on the gateway (management API + the plugin's /api/plugins/botbotbot/ routes).
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120
+# Every approval of this profile (CLI, desktop, api_server runs, other platforms) goes to the phone.
+security:
+  approval:
+    transport: botbotbot

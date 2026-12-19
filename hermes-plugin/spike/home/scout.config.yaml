@@ -1,0 +1,14 @@
+model:
+  provider: custom
+  default: fake-model
+  base_url: http://stream-model:8081/v1
+  key_env: MODEL_API_KEY
+approvals:
+  mode: manual
+  timeout: 900
+streaming:
+  enabled: true
+  transport: edit
+  edit_interval: 0.3
+plugins:
+  enabled: [botbotbot]
