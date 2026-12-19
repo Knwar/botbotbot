@@ -17,30 +17,31 @@ phone is off, or Hermes has nowhere to keep it, it's the plugin.**
 
 ## 1. The plugin
 
-A Hermes platform plugin (`plugins/platforms`-style), Python, in this repo under `hermes-plugin/`.
-One install per Hermes; enabled per bot. Its routes are mounted on Hermes's Web Access listener
-(spike layout (c)), so the phone uses **one address and one login**.
+A small Hermes plugin, Python, in this repo under `hermes-plugin/`. One install per Hermes; enabled
+per bot. Its routes are mounted on Hermes's Web Access listener (spike layout (c)), so the phone uses
+**one address and one login**.
+
+**Chat is not in the plugin.** Hermes's own app channel (`/api/ws`, the one its desktop app uses)
+already does chat, stop, catch-up and answering approvals (see A0). The plugin only does what has to
+happen **while the phone is not connected**, and what Hermes has nowhere to keep.
 
 | # | Job | Why it's in the plugin | Notes |
 |---|---|---|---|
-| P1 | **Chat transport.** The phone is a messaging platform, like Telegram. The bot chat and each side chat are chats of that platform. Replies stream as message edits. | Turns keep running when the phone disconnects (verified live). | Text, images, files, voice notes both ways. |
-| P2 | **Stop, redirect, queue** a reply. | Hermes has these for platforms (`interrupt_session_activity`, busy-text modes interrupt/queue). | **To verify:** choosing stop/queue/redirect per message rather than per bot setting. |
-| P3 | **Event log and catch-up.** Every chat event, approval, task result and inbox change gets a sequence number; a reconnecting phone asks "since N". | Phones drop off; the app must never miss or duplicate. | Verified in the spike. Retention: 30 days or 10k events per bot. |
-| P4 | **Approvals and questions.** Shown with buttons, answerable from the phone or from the notification. | Hermes calls the plugin when a turn needs a human. | Per bot setting: **app chats and tasks only** (default) or **every approval of this bot**, including ones started from Telegram etc. (verified live). |
-| P5 | **Push notifications** through ntfy / UnifiedPush, per registered phone. Payloads **end-to-end encrypted** to the phone's key. | Must happen while the phone sleeps. Hermes has no mobile push. | Hermes Mobile already encrypts previews; we must too. |
-| P6 | **Needs-you inbox:** open approvals, questions, failed tasks, pairing requests. | The one place that sees all of them as they happen. | App reads it; resolving goes through the plugin. |
-| P7 | **Task delivery:** scheduled jobs deliver to the app like they deliver to Telegram; results land in the task's thread and Activity. | Replaces the companion's run collector. | Uses the job's `deliver` target `botbotbot`. |
-| P8 | **Pairing-request watch** for messaging platforms → inbox + push. | Hermes has no pairing event; something has to poll. | 20 s poll, as today. |
-| P9 | **Small storage:** bot pictures and photos, chat backgrounds, task notification choices, registered phones. | Hermes has nowhere to keep these. | Plugin data dir, per Hermes install. |
-| P10 | **Capabilities:** plugin version, Hermes version, which features work. | The app hides what isn't available (same idea as today's probing). | |
-| P11 | **Its own login check** on its routes and sockets. | Hermes doesn't check logins on plugin sockets (found in the spike). | Accept only Hermes sign-in tokens / one-use tickets. |
+| P1 | **Watch for "needs you" moments:** an approval or question waiting, a task finished or failed, a reply arriving in an app chat while no phone is watching, a pairing request. | Nothing on the phone runs while it sleeps. | Observes through hooks; it does **not** take approvals away from where they started. Pairing has no hook, so a 20 s poll, as today. |
+| P2 | **Push** through ntfy / UnifiedPush, per registered phone, payloads **end-to-end encrypted** to the phone's key. | Hermes has no mobile push. | Hermes Mobile already encrypts previews; we must too. |
+| P3 | **Answer from the notification:** approve, deny or reply without opening the app. | A notification action runs in the background and may have no live connection. | One small route that calls Hermes's own resolvers. |
+| P4 | **Needs-you inbox:** what is waiting, across all bots, with seen/handled state. | The one place that saw all of it happen. | If Hermes can list pending approvals itself, the app reads Hermes instead and this shrinks. |
+| P5 | **Small storage:** bot pictures and photos, chat backgrounds, task notification choices, registered phones. | Hermes has nowhere to keep these. | Plugin data dir, per Hermes install. |
+| P6 | **Capabilities:** plugin version, Hermes version, which features work. | The app hides what isn't available. | |
+| P7 | **Its own login check** on its routes. | Hermes doesn't check logins on plugin sockets (found in the spike). | Accept only Hermes sign-in tokens / one-use tickets. |
 
-Not in the plugin: anything Hermes already serves, cross-bot views, management.
+Optional, only if A0's checks fail: the platform-style chat transport from the spike (layout (c)).
 
 ## 2. The app, directly against Hermes
 
 | # | Area | Hermes API | Notes |
 |---|---|---|---|
+| A0 | **Chat:** send, stream, stop, redirect, queue, catch-up after being offline, approvals and questions, photos, slash commands | `/api/ws` JSON-RPC: `prompt.submit`, `session.interrupt`, `session.control`, `session.events.since`, `session.resume`/`detach`, `approval.respond`, `clarify.respond`, `image.attach_bytes`, `commands.catalog`, `slash.exec` | **To verify first (spike 2):** the reply keeps running when the phone drops without saying goodbye; how far back `events.since` reaches; redirect and queue through `session.control`; Web Access sign-in works on the socket from a phone; other files and voice notes. |
 | A1 | **Sign-in** per machine: username and password, your own login provider, Nous account; token in step for scripted setups | `dashboard_auth` native flow (PKCE), cookie-named sign-out | Each phone has its own renewable, revocable login. QR on the machine carries the address. |
 | A2 | Bots: create, clone, rename, hide, persona, memories, delete | `/api/profiles*`, `/api/learning/*` | App enables the plugin and sets its token on a new or cloned bot (clone drops the token). |
 | A3 | Models, sign-in to providers, local model servers, fallbacks, routing | `/api/model*`, `/api/providers/*`, config writes | |
@@ -61,8 +62,9 @@ pinned by contract tests against each supported Hermes version.
 
 - **Stays:** all app screens, the design system, the encrypted on-phone database, the outbox and
   queued messages.
-- **Rewritten:** the app's data and sync layer (~5k lines), chat run handling (~2k), pairing → Hermes
-  sign-in (~1k), cross-bot views (~1k). Plugin: ~2–3k lines of Python plus tests.
+- **Rewritten:** the app's data and sync layer (~5k lines), chat run handling onto `/api/ws` (~2k),
+  pairing → Hermes sign-in (~1k), cross-bot views (~1k). Plugin: ~1–1.5k lines of Python plus tests
+  (smaller now that chat stays in Hermes).
 - **Deleted:** the companion (~14k lines of TypeScript and ~11k of tests), its Docker service, our
   pairing codes and device tokens.
 - **Deploy:** the bundled setup becomes Hermes + the plugin preinstalled + ntfy + Tailscale publishing
@@ -77,8 +79,8 @@ pinned by contract tests against each supported Hermes version.
    *Recommended.*
 2. **Require Hermes's multi-bot mode** (`gateway.multiplex_profiles`), so one route serves every bot.
    Without it, only the main bot works. *Recommended.*
-3. **Approvals default:** app chats and tasks go to the phone; others stay where they started, with a
-   per-bot switch for "send every approval to my phone". *Recommended.*
+3. **Approvals:** the plugin only *notifies*; approvals stay answerable wherever they started (Telegram,
+   desktop, phone). A per-bot switch adds pushes for approvals started outside the app. *Recommended.*
 4. **End-to-end encrypted push payloads.** *Recommended* (matches Hermes Mobile).
 5. **Reaching Hermes from the phone:** Tailscale first (no public exposure); public HTTPS address as
    an advanced option. *Recommended.*
@@ -90,11 +92,11 @@ pinned by contract tests against each supported Hermes version.
 
 ## 5. Build order once approved
 
-1. Plugin skeleton hardened from the spike: P1, P3, P11, P10 (chat works end to end on one bot).
-2. App: Hermes sign-in (A1) and chat over the plugin; bot list (A2).
-3. P4–P6: approvals, questions, inbox, encrypted push.
-4. P2 stop/redirect/queue, P7 task delivery, P8 pairing, P9 storage (pictures, backgrounds).
-5. App management screens moved to Hermes's API (A3–A11), cross-bot views (A12).
-6. Deploy (bundled + existing Hermes), migration notes, delete the companion.
+0. **Spike 2:** prove A0 (chat over Hermes's own app channel) against the real Hermes.
+1. App: Hermes sign-in (A1), bot list (A2) and chat over `/api/ws` (A0) on one bot.
+2. Plugin: P6, P7, P1 and P2: notifications with encrypted push.
+3. P3 answer from the notification, P4 inbox, P5 storage (pictures, backgrounds).
+4. App management screens moved to Hermes's API (A3–A11), cross-bot views (A12).
+5. Deploy (bundled + existing Hermes), migration notes, delete the companion.
 
 Each step is its own branch and is tested against the real pinned Hermes (`hermes-plugin/spike/run.sh`).
