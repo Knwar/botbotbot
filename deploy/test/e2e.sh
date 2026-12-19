@@ -73,10 +73,16 @@ step "front" sh test/front.sh
 
 # Hermes's gateway is up (some smokes restart it: a plugin switched, webhooks
 # turned on).
+# A restart a smoke asked for can begin a moment after its call returned, so
+# the gateway must read running three times in a row (about 6 seconds).
 wait_ready() {
-  local i
+  local i ok=0
   for i in $(seq 1 90); do
-    curl -sf -m 3 "$web/api/status" 2>/dev/null | grep -q '"gateway_state": *"running"' && return 0
+    if curl -sf -m 3 "$web/api/status" 2>/dev/null | grep -q '"gateway_state": *"running"'; then
+      ok=$((ok + 1)); [ "$ok" -ge 3 ] && return 0
+    else
+      ok=0
+    fi
     sleep 2
   done
   echo "Hermes's gateway is not running after 3 minutes" >&2

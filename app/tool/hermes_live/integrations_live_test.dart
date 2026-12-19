@@ -373,67 +373,75 @@ void main() {
     expect(after.any((i) => i.path == libraryFile), isFalse);
   });
 
-  test('webhooks: turn on, add, switch off, remove', () async {
-    var hooks = await client.getWebhooks();
-    log(
-      'GET /webhooks',
-      'enabled=${hooks.enabled} port=${hooks.listenerPort} public=${hooks.publicBaseUrl} routes=${hooks.subscriptions.length} runs=${hooks.runs.length}',
-    );
-    if (!hooks.enabled) {
-      final on = await client.enableWebhooks();
-      log('POST /webhooks/enable', 'restart=${on.restartRequired}');
-      hooks = await client.getWebhooks();
-      expect(hooks.enabled, isTrue);
-    }
-    final created = await client.createWebhook(
-      body: const api.WebhookCreate(
-        name: 'm2-live-hook',
-        prompt: 'Say what arrived: {msg}',
-      ),
-    );
-    log(
-      'POST /webhooks',
-      '${created.webhook.name} path=${created.webhook.path} url=${created.webhook.url} secret=${created.secret.length} chars',
-    );
-    expect(created.secret, isNotEmpty);
-    if (container != null && deliver != null) {
-      final r = await Process.run('docker', [
-        'exec', '-u', '10000', container!, '/opt/hermes/.venv/bin/python', //
-        deliver!, 'm2-live-hook', created.secret,
-      ]);
-      log('delivery', '${r.stdout}'.trim());
-      for (var i = 0; i < 20; i++) {
-        hooks = await client.getWebhooks();
-        if (hooks.runs.any((r) => r.route == 'm2-live-hook')) break;
-        await Future<void>.delayed(const Duration(milliseconds: 500));
-      }
-      final run = hooks.runs.firstWhere((r) => r.route == 'm2-live-hook');
-      log('webhook run', '${run.botId} ${run.startedAt} "${run.preview}"');
-      expect(
-        hooks.subscriptions
-            .firstWhere((s) => s.name == 'm2-live-hook')
-            .lastRunAt,
-        run.startedAt,
+  test(
+    'webhooks: turn on, add, switch off, remove',
+    timeout: const Timeout(Duration(minutes: 4)),
+    () async {
+      var hooks = await client.getWebhooks();
+      log(
+        'GET /webhooks',
+        'enabled=${hooks.enabled} port=${hooks.listenerPort} public=${hooks.publicBaseUrl} routes=${hooks.subscriptions.length} runs=${hooks.runs.length}',
       );
-    }
-    final off = await client.setWebhookEnabled(
-      name: 'm2-live-hook',
-      body: const api.SetWebhookEnabledRequest(enabled: false),
-    );
-    expect(off.enabled, isFalse);
-    hooks = await client.getWebhooks();
-    expect(
-      hooks.subscriptions.firstWhere((s) => s.name == 'm2-live-hook').enabled,
-      isFalse,
-    );
-    await client.deleteWebhook(name: 'm2-live-hook');
-    hooks = await client.getWebhooks();
-    log(
-      'DELETE /webhooks/m2-live-hook',
-      'routes left ${hooks.subscriptions.length}',
-    );
-    expect(hooks.subscriptions.any((s) => s.name == 'm2-live-hook'), isFalse);
-  });
+      if (!hooks.enabled) {
+        final on = await client.enableWebhooks();
+        log('POST /webhooks/enable', 'restart=${on.restartRequired}');
+        hooks = await client.getWebhooks();
+        expect(hooks.enabled, isTrue);
+      }
+      final created = await client.createWebhook(
+        body: const api.WebhookCreate(
+          name: 'm2-live-hook',
+          prompt: 'Say what arrived: {msg}',
+        ),
+      );
+      log(
+        'POST /webhooks',
+        '${created.webhook.name} path=${created.webhook.path} url=${created.webhook.url} secret=${created.secret.length} chars',
+      );
+      expect(created.secret, isNotEmpty);
+      if (container != null && deliver != null) {
+        final r = await Process.run('docker', [
+          'exec', '-u', '10000', container!, '/opt/hermes/.venv/bin/python', //
+          deliver!, 'm2-live-hook', created.secret,
+        ]);
+        log('delivery', '${r.stdout}'.trim());
+        // With the listener newly on, Hermes restarts its gateway once the
+        // delivery's run has drained (even when it said no restart was
+        // needed): wait that out before reading the run back.
+        await waitOutRestart();
+        for (var i = 0; i < 20; i++) {
+          hooks = await client.getWebhooks();
+          if (hooks.runs.any((r) => r.route == 'm2-live-hook')) break;
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+        final run = hooks.runs.firstWhere((r) => r.route == 'm2-live-hook');
+        log('webhook run', '${run.botId} ${run.startedAt} "${run.preview}"');
+        expect(
+          hooks.subscriptions
+              .firstWhere((s) => s.name == 'm2-live-hook')
+              .lastRunAt,
+          run.startedAt,
+        );
+      }
+      final off = await client.setWebhookEnabled(
+        name: 'm2-live-hook',
+        body: const api.SetWebhookEnabledRequest(enabled: false),
+      );
+      expect(off.enabled, isFalse);
+      hooks = await client.getWebhooks();
+      expect(
+        hooks.subscriptions.firstWhere((s) => s.name == 'm2-live-hook').enabled,
+        isFalse,
+      );
+      await client.deleteWebhook(name: 'm2-live-hook');
+      hooks = await client.getWebhooks();
+      log(
+        'DELETE /webhooks/m2-live-hook',
+        'routes left ${hooks.subscriptions.length}',
+      );
+      expect(hooks.subscriptions.any((s) => s.name == 'm2-live-hook'), isFalse);
+    },
+  );
 
   test('usage: every bot, one bot', () async {
     final u = await client.getUsage(days: 7);
@@ -445,4 +453,39 @@ void main() {
     final one = await client.getUsage(bot: second);
     expect(one.bots.single.botId, second);
   });
+}
+
+/// Waits up to 40 s for Hermes's gateway to go down for a restart, then until
+/// it reads running three times in a row. Returns at once after 40 s if no
+/// restart came.
+Future<void> waitOutRestart() async {
+  final status = Dio(BaseOptions(baseUrl: address));
+  Future<bool> running() async {
+    try {
+      final r = await status.get<Map<String, dynamic>>('/api/status');
+      return r.data?['gateway_state'] == 'running';
+    } on DioException {
+      return false;
+    }
+  }
+
+  final watch = Stopwatch()..start();
+  var wentDown = false;
+  while (watch.elapsed < const Duration(seconds: 40)) {
+    if (!await running()) {
+      wentDown = true;
+      break;
+    }
+    await Future<void>.delayed(const Duration(seconds: 1));
+  }
+  if (!wentDown) {
+    log('restart', 'none within 40 s');
+    return;
+  }
+  var ok = 0;
+  while (ok < 3 && watch.elapsed < const Duration(minutes: 2)) {
+    ok = await running() ? ok + 1 : 0;
+    await Future<void>.delayed(const Duration(seconds: 2));
+  }
+  log('restart', 'gateway back after ${watch.elapsed.inSeconds} s');
 }
