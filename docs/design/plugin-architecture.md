@@ -23,12 +23,14 @@ does.**
 
 | # | Piece | Why | Notes |
 |---|---|---|---|
-| R1 | **A small push relay** (~100–150 lines) next to ntfy: takes the connector's `POST /notify` and forwards it to the phone's UnifiedPush endpoint (ntfy). | Nous's relay sends to Apple/Google push for *their* app; ntfy can't take the connector's request directly. | Payload stays encrypted end to end; the relay only forwards. Needs HTTPS. Pin the tested connector version (2.0.3) with a contract test, since the relay contract isn't published. |
+| R1 | **A small push relay** (`relay/`, ~370 lines) next to ntfy: takes the connector's `POST /notify` and forwards it to the phone's UnifiedPush endpoint (ntfy). Phones register their endpoint under the bot's install key (`POST /register`). | Nous's relay sends to Apple/Google push for *their* app; ntfy can't take the connector's request directly. | Payload stays encrypted end to end; the relay only forwards. The connector takes `https://`, or `http://` to localhost only, so in the home stack the relay shares Hermes's network (`http://127.0.0.1:8088`) and phones reach it through the front (:8444). Pinned to connector 2.0.3 with a contract test ([relay/CONTRACT.md](../../relay/CONTRACT.md)); verified live up to the ntfy topic, not on a phone. |
 | R2 | **Setup** makes sure the connector is installed and enabled on every bot, and pairs each phone with our relay. | Installing it needs network access; our bundled test Hermes failed that install offline. | Bundled image ships it pre-installed. |
-| R3 | **The `botbotbot` Hermes plugin**: pushes what Hermes doesn't: a failed reply (`on_session_end` with `failed`), and a new pairing request from a stranger on Telegram and other chat apps (watches each bot's `{platform}-pending.json`). | Neither Hermes nor the connector pushes these. | Sends through the connector's live `push` adapter (`send(chat_id, content, metadata)`), so it reuses the connector's pairing, relay and encryption. Does nothing if the connector isn't paired. No routes, no storage. |
+| R3 | **The `botbotbot` Hermes plugin** (`hermes-plugin/botbotbot/`): pushes what Hermes doesn't: a failed reply, and a new pairing request from a stranger on Telegram and other chat apps (watches each bot's `{platform}-pending.json`). | Neither Hermes nor the connector pushes these. | Sends through the connector's live `push` adapter (`send(chat_id, content, metadata)`), so it reuses the connector's pairing, relay and encryption; sealed `kind` is `failure` or `pairing`. Does nothing if the connector isn't paired. No routes, no storage. A failed reply is seen two ways: `on_session_end` with `failed`, and, because a provider error ends the turn without `on_session_end`, `api_request_error` followed by Hermes's `failed_turn` row in the transcript. Verified live. |
 
 Failed scheduled tasks: Hermes's scheduler sends its own failure notice to the task's delivery
-targets, so a task that delivers to `push` already notifies on failure (checked on `direct/hermes-plugin`).
+targets, so a task that delivers to `push` already notifies on failure (checked live on
+`direct/hermes-plugin`: a `delivery` push, body "⚠️ Cron '<name>' failed: <error>…"). The app tells
+it from a result by that text or the task's `last_status`; the plugin adds nothing for tasks.
 Still a gap: turns on Telegram and other chat apps aren't pushed unless a setting is switched on.
 
 ## 2. The app, directly against Hermes

@@ -1,3 +1,0 @@
-{ "steps": [
-  { "tool_calls": [{ "name": "clarify", "arguments": { "questions": [{ "question": "Which colour?", "choices": ["red", "blue"] }] } }] },
-  { "content": "Done: clarify2 scenario finished." } ] }

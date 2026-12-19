@@ -77,6 +77,30 @@ jobs:
           OPENAPI_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || 'HEAD~1' }}
         run: pnpm openapi:breaking
 
+  relay:
+    name: Push relay (lint, typecheck, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: relay
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: relay/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: relay/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Lint (eslint)
+        run: pnpm lint
+      - name: Analyze (tsc --noEmit)
+        run: pnpm typecheck
+      - name: Test (vitest)
+        run: pnpm test
+
   companion-image:
     name: Companion image (build, non-root, read-only root)
     runs-on: ubuntu-latest

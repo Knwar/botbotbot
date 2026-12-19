@@ -1,3 +1,0 @@
-{ "steps": [
-  { "tool_calls": [{ "name": "write_file", "arguments": { "path": "/opt/data/spike-report.txt", "content": "spike report body\n" } }] },
-  { "content": "Here is the report.\nMEDIA:/opt/data/spike-report.txt" } ] }

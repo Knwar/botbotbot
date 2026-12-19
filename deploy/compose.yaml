@@ -4,8 +4,8 @@
 #   docker compose up -d --wait
 #
 # One network, `backend`. No service publishes a host port: the phone reaches
-# the companion (443) and ntfy (8443) only through the Tailscale front, on
-# your tailnet. Hermes is reachable only by the companion, on `backend`.
+# the companion (443), ntfy (8443) and the push relay (8444) only through the
+# Tailscale front, on your tailnet. Hermes is reachable only by the companion, on `backend`.
 #
 # Images are pinned by tag and digest, never `latest`. HERMES_IMAGE exists for
 # the nightly run against a newer Hermes; leave it unset at home.
@@ -64,13 +64,17 @@ services:
       GATEWAY_HEALTH_URL: http://127.0.0.1:8642
     volumes:
       - ./data/hermes:/opt/data
-    networks: [backend]
+    # `relay` is the push relay, which runs in this container's network (see
+    # the relay service): the front reaches it as relay:8088.
+    networks:
+      backend:
+        aliases: [relay]
     # A model server on this computer (oMLX, Ollama, LM Studio, ...): bots
     # reach it at http://host.docker.internal:<port>/v1, not localhost, which
     # is this container. Docker Desktop has the name already; this line gives
     # it on Linux too. The server must listen on 0.0.0.0, not 127.0.0.1.
     extra_hosts: ["host.docker.internal:host-gateway"]
-    expose: ["8642", "9119"]
+    expose: ["8642", "9119", "8088"]
     healthcheck:
       test:
         - CMD
@@ -187,8 +191,52 @@ services:
           cpus: "0.5"
           memory: 128m
 
+  # The push relay (relay/): takes the pushes of Hermes's mobile connector
+  # (POST /notify) and posts them, still sealed, to each phone's UnifiedPush
+  # topic on ntfy. It shares Hermes's network, so the connector reaches it at
+  # http://127.0.0.1:8088: the connector takes plain http only to localhost.
+  # Phones register their topic through the front (:8444). It writes to
+  # ntfy as the write-only `companion` user (ntfy-init).
+  relay:
+    <<: *hardening
+    build:
+      context: ../relay
+    image: botbotbot/relay:dev
+    user: "10000:10000"
+    read_only: true
+    cap_drop: [ALL]
+    restart: unless-stopped
+    network_mode: "service:hermes"
+    depends_on:
+      hermes:
+        condition: service_started
+      ntfy:
+        condition: service_healthy
+    environment:
+      PORT: "8088"
+      NTFY_PUBLIC_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
+      NTFY_URL: http://ntfy:80
+      NTFY_USER: ${NTFY_COMPANION_PASSWORD:+companion}
+      NTFY_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
+      # Optional: when set, a phone needs it to register (relay/README.md).
+      REGISTER_TOKEN: ${RELAY_REGISTER_TOKEN:-}
+    volumes:
+      - relay-data:/var/lib/relay
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8088/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 96m
+
   # The TLS front (ADR-5): a node on your tailnet with a ts.net certificate.
-  # serve.json maps :443 to the companion and :8443 to ntfy, and nothing else.
+  # serve.json maps :443 to the companion, :8443 to ntfy and :8444 to the push
+  # relay, and nothing else.
   # It needs your auth key, so it sits behind the "tailscale" profile, which is
   # on by default via COMPOSE_PROFILES=tailscale in .env.example: set TS_AUTHKEY
   # before starting. Remove or change COMPOSE_PROFILES to boot the rest of the
@@ -199,7 +247,7 @@ services:
     image: tailscale/tailscale:v1.106.5@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387
     hostname: ${TS_HOSTNAME:-botbotbot}
     restart: unless-stopped
-    depends_on: [companion, ntfy]
+    depends_on: [companion, ntfy, relay]
     environment:
       TS_AUTHKEY: ${TS_AUTHKEY:-}
       TS_HOSTNAME: ${TS_HOSTNAME:-botbotbot}
@@ -262,6 +310,7 @@ networks:
 
 volumes:
   companion-db: {}
+  relay-data: {}
   ntfy-cache: {}
   ntfy-auth: {}
   tailscale-state: {}
