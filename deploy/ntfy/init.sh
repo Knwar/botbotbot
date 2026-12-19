@@ -34,4 +34,21 @@ if [ ! -f "$AUTH_FILE" ]; then
   echo "ntfy-init: created the auth database"
 fi
 
-XX
+export NTFY_PASSWORD="$NTFY_RELAY_PASSWORD"
+if ntfy user add --role=user relay >/dev/null 2>&1; then
+  echo "ntfy-init: user relay created"
+else
+  # Already there (an earlier start, or a changed password in .env).
+  ntfy user change-pass relay >/dev/null
+  echo "ntfy-init: user relay already existed; password set from .env"
+fi
+unset NTFY_PASSWORD
+
+ntfy access relay 'up*' write-only >/dev/null
+echo "ntfy-init: relay may write to up*, nothing else"
+
+# Stacks from before the relay rename had a `companion` user with the same
+# rights. Nothing uses it now.
+if ntfy user del companion >/dev/null 2>&1; then
+  echo "ntfy-init: removed the old companion user"
+fi

@@ -83,12 +83,13 @@ ensure_env() {
 }
 
 # --- Web Access sign-in (bundled only) -----------------------------------------
-hermes_py() { $COMPOSE run --rm --no-deps -T --entrypoint /opt/hermes/.venv/bin/python hermes "$@"; }
+hermes_py() { $COMPOSE run --rm --no-deps -T --entrypoint /opt/hermes/.venv/bin/python hermes "$@" </dev/null; }
 
 signin_is_set() {
   hermes_py -c '
-import sys, yaml
-cfg = yaml.safe_load(open("/opt/data/config.yaml")) or {}
+import sys
+from ruamel.yaml import YAML
+cfg = YAML(typ="safe").load(open("/opt/data/config.yaml")) or {}
 b = ((cfg.get("dashboard") or {}).get("basic_auth") or {})
 sys.exit(0 if b.get("username") and (b.get("password_hash") or b.get("password")) else 1)'
 }
@@ -97,7 +98,7 @@ set_password() {
   user=${WEB_USER:-admin}
   shown=false
   if $from_stdin; then
-    IFS= read -r pw || true
+    pw=$stdin_pw
   elif [ -t 0 ]; then
     printf 'Web Access username [%s]: ' "$user"
     read -r answer; [ -n "$answer" ] && user=$answer
@@ -112,17 +113,21 @@ set_password() {
   fi
   if [ -z "$pw" ]; then pw=$(random 20); shown=true; fi
   [ "${#pw}" -ge 8 ] || die "the password must have 8 characters or more"
-  printf '%s\n' "$pw" | $COMPOSE run --rm --no-deps -T --user 10000:10000 \
-    --entrypoint /opt/hermes/bin/hermes hermes webapp password --username "$user" --password-stdin >/dev/null \
-    || die "Hermes did not take the new sign-in"
+  log=$(mktemp)
+  if ! printf '%s\n' "$pw" | $COMPOSE run --rm --no-deps -T --user 10000:10000 \
+    --entrypoint /opt/hermes/bin/hermes hermes webapp password --username "$user" --password-stdin >"$log" 2>&1; then
+    cat "$log" >&2; rm -f "$log"
+    die "Hermes did not take the new sign-in"
+  fi
+  rm -f "$log"
   say "Web Access sign-in set: user name $user."
   if $shown; then
     say "Password: $pw"
     say "(shown only now; type it into the app when it asks)"
   fi
   if [ -n "$($COMPOSE ps -q hermes 2>/dev/null)" ]; then
-    $COMPOSE restart hermes >/dev/null
-    $COMPOSE up -d --wait >/dev/null
+    $COMPOSE restart hermes </dev/null >/dev/null
+    $COMPOSE up -d --wait </dev/null >/dev/null
     say "Hermes restarted: every phone signs in again."
   fi
 }
@@ -192,9 +197,13 @@ if [ "$action" = qr ]; then
   exit 0
 fi
 
+# Read before any docker command: those read standard input too.
+stdin_pw=
+if $from_stdin; then IFS= read -r stdin_pw || true; fi
+
 ensure_env
 if [ "$mode" = existing ]; then
-  $COMPOSE up -d --build --wait
+  $COMPOSE up -d --build --wait </dev/null
   say "Relay, ntfy and the front are running."
   say "Your Hermes still needs Web Access, the connector and the botbotbot plugin on every bot:"
   say "see docs/design/existing-hermes.md."
@@ -202,12 +211,12 @@ if [ "$mode" = existing ]; then
   exit 0
 fi
 
-$COMPOSE build
-$COMPOSE run --rm -T hermes-init
+$COMPOSE build </dev/null
+$COMPOSE run --rm -T hermes-init </dev/null
 if [ "$action" = password ] || ! signin_is_set; then
   set_password
 fi
 [ "$action" = password ] && exit 0
-$COMPOSE up -d --wait
+$COMPOSE up -d --wait </dev/null
 say "botbotbot is running."
 print_qr

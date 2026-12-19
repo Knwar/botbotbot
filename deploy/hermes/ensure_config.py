@@ -12,12 +12,12 @@ It makes sure that:
 
 A value the user set on purpose is kept when it does not stop the app working
 (another webapp port is not one: the front expects 9120, so it is changed back
-and said). The file is written only when something changed; Hermes writes it
-back from parsed YAML anyway, so comments are not kept then.
+and said). The file is written only when something changed, with Hermes's own
+YAML library (ruamel.yaml), which keeps comments and layout.
 """
 import sys
 
-import yaml
+from ruamel.yaml import YAML
 
 PLUGINS = ["hermes-mobile-app-connector", "botbotbot"]
 
@@ -54,8 +54,12 @@ def ensure(cfg):
 
 
 def main(path):
+    y = YAML()
+    y.preserve_quotes = True
     with open(path, encoding="utf-8") as f:
-        cfg = yaml.safe_load(f) or {}
+        cfg = y.load(f)
+    if cfg is None:
+        cfg = {}
     if not isinstance(cfg, dict):
         print(f"hermes-init: {path} is not a YAML mapping; left as it is", file=sys.stderr)
         return 0
@@ -63,7 +67,7 @@ def main(path):
     if not changes:
         return 0
     with open(path, "w", encoding="utf-8") as f:
-        yaml.safe_dump(cfg, f, sort_keys=False, allow_unicode=True)
+        y.dump(cfg, f)
     for c in changes:
         print(f"hermes-init: config.yaml {c}")
     return 0

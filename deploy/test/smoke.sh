@@ -73,8 +73,8 @@ compose exec -T hermes sh -c '
     echo "$p: $(sed -n "s/^version: *//p" /opt/data/plugins/$p/plugin.yaml)"
   done
   /opt/hermes/.venv/bin/python -c "
-import yaml, sys
-c = yaml.safe_load(open(\"/opt/data/config.yaml\"))
+from ruamel.yaml import YAML
+c = YAML(typ=\"safe\").load(open(\"/opt/data/config.yaml\"))
 assert {\"hermes-mobile-app-connector\", \"botbotbot\"} <= set(c[\"plugins\"][\"enabled\"]), c[\"plugins\"]
 assert c[\"webapp\"][\"enabled\"] and c[\"gateway\"][\"multiplex_profiles\"]
 assert c[\"dashboard\"][\"basic_auth\"][\"password_hash\"].startswith(\"scrypt\$\")
