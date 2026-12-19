@@ -55,6 +55,9 @@ dependencies:
   # Library: share or save a bot's file, or open it in another app (a PDF
   # viewer). Android side is androidx only.
   share_plus: 13.3.1
+  # Opens the sealed previews of Hermes's push notifications (AES-256-GCM).
+  # Pure Dart, MIT; no platform code.
+  pointycastle: 4.0.0
 
 dev_dependencies:
   flutter_test:
