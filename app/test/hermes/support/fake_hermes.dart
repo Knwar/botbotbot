@@ -100,6 +100,7 @@ class FakeHermes {
   /// Every HTTP call, as `METHOD /path`.
   final calls = <String>[];
 
+
   /// Every HTTP call as it came.
   final received = <FakeCall>[];
 

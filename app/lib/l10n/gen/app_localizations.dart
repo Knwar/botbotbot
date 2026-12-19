@@ -8499,6 +8499,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in again to continue.'**
   String get hermesSignedOutMessage;
+
+  /// Button on a notification with a question from a bot: type an answer right there.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get notificationActionAnswer;
+
+  /// Hint in the answer field of a question notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer'**
+  String get notificationAnswerHint;
+
+  /// A question notification after its answer was sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer sent'**
+  String get notificationOutcomeAnswered;
+
+  /// Notification when a bot could not finish a reply (shown when its own text could not be read).
+  ///
+  /// In en, this message translates to:
+  /// **'A reply didn\'t finish. Tap to see what happened.'**
+  String get notificationReplyFailedBody;
+
+  /// Notification when a bot waits for input other than an approval or a question (a password, a value).
+  ///
+  /// In en, this message translates to:
+  /// **'Your bot needs something from you. Tap to open it.'**
+  String get notificationInputBody;
+
+  /// Title of a notification about the Hermes machine itself (restarting, back online).
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes'**
+  String get notificationSystemTitle;
+
+  /// Notification about a Hermes restart, when its own text could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes is restarting, or is back.'**
+  String get notificationSystemBody;
+
+  /// Notification when the model provider has no credits left.
+  ///
+  /// In en, this message translates to:
+  /// **'Your bot ran out of credits. Tap to open.'**
+  String get notificationCreditsBody;
+
+  /// Devices screen on a Hermes machine: why only this phone shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Hermes keeps no list of phones. Each phone signs in on its own, and only this one is shown here.'**
+  String get devicesHermesIntro;
+
+  /// Devices screen on a Hermes machine: how this phone signed in.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in with a username and password'**
+  String get devicesHermesPassword;
+
+  /// Devices screen on a Hermes machine: how this phone signed in (browser sign-in).
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in with a login provider'**
+  String get devicesHermesBrowser;
+
+  /// Devices screen on a Hermes machine: how this phone signed in (deployment token).
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in with an access token'**
+  String get devicesHermesToken;
+
+  /// Devices screen on a Hermes machine: the account this phone signed in as.
+  ///
+  /// In en, this message translates to:
+  /// **'As {user}'**
+  String devicesHermesUser(String user);
+
+  /// Devices screen on a Hermes machine: how many bots send this phone notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No notifications yet} =1{Notifications from 1 bot} other{Notifications from {count} bots}}'**
+  String devicesHermesNotifications(int count);
+
+  /// Devices screen on a Hermes machine: how other phones are signed out.
+  ///
+  /// In en, this message translates to:
+  /// **'To sign out another phone, sign out on that phone, or change your password on Hermes.'**
+  String get devicesHermesOtherPhones;
+
+  /// Devices screen on a Hermes machine: sign this phone out.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get devicesHermesSignOut;
+
+  /// Confirm title before signing this phone out of a Hermes machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign this phone out?'**
+  String get devicesHermesSignOutTitle;
+
+  /// Confirm message before signing this phone out of a Hermes machine.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone stops getting notifications from this machine and goes back to sign-in. Your bots and chats stay on Hermes.'**
+  String get devicesHermesSignOutMessage;
+
+  /// Toast when signing out of a Hermes machine failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign out. Try again.'**
+  String get devicesHermesSignOutFailed;
 }
 
 class _AppLocalizationsDelegate

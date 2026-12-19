@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../hermes/push/hermes_push_message.dart';
 import 'push_api.dart';
 import 'push_payload.dart';
 import 'push_transport.dart';
@@ -20,10 +21,16 @@ abstract interface class PushNotifier {
   /// The test push of the onboarding checklist.
   Future<void> showTest();
 
-  /// Replaces the notification of an item with what its button press came to.
+  /// A push from a Hermes machine, its sealed preview opened: the bot's
+  /// picture, grouped per bot and chat, with Allow once and Deny on an
+  /// approval and Answer on a question that takes text.
+  Future<void> showHermes(HermesPushMessage push);
+
+  /// Replaces the notification of an item with what its button press came to
+  /// ([choice] null: a typed answer to a question).
   Future<void> showOutcome(
     NotificationPayload target,
-    ActionChoice choice,
+    ActionChoice? choice,
     ActionResult result,
   );
 }
@@ -72,12 +79,17 @@ class PushService extends ChangeNotifier implements PushTransportEvents {
     required this._transport,
     required this._api,
     required this._notifier,
+    this._hermes,
     this._testTimeout = const Duration(seconds: 30),
   });
 
   final PushTransport _transport;
   final PushApi? Function() _api;
   final PushNotifier _notifier;
+
+  /// Opens a push from a Hermes machine (through our relay); null when the
+  /// bytes are not one, or no bot's pairing on this phone matches.
+  final Future<HermesPushMessage?> Function(List<int> bytes)? _hermes;
   final Duration _testTimeout;
 
   PushSetupState _state = const PushSetupState();
@@ -220,7 +232,7 @@ class PushService extends ChangeNotifier implements PushTransportEvents {
   /// A push arrived. Unreadable or unknown ones are dropped.
   Future<void> handleMessage(List<int> content) async {
     final push = PushPayload.tryParse(content);
-    if (push == null) return;
+    if (push == null) return _handleHermes(content);
     // Tell the companion first, so a failing notification still counts as
     // delivered; its latency is what the exit test measures.
     unawaited(_ack(push.msgId));
@@ -231,6 +243,26 @@ class PushService extends ChangeNotifier implements PushTransportEvents {
       return;
     }
     await _notifier.showItem(push);
+  }
+
+  Future<void> _handleHermes(List<int> content) async {
+    final open = _hermes;
+    if (open == null) return;
+    final HermesPushMessage? m;
+    try {
+      m = await open(content);
+    } on Object {
+      return;
+    }
+    if (m == null) return;
+    if (m.kind == HermesPushKind.test) {
+      final id = m.requestId;
+      if (id != null) _testsSeen.add(id);
+      await _notifier.showTest();
+      if (id != null && id == _testMsgId) _testArrived();
+      return;
+    }
+    await _notifier.showHermes(m);
   }
 
   Future<void> _ack(String msgId) async {

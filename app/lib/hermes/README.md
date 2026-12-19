@@ -26,6 +26,7 @@ stay as they are. A call can move to Hermes one handler at a time.
 | `backend/contract_routes.g.dart` | Every contract route, generated from the contract. |
 | `hermes_machine.dart` | `HermesMachine`: one machine's sign-in, REST client, socket, context and adapter. |
 | `hermes_providers.dart` | The Riverpod providers (below). |
+| `push/` | Push from Hermes: pairing each bot with the mobile connector and registering with the relay (`push_registrar.dart`), the keys (`push_pairing_store.dart`, secure storage), opening the sealed preview (`sealed_preview.dart`, `hermes_push_message.dart`), answering from a notification (`prompt_answer.dart`). |
 
 Adding a machine is `features/pairing/data/hermes_connect.dart`
 (`HermesConnect`) and `features/pairing/presentation/pairing_screen.dart`.
@@ -134,11 +135,21 @@ never makes up data for a call that has not moved.
 | `GET /library`, `DELETE /bots/{id}/library` | `backend/library/library.dart` | `/api/files?path=` over the media folders, `/api/sessions` and their messages for the files replies name; `DELETE /api/files`. |
 | Webhooks (`/webhooks/**`) | `backend/library/webhooks.dart` | `/api/webhooks*` (main bot); runs from `/api/sessions?source=webhook` per bot. |
 | `GET /usage` | `getUsage` | `/api/analytics/usage` and `/models` per bot, summed. |
+| `PUT /push/registration` | `putPushRegistration` | Pairs each bot with the mobile connector (`GET`/`POST /api/plugins/hermes-mobile-app-connector/pair?profile=`, the relay as Hermes reaches it), then `POST /register` on the push relay. `none`: `POST /unregister`. Never unpairs. |
+| `POST /push/test` | `sendTestPush` | A test sealed with the bot's keys, sent by the app to the relay's `/notify`. |
+| `POST /push/ack` | `ackPush` | Nothing to tell (204). |
+| `GET /tasks`, `POST /bots/{id}/tasks`, `GET\|PATCH\|DELETE /bots/{id}/tasks/{jid}` | `tasks/tasks_handlers.dart` | `/api/cron/jobs` (`profile=all` for the list); `PUT {updates}`, `pause`, `resume`. Notify is the job's `deliver` (`push`, `local`) plus a `[SILENT]` line for "only on changes"; report to chat adds `bot-chat`; the follow-up chat is in `ui_meta.botbotbot.taskChats`. |
+| `POST /bots/{id}/tasks/{jid}/run`, `…/stop`, `…/runs` | same | `trigger` (waits 8 s), `cancel`, `runs`; a run's answer is the last assistant message of its session. |
+| `GET /activity` | `getActivity` | The jobs' live, next and latest runs; webhook runs from `/api/sessions?source=webhook`. |
+| `GET\|POST /rooms`, `DELETE /rooms/{rid}`, `GET\|POST /rooms/{rid}/messages` | `rooms/rooms_handlers.dart` | `groups.list`, `groups.create`, `groups.disband`, `groups.log`, `groups.send`. The room screen reads again on `groups.changed`. |
 
 What these leave out for now:
 
-- `GET /capabilities`: `push` is empty and `ntfyUrl` null until push moves.
-  `chatTransport` reads `chat_stream` until chat moves to `/api/ws`.
+- `GET /capabilities`: `push` is `unifiedpush` when the connector is ready
+  (`…/setup`); `ntfyUrl` is the machine's host on port 8443 unless set per
+  machine (`push/push_relay_settings.dart`).
+  `chatTransport` reads `chat_stream`; chat itself goes over `/api/ws`
+  (`HermesChatGateway`).
 - Bots: Hermes installs a new profile's plugins from the network; the app
   copies them from the main bot instead. When the main bot lacks one, the
   bot shows as not ready on Your Hermes, with the command to install it.
@@ -212,6 +223,13 @@ What the chat calls leave out for now:
   the port is up to the machine. Only the main bot's routes.
 - A bot switched off a tool is Hermes's own toggle for its `cli` surface,
   which `/api/ws` chats use.
+- `POST /actions/{token}`: not moved. A Hermes push has no action token; its
+  buttons answer on the socket (`push/prompt_answer.dart`: `session.resume`,
+  then `approval.respond` or `clarify.respond`).
+- `GET /devices`, `DELETE /devices/{id}`, `POST /devices/self/rotate`,
+  `POST /pair`: not moved. Hermes keeps no list of phones; on Hermes the
+  devices screen shows this phone's sign-in, with sign-out.
+- Tasks: a delivery push names no task, so its tap opens Activity.
 
 ## Per-bot settings in Hermes
 

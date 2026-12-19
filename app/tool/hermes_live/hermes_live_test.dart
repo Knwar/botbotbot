@@ -134,11 +134,11 @@ void main() {
       '${m.name} ${m.hermesVersion} ${m.overall} gateway=${m.gateway.state} bots=${m.bots}',
     );
     try {
-      await client.listTasks();
-      fail('GET /tasks should not be moved yet');
+      await client.listDevices();
+      fail('GET /devices stays with the companion');
     } on DioException catch (e) {
       log(
-        'GET /tasks',
+        'GET /devices',
         '${e.response?.statusCode} ${(e.response?.data as Map?)?['code']}',
       );
       expect(e.response?.statusCode, 501);

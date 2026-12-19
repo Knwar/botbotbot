@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:botbotbot/hermes/push/hermes_push_message.dart';
 import 'package:botbotbot/core/flavor/flavor.dart';
 import 'package:botbotbot/core/push/push_api.dart';
 import 'package:botbotbot/core/push/push_payload.dart';
@@ -20,9 +21,11 @@ class _Notifier implements PushNotifier {
   @override
   Future<void> showTest() async {}
   @override
+  Future<void> showHermes(HermesPushMessage push) async {}
+  @override
   Future<void> showOutcome(
     NotificationPayload target,
-    ActionChoice choice,
+    ActionChoice? choice,
     ActionResult result,
   ) async {}
 }

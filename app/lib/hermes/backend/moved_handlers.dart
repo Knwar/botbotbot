@@ -8,6 +8,9 @@ import 'models/models_handlers.dart';
 import 'integrations/integrations_handlers.dart';
 import 'library/library_handlers.dart';
 import 'messaging/messaging_handlers.dart';
+import 'push/push_handlers.dart';
+import 'rooms/rooms_handlers.dart';
+import 'tasks/tasks_handlers.dart';
 
 /// The contract calls answered from Hermes, keyed `METHOD /template`
 /// exactly as in `companion.v1.yaml` (a test checks every key is there).
@@ -26,4 +29,7 @@ const movedHandlers = <String, HermesHandler>{
   ...integrationsHandlers,
   ...messagingHandlers,
   ...libraryHandlers,
+  ...pushHandlers,
+  ...taskHandlers,
+  ...roomHandlers,
 };

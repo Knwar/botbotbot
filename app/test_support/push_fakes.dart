@@ -1,3 +1,4 @@
+import 'package:botbotbot/hermes/push/hermes_push_message.dart';
 import 'package:botbotbot/core/push/push_api.dart';
 import 'package:botbotbot/core/push/push_payload.dart';
 import 'package:botbotbot/core/push/push_service.dart';
@@ -6,8 +7,9 @@ import 'package:botbotbot/core/push/push_transport.dart';
 /// Records what would have been shown.
 class FakePushNotifier implements PushNotifier {
   final shown = <PushPayload>[];
+  final hermes = <HermesPushMessage>[];
   var tests = 0;
-  final outcomes = <(NotificationPayload, ActionChoice, ActionResult)>[];
+  final outcomes = <(NotificationPayload, ActionChoice?, ActionResult)>[];
 
   @override
   Future<void> requestPermission() async {}
@@ -19,9 +21,12 @@ class FakePushNotifier implements PushNotifier {
   Future<void> showTest() async => tests++;
 
   @override
+  Future<void> showHermes(HermesPushMessage push) async => hermes.add(push);
+
+  @override
   Future<void> showOutcome(
     NotificationPayload target,
-    ActionChoice choice,
+    ActionChoice? choice,
     ActionResult result,
   ) async => outcomes.add((target, choice, result));
 }
