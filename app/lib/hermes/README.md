@@ -99,6 +99,16 @@ never makes up data for a call that has not moved.
 | `GET /bots` | `listBots` | `profiles.list` on the socket (the REST list hides our `ui_meta`). |
 | `GET /bots/{id}/images/{imageId}` | `getBotImage` | `profiles.get_asset` (the profile avatar). |
 | `GET /machine` | `getMachine` | `/api/status`, `/api/cron/jobs`, `/api/profiles`. |
+| `GET\|POST /bots/{id}/hermes/api/sessions`, `GET\|PATCH\|DELETE .../{sid}` | `chat/sessions_handler.dart` | REST `/api/sessions` (source `local`: chats of the app and of Hermes's desktop app); create is `session.create` on the socket. Changes carry `request_id` and the row's `runtime_revision` / `runtime_generation`, as Hermes asks. |
+| `GET /bots/{id}/hermes/api/sessions/{sid}/messages` | `listChatMessages` | REST `/api/sessions/{sid}/messages`, rows under `data`. |
+| `POST /bots/{id}/hermes/v1/runs`, `GET .../{rid}`, `POST .../{rid}/stop\|steer` | `chat/runs_handler.dart` | A run is one message: `prompt.submit`, `prompt.receipt`, `prompt.cancel`, `session.steer`. Its id is `chat:<session>:<admission>`. |
+| `GET /inbox`, `POST /inbox/{id}/resolve\|retry` | `chat/inbox_handler.dart` | `session.active_list` (sessions that wait), `session.resume` (their open prompts), `approval.respond` / `clarify.respond`; retry sends the companion's re-ask message. |
+| `GET /messages` | `listBotMessages` | `inbox.list` per bot (results of scheduled jobs that deliver to Hermes's inbox), text from the run's transcript. |
+| `POST /bots/{id}/bot-chat` | `openBotChat` | `session.resume {title: "Bot Chat"}`, else `session.create` with that title. |
+| `GET /bots/{id}/sessions/archived\|other` | `listArchivedChats`, `listOtherChats` | REST `/api/sessions?archived=only`, `/api/profiles/sessions` without source `local`. |
+| `GET\|PUT /bots/{id}/sessions/{sid}/settings` | `chat/chat_settings_handler.dart` | The session's own model and effort (`session.resume` info, `session.mutate` `model` / `reasoning`), `/api/profiles`, `/api/model/options`. |
+| `GET /bots/{id}/media`, `POST /bots/{id}/files` | `chat/files_handler.dart` | `/api/files/download` (with the companion's name and folder rules), `/api/chat/file-upload`. |
+| `GET /bots/{id}/voice`, `POST .../voice/transcribe\|speak` | `chat/voice_handler.dart` | `/api/audio/voice-config`, `/api/tools/toolsets/stt/config`, `/api/audio/transcribe`, `/api/audio/speak`. |
 
 What these leave out for now:
 
@@ -108,6 +118,43 @@ What these leave out for now:
   reads on.
 - `GET /bots/{id}/images/{imageId}`: only the bot's picture. Photo
   backgrounds are not stored on Hermes yet (404).
+
+## Chat
+
+On a Hermes machine `gatewayProvider` is `HermesChatGateway`
+(`lib/hermes/chat/`): the chat goes over the machine's socket, everything
+else through the handlers above.
+
+- A message is `prompt.submit`. Its outbox key is the `submission_id`, so a
+  retry is not sent twice. Its reply streams from the session's events
+  (`message.delta`, `reasoning.*`, `tool.start` / `tool.complete`, up to
+  `message.complete`) for that admission. Photos go first with
+  `image.attach_bytes` and are named in the message.
+- A message that starts with one of Hermes's own commands
+  (`commands.catalog`) runs it with `slash.exec`: its output is the reply
+  (a skill sends the message it makes).
+- Stop is `prompt.cancel`, steer is `session.steer`.
+- After the socket comes back, the sessions with a reply on the way catch
+  up with `session.events.since` from the last event seen, then attach
+  again. A reply whose events Hermes no longer has (it restarted, or more
+  than its 512 events per session went by) ends with an error, and the app
+  finishes it from the transcript.
+- `events()` says `inbox.changed` when a prompt comes or goes, and
+  `message.created` / `inbox.changed` when Hermes says the sessions changed
+  or the socket came back.
+
+What the chat calls leave out for now:
+
+- `POST .../chat/stream`, `GET .../v1/runs/{rid}/events`, `GET /events`:
+  streams, not answered as HTTP (the gateway reads the socket). 501.
+- `GET /inbox` lists open prompts only: Hermes keeps no history of answered
+  ones. `expiresAt` is known only for a prompt seen as it was asked.
+  `retry` works for prompts this app run saw go away.
+- `GET /messages` reads Hermes's inbox: only jobs that deliver to it.
+- Chat settings: a chat on the bot's model reads as using the bot's.
+- `hermesGetCapabilities`, `hermesListModels`, `hermesAddSessionMessage`,
+  `hermesAnswerRun*` / `hermesAnswerSession*`, `hermes*Job*`: the app does
+  not call them. 501.
 
 ## Per-bot settings in Hermes
 

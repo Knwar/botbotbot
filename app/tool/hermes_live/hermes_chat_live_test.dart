@@ -47,10 +47,23 @@ Future<({String text, ChatDone? done, List<ChatStreamEvent> all})> reply(
   final all = <ChatStreamEvent>[];
   await turn.events.forEach(all.add).timeout(timeout);
   return (
-    text: [for (final e in all) if (e is ChatTextDelta) e.text].join(),
+    text: [
+      for (final e in all)
+        if (e is ChatTextDelta) e.text,
+    ].join(),
     done: all.whereType<ChatDone>().lastOrNull,
     all: all,
   );
+}
+
+/// Runs [call], logging a refusal's code before it fails the test.
+Future<T> step<T>(String name, Future<T> Function() call) async {
+  try {
+    return await call();
+  } on RejectedError catch (e) {
+    log(name, 'refused ${e.status} ${e.code} ${e.detail ?? ''}');
+    rethrow;
+  }
 }
 
 Future<T> eventually<T>(
@@ -137,8 +150,11 @@ void main() {
       final items = await gw.getPendingInbox();
       return items.where((i) => i.sessionId == s.id).firstOrNull;
     });
-    log('inbox', '${item.kind} "${item.summary}" risk=${item.risk} '
-        'run=${item.runId} expires=${item.expiresAt}');
+    log(
+      'inbox',
+      '${item.kind} "${item.summary}" risk=${item.risk} '
+          'run=${item.runId} expires=${item.expiresAt}',
+    );
     expect(item.runId, turn.runKey);
     // The socket drops (the phone went to the background, or the network).
     machine.socket.pause();
@@ -198,24 +214,42 @@ void main() {
       idempotencyKey: key(),
     );
     final got = await reply(turn);
-    log('/help', '${got.text.split('\n').first} ... (${got.text.length} chars)');
+    log(
+      '/help',
+      '${got.text.split('\n').first} ... (${got.text.length} chars)',
+    );
     expect(got.text, isNotEmpty);
   });
 
   test('live: sessions, Bot Chat, settings, other chats', () async {
     final s = await gw.createSession('default');
-    final renamed = await gw.updateSession(
-      'default',
-      s.id,
-      title: 'Live chat',
-      pinned: true,
+    // Hermes lists a chat once it has a message.
+    await reply(
+      await gw.sendChatMessage(
+        botId: 'default',
+        sessionId: s.id,
+        content: 'a chat to file away',
+        idempotencyKey: key(),
+      ),
+    );
+    final title = 'Live chat ${key()}';
+    final renamed = await step(
+      'rename',
+      // Hermes keeps titles unique per bot.
+      () => gw.updateSession('default', s.id, title: title, pinned: true),
     );
     log('rename', '${renamed.title} pinned=${renamed.pinned}');
-    expect(renamed.title, 'Live chat');
-    await gw.updateSession('default', s.id, archived: true);
-    final archived = await gw.listArchivedSessions('default');
+    expect(renamed.title, title);
+    await step(
+      'archive',
+      () => gw.updateSession('default', s.id, archived: true),
+    );
+    final archived = await step(
+      'archived',
+      () => gw.listArchivedSessions('default'),
+    );
     expect(archived.map((a) => a.id), contains(s.id));
-    await gw.deleteSession('default', s.id);
+    await step('delete', () => gw.deleteSession('default', s.id));
     final list = await gw.listSessions('default');
     expect(list.map((x) => x.id), isNot(contains(s.id)));
     log('sessions', '${list.length} chats');
@@ -225,9 +259,39 @@ void main() {
     log('bot chat', main1);
     expect(main1, main2);
 
-    final settings = await client.getChatSettings(id: 'default', sid: main1);
-    log('settings', '${settings.model} ${settings.bot.model} '
-        '${settings.efforts}');
+    final settings = await step(
+      'settings',
+      () => client.getChatSettings(id: 'default', sid: main1),
+    );
+    log(
+      'settings',
+      '${settings.model} ${settings.bot.model} '
+          '${settings.efforts}',
+    );
+    final put = await step(
+      'put settings',
+      () => client.putChatSettings(
+        id: 'default',
+        sid: main1,
+        body: const api.ChatSettingsUpdate(
+          reasoningEffort: api.ChatSettingsUpdateReasoningEffort.high,
+        ),
+      ),
+    );
+    log('put settings', 'effort=${put.reasoningEffort} model=${put.model}');
+    expect(put.reasoningEffort, 'high');
+    final back = await step(
+      'reset settings',
+      () => client.putChatSettings(
+        id: 'default',
+        sid: main1,
+        body: const api.ChatSettingsUpdate(
+          model: '',
+          reasoningEffort: api.ChatSettingsUpdateReasoningEffort.field,
+        ),
+      ),
+    );
+    log('reset settings', 'effort=${back.reasoningEffort} model=${back.model}');
     final other = await client.listOtherSessions(id: 'default');
     log('other', '${other.sessions.length} hasMore=${other.hasMore}');
     final messages = await gw.listMessages();

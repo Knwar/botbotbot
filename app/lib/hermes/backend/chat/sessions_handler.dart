@@ -13,10 +13,13 @@ Map<String, Object?> sessionJson(Map<String, Object?> row) => {
   ...row,
   'id': row['id'] ?? row['session_id'],
   'title': nonEmpty(row['title']),
-  'pinned': row['pinned'] == true,
-  'archived': row['archived'] == true,
+  'pinned': _flag(row['pinned']),
+  'archived': _flag(row['archived']),
   'last_active': row['last_activity_at'] ?? row['started_at'],
 };
+
+/// Hermes's sidebar flags read `true` or `1`.
+bool _flag(Object? v) => v == true || v == 1;
 
 Future<List<Map<String, Object?>>> _sessions(
   HermesContext ctx,
@@ -113,6 +116,10 @@ Future<Object?> _fenced(
     try {
       return await call(fence);
     } on HermesHttpError catch (e) {
+      if (e.status == 400 && (e.detail ?? '').contains('already in use')) {
+        // Hermes keeps a bot's chat titles unique.
+        throw HermesProblem(409, 'title_in_use', e.detail);
+      }
       final conflict =
           e.status == 409 &&
           (e.detail ?? '').contains(RegExp('revision|generation'));

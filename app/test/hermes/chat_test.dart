@@ -525,11 +525,11 @@ void main() {
           },
         ];
         final raw = await dio.get<Object?>(
-        '/messages',
-        options: Options(validateStatus: (_) => true),
-      );
-      expect(raw.statusCode, 200, reason: '${raw.data}');
-      final list = await gateway.listMessages();
+          '/messages',
+          options: Options(validateStatus: (_) => true),
+        );
+        expect(raw.statusCode, 200, reason: '${raw.data}');
+        final list = await gateway.listMessages();
         expect(
           [for (final m in list) m.text],
           ['pong', 'Daily summary: all good.'],

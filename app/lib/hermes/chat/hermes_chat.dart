@@ -703,7 +703,11 @@ class HermesChat {
             attach(s.bot, s.id, force: true).ignore();
           }
         }
-      case HermesSocketState.waiting || HermesSocketState.connecting:
+      // Idle comes between the background and reopening, and after a
+      // refused sign-in: either way the grace decides.
+      case HermesSocketState.waiting ||
+          HermesSocketState.connecting ||
+          HermesSocketState.idle:
         _grace ??= Timer(reconnectGrace, () {
           _grace = null;
           if (socket.state == HermesSocketState.ready) return;
@@ -718,7 +722,7 @@ class HermesChat {
         // In the background: turns wait for the app to come back.
         _grace?.cancel();
         _grace = null;
-      case HermesSocketState.idle || HermesSocketState.closed:
+      case HermesSocketState.closed:
         _grace?.cancel();
         _grace = null;
         for (final s in _sessions.values) {
