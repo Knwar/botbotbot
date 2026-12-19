@@ -1,3 +1,4 @@
+import 'chat/chat_handlers.dart';
 import 'handlers/bots_handler.dart';
 import 'handlers/capabilities_handler.dart';
 import 'handlers/machine_handler.dart';
@@ -15,4 +16,5 @@ const movedHandlers = <String, HermesHandler>{
   'GET /bots': listBots,
   'GET /bots/{id}/images/{imageId}': getBotImage,
   'GET /machine': getMachine,
+  ...chatHandlers,
 };

@@ -46,9 +46,12 @@ class FakeReply {
 
 /// An RPC error the fake answers with.
 class FakeRpcError implements Exception {
-  const FakeRpcError(this.code, this.message);
+  const FakeRpcError(this.code, this.message, [this.data]);
   final int code;
   final String message;
+
+  /// `error.data` (Hermes's refusals: `{reason, ...}`).
+  final Object? data;
 }
 
 /// Answers the socket method itself: a result, or throws [FakeRpcError]. A
@@ -160,9 +163,17 @@ class FakeHermes {
       (sessions.containsKey(t) ||
           (sessionTokenProvider && t == deploymentToken));
 
-  /// Sends an `event` to every open socket.
-  void emit(String type, {String? sessionId, Object? payload}) {
-    for (final ws in _sockets) {
+  /// Sends an `event` to every open socket ([to]: only those), with
+  /// [params] added to the frame's (`seq`, `replay_epoch`, ...).
+  void emit(
+    String type, {
+    String? sessionId,
+    Object? payload,
+    Map<String, Object?> params = const {},
+    Iterable<WebSocket>? to,
+  }) {
+    for (final ws in [...(to ?? _sockets)]) {
+      if (ws.closeCode != null || !_sockets.contains(ws)) continue;
       ws.add(
         jsonEncode({
           'jsonrpc': '2.0',
@@ -171,11 +182,20 @@ class FakeHermes {
             'type': type,
             'session_id': ?sessionId,
             'payload': ?payload,
+            ...params,
           },
         }),
       );
     }
   }
+
+  /// The socket whose call a [FakeRpcMethod] answers (read it before the
+  /// method's first await).
+  WebSocket? callingSocket;
+
+  /// Extra HTTP routes, tried in order after the sign-in check: the first
+  /// non-null reply answers.
+  final httpRoutes = <FakeReply? Function(FakeCall c)>[];
 
   /// Answers to server requests sent with [request], by id.
   final serverAnswers = <Object, Map<String, Object?>>{};
@@ -253,13 +273,14 @@ class FakeHermes {
         : const <String, Object?>{};
     Map<String, Object?> frame;
     try {
+      callingSocket = ws;
       final result = await (methods[method] ?? _method(method))(p);
       frame = {'jsonrpc': '2.0', 'id': id, 'result': result};
     } on FakeRpcError catch (e) {
       frame = {
         'jsonrpc': '2.0',
         'id': id,
-        'error': {'code': e.code, 'message': e.message},
+        'error': {'code': e.code, 'message': e.message, 'data': ?e.data},
       };
     }
     if (ws.closeCode == null) ws.add(jsonEncode(frame));
@@ -332,6 +353,10 @@ class FakeHermes {
     }
     if (forced != null) {
       return FakeReply.json({'detail': 'status $forced'}, status: forced);
+    }
+    for (final route in httpRoutes) {
+      final reply = route(c);
+      if (reply != null) return reply;
     }
     switch ((c.method, c.path)) {
       case ('GET', '/api/auth/me'):
@@ -578,7 +603,7 @@ class FakeHermesAdapter implements HttpClientAdapter {
       FakeCall(options.method, options.uri, {
         for (final e in options.headers.entries)
           if (e.value != null) e.key.toLowerCase(): '${e.value}',
-      }, utf8.decode(bytes)),
+      }, utf8.decode(bytes, allowMalformed: true)),
     );
     return ResponseBody.fromString(
       reply.body ?? '',

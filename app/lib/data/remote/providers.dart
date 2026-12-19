@@ -6,6 +6,7 @@ import '../../core/auth/device_token_store.dart';
 import '../../core/flavor/flavor.dart';
 import '../../core/network/interceptors.dart';
 import '../../core/sse/background_stream_guard.dart';
+import '../../hermes/chat/hermes_chat_gateway.dart';
 import '../../hermes/hermes_machine.dart';
 import '../../hermes/hermes_providers.dart';
 import '../providers.dart';
@@ -99,10 +100,14 @@ final companionGatewayProvider = Provider<DioCompanionGateway>(
   ),
 );
 
-/// The same gateway as [CompanionGateway] (what the data layer takes).
-final gatewayProvider = Provider<CompanionGateway>(
-  (ref) => ref.watch(companionGatewayProvider),
-);
+/// The gateway the data layer takes. For a Hermes machine the chat goes
+/// over its socket ([HermesChatGateway]); the rest are the same contract
+/// calls.
+final gatewayProvider = Provider<CompanionGateway>((ref) {
+  final rest = ref.watch(companionGatewayProvider);
+  final hermes = ref.watch(activeHermesMachineProvider);
+  return hermes == null ? rest : HermesChatGateway(hermes.context, rest);
+});
 
 /// The same gateway as the device list (for settings).
 final deviceDirectoryProvider = Provider<DeviceDirectory>(

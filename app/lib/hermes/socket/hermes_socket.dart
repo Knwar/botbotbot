@@ -35,11 +35,23 @@ enum HermesSocketState {
 /// `params.payload`): streamed reply parts, `approval.request`,
 /// `sessions.changed`, `gateway.ready` and the rest.
 class HermesEvent {
-  const HermesEvent(this.type, {this.sessionId, this.payload});
+  const HermesEvent(
+    this.type, {
+    this.sessionId,
+    this.payload,
+    this.params = const {},
+  });
 
   final String type;
   final String? sessionId;
   final Object? payload;
+
+  /// The whole `params` of the frame: also `seq`, `replay_epoch`,
+  /// `execution_generation` and `admission_id` on a session's events.
+  final Map<String, Object?> params;
+
+  /// The session event's sequence number (for `session.events.since`).
+  int? get seq => params['seq'] is int ? params['seq']! as int : null;
 
   @override
   String toString() => 'HermesEvent($type, session: $sessionId)';
@@ -482,6 +494,7 @@ class _Connection {
               ? p['session_id'] as String
               : null,
           payload: p['payload'],
+          params: p.cast<String, Object?>(),
         ),
       );
       return;
