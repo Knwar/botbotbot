@@ -1,0 +1,15 @@
+{
+  "note": "The relay contract was read from these files of hermes-mobile-app-connector 2.0.3 (CONTRACT.md). A changed hash means the contract must be checked again.",
+  "version": "2.0.3",
+  "repo": "https://github.com/NousResearch/hermes-official-plugins",
+  "sha": "49283ed8d9b2e96918cc732e631fa49234dfacbb",
+  "sha256": {
+    "plugin.yaml": "eb4fb967ba92a7d56b3f8470efaba291371614f572ea0b8ed2698223c7a83c72",
+    "push/adapter.py": "8b90cd3ef4b2e68659b1269f674fc2e43ff128749842f9be3312a32222af1f9c",
+    "push/activity.py": "24999d308ace477fdf3412c183743683a31e85852011775a42cf6e85de6adea4",
+    "push/privacy.py": "081ebda6479464025e39a772d79dc4c80d884db3f5a0278cd5b801d31094839b",
+    "push/pairing.py": "b9082ca0eef731387f5f92b7c85dda63ede1fd2063b1884f668f44565cef9575",
+    "device/__init__.py": "9d2d65df3919a765e424efed74f56fa7b9ad2bb235a261941862a86dd58aaeed",
+    "dashboard/pair_api.py": "1a81cec4b8df0f2ea54eeedce43fd808dec5963063220f46d6009a609ca46276"
+  }
+}
