@@ -1,10 +1,10 @@
-# botbotbot on Hermes directly: no companion, no plugin of our own
+# botbotbot on Hermes directly: no companion, one small plugin for the gaps
 
-Status: **proposal, waiting for sign-off.** Built on the spike in [plugin-spike.md](plugin-spike.md)
+Status: **approved, being built** (branches `direct/*`). Built on the spike in [plugin-spike.md](plugin-spike.md)
 and the research in [hermes-native.md](hermes-native.md), both run against the real Hermes 1.0.3.
 
-The companion server goes away, and we do **not** write a Hermes plugin. Hermes already ships what a
-phone app needs:
+The companion server goes away. Our Hermes plugin is small: it only adds the notifications Hermes and
+its connector don't send (section 1, R3). Hermes already ships the rest of what a phone app needs:
 
 - **Hermes's app channel** (`/api/ws`, used by its desktop app) does chat, stop, catch-up, approvals,
   questions and slash commands.
@@ -25,10 +25,11 @@ does.**
 |---|---|---|---|
 | R1 | **A small push relay** (~100–150 lines) next to ntfy: takes the connector's `POST /notify` and forwards it to the phone's UnifiedPush endpoint (ntfy). | Nous's relay sends to Apple/Google push for *their* app; ntfy can't take the connector's request directly. | Payload stays encrypted end to end; the relay only forwards. Needs HTTPS. Pin the tested connector version (2.0.3) with a contract test, since the relay contract isn't published. |
 | R2 | **Setup** makes sure the connector is installed and enabled on every bot, and pairs each phone with our relay. | Installing it needs network access; our bundled test Hermes failed that install offline. | Bundled image ships it pre-installed. |
-| R3 | *Optional:* pairing-request alerts. | Neither Hermes nor the connector pushes new pairing requests. | Show pending requests when the app opens; or a scheduled task that delivers to `push` (untested). |
+| R3 | **The `botbotbot` Hermes plugin**: pushes what Hermes doesn't: a failed reply (`on_session_end` with `failed`), and a new pairing request from a stranger on Telegram and other chat apps (watches each bot's `{platform}-pending.json`). | Neither Hermes nor the connector pushes these. | Sends through the connector's live `push` adapter (`send(chat_id, content, metadata)`), so it reuses the connector's pairing, relay and encryption. Does nothing if the connector isn't paired. No routes, no storage. |
 
-Not pushed by Hermes today, accepted as gaps: failed turns and failed tasks (connector
-`push/adapter.py:957`); turns on Telegram and other chat apps unless a setting is switched on.
+Failed scheduled tasks: Hermes's scheduler sends its own failure notice to the task's delivery
+targets, so a task that delivers to `push` already notifies on failure (checked on `direct/hermes-plugin`).
+Still a gap: turns on Telegram and other chat apps aren't pushed unless a setting is switched on.
 
 ## 2. The app, directly against Hermes
 
@@ -50,8 +51,13 @@ Not pushed by Hermes today, accepted as gaps: failed turns and failed tasks (con
 | A14 | **Bot pictures, backgrounds, task notification choices** | `profiles.set_asset` (avatar), `profiles.configure` under a `botbotbot` key, `/api/files/upload` | Synced by Hermes itself. |
 | A12 | **Cross-bot views:** Activity, all tasks, usage, library | one call per bot, combined in the app | Was companion aggregation. |
 
-API client: request models generated from Hermes's `/openapi.json`; response models hand-written and
-pinned by contract tests against each supported Hermes version.
+**How the app moves without rewriting every screen:** the app keeps its own typed contract
+(`companion.v1.yaml` and the generated `companion_api` models) as an *internal* API, and the
+companion's work moves into the app: a Dio adapter answers each contract call by calling Hermes
+directly (`app/lib/hermes/`). Screens and their tests stay as they are. Chat, the event stream and
+notifications get a gateway of their own over `/api/ws`, because their shape changes. Calls not
+moved yet answer `not_moved_yet` and the screen shows its error state, never fake data. Once every
+call is moved, the contract is renamed and trimmed to what the app uses.
 
 ## 3. What stays, changes, goes
 
@@ -60,7 +66,8 @@ pinned by contract tests against each supported Hermes version.
 - **Rewritten:** the app's data and sync layer onto Hermes's dashboard API and `/api/ws` (~5k lines),
   chat run handling (~2k), pairing → Hermes sign-in and connector pairing (~1k), cross-bot views
   (~1k).
-- **New:** the push relay (R1, ~150 lines plus tests), and a contract test against the connector.
+- **New:** the push relay (R1, ~150 lines plus tests), a contract test against the connector, and the
+  small `botbotbot` plugin (R3).
 - **Deleted:** the companion (~14k lines of TypeScript and ~11k of tests), its Docker service, our
   pairing codes and device tokens, the spike plugin.
 - **Deploy:** bundled = Hermes (connector pre-installed) + relay + ntfy + Tailscale publishing Web
@@ -72,21 +79,23 @@ pinned by contract tests against each supported Hermes version.
 
 1. **Hard switch, no dual backend.** The companion line ends at `redesign/integration`.
    *Recommended.*
-2. **No botbotbot Hermes plugin.** Use Hermes's app channel and the official mobile connector.
-   *Recommended.*
+2. **Only a small botbotbot Hermes plugin**, for the two missing notifications. Everything else uses
+   Hermes's app channel and the official mobile connector. *Approved.*
 3. **Require Hermes 0.23.6+ with the connector**, and multi-bot mode (`gateway.multiplex_profiles`).
    *Recommended.*
 4. **Push through our own relay to ntfy / UnifiedPush** (no Google, no Apple push on Android).
    iPhone: either our relay to Apple push (needs an Apple developer account) or Nous's relay.
    *Recommended: Android first via ntfy.*
 5. **Reaching Hermes from the phone:** Tailscale first; public HTTPS as an advanced option.
-6. **Accept the gaps:** no push for failed turns/tasks or new pairing requests (shown in the app).
+6. **Gaps:** the plugin covers failed replies and pairing requests; turns on other chat apps stay
+   unpushed unless the user turns that on.
 7. **Product focus** given Hermes Mobile (and Hermate, a third-party app on the same connector):
    open source, no Google services, no Nous account, F-Droid, self-hosted push. *Open question.*
 
-## 5. Build order once approved
+## 5. Build order
 
-1. Push relay (R1) + contract test against the connector, verified with a real ntfy and phone.
+1. Push relay (R1) + contract test against the connector, verified with a real ntfy and phone; the
+   `botbotbot` plugin (R3); the app's Hermes core (sign-in, REST and `/api/ws` clients, the adapter).
 2. App: Hermes sign-in (A1), bot list (A2), chat over `/api/ws` (A0) on one bot.
 3. App: connector pairing and push handling, answering from notifications, inbox (A13).
 4. Storage moved to Hermes (A14); management screens to Hermes's API (A3–A11); cross-bot views (A12).
