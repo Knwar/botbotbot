@@ -52,7 +52,7 @@ Future<List<Map<String, Object?>>> readBots(HermesContext ctx) async {
     for (final p in (r['profiles'] as List?) ?? const [])
       if (p is Map && p['name'] is String) p.cast<String, Object?>(),
   ];
-  final bots = await Future.wait(rows.map((p) => _bot(ctx, p)));
+  final bots = await Future.wait(rows.map((p) => botJson(ctx, p)));
   return bots..sort((a, b) {
     final x = a['id']! as String;
     final y = b['id']! as String;
@@ -61,6 +61,23 @@ Future<List<Map<String, Object?>>> readBots(HermesContext ctx) async {
     return x.compareTo(y);
   });
 }
+
+/// One bot (the contract's `Bot`), or 404 `bot_not_found`.
+Future<Map<String, Object?>> readBot(HermesContext ctx, String bot) async {
+  final r = await ctx.socket.callMap('profiles.list', {
+    'include_sessions': false,
+  });
+  for (final p in (r['profiles'] as List?) ?? const []) {
+    if (p is! Map || p['name'] is! String) continue;
+    final id = p['is_default'] == true ? defaultBotId : p['name'] as String;
+    if (id == bot) return botJson(ctx, p.cast<String, Object?>());
+  }
+  throw const HermesProblem(404, 'bot_not_found');
+}
+
+/// Forgets the kept picture of [bot] (after it changed).
+void forgetAvatar(HermesContext ctx, String bot) =>
+    ctx.cache.remove('avatar.$bot');
 
 /// `GET /bots`: hidden bots only with `includeHidden=true`.
 Future<HermesResponse> listBots(HermesContext ctx, HermesRequest req) async {
@@ -71,21 +88,12 @@ Future<HermesResponse> listBots(HermesContext ctx, HermesRequest req) async {
   ]);
 }
 
-/// `GET /bots/{id}/images/{imageId}`: the bot's picture (Hermes's profile
-/// avatar). Other images (photo backgrounds) are not stored on Hermes yet:
-/// 404.
-Future<HermesResponse> getBotImage(HermesContext ctx, HermesRequest req) async {
-  final bot = req.param('id');
-  final imageId = req.param('imageId');
-  var avatar = await _avatar(ctx, bot);
-  if (avatar?.imageId != imageId) avatar = await _avatar(ctx, bot, fresh: true);
-  if (avatar == null || avatar.imageId != imageId) {
-    throw const HermesProblem(404, 'image_not_found');
-  }
-  return HermesResponse.bytes(avatar.bytes, contentType: avatar.mime);
-}
-
-Future<Map<String, Object?>> _bot(
+/// The contract's `Bot` for one profile row of `profiles.list`.
+///
+/// The name: our own (`displayName` in [uiMetaKey]), else Hermes's
+/// `display_name`, else the desktop app's bot title (`ui_meta.hermes-bots`),
+/// else one made from the id.
+Future<Map<String, Object?>> botJson(
   HermesContext ctx,
   Map<String, Object?> p,
 ) async {
@@ -97,17 +105,22 @@ Future<Map<String, Object?>> _bot(
   final color = meta['color'];
   final role = meta['role'];
   final seed = meta['avatarSeed'];
-  final display = p['display_name'];
-  final avatar = p['has_avatar'] == true ? await _avatar(ctx, id) : null;
+  final avatar = p['has_avatar'] == true ? await botAvatar(ctx, id) : null;
+  final title = metaAll is Map && metaAll['hermes-bots'] is Map
+      ? (metaAll['hermes-bots'] as Map)['title']
+      : null;
+  final display = [meta['displayName'], p['display_name'], title]
+      .whereType<String>()
+      .map((s) => s.trim())
+      .firstWhere((s) => s.isNotEmpty, orElse: () => '');
+  final face = meta['avatar'];
   return {
     'id': id,
-    'displayName': display is String && display.trim().isNotEmpty
-        ? display.trim()
-        : defaultBotName(id),
+    'displayName': display.isNotEmpty ? display : defaultBotName(id),
     'color': color is String && RegExp(r'^#[0-9A-Fa-f]{6}$').hasMatch(color)
         ? color
         : defaultBotColor(id),
-    'avatar': null,
+    'avatar': face is String && face.isNotEmpty ? face : null,
     'profile': id,
     'role': role is String && role.trim().isNotEmpty ? role.trim() : null,
     'hidden': meta['hidden'] == true,
@@ -119,16 +132,16 @@ Future<Map<String, Object?>> _bot(
             : id,
         'imageId': avatar?.imageId,
       },
-      'background': _background(meta['background']) ?? {'kind': 'none'},
+      'background': backgroundOf(meta['background']) ?? {'kind': 'none'},
       'chats': [
         for (final c
             in (meta['chats'] is List ? meta['chats']! as List : const []))
           if (c is Map &&
               c['sessionId'] is String &&
-              _background(c['background']) != null)
+              backgroundOf(c['background']) != null)
             {
               'sessionId': c['sessionId'],
-              'background': _background(c['background']),
+              'background': backgroundOf(c['background']),
             },
       ],
     },
@@ -136,7 +149,7 @@ Future<Map<String, Object?>> _bot(
 }
 
 /// A `ChatBackground` the app can read, or null.
-Map<String, Object?>? _background(Object? b) {
+Map<String, Object?>? backgroundOf(Object? b) {
   if (b is! Map) return null;
   final kind = b['kind'];
   if (kind == 'none') return {'kind': 'none'};
@@ -161,19 +174,25 @@ Map<String, Object?>? _background(Object? b) {
   return null;
 }
 
-typedef _Avatar = ({String imageId, String mime, List<int> bytes});
+/// A stored picture: its id (the first 32 hex digits of its SHA-256), type
+/// and bytes.
+typedef BotPicture = ({String imageId, String mime, List<int> bytes});
+
+/// The image id of [bytes].
+String imageIdOf(List<int> bytes) =>
+    crypto.sha256.convert(bytes).toString().substring(0, 32);
 
 /// The bot's avatar from Hermes (`profiles.get_asset`), named by the first
 /// 32 hex digits of its SHA-256 (so a new picture gets a new id and the
 /// app's image cache stays right). Null when it has none.
-Future<_Avatar?> _avatar(
+Future<BotPicture?> botAvatar(
   HermesContext ctx,
   String bot, {
   bool fresh = false,
 }) async {
   final key = 'avatar.$bot';
   if (fresh) ctx.cache.remove(key);
-  return ctx.cache.get<_Avatar?>(key, avatarMaxAge, () async {
+  return ctx.cache.get<BotPicture?>(key, avatarMaxAge, () async {
     final Map<String, Object?> r;
     try {
       r = await ctx.socket.callMap('profiles.get_asset', {
@@ -192,7 +211,6 @@ Future<_Avatar?> _avatar(
     ).firstMatch(data);
     if (m == null) return null;
     final bytes = base64.decode(m.group(2)!);
-    final id = crypto.sha256.convert(bytes).toString().substring(0, 32);
-    return (imageId: id, mime: m.group(1)!, bytes: bytes);
+    return (imageId: imageIdOf(bytes), mime: m.group(1)!, bytes: bytes);
   }, now: ctx.now);
 }

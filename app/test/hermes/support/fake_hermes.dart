@@ -93,6 +93,10 @@ class FakeHermes {
   /// Paths answered with this status instead (probing features).
   final statusOf = <String, int>{'/api/files/download': 422};
 
+  /// More signed-in `/api/*` routes, tried in order before the built-in
+  /// ones: a reply, or null for the next.
+  final routes = <FakeReply? Function(FakeCall c)>[];
+
   /// Every HTTP call, as `METHOD /path`.
   final calls = <String>[];
 
@@ -111,6 +115,7 @@ class FakeHermes {
   final profiles = <Map<String, Object?>>[
     {
       'name': 'default',
+      'path': '/opt/data',
       'is_default': true,
       'display_name': null,
       'ui_meta': <String, Object?>{},
@@ -130,6 +135,7 @@ class FakeHermes {
   }) {
     profiles.add({
       'name': name,
+      'path': '/opt/data/profiles/$name',
       'is_default': false,
       'display_name': displayName,
       'ui_meta': {'botbotbot': ?botbotbot, 'hermes-bots': <String, Object?>{}},
@@ -354,9 +360,8 @@ class FakeHermes {
     if (forced != null) {
       return FakeReply.json({'detail': 'status $forced'}, status: forced);
     }
-    for (final route in httpRoutes) {
-      final reply = route(c);
-      if (reply != null) return reply;
+    for (final route in [...routes, ...httpRoutes]) {
+      if (route(c) case final reply?) return reply;
     }
     switch ((c.method, c.path)) {
       case ('GET', '/api/auth/me'):
