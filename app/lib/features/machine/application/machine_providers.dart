@@ -12,6 +12,7 @@ import '../../../core/push/push_api.dart';
 import '../../../core/push/push_providers.dart';
 import '../../../data/remote/management.dart';
 import '../../../data/remote/providers.dart';
+import '../../../hermes/hermes_providers.dart';
 
 /// Every machine this phone is paired with, in pairing order.
 final pairedMachinesProvider = FutureProvider<List<PairedMachine>>((ref) {
@@ -56,9 +57,11 @@ class MachineProbe {
 final machineHttpAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
 
 /// The dio a probe or a one-off call to a machine (not the active one) uses:
-/// its own token, short timeouts, no retries.
+/// its own token, short timeouts, no retries. A Hermes machine's calls are
+/// answered by its backend adapter (Hermes directly).
 final machineDioProvider = Provider<Dio Function(String url)>((ref) {
   final adapter = ref.watch(machineHttpAdapterProvider);
+  final hermes = ref.watch(hermesMachineRegistryProvider);
   return (url) {
     final dio = Dio(
       BaseOptions(
@@ -67,6 +70,10 @@ final machineDioProvider = Provider<Dio Function(String url)>((ref) {
         receiveTimeout: const Duration(seconds: 6),
       ),
     );
+    if (hermes.isHermes(url)) {
+      dio.httpClientAdapter = ref.read(hermesMachineProvider(url)).adapter;
+      return dio;
+    }
     if (adapter != null) dio.httpClientAdapter = adapter;
     dio.interceptors.add(AuthInterceptor(DeviceTokenStore.forServer(url)));
     return dio;
@@ -127,8 +134,10 @@ class MachineSwitcher {
   }
 
   /// Push follows the active machine: [previous] stops pushing here.
+  /// (Push from a Hermes machine is not moved yet: nothing to stop.)
   Future<void> movePush(String previous) async {
     if (_ref.read(flavorProvider) == Flavor.store) return;
+    if (_ref.read(hermesMachineRegistryProvider).isHermes(previous)) return;
     final dio = _ref.read(machineDioProvider)(previous);
     try {
       await _ref.read(pushServiceProvider).moveTo(previous: DioPushApi(dio));
@@ -139,15 +148,21 @@ class MachineSwitcher {
     }
   }
 
-  /// Unpairs [url]: revokes this phone there when the machine answers, and
-  /// forgets it here. When it was the active one, the next paired machine
-  /// takes over; with none left the phone goes back to pairing.
+  /// Unpairs [url]: revokes this phone there when the machine answers (a
+  /// Hermes machine: signs out on Hermes), and forgets it here. When it was
+  /// the active one, the next paired machine takes over; with none left the
+  /// phone goes back to pairing.
   Future<void> forget(String url) async {
     final machine = (await _store.machines())
         .where((m) => m.url == url)
         .firstOrNull;
     final deviceId = machine?.deviceId;
-    if (deviceId != null && deviceId.isNotEmpty) {
+    final registry = _ref.read(hermesMachineRegistryProvider);
+    if (machine?.hermes ?? registry.isHermes(url)) {
+      await _ref.read(hermesMachineProvider(url)).signOut();
+      registry.remove(url);
+      _ref.invalidate(hermesMachineProvider(url));
+    } else if (deviceId != null && deviceId.isNotEmpty) {
       final dio = _ref.read(machineDioProvider)(url);
       try {
         await manage(

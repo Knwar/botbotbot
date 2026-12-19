@@ -214,10 +214,12 @@ class AuthLostInterceptor extends Interceptor {
 /// Builds the dio used for every companion call (generated client and SSE
 /// alike): auth, correlation ID, idempotency key, retry, failure mapping,
 /// and network logging (without the token) when [logNetwork] is set.
-/// [onAuthLost] hears about a refused token.
+/// [onAuthLost] hears about a refused token. Without [tokens] no
+/// `Authorization` is added (a Hermes machine's [adapter] answers in the app
+/// and signs in to Hermes itself).
 Dio createCompanionDio({
   required String baseUrl,
-  required DeviceTokenStore tokens,
+  required DeviceTokenStore? tokens,
   void Function({required bool revoked})? onAuthLost,
   bool logNetwork = false,
   void Function(Object)? log,
@@ -237,7 +239,7 @@ Dio createCompanionDio({
   dio.interceptors.addAll([
     CorrelationIdInterceptor(),
     IdempotencyKeyInterceptor(),
-    AuthInterceptor(tokens),
+    ?(tokens == null ? null : AuthInterceptor(tokens)),
     if (logNetwork)
       LogInterceptor(
         requestHeader: false,

@@ -78,22 +78,40 @@ final deviceTokenStoreProvider = Provider<DeviceTokenStore>(
   (ref) => DeviceTokenStore(),
 );
 
-/// A machine this phone paired with: its companion's base URL (its id), this
-/// device's id there, and the machine's name once known.
+/// A machine this phone paired with: its address (its id), this device's
+/// id there, its name once known, and whether it is a Hermes machine the app
+/// talks to directly ([hermes]) or a companion.
 class PairedMachine {
-  const PairedMachine({required this.url, this.deviceId, this.name});
+  const PairedMachine({
+    required this.url,
+    this.deviceId,
+    this.name,
+    this.hermes = false,
+  });
 
+  /// A companion's base URL, or a Hermes machine's Web Access address.
   final String url;
+
+  /// This phone's id on a companion; null on a Hermes machine.
   final String? deviceId;
   final String? name;
 
-  PairedMachine copyWith({String? name}) =>
-      PairedMachine(url: url, deviceId: deviceId, name: name ?? this.name);
+  /// Signed in to Hermes directly (its token slot holds a Hermes
+  /// credential), not paired with a companion.
+  final bool hermes;
+
+  PairedMachine copyWith({String? name}) => PairedMachine(
+    url: url,
+    deviceId: deviceId,
+    name: name ?? this.name,
+    hermes: hermes,
+  );
 
   Map<String, Object?> toJson() => {
     'url': url,
     'deviceId': ?deviceId,
     'name': ?name,
+    if (hermes) 'kind': 'hermes',
   };
 
   static PairedMachine? fromJson(Object? json) {
@@ -104,6 +122,7 @@ class PairedMachine {
       url: json['url'] as String,
       deviceId: deviceId is String ? deviceId : null,
       name: name is String ? name : null,
+      hermes: json['kind'] == 'hermes',
     );
   }
 }

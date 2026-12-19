@@ -6,18 +6,29 @@ import '../../core/auth/device_token_store.dart';
 import '../../core/flavor/flavor.dart';
 import '../../core/network/interceptors.dart';
 import '../../core/sse/background_stream_guard.dart';
+import '../../hermes/hermes_machine.dart';
+import '../../hermes/hermes_providers.dart';
 import '../providers.dart';
 import '../sync/machine_data.dart';
 import 'companion_gateway.dart';
 import 'device_directory.dart';
 import 'dio_companion_gateway.dart';
 
-/// The companion's base URL, read from storage once and set again after
-/// pairing. Null until the phone is paired.
+/// The active machine's address (a companion's base URL, or a Hermes
+/// machine's Web Access address), read from storage once and set again
+/// after pairing or sign-in. Null until the phone is paired.
+///
+/// Before giving its first address it fills [hermesMachineRegistryProvider]
+/// with the Hermes machines, so providers can tell which kind it is.
 class ServerUrl extends AsyncNotifier<String?> {
   @override
   Future<String?> build() async {
-    final url = await ref.watch(serverStoreProvider).readUrl();
+    final store = ref.watch(serverStoreProvider);
+    ref.read(hermesMachineRegistryProvider).setAll([
+      for (final m in await store.machines())
+        if (m.hermes) m.url,
+    ]);
+    final url = await store.readUrl();
     if (url != null) await adoptMachine(ref.read(appDatabaseProvider), url);
     return url;
   }
@@ -41,16 +52,35 @@ final deviceIdProvider = FutureProvider<String?>((ref) {
   return ref.watch(serverStoreProvider).readDeviceId();
 });
 
-/// The dio for the active machine's companion, carrying that machine's own
-/// token. A refused token (401, or `device_revoked`) sends the app back to
-/// pairing (for that machine) from whichever call noticed it first.
+/// The active Hermes machine, or null when the active machine is a
+/// companion (or none is active).
+final activeHermesMachineProvider = Provider<HermesMachine?>((ref) {
+  final url = ref.watch(serverUrlProvider).value;
+  if (url == null || !ref.read(hermesMachineRegistryProvider).isHermes(url)) {
+    return null;
+  }
+  return ref.watch(hermesMachineProvider(url));
+});
+
+/// The dio every contract call (the generated client, the gateway) goes
+/// through, for the active machine.
+///
+/// - A companion: requests go to it with that machine's own device token.
+/// - A Hermes machine: its [HermesMachine.adapter] answers them inside the
+///   app by calling Hermes directly (`lib/hermes/README.md`); calls not
+///   moved yet answer 501 `not_moved_yet`.
+///
+/// A refused token (401, or `device_revoked`) sends the app back to pairing
+/// or sign-in (for that machine) from whichever call noticed it first.
 final companionDioProvider = Provider<Dio>((ref) {
   final url = ref.watch(serverUrlProvider).value;
   if (url == null) throw StateError('Not paired: no companion URL yet.');
   final session = ref.read(deviceSessionProvider);
+  final hermes = ref.watch(activeHermesMachineProvider);
   final dio = createCompanionDio(
     baseUrl: url,
-    tokens: DeviceTokenStore.forServer(url),
+    tokens: hermes == null ? DeviceTokenStore.forServer(url) : null,
+    adapter: hermes?.adapter,
     logNetwork: ref.watch(flavorProvider).logNetwork,
     onAuthLost: ({required revoked}) =>
         session.authLost(revoked: revoked, server: url).ignore(),
