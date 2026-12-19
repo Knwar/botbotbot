@@ -22,7 +22,7 @@ class const Task({
 
   @JsonKey(required: true, disallowNullValue: true) required final String name,
 
-  /// Your words (without the companion's notify suffix).
+  /// Your words (without the notify suffix the app adds).
   @JsonKey(required: true, disallowNullValue: true)
   required final String prompt,
 

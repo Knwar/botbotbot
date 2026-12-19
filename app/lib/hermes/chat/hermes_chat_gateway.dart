@@ -71,14 +71,12 @@ class HermesChatGateway implements AppGateway {
     );
   });
 
-  /// Chat sessions only: Hermes lists every scheduled task run as a session
-  /// too (`source: cron`), which would bury the side chats.
+  /// Chat sessions only: the handler asks Hermes for the app's chats
+  /// (source `local`), not the scheduled task runs Hermes lists as sessions
+  /// too.
   @override
   Future<List<SessionDto>> listSessions(String botId) => _call(() async {
-    final r = await _dio.get<Object?>(
-      _hermes(botId, 'api/sessions'),
-      queryParameters: {'source': 'api_server', 'limit': '100'},
-    );
+    final r = await _dio.get<Object?>(_hermes(botId, 'api/sessions'));
     return sessionsFromJson(r.data);
   });
 

@@ -1,13 +1,14 @@
 # The app on Hermes directly
 
-This folder lets the app talk to a Hermes machine (Hermes 1.0.3, its Web
-Access) without the companion server.
+This folder is how the app talks to a Hermes machine (Hermes 1.0.3, its
+Web Access). There is no server of ours in between.
 
-The app keeps its own contract, `companion/openapi/companion.v1.yaml`, and
-the generated client in `packages/companion_api`. For a Hermes machine,
-those contract calls never leave the phone. `HermesBackendAdapter` answers
-them inside the app by calling Hermes. Screens, providers and their tests
-stay as they are. A call can move to Hermes one handler at a time.
+The app keeps its own contract, `app/contract/app.v1.yaml`, and the
+generated client in `packages/companion_api` (the package keeps the name it
+had when a companion server answered the contract). Those contract calls
+never leave the phone: `HermesBackendAdapter` answers them inside the app
+by calling Hermes. The contract holds only what the app calls, and every
+call has a handler.
 
 ## The pieces
 
@@ -34,7 +35,8 @@ Adding a machine is `features/pairing/data/hermes_connect.dart`
 ## Getting a machine's socket or client
 
 ```dart
-// The active machine (null when it is a companion machine).
+// The active machine (null when there is none, or it is a machine an
+// older app set up with the companion server: it must be added again).
 final machine = ref.watch(activeHermesMachineProvider);
 
 // Any machine, by address.
@@ -51,8 +53,8 @@ while the app is in the background (`backgroundStreamGuardProvider`). Do not
 open another one.
 
 `HermesMachineRegistry` (`hermesMachineRegistryProvider`) says which paired
-machines are Hermes machines. `companionDioProvider` and `machineDioProvider`
-install the machine's adapter for those.
+machines are Hermes machines. `apiDioProvider` (the active machine) and
+`machineDioProvider` (a probe of any other) install the machine's adapter.
 
 ## Adding a handler
 
@@ -91,29 +93,29 @@ dart run tool/gen_hermes_routes.dart --check  # fail if out of date
 
 ## Calls answered from Hermes
 
-Any other contract call answers HTTP 501 with code `not_moved_yet`. The app
-never makes up data for a call that has not moved.
+Every contract call has a handler; `test/hermes/backend_test.dart` checks
+that none would answer HTTP 501 `not_moved_yet` (the answer for a route with
+no handler). The app never makes up data.
 
 | Call | Handler | From Hermes |
 | --- | --- | --- |
 | `GET /capabilities` | `getCapabilities` | `/api/status` for the version. `runtime.describe` on the socket for chat and approvals. The dashboard routes probed for the other features (kept 5 minutes). |
 | `GET /bots` | `listBots` | `profiles.list` on the socket (the REST list hides our `ui_meta`). |
-| `GET\|POST /bots/{id}/hermes/api/sessions`, `GET\|PATCH\|DELETE .../{sid}` | `chat/sessions_handler.dart` | REST `/api/sessions` (source `local`: chats of the app and of Hermes's desktop app); create is `session.create` on the socket. Changes carry `request_id` and the row's `runtime_revision` / `runtime_generation`, as Hermes asks. |
+| `GET\|POST /bots/{id}/hermes/api/sessions`, `PATCH\|DELETE .../{sid}` | `chat/sessions_handler.dart` | REST `/api/sessions` (source `local`: chats of the app and of Hermes's desktop app); create is `session.create` on the socket. Changes carry `request_id` and the row's `runtime_revision` / `runtime_generation`, as Hermes asks. |
 | `GET /bots/{id}/hermes/api/sessions/{sid}/messages` | `listChatMessages` | REST `/api/sessions/{sid}/messages`, rows under `data`. |
-| `POST /bots/{id}/hermes/v1/runs`, `GET .../{rid}`, `POST .../{rid}/stop\|steer` | `chat/runs_handler.dart` | A run is one message: `prompt.submit`, `prompt.receipt`, `prompt.cancel`, `session.steer`. Its id is `chat:<session>:<admission>`. |
-| `GET /inbox`, `POST /inbox/{id}/resolve\|retry` | `chat/inbox_handler.dart` | `session.active_list` (sessions that wait), `session.resume` (their open prompts), `approval.respond` / `clarify.respond`; retry sends the companion's re-ask message. |
+| `GET /inbox`, `POST /inbox/{id}/resolve\|retry` | `chat/inbox_handler.dart` | `session.active_list` (sessions that wait), `session.resume` (their open prompts), `approval.respond` / `clarify.respond`; retry sends a re-ask message. |
 | `GET /messages` | `listBotMessages` | `inbox.list` per bot (results of scheduled jobs that deliver to Hermes's inbox), text from the run's transcript. |
 | `POST /bots/{id}/bot-chat` | `openBotChat` | `session.resume {title: "Bot Chat"}`, else `session.create` with that title. |
 | `GET /bots/{id}/sessions/archived\|other` | `listArchivedChats`, `listOtherChats` | REST `/api/sessions?archived=only`, `/api/profiles/sessions` without source `local`. |
 | `GET\|PUT /bots/{id}/sessions/{sid}/settings` | `chat/chat_settings_handler.dart` | The session's own model and effort (`session.resume` info, `session.mutate` `model` / `reasoning`), `/api/profiles`, `/api/model/options`. |
-| `GET /bots/{id}/media`, `POST /bots/{id}/files` | `chat/files_handler.dart` | `/api/files/download` (with the companion's name and folder rules), `/api/chat/file-upload`. |
+| `GET /bots/{id}/media`, `POST /bots/{id}/files` | `chat/files_handler.dart` | `/api/files/download` (with the app's name and folder rules), `/api/chat/file-upload`. |
 | `GET /bots/{id}/voice`, `POST .../voice/transcribe\|speak` | `chat/voice_handler.dart` | `/api/audio/voice-config`, `/api/tools/toolsets/stt/config`, `/api/audio/transcribe`, `/api/audio/speak`. |
 | `POST /bots`, `POST /bots/{id}/duplicate` | `createBot`, `duplicateBot` (`backend/bots/`) | `POST /api/profiles` (`clone_from` for a copy), tools in `agent.*` (`PUT /api/config`), our settings (`profiles.configure`), the machine's model servers. The connector and the botbotbot plugin are copied from the main bot (`/api/files`), switched on in `plugins.enabled` and loaded (`/api/dashboard/agent-plugins/activate`). |
 | `PATCH /bots/{id}`, `DELETE /bots/{id}` | `updateBot`, `deleteBot` | `profiles.configure` (`botbotbot`, and the name as `hermes-bots.title`); `DELETE /api/profiles/{name}`. |
 | `GET\|PATCH /bots/{id}/setup` | `getBotSetup`, `updateBotSetup` | `/api/profiles`, `/api/config`, `/api/cron/jobs`, `/api/profiles/sessions`, `/api/learning/graph`, `/api/skills`, `/api/mcp/servers`; `PUT /api/profiles/{name}/description\|model`. |
 | `GET\|PUT /bots/{id}/persona` | `getBotPersona`, `putBotPersona` | `/api/profiles/{name}/soul` (SOUL.md). |
 | `GET\|PUT\|DELETE /bots/{id}/memories` | `listBotMemories`, `updateBotMemory`, `deleteBotMemory` | `/api/learning/graph`, `/api/learning/node`. |
-| `GET\|PUT /bots/{id}/appearance`, `PUT\|DELETE /bots/{id}/appearance/chats/{sid}` | `getBotAppearance`, `putBotAppearance`, `putChatBackground`, `deleteChatBackground` | `profiles.set_asset` for the picture, `profiles.configure` for the rest. |
+| `PUT /bots/{id}/appearance`, `PUT\|DELETE /bots/{id}/appearance/chats/{sid}` | `putBotAppearance`, `putChatBackground`, `deleteChatBackground` | `profiles.set_asset` for the picture, `profiles.configure` for the rest. |
 | `POST /bots/{id}/images`, `GET /bots/{id}/images/{imageId}` | `uploadBotImage`, `getBotImage` | Photos are files in the bot's folder (`botbotbot/images/`, `/api/files/upload\|read`); the picture is the profile avatar (`profiles.get_asset`). |
 | `GET /models`, `PUT /models/default`, `PUT /models/scheduled` | `getModels`, `setDefaultModel`, `setScheduledModel` (`backend/models/`) | `/api/model/options`, `/api/env`, `/api/providers/oauth`, `/api/profiles`; `PUT /api/profiles/{name}/model` on the main bot and the bots that follow it; `cron.model` on every bot. |
 | `POST /models/providers/{provider}/sign-in`, `GET …/sign-in/{sessionId}` | `startProviderSignIn`, `pollProviderSignIn` | `/api/providers/oauth/{provider}/start\|poll`. |
@@ -123,7 +125,6 @@ never makes up data for a call that has not moved.
 | `GET /machine` | `getMachine` (`backend/machine/`) | `/api/status`, `/api/cron/jobs`, `profiles.list`, `/api/actions/doctor/status`. |
 | `POST /machine/gateway/restart`, `PUT /machine/scheduler`, `POST /machine/health-check`, `GET /machine/logs` | `restartGateway`, `setScheduler`, `runHealthCheck`, `getLogs` | `/api/gateway/restart`; `/api/cron/jobs/{id}/pause\|resume`; `/api/ops/doctor`; `/api/logs` (keys in lines shortened). |
 | `GET\|PUT /config-file`, `GET /config-file/revisions`, `GET /config-file/revisions/{rid}` | `getConfigFile`, `putConfigFile`, `listConfigRevisions`, `getConfigRevision` | `/api/config/raw`, `/api/config/issues`; secrets masked as `<kept on the machine>`; revisions are files in the bot's folder (`botbotbot/config-revisions/`). |
-| `GET /health`, `GET /healthz` | `getHealthStatus`, `getHealth` | `/api/health`. |
 | `GET /hermes/connection`, `DELETE /hermes/connection/sign-in`, `POST /hermes/connection/fixes/{fix}` | `getHermesConnection`, `signOutOfHermes`, `fixHermes` | The phone's own sign-in, `/api/health`, `/api/auth/me`, `/api/config`, the probed features, each bot's plugins. |
 | Skills, skills hub (`/skills/**`, `/skills-hub/**`) | `backend/integrations/skills.dart` | `/api/skills?profile=` per bot, merged by name; `/api/skills/toggle`; `/api/skills/hub/*`. |
 | Plugins (`/plugins/**`) | `backend/integrations/plugins.dart` | `/api/dashboard/plugins/hub` and `/catalog`, `/api/dashboard/agent-plugins/*`; on and off per bot in each profile's config (`plugins.enabled` / `plugins.disabled`). |
@@ -137,7 +138,6 @@ never makes up data for a call that has not moved.
 | `GET /usage` | `getUsage` | `/api/analytics/usage` and `/models` per bot, summed. |
 | `PUT /push/registration` | `putPushRegistration` | Pairs each bot with the mobile connector (`GET`/`POST /api/plugins/hermes-mobile-app-connector/pair?profile=`, the relay as Hermes reaches it), then `POST /register` on the push relay. `none`: `POST /unregister`. Never unpairs. |
 | `POST /push/test` | `sendTestPush` | A test sealed with the bot's keys, sent by the app to the relay's `/notify`. |
-| `POST /push/ack` | `ackPush` | Nothing to tell (204). |
 | `GET /tasks`, `POST /bots/{id}/tasks`, `GET\|PATCH\|DELETE /bots/{id}/tasks/{jid}` | `tasks/tasks_handlers.dart` | `/api/cron/jobs` (`profile=all` for the list); `PUT {updates}`, `pause`, `resume`. Notify is the job's `deliver` (`push`, `local`) plus a `[SILENT]` line for "only on changes"; report to chat adds `bot-chat`; the follow-up chat is in `ui_meta.botbotbot.taskChats`. |
 | `POST /bots/{id}/tasks/{jid}/run`, `…/stop`, `…/runs` | same | `trigger` (waits 8 s), `cancel`, `runs`; a run's answer is the last assistant message of its session. |
 | `GET /activity` | `getActivity` | The jobs' live, next and latest runs; webhook runs from `/api/sessions?source=webhook`. |
@@ -161,11 +161,9 @@ What these leave out for now:
   bot's `ui_meta.botbotbot.schedulerPaused`; on resumes those only.
 - The health check runs `hermes doctor`; it is read back when the machine
   is next shown.
-- Your Hermes: there is no API server check (the app does not use it) and
-  no permissions (`consents` is empty). The `api_server` fix answers 409
-  `not_needed`. Signing in with a token, a password or the browser from
-  this screen stays unmoved (501): a signed-out phone goes back to the
-  app's own sign-in screen. The permission switches are 501 too (none).
+- Your Hermes: there is no API server check (the app does not use it).
+  Signing in again is the app's own sign-in screen, where a signed-out
+  phone goes back to; this screen signs out.
 
 ## Chat
 
@@ -182,6 +180,9 @@ else through the handlers above.
   (`commands.catalog`) runs it with `slash.exec`: its output is the reply
   (a skill sends the message it makes).
 - Stop is `prompt.cancel`, steer is `session.steer`.
+- "Run as task" is a message too: its id is `chat:<session>:<admission>`,
+  its state `prompt.receipt`, its progress the same events under the run
+  stream's names.
 - After the socket comes back, the sessions with a reply on the way catch
   up with `session.events.since` from the last event seen, then attach
   again. A reply whose events Hermes no longer has (it restarted, or more
@@ -193,24 +194,21 @@ else through the handlers above.
 
 What the chat calls leave out for now:
 
-- `POST .../chat/stream`, `GET .../v1/runs/{rid}/events`, `GET /events`:
-  streams, not answered as HTTP (the gateway reads the socket). 501.
+- The chat, a run's progress and the app's events are not contract calls:
+  the gateway reads the socket.
 - `GET /inbox` lists open prompts only: Hermes keeps no history of answered
   ones. `expiresAt` is known only for a prompt seen as it was asked.
   `retry` works for prompts this app run saw go away.
 - `GET /messages` reads Hermes's inbox: only jobs that deliver to it.
 - Chat settings: a chat on the bot's model reads as using the bot's.
-- `hermesGetCapabilities`, `hermesListModels`, `hermesAddSessionMessage`,
-  `hermesAnswerRun*` / `hermesAnswerSession*`, `hermes*Job*`: the app does
-  not call them. 501.
 
 ### Integrations, messaging, the Library
 
-- `GET /mcp-servers/{name}/oauth-callback` stays 501: the browser comes back
-  to Hermes's own page (`/api/mcp/oauth/callback/<name>`, no sign-in needed),
-  whose address Hermes builds from the address the phone used, or from
+- MCP sign-in: the browser comes back to Hermes's own page
+  (`/api/mcp/oauth/callback/<name>`, no sign-in needed), whose address
+  Hermes builds from the address the phone used, or from
   `dashboard.public_url`. Starting a sign-in clears a return address the
-  companion once wrote into the server's config.
+  old companion server once wrote into the server's config.
 - Pairing: Hermes has no per-request deny. A denial is kept in the profile's
   `ui_meta` under `botbotbot-pairing` (`{denied: [{platform, requestId,
   at}]}`, dropped after 3 hours), so every phone sees it. `firstSeenAt` is
@@ -223,12 +221,11 @@ What the chat calls leave out for now:
   the port is up to the machine. Only the main bot's routes.
 - A bot switched off a tool is Hermes's own toggle for its `cli` surface,
   which `/api/ws` chats use.
-- `POST /actions/{token}`: not moved. A Hermes push has no action token; its
-  buttons answer on the socket (`push/prompt_answer.dart`: `session.resume`,
-  then `approval.respond` or `clarify.respond`).
-- `GET /devices`, `DELETE /devices/{id}`, `POST /devices/self/rotate`,
-  `POST /pair`: not moved. Hermes keeps no list of phones; on Hermes the
-  devices screen shows this phone's sign-in, with sign-out.
+- A notification's buttons answer on the socket
+  (`push/prompt_answer.dart`: `session.resume`, then `approval.respond` or
+  `clarify.respond`).
+- Hermes keeps no list of phones: the devices screen shows this phone's
+  sign-in, with sign-out.
 - Tasks: a delivery push names no task, so its tap opens Activity.
 
 ## Per-bot settings in Hermes
@@ -258,7 +255,7 @@ A handler's failure becomes the contract's problem document
 
 | Failure | Answer |
 | --- | --- |
-| no handler for the route | 501 `not_moved_yet` |
+| no handler for the route (none today) | 501 `not_moved_yet` |
 | unknown path / wrong method | 404 `not_found` / 405 `method_not_allowed` |
 | `HermesProblem(status, code)` | as given |
 | `HermesUnreachable` (no answer) | no answer: a connection error, so the app shows "offline" |

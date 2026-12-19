@@ -17,7 +17,7 @@ class const WebhookCreated({
   @JsonKey(required: true, disallowNullValue: true)
   required final Webhook webhook,
 
-  /// The signing secret. Hermes shows it once; it is not stored by the companion.
+  /// The signing secret. Hermes shows it once; the app does not store it.
   @JsonKey(required: true, disallowNullValue: true)
   required final String secret,
 

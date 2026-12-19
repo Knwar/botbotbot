@@ -19,7 +19,7 @@ class _FakeAdapter implements HttpClientAdapter {
   ) async {
     requests.add(options);
     return ResponseBody.fromString(
-      jsonEncode({'status': 'ok'}),
+      jsonEncode({'sessionId': 's1'}),
       200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -32,24 +32,27 @@ class _FakeAdapter implements HttpClientAdapter {
 }
 
 void main() {
-  test('getHealth calls GET /healthz and decodes Health', () async {
-    final adapter = _FakeAdapter();
-    final dio = Dio(BaseOptions(baseUrl: 'https://companion.test'))
-      ..httpClientAdapter = adapter;
+  test(
+    'openBotChat calls POST /bots/{id}/bot-chat and decodes BotChatRef',
+    () async {
+      final adapter = _FakeAdapter();
+      final dio = Dio(BaseOptions(baseUrl: 'https://machine.test'))
+        ..httpClientAdapter = adapter;
 
-    final health = await CompanionApi(dio).api.getHealth();
+      final ref = await CompanionApi(dio).api.openBotChat(id: 'scout');
 
-    expect(health.status, HealthStatus.ok);
-    expect(adapter.requests.single.method, 'GET');
-    expect(adapter.requests.single.uri.path, '/healthz');
-  });
+      expect(ref.sessionId, 's1');
+      expect(adapter.requests.single.method, 'POST');
+      expect(adapter.requests.single.uri.path, '/bots/scout/bot-chat');
+    },
+  );
 
-  test('Health round-trips through JSON', () {
-    final health = Health.fromJson({'status': 'ok'});
-    expect(health.toJson(), {'status': 'ok'});
+  test('BotChatRef round-trips through JSON', () {
+    final ref = BotChatRef.fromJson({'sessionId': 's1'});
+    expect(ref.toJson(), {'sessionId': 's1'});
   });
 
   test('the client reports the contract version', () {
-    expect(CompanionApi.apiVersion, '1.0.0');
+    expect(CompanionApi.apiVersion, '2.0.0');
   });
 }

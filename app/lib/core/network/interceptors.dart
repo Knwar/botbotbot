@@ -39,35 +39,16 @@ class CorrelationIdInterceptor extends Interceptor {
   }
 }
 
-/// Sends an `Idempotency-Key` on run creation (`POST …/v1/runs`, spec §8).
-///
-/// The key comes from `extra[NetExtra.idempotencyKey]` (the outbox row's
-/// key, so a replay after an app kill reuses it). A run creation without one
-/// gets a fresh key, which every retry of that request then reuses. Any other
-/// request given a key in `extra` sends it too.
+/// Sends an `Idempotency-Key` for a request given one in
+/// `extra[NetExtra.idempotencyKey]` (spec §8), so a retry of it is safe.
 class IdempotencyKeyInterceptor extends Interceptor {
-  IdempotencyKeyInterceptor({String Function()? newKey})
-    : _newKey = newKey ?? randomUuid;
-
-  final String Function() _newKey;
-
-  static final _runCreate = RegExp(r'(^|/)v1/runs/?$');
-
-  /// Whether [options] creates a run.
-  static bool isRunCreation(RequestOptions options) =>
-      options.method.toUpperCase() == 'POST' &&
-      _runCreate.hasMatch(options.uri.path);
+  IdempotencyKeyInterceptor();
 
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     final given = options.extra[NetExtra.idempotencyKey];
     if (given is String && given.isNotEmpty) {
       options.headers[NetHeaders.idempotencyKey] = given;
-    } else if (isRunCreation(options) &&
-        options.headers[NetHeaders.idempotencyKey] == null) {
-      final key = _newKey();
-      options.extra[NetExtra.idempotencyKey] = key;
-      options.headers[NetHeaders.idempotencyKey] = key;
     }
     handler.next(options);
   }

@@ -44,13 +44,10 @@ void main() {
     gateway = HermesChatGateway(machine.context, dio);
   });
 
-  test('side chats ask Hermes for chat sessions only, not task runs', () async {
+  test('side chats are the bot\'s chat sessions', () async {
     final sessions = await gateway.listSessions('scout');
     expect(sessions.map((s) => s.id), ['s1']);
-    expect(http.requests.single.queryParameters, {
-      'source': 'api_server',
-      'limit': '100',
-    });
+    expect(http.requests.single.path, '/bots/scout/hermes/api/sessions');
   });
 
   test('openBotChat returns the Bot Chat session id', () async {

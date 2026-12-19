@@ -20,42 +20,6 @@ info:
 servers:
   - url: /
 paths:
-  /healthz:
-    get:
-      operationId: getHealth
-      summary: Liveness check
-      responses:
-        '200':
-          description: The service is up.
-          headers:
-            X-Correlation-Id:
-              $ref: '#/components/headers/CorrelationId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Health'
-        default:
-          $ref: '#/components/responses/Problem'
-  /health:
-    get:
-      operationId: getHealthStatus
-      summary: Service status, including Hermes
-      description: >
-        `degraded` while Hermes is unreachable, its version has not passed the
-        check against tested.json, or a profile key cannot be read. Always 200
-        while the process serves HTTP; `/healthz` is the liveness check.
-      responses:
-        '200':
-          description: The service status.
-          headers:
-            X-Correlation-Id:
-              $ref: '#/components/headers/CorrelationId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ServiceStatus'
-        default:
-          $ref: '#/components/responses/Problem'
   /capabilities:
     get:
       operationId: getCapabilities
@@ -65,7 +29,7 @@ paths:
         version has passed the check: `chatTransport` depends on it.
       responses:
         '200':
-          description: What this companion and its Hermes support.
+          description: What this Hermes machine supports.
           headers:
             X-Correlation-Id:
               $ref: '#/components/headers/CorrelationId'
@@ -180,23 +144,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
   /bots/{id}/hermes/api/sessions/{sid}:
-    get:
-      operationId: hermesGetSession
-      summary: One session (passthrough)
-      tags: [hermes]
-      x-proxied: true
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/SessionId'
-      responses:
-        '200':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        default:
-          $ref: '#/components/responses/Problem'
     patch:
       operationId: hermesUpdateSession
       summary: Rename, pin, archive, hide or mark a session read (passthrough)
@@ -231,9 +178,7 @@ paths:
       description: >
         Hermes's DELETE /api/sessions/{sid}. Hermes answers 409
         (`session_active_turn`) while a turn is running in it; that comes back
-        as it is. On success the companion dismisses the session's open inbox
-        items (its runs' approvals and questions can no longer be answered)
-        and publishes `inbox.changed` when there were any.
+        as it is.
       tags: [hermes]
       x-proxied: true
       parameters:
@@ -270,124 +215,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HermesAny'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/v1/runs:
-    post:
-      operationId: hermesCreateRun
-      summary: Start a run (intercepted)
-      description: >
-        De-duplicated on `Idempotency-Key` for 24 h: a repeat returns the run
-        the first request created (202, `Idempotent-Replayed: true`) without
-        calling Hermes. The key is forwarded. The companion records the run
-        (session from `X-Hermes-Session-Id`) and follows its events itself.
-      tags: [hermes]
-      x-proxied: true
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/IdempotencyKey'
-        - $ref: '#/components/parameters/HermesSessionId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RunCreate'
-      responses:
-        '202':
-          description: The run started (or, on a repeat, the run the key created).
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Run'
-        '409':
-          description: '`idempotency_key_conflict`: the key was used for another bot.'
-          $ref: '#/components/responses/Problem'
-        '429':
-          description: Hermes's `max_concurrent_runs`, with `Retry-After`.
-          $ref: '#/components/responses/Problem'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/v1/runs/{rid}:
-    get:
-      operationId: hermesGetRun
-      summary: A run (passthrough)
-      tags: [hermes]
-      x-proxied: true
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/RunId'
-      responses:
-        '200':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Run'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/v1/runs/{rid}/stop:
-    post:
-      operationId: hermesStopRun
-      summary: Stop a run (passthrough; idempotent)
-      description: >
-        Also stops a chat-stream turn. `rid` may be the turn's
-        `X-Companion-Run-Id`; a local `chat:<sid>:<uuid>` key is sent to Hermes
-        as the turn's Hermes run ID once its stream named one (409
-        `run_not_started` before that). A stopped turn ends with
-        `run.cancelled` and its run becomes `stopped`, not failed.
-      tags: [hermes]
-      x-proxied: true
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/RunId'
-      responses:
-        '200':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        '202':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/v1/runs/{rid}/steer:
-    post:
-      operationId: hermesSteerRun
-      summary: Steer a run (passthrough)
-      description: >
-        Adds guidance to the running turn: `{"input": "<text>"}`. Hermes
-        answers 409 (`steer_not_accepted`, or the run is not running) when it
-        cannot take it. `rid` is resolved as for stop.
-      tags: [hermes]
-      x-proxied: true
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/RunId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/HermesObject'
-      responses:
-        '200':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        '202':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
         default:
           $ref: '#/components/responses/Problem'
   /inbox:
@@ -429,11 +256,10 @@ paths:
         Approval: `{choice}`. Clarify: `{answer}` or `{choiceId}`. Failure or
         unanswerable: `{dismiss: true}`. Send exactly one field; the others
         are 400 `invalid_body`, as is a body that does not match the item's
-        kind. The route needs scope `chat`, but anything except `dismiss`
-        needs scope `approve` (403 `insufficient_scope`).
+        kind.
 
 
-        The companion calls Hermes on the item's own answer route, never on
+        The app answers on the item's own answer route, never on
         `runId` (a `chat:` key never reaches Hermes). Whichever answer arrives
         first wins; the others get 409 `already_resolved`, as does an item
         Hermes reports as answered (409 from Hermes marks it `superseded`).
@@ -496,10 +322,8 @@ paths:
       description: >
         For an expired approval or clarify item. Sends "The approval for
         '<summary>' expired before I answered. Please ask me again." as a
-        chat-stream turn on the item's session (`chatTransport` is
-        `chat_stream`; the companion opens and drains it, `runId` is null) or
-        as a run (`runs`, `chat_stream_degraded`, or an item without a
-        session; `runId` is the new run). 409 `not_expired` for any other item.
+        message on the item's session; `runId` is null (the reply is read from
+        the transcript). 409 `not_expired` for an item still open.
       parameters:
         - name: id
           in: path
@@ -564,12 +388,10 @@ paths:
       operationId: putPushRegistration
       summary: Register this device's push endpoint
       description: >
-        Stores where pushes for this device go (replacing any earlier
-        registration); `provider: none` removes it. The endpoint must be a
-        topic (`/up…`) on the configured ntfy host (`NTFY_PUBLIC_URL`): any
-        other host is refused (400 `invalid_endpoint`), which keeps the
-        companion from posting to addresses the user did not set up. 409
-        `push_not_configured` when the server has no ntfy URL.
+        Pairs each bot with Hermes's mobile connector and registers this
+        phone's UnifiedPush endpoint with the push relay (replacing any
+        earlier registration); `provider: none` takes it off the relay. 400
+        `invalid_endpoint` without an http(s) endpoint.
       requestBody:
         required: true
         content:
@@ -1046,25 +868,6 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
   /bots/{id}/appearance:
-    get:
-      operationId: getBotAppearance
-      summary: How the bot looks in the app (picture, conversation backgrounds)
-      description: >
-        Kept by the companion (Hermes has nowhere to keep it), so every paired
-        phone shows the same picture and backgrounds. A bot that never had
-        one set gets a generated picture seeded with its ID and no background.
-        `GET /bots` carries the same record on each bot.
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-      responses:
-        '200':
-          description: The bot's appearance.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BotAppearance'
-        default:
-          $ref: '#/components/responses/Problem'
     put:
       operationId: putBotAppearance
       summary: Change the bot's picture or its conversation background
@@ -1188,8 +991,8 @@ paths:
         (`fields`): secrets are never sent, only whether they are set; an
         allowlist (`list`) carries its value. `available` are platforms from
         Hermes's catalog that must be installed before they can be set up.
-        The platforms the companion itself uses (the bots' API, webhooks) are
-        left out.
+        The platforms the app has screens of its own for (the bots' API,
+        webhooks) are left out.
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -1520,9 +1323,8 @@ paths:
       summary: Every bot's open pairing requests (Needs you)
       description: >
         People who messaged a bot on a platform and wait to be let in. The
-        companion checks Hermes every 20 s and pushes each new request once
-        (kind `pairing`) to the devices with scope `approve`; `pairing.changed`
-        on `GET /events` says when to fetch again.
+        botbotbot Hermes plugin pushes each new request once (kind
+        `pairing`).
       responses:
         '200':
           description: The requests, newest first.
@@ -2312,7 +2114,7 @@ paths:
       summary: Well-known MCP servers to start from
       description: >
         Hermes 1.0.3 has no MCP catalog of its own any more (its catalog route
-        answers an empty list), so these suggestions are the companion's.
+        answers an empty list), so these suggestions are the app's.
         Adding one is the same as `POST /mcp-servers` with its values.
       responses:
         '200':
@@ -2356,12 +2158,8 @@ paths:
       description: >
         Open `authorizationUrl` in the phone's browser, then poll
         `GET .../sign-in/{flowId}` until `approved` or `error`. The browser
-        comes back to the companion (`oauth-callback`) when it has a public
-        URL. Sign-ins are kept per bot (each bot is its own Hermes profile).
-        For that the companion points the server's `oauth.redirect_uri` at
-        itself; on an existing Hermes (remote mode) it changes that setting
-        only once the user allowed `mcp_sign_in_redirect` in Your Hermes, else
-        409 `consent_required`.
+        comes back to Hermes's own page. Sign-ins are kept per bot (each bot
+        is its own Hermes profile).
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
       requestBody:
@@ -3067,7 +2865,7 @@ paths:
       operationId: listLibrary
       summary: Files and images the bots made or received (the Library)
       description: >
-        Hermes keeps no index of them, so the companion builds one as Hermes's
+        Hermes keeps no index of them, so the app builds one as Hermes's
         desktop app does: the files each bot's latest 30 chats name (`MEDIA:`
         files in replies, files that tools such as image generation report),
         plus the files in the bot's media folders (pictures and documents
@@ -3376,14 +3174,6 @@ components:
       schema:
         type: string
         pattern: '^[0-9a-f]{32}$'
-    RunId:
-      name: rid
-      in: path
-      required: true
-      schema:
-        type: string
-        minLength: 1
-        maxLength: 256
     JobId:
       name: jid
       in: path
@@ -3391,23 +3181,6 @@ components:
       schema:
         type: string
         pattern: '^[A-Za-z0-9_-]{1,64}$'
-    IdempotencyKey:
-      name: Idempotency-Key
-      in: header
-      required: false
-      description: De-duplicates run creation for 24 h; forwarded to Hermes.
-      schema:
-        type: string
-        pattern: '^[A-Za-z0-9._:-]{1,128}$'
-    HermesSessionId:
-      name: X-Hermes-Session-Id
-      in: header
-      required: false
-      description: The session the run belongs to (the app sends its main session's ID).
-      schema:
-        type: string
-        minLength: 1
-        maxLength: 256
   headers:
     CorrelationId:
       description: The request's correlation ID (echoed, or generated when missing).
@@ -3425,27 +3198,6 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
   schemas:
-    Health:
-      type: object
-      required: [status]
-      properties:
-        status:
-          type: string
-          const: ok
-    ServiceStatus:
-      type: object
-      required: [status, companionVersion, hermesReachable, hermesVersionChecked]
-      additionalProperties: false
-      properties:
-        status:
-          type: string
-          enum: [ok, degraded]
-        companionVersion:
-          type: string
-        hermesReachable:
-          type: boolean
-        hermesVersionChecked:
-          type: boolean
     HermesFeature:
       type: object
       required: [id, available, reason]
@@ -3551,7 +3303,7 @@ components:
           type: string
         minAppVersion:
           type: string
-          description: The oldest app version this companion supports (x.y.z).
+          description: The oldest app version this machine supports (x.y.z).
         hermes:
           type: object
           required: [version, testedRange, inRange]
@@ -3688,9 +3440,8 @@ components:
       type: object
       description: >
         An approval, a clarify request or a failure. For a chat-stream turn
-        `runId` may be the companion's own key (`chat:<session>:<turn>`):
-        place the card by `sessionId`, and by the `X-Companion-Run-Id`
-        header of the chat stream.
+        `runId` may be a chat turn's key (`chat:<session>:<turn>`):
+        place the card by `sessionId`, and by the turn's key.
       required: [id, botId, runId, sessionId, kind, promptId, summary, payload, risk, status, answerable, createdAt, expiresAt, resolvedAt, resolvedByDevice, resolution]
       additionalProperties: false
       properties:
@@ -3734,7 +3485,7 @@ components:
           format: date-time
         resolvedByDevice:
           type: [string, 'null']
-          description: Null when it was answered outside the companion, or closed by expiry.
+          description: Null when it was answered outside the app, or closed by expiry.
         resolution:
           type: [object, 'null']
           additionalProperties: true
@@ -3786,26 +3537,6 @@ components:
       additionalProperties: true
     HermesAny:
       description: A Hermes JSON value (object or array), passed through as it is. No `type`, because swagger_parser cannot map a type list; it generates `dynamic`.
-    RunCreate:
-      type: object
-      description: Hermes's run request.
-      additionalProperties: true
-      properties:
-        input:
-          description: The instruction or messages for the run.
-        session_id:
-          type: string
-    Run:
-      type: object
-      description: Hermes's run (POST v1/runs answers with at least `run_id`).
-      additionalProperties: true
-      properties:
-        run_id:
-          type: string
-        id:
-          type: string
-        status:
-          type: string
     FileUpload:
       type: object
       additionalProperties: false
@@ -4334,7 +4065,7 @@ components:
           type: string
         prompt:
           type: string
-          description: Your words (without the companion's notify suffix).
+          description: Your words (without the notify suffix the app adds).
         schedule:
           $ref: '#/components/schemas/TaskSchedule'
         timezone:
@@ -6318,7 +6049,7 @@ components:
           $ref: '#/components/schemas/Webhook'
         secret:
           type: string
-          description: The signing secret. Hermes shows it once; it is not stored by the companion.
+          description: The signing secret. Hermes shows it once; the app does not store it.
     WebhooksEnabled:
       type: object
       required: [enabled, restartRequired]

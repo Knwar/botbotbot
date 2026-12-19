@@ -391,7 +391,6 @@ void main() {
       await call('GET', '/machine/logs', query: {'file': 'agent', 'lines': 5}),
     );
     log('GET /machine/logs', '${(logs['lines']! as List).length} lines');
-    log('GET /health', await call('GET', '/health'));
 
     final file = api.ConfigFile.fromJson(
       asMap(await call('GET', '/config-file', query: {'bot': 'm1smoke'})),

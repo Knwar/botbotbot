@@ -19,7 +19,6 @@ import 'hermes_json.dart';
 /// An image's id is the first 32 hex digits of its SHA-256, so the same
 /// photo keeps its id as an upload and as the avatar.
 const appearanceHandlers = <String, HermesHandler>{
-  'GET /bots/{id}/appearance': getBotAppearance,
   'PUT /bots/{id}/appearance': putBotAppearance,
   'PUT /bots/{id}/appearance/chats/{sid}': putChatBackground,
   'DELETE /bots/{id}/appearance/chats/{sid}': deleteChatBackground,
@@ -187,10 +186,6 @@ void _requireImages(Map<String, _Stored> stored, Iterable<String?> ids) {
 
 Future<HermesResponse> _appearance(HermesContext ctx, String bot) async =>
     HermesResponse.json((await readBot(ctx, bot))['appearance']);
-
-/// `GET /bots/{id}/appearance`.
-Future<HermesResponse> getBotAppearance(HermesContext ctx, HermesRequest req) =>
-    _appearance(ctx, req.param('id'));
 
 /// `PUT /bots/{id}/appearance`: the picture (set as the profile avatar, or
 /// cleared back to the generated one) and/or the background.

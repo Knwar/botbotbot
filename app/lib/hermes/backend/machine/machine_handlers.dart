@@ -2,7 +2,6 @@ import '../../hermes_errors.dart';
 import '../../rest/hermes_rest.dart';
 import '../bots/bot_meta.dart';
 import '../bots/hermes_json.dart';
-import '../handlers/capabilities_handler.dart' show hermesStanding;
 import '../hermes_backend.dart';
 import 'config_file_handlers.dart';
 import 'connection_handlers.dart';
@@ -21,8 +20,6 @@ const machineHandlers = <String, HermesHandler>{
   'PUT /machine/scheduler': setScheduler,
   'POST /machine/health-check': runHealthCheck,
   'GET /machine/logs': getLogs,
-  'GET /health': getHealthStatus,
-  'GET /healthz': getHealth,
   ...configFileHandlers,
   ...connectionHandlers,
 };
@@ -332,37 +329,5 @@ Future<HermesResponse> getLogs(HermesContext ctx, HermesRequest req) async {
       for (final l in jList(r['lines']))
         if (l is String) redactLine(l.replaceFirst(RegExp(r'\n$'), '')),
     ],
-  });
-}
-
-// --- service health ---
-
-/// `GET /healthz`: the app answers, so it is up.
-Future<HermesResponse> getHealth(HermesContext ctx, HermesRequest req) async =>
-    const HermesResponse.json({'status': 'ok'});
-
-/// `GET /health`: `degraded` while Hermes does not answer or its version is
-/// not one the app was tested with (or newer).
-Future<HermesResponse> getHealthStatus(
-  HermesContext ctx,
-  HermesRequest req,
-) async {
-  var reachable = true;
-  String? version;
-  try {
-    version = jStr(jMap(await ctx.rest.get('/api/health'))['version']);
-    version ??= jStr(jMap(await ctx.rest.get('/api/status'))['version']);
-  } on HermesSignedOut {
-    rethrow;
-  } on HermesException {
-    reachable = false;
-  }
-  final standing = hermesStanding(version);
-  final checked = standing == 'tested' || standing == 'newer';
-  return HermesResponse.json({
-    'status': reachable && checked ? 'ok' : 'degraded',
-    'companionVersion': 'hermes-direct',
-    'hermesReachable': reachable,
-    'hermesVersionChecked': checked,
   });
 }

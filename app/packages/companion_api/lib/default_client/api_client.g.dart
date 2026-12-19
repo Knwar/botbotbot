@@ -22,84 +22,6 @@ class _ApiClient extends ApiClient {
   final ParseErrorLogger? errorLogger;
 
   @override
-  Future<Health> getHealth({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
-    final _extra = <String, dynamic>{};
-    _extra.addAll(extra);
-    final queryParameters = <String, dynamic>{};
-    queryParameters.removeWhere((k, v) => v == null);
-    final _headers = <String, dynamic>{r'Accept': 'application/json'};
-    _headers.removeWhere((k, v) => v == null);
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<Health>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            '/healthz',
-            queryParameters: queryParameters,
-            data: _data,
-            cancelToken: cancelToken,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late Health _value;
-    try {
-      _value = Health.fromJson(_result.data!);
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options, response: _result);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
-  Future<ServiceStatus> getHealthStatus({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
-    final _extra = <String, dynamic>{};
-    _extra.addAll(extra);
-    final queryParameters = <String, dynamic>{};
-    queryParameters.removeWhere((k, v) => v == null);
-    final _headers = <String, dynamic>{r'Accept': 'application/json'};
-    _headers.removeWhere((k, v) => v == null);
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<ServiceStatus>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            '/health',
-            queryParameters: queryParameters,
-            data: _data,
-            cancelToken: cancelToken,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late ServiceStatus _value;
-    try {
-      _value = ServiceStatus.fromJson(_result.data!);
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options, response: _result);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
   Future<Capabilities> getCapabilities({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -1144,46 +1066,6 @@ class _ApiClient extends ApiClient {
     late SpokenAudio _value;
     try {
       _value = SpokenAudio.fromJson(_result.data!);
-    } on Object catch (e, s) {
-      errorLogger?.logError(e, s, _options, response: _result);
-      rethrow;
-    }
-    return _value;
-  }
-
-  @override
-  Future<BotAppearance> getBotAppearance({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-  }) async {
-    final _extra = <String, dynamic>{};
-    _extra.addAll(extra);
-    final queryParameters = <String, dynamic>{};
-    queryParameters.removeWhere((k, v) => v == null);
-    final _headers = <String, dynamic>{r'Accept': 'application/json'};
-    _headers.removeWhere((k, v) => v == null);
-    const Map<String, dynamic>? _data = null;
-    final _options = _setStreamType<BotAppearance>(
-      Options(method: 'GET', headers: _headers, extra: _extra)
-          .compose(
-            _dio.options,
-            '/bots/${id}/appearance',
-            queryParameters: queryParameters,
-            data: _data,
-            cancelToken: cancelToken,
-          )
-          .copyWith(baseUrl: _combineBaseUrls(_dio.options.baseUrl, baseUrl)),
-    );
-    final _result = await _dio.fetch<Map<String, Object?>>(_options);
-    late BotAppearance _value;
-    try {
-      _value = BotAppearance.fromJson(_result.data!);
     } on Object catch (e, s) {
       errorLogger?.logError(e, s, _options, response: _result);
       rethrow;

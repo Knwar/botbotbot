@@ -9,7 +9,7 @@ import 'inbox_item_status.dart';
 part 'inbox_item.freezed.dart';
 part 'inbox_item.g.dart';
 
-/// An approval, a clarify request or a failure. For a chat-stream turn `runId` may be the companion's own key (`chat:<session>:<turn>`): place the card by `sessionId`, and by the `X-Companion-Run-Id` header of the chat stream.
+/// An approval, a clarify request or a failure. For a chat-stream turn `runId` may be a chat turn's key (`chat:<session>:<turn>`): place the card by `sessionId`, and by the turn's key.
 @Freezed(fromJson: false, toJson: false)
 @JsonSerializable(
   explicitToJson: true,
@@ -84,7 +84,7 @@ class const InboxItem({
   )
   required final DateTime? resolvedAt,
 
-  /// Null when it was answered outside the companion, or closed by expiry.
+  /// Null when it was answered outside the app, or closed by expiry.
   @JsonKey(required: true) required final String? resolvedByDevice,
 
   @JsonKey(required: true) required final Map<String, Object?>? resolution,

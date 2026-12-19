@@ -27,7 +27,7 @@ class const Capabilities({
   @JsonKey(required: true, disallowNullValue: true)
   required final String companionVersion,
 
-  /// The oldest app version this companion supports (x.y.z).
+  /// The oldest app version this machine supports (x.y.z).
   @JsonKey(required: true, disallowNullValue: true)
   required final String minAppVersion,
 

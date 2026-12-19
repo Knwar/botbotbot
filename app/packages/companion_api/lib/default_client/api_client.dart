@@ -53,7 +53,6 @@ import 'models/fix_hermes_fix.dart' as models show FixHermesFix;
 import 'models/fix_hermes_request.dart' as models show FixHermesRequest;
 import 'models/fix_hermes_response200.dart' as models show FixHermesResponse200;
 import 'models/get_logs_file.dart' as models show GetLogsFile;
-import 'models/health.dart' show Health;
 import 'models/health_check.dart' show HealthCheck;
 import 'models/hermes_connection.dart' show HermesConnection;
 import 'models/hub_install.dart' show HubInstall;
@@ -123,7 +122,6 @@ import 'models/scheduled_model.dart' show ScheduledModel;
 import 'models/scheduler.dart' show Scheduler;
 import 'models/scheduler_update.dart' show SchedulerUpdate;
 import 'models/send_test_push_response202.dart' show SendTestPushResponse202;
-import 'models/service_status.dart' show ServiceStatus;
 import 'models/set_bot_tool_enabled_request.dart' show SetBotToolEnabledRequest;
 import 'models/set_bot_tool_keys_request.dart' show SetBotToolKeysRequest;
 import 'models/set_bot_tool_model_request.dart' show SetBotToolModelRequest;
@@ -182,78 +180,6 @@ abstract class ApiClient {
 
   final Dio _transport;
 
-  Future<Health> _getHealthWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-    );
-    final response = await _transport.request<dynamic>(
-      "/healthz",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return Health.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Liveness check
-  @GET('/healthz')
-  Future<Health> getHealth({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-  });
-  Future<ServiceStatus> _getHealthStatusWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-    );
-    final response = await _transport.request<dynamic>(
-      "/health",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return ServiceStatus.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Service status, including Hermes
-  ///
-  /// `degraded` while Hermes is unreachable, its version has not passed the check against tested.json, or a profile key cannot be read. Always 200 while the process serves HTTP; `/healthz` is the liveness check.
-  @GET('/health')
-  Future<ServiceStatus> getHealthStatus({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-  });
   Future<Capabilities> _getCapabilitiesWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -438,9 +364,9 @@ abstract class ApiClient {
 
   /// Answer an inbox item (the one resolver)
   ///
-  /// Approval: `{choice}`. Clarify: `{answer}` or `{choiceId}`. Failure or unanswerable: `{dismiss: true}`. Send exactly one field; the others are 400 `invalid_body`, as is a body that does not match the item's kind. The route needs scope `chat`, but anything except `dismiss` needs scope `approve` (403 `insufficient_scope`).
+  /// Approval: `{choice}`. Clarify: `{answer}` or `{choiceId}`. Failure or unanswerable: `{dismiss: true}`. Send exactly one field; the others are 400 `invalid_body`, as is a body that does not match the item's kind.
   ///
-  /// The companion calls Hermes on the item's own answer route, never on `runId` (a `chat:` key never reaches Hermes). Whichever answer arrives first wins; the others get 409 `already_resolved`, as does an item Hermes reports as answered (409 from Hermes marks it `superseded`). 410 `expired`: past `expiresAt`, or Hermes no longer knows the request. 422 `unanswerable`: the item has no answer route. The whole call is capped at 8 s: Hermes busy after retries (or no answer in time) is 503 `hermes_busy` with `Retry-After`, and the item stays pending; repeat the same call (resolving is idempotent). 502: Hermes unreachable or refusing (`hermes_unreachable`, `hermes_unauthorized`, `hermes_error`).
+  /// The app answers on the item's own answer route, never on `runId` (a `chat:` key never reaches Hermes). Whichever answer arrives first wins; the others get 409 `already_resolved`, as does an item Hermes reports as answered (409 from Hermes marks it `superseded`). 410 `expired`: past `expiresAt`, or Hermes no longer knows the request. 422 `unanswerable`: the item has no answer route. The whole call is capped at 8 s: Hermes busy after retries (or no answer in time) is 503 `hermes_busy` with `Retry-After`, and the item stays pending; repeat the same call (resolving is idempotent). 502: Hermes unreachable or refusing (`hermes_unreachable`, `hermes_unauthorized`, `hermes_error`).
   @POST('/inbox/{id}/resolve')
   @Headers({'Content-Type': 'application/json'})
   Future<InboxItem> resolveInboxItem({
@@ -481,7 +407,7 @@ abstract class ApiClient {
 
   /// Ask again after an approval expired
   ///
-  /// For an expired approval or clarify item. Sends "The approval for '<summary>' expired before I answered. Please ask me again." as a chat-stream turn on the item's session (`chatTransport` is `chat_stream`; the companion opens and drains it, `runId` is null) or as a run (`runs`, `chat_stream_degraded`, or an item without a session; `runId` is the new run). 409 `not_expired` for any other item.
+  /// For an expired approval or clarify item. Sends "The approval for '<summary>' expired before I answered. Please ask me again." as a message on the item's session; `runId` is null (the reply is read from the transcript). 409 `not_expired` for an item still open.
   @POST('/inbox/{id}/retry')
   Future<RetryResponse> retryInboxItem({
     @Extras()
@@ -558,7 +484,7 @@ abstract class ApiClient {
 
   /// Register this device's push endpoint
   ///
-  /// Stores where pushes for this device go (replacing any earlier registration); `provider: none` removes it. The endpoint must be a topic (`/up…`) on the configured ntfy host (`NTFY_PUBLIC_URL`): any other host is refused (400 `invalid_endpoint`), which keeps the companion from posting to addresses the user did not set up. 409 `push_not_configured` when the server has no ntfy URL.
+  /// Pairs each bot with Hermes's mobile connector and registers this phone's UnifiedPush endpoint with the push relay (replacing any earlier registration); `provider: none` takes it off the relay. 400 `invalid_endpoint` without an http(s) endpoint.
   @PUT('/push/registration')
   @Headers({'Content-Type': 'application/json'})
   Future<void> putPushRegistration({
@@ -1509,47 +1435,6 @@ abstract class ApiClient {
     @Path('id') required String id,
     @Body() required SpeakRequest body,
   });
-  Future<BotAppearance> _getBotAppearanceWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" + id.toString() + "/appearance",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return BotAppearance.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// How the bot looks in the app (picture, conversation backgrounds)
-  ///
-  /// Kept by the companion (Hermes has nowhere to keep it), so every paired phone shows the same picture and backgrounds. A bot that never had one set gets a generated picture seeded with its ID and no background. `GET /bots` carries the same record on each bot.
-  @GET('/bots/{id}/appearance')
-  Future<BotAppearance> getBotAppearance({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    @Path('id') required String id,
-  });
   Future<BotAppearance> _putBotAppearanceWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -1803,7 +1688,7 @@ abstract class ApiClient {
 
   /// The bot's messaging platforms (Telegram, Discord, WhatsApp, ...)
   ///
-  /// Each bot is a Hermes profile with its own platform connections. Every platform Hermes knows is listed, set up or not, with its settings (`fields`): secrets are never sent, only whether they are set; an allowlist (`list`) carries its value. `available` are platforms from Hermes's catalog that must be installed before they can be set up. The platforms the companion itself uses (the bots' API, webhooks) are left out.
+  /// Each bot is a Hermes profile with its own platform connections. Every platform Hermes knows is listed, set up or not, with its settings (`fields`): secrets are never sent, only whether they are set; an allowlist (`list`) carries its value. `available` are platforms from Hermes's catalog that must be installed before they can be set up. The platforms the app has screens of its own for (the bots' API, webhooks) are left out.
   @GET('/bots/{id}/messaging')
   Future<Messaging> getBotMessaging({
     @Extras()
@@ -2588,7 +2473,7 @@ abstract class ApiClient {
 
   /// Every bot's open pairing requests (Needs you)
   ///
-  /// People who messaged a bot on a platform and wait to be let in. The companion checks Hermes every 20 s and pushes each new request once (kind `pairing`) to the devices with scope `approve`; `pairing.changed` on `GET /events` says when to fetch again.
+  /// People who messaged a bot on a platform and wait to be let in. The botbotbot Hermes plugin pushes each new request once (kind `pairing`).
   Future<List<models.PairingRequest>> listPairingRequests({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -4247,7 +4132,7 @@ abstract class ApiClient {
 
   /// Well-known MCP servers to start from
   ///
-  /// Hermes 1.0.3 has no MCP catalog of its own any more (its catalog route answers an empty list), so these suggestions are the companion's. Adding one is the same as `POST /mcp-servers` with its values.
+  /// Hermes 1.0.3 has no MCP catalog of its own any more (its catalog route answers an empty list), so these suggestions are the app's. Adding one is the same as `POST /mcp-servers` with its values.
   Future<List<models.McpCatalogEntry>> listMcpCatalog({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -4360,7 +4245,7 @@ abstract class ApiClient {
 
   /// Start signing in to a server that uses OAuth
   ///
-  /// Open `authorizationUrl` in the phone's browser, then poll `GET .../sign-in/{flowId}` until `approved` or `error`. The browser comes back to the companion (`oauth-callback`) when it has a public URL. Sign-ins are kept per bot (each bot is its own Hermes profile). For that the companion points the server's `oauth.redirect_uri` at itself; on an existing Hermes (remote mode) it changes that setting only once the user allowed `mcp_sign_in_redirect` in Your Hermes, else 409 `consent_required`.
+  /// Open `authorizationUrl` in the phone's browser, then poll `GET .../sign-in/{flowId}` until `approved` or `error`. The browser comes back to Hermes's own page. Sign-ins are kept per bot (each bot is its own Hermes profile).
   @POST('/mcp-servers/{name}/sign-in')
   @Headers({'Content-Type': 'application/json'})
   Future<McpSignIn> startMcpSignIn({
@@ -5761,7 +5646,7 @@ abstract class ApiClient {
 
   /// Files and images the bots made or received (the Library)
   ///
-  /// Hermes keeps no index of them, so the companion builds one as Hermes's desktop app does: the files each bot's latest 30 chats name (`MEDIA:` files in replies, files that tools such as image generation report), plus the files in the bot's media folders (pictures and documents people sent, generated images, screenshots, voice). Only files inside the bot's Hermes home that `GET /bots/{id}/media` would serve are listed; open one through that route. Newest first.
+  /// Hermes keeps no index of them, so the app builds one as Hermes's desktop app does: the files each bot's latest 30 chats name (`MEDIA:` files in replies, files that tools such as image generation report), plus the files in the bot's media folders (pictures and documents people sent, generated images, screenshots, voice). Only files inside the bot's Hermes home that `GET /bots/{id}/media` would serve are listed; open one through that route. Newest first.
   Future<List<models.LibraryItem>> listLibrary({
     Map<String, Object?> extra = const {
       "openapi.servers": [
@@ -6106,52 +5991,6 @@ abstract class ApiClient {
 
 class _ApiClientWithOptions extends _ApiClient {
   _ApiClientWithOptions(Dio dio) : super._(dio, dio);
-
-  @override
-  Future<Health> getHealth({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) {
-    return options == null
-        ? super.getHealth(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-          )
-        : _getHealthWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-          );
-  }
-
-  @override
-  Future<ServiceStatus> getHealthStatus({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) {
-    return options == null
-        ? super.getHealthStatus(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-          )
-        : _getHealthStatusWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-          );
-  }
 
   @override
   Future<Capabilities> getCapabilities({
@@ -6813,32 +6652,6 @@ class _ApiClientWithOptions extends _ApiClient {
             options: options,
             id: id,
             body: body,
-          );
-  }
-
-  @override
-  Future<BotAppearance> getBotAppearance({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-  }) {
-    return options == null
-        ? super.getBotAppearance(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-          )
-        : _getBotAppearanceWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
           );
   }
 

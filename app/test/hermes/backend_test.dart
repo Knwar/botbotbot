@@ -123,14 +123,14 @@ void main() {
         ..httpClientAdapter = HermesBackendAdapter(
           context: () => _NoContext.instance,
           handlers: {
-            'POST /bots/{id}/hermes/v1/runs': (ctx, req) async {
+            'POST /bots/{id}/files': (ctx, req) async {
               seen = req;
               return const HermesResponse.json({'ok': true}, status: 201);
             },
           },
         );
       final res = await dio.post<Object?>(
-        '/bots/scout/hermes/v1/runs',
+        '/bots/scout/files',
         data: {'input': 'hi'},
         queryParameters: {'x': 'y'},
         options: Options(headers: {'X-Correlation-Id': 'c-1'}),

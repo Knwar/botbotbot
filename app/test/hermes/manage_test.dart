@@ -786,14 +786,6 @@ void main() {
         'invalid_yaml',
       );
     });
-
-    test('health', () async {
-      expect((await ok('GET', '/healthz'))['status'], 'ok');
-      final s = ServiceStatus.fromJson(await ok('GET', '/health'));
-      expect(s.status.value, 'ok');
-      expect(s.hermesReachable, isTrue);
-      expect(s.hermesVersionChecked, isTrue);
-    });
   });
 
   group('Your Hermes', () {

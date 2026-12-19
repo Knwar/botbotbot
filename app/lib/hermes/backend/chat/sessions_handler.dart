@@ -86,16 +86,6 @@ Future<Map<String, Object?>> _row(
   await ctx.rest.get('/api/sessions/${Uri.encodeComponent(sid)}', bot: bot),
 );
 
-/// `GET /bots/{id}/hermes/api/sessions/{sid}`.
-Future<HermesResponse> getChatSession(
-  HermesContext ctx,
-  HermesRequest req,
-) async {
-  final bot = await requireChatBot(ctx, req);
-  final row = await _row(ctx, bot, req.param('sid'));
-  return HermesResponse.json(sessionJson(jsonMap(row['session'] ?? row)));
-}
-
 /// Runs a sidebar change or a delete, fenced by the session's current
 /// revision and generation as Hermes asks (`mutation_identity_required`);
 /// a change that crossed another one is tried once more.

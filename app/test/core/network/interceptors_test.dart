@@ -79,43 +79,6 @@ void main() {
       ]);
     });
 
-    test('run creation gets a key and is retried with it', () async {
-      final adapter = failingThenOk(1, throwConnectionError);
-      final result = await send(
-        build(adapter),
-        'POST',
-        '/bots/b1/hermes/v1/runs',
-      );
-      expect(result, 200);
-      final keys = adapter.sentHeaders
-          .map((h) => h[NetHeaders.idempotencyKey])
-          .toList();
-      expect(keys, hasLength(2));
-      expect(keys.first, isA<String>());
-      expect(keys.toSet(), hasLength(1));
-    });
-
-    test('run creation uses the outbox key when given', () async {
-      final adapter = failingThenOk(0);
-      await send(
-        build(adapter),
-        'POST',
-        '/bots/b1/hermes/v1/runs',
-        o: Options(extra: {NetExtra.idempotencyKey: 'outbox-run-3'}),
-      );
-      expect(
-        adapter.sentHeaders.single[NetHeaders.idempotencyKey],
-        'outbox-run-3',
-      );
-    });
-
-    test('a run sub-route is not run creation', () async {
-      final adapter = failingThenOk(1);
-      await send(build(adapter), 'POST', '/bots/b1/hermes/v1/runs/r1/stop');
-      expect(adapter.sentHeaders.single[NetHeaders.idempotencyKey], isNull);
-      expect(adapter.requests, hasLength(1));
-    });
-
     test('connection errors and 502/504 are retried', () async {
       final adapter = FakeAdapter(
         (o, i) => switch (i) {

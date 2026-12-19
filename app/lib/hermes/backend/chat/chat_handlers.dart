@@ -3,7 +3,6 @@ import 'chat_settings_handler.dart';
 import 'files_handler.dart';
 import 'inbox_handler.dart';
 import 'messages_handler.dart';
-import 'runs_handler.dart';
 import 'sessions_handler.dart';
 import 'voice_handler.dart';
 
@@ -12,14 +11,9 @@ import 'voice_handler.dart';
 const chatHandlers = <String, HermesHandler>{
   'GET /bots/{id}/hermes/api/sessions': listChatSessions,
   'POST /bots/{id}/hermes/api/sessions': createChatSession,
-  'GET /bots/{id}/hermes/api/sessions/{sid}': getChatSession,
   'PATCH /bots/{id}/hermes/api/sessions/{sid}': updateChatSession,
   'DELETE /bots/{id}/hermes/api/sessions/{sid}': deleteChatSession,
   'GET /bots/{id}/hermes/api/sessions/{sid}/messages': listChatMessages,
-  'POST /bots/{id}/hermes/v1/runs': createRun,
-  'GET /bots/{id}/hermes/v1/runs/{rid}': getRun,
-  'POST /bots/{id}/hermes/v1/runs/{rid}/stop': stopRun,
-  'POST /bots/{id}/hermes/v1/runs/{rid}/steer': steerRun,
   'GET /inbox': listInbox,
   'POST /inbox/{id}/resolve': resolveInboxItem,
   'POST /inbox/{id}/retry': retryInboxItem,
