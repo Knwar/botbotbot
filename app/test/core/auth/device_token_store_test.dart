@@ -75,12 +75,8 @@ void main() {
       ]..sort();
       expect(
         importers,
-        [
-          storePath,
-          databaseOpenerPath,
-          hermesCredentialPath,
-          ...pushStorePaths,
-        ]..sort(),
+        [storePath, databaseOpenerPath, hermesCredentialPath, ...pushStorePaths]
+          ..sort(),
       );
     });
 

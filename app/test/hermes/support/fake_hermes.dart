@@ -93,6 +93,10 @@ class FakeHermes {
   /// Every HTTP call, as `METHOD /path`.
   final calls = <String>[];
 
+  /// More `/api/` routes (after the sign-in check); the first that answers
+  /// wins. See `fake_hermes_extras.dart`.
+  final routes = <FakeReply? Function(FakeCall c)>[];
+
   /// Every HTTP call as it came.
   final received = <FakeCall>[];
 
@@ -332,6 +336,9 @@ class FakeHermes {
     }
     if (forced != null) {
       return FakeReply.json({'detail': 'status $forced'}, status: forced);
+    }
+    for (final route in routes) {
+      if (route(c) case final reply?) return reply;
     }
     switch ((c.method, c.path)) {
       case ('GET', '/api/auth/me'):
