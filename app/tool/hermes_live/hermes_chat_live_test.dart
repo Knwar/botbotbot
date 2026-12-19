@@ -1,6 +1,6 @@
 // Live chat smoke test against a real Hermes (Web Access with sign-in on)
-// whose model is the contract fake model (`companion/test/contract/
-// fake-model`: `#scenario:<name>` picks a script). Not part of
+// whose model is the scripted fake model (`tools/fake-model`:
+// `#scenario:<name>` picks a script). Not part of
 // `flutter test`. Run from app/:
 //
 //   HERMES_URL=http://127.0.0.1:44120 HERMES_USER=admin HERMES_PASSWORD=... \

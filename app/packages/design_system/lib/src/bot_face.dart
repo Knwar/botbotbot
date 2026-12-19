@@ -7,7 +7,7 @@ import 'theme.dart';
 import 'tokens.dart';
 
 /// The mouths a bot's face can have. Eyes are always two dots; the mouth is
-/// what tells faces apart. Stored on the companion as `face:<name>`.
+/// what tells faces apart. Stored on Hermes as `face:<name>`.
 enum DsFace {
   smile,
   flat,
@@ -18,7 +18,7 @@ enum DsFace {
   grin,
   wave;
 
-  /// The `avatar` value the companion keeps for this face.
+  /// The `avatar` value kept on Hermes for this face.
   String get avatar => 'face:$name';
 
   /// The face an `avatar` value names; null when it names none.

@@ -7,7 +7,7 @@ import 'tokens.dart';
 
 /// The conversation backgrounds the app draws (no image needed). Each is
 /// mostly the screen's own colour, so text and bubbles keep their contrast,
-/// and follows light and dark. Stored on the companion by [id].
+/// and follows light and dark. Stored on Hermes by [id].
 enum DsBackdrop {
   dusk(Color(0xFF6B5BD6), Color(0xFF2F7FD8)),
   ocean(Color(0xFF2F7FD8), Color(0xFF1FA39A)),
