@@ -83,7 +83,7 @@ Also live: an approval in an api_server run (`/v1/runs`) pushed `kind approval`,
 | Approval or question waiting | `on_session_prompt` (gateway session owner, fired with the `prompt_id` that answers it) and `on_human_input_request` | `gateway/session_prompt_hooks.py:3,29`; `hermes_cli/plugins.py:155-160`; connector `push/adapter.py:1458-1494`. **Live** for app chats and api_server runs. |
 | Turn finished | `on_session_end` → `kind reply` | connector `push/adapter.py:938-1046`. **Live.** |
 | Task (cron) finished | `kind delivery` for every cron run, whatever its `deliver` | connector `push/adapter.py:960-1000`. **Live** for `deliver: push` and `deliver: ntfy`. |
-| Task or turn **failed** | **Not pushed.** The hook returns on `interrupted`, `failed` or not `completed` | connector `push/adapter.py:957`. The relay schema has a `turn_error` kind (`push/privacy.py:103`) that this version never sends. |
+| Task or turn **failed** | **Turn: not pushed.** The hook returns on `interrupted`, `failed` or not `completed`. **Task: pushed by Hermes's scheduler** (its failure notice goes to the task's delivery targets, so `push` gets a `delivery`) | connector `push/adapter.py:957`. The relay schema has a `turn_error` kind (`push/privacy.py:103`) that this version never sends. Task: `cron/scheduler.py` `for_failure`, **live** on `direct/hermes-plugin`. |
 | Reply while no phone watches | Every reply is pushed. The app drops it when that chat is on screen. `quiet_while_active` holds replies back while a *computer* is active | connector `README.md:89-104`. |
 | Pairing request (a stranger on Telegram…) | **None.** No hook fires on a new pairing request. Hermes only tells the home channel about *ignored* senders | `gateway/run_inbound_unauthorized.py:74-115`; `/api/pairing` lists pending requests (`hermes_cli/web_routers/ops.py:86-90`). |
 
@@ -218,8 +218,9 @@ There are no plugin routes of ours. The connector's HTTP routes sit behind Herme
 - **One relay URL per bot.** Pairing is per profile. The preview key is shared across the install
   (`push/privacy.py:59-63`). All phones of one bot share one install key, so the relay fans out.
 - **Relay needs TLS** for non-localhost URLs. UnifiedPush endpoints are HTTPS anyway.
-- **No failure pushes** for failed turns or failed cron runs in connector 2.0.3. We accept the gap,
-  ask upstream, or have the app show failures in the inbox (`cron` job `last_status`).
+- **No failure pushes** for failed turns in connector 2.0.3 (our `botbotbot` plugin adds them). A
+  failed cron run that delivers to `push` is pushed by Hermes's scheduler (checked later, on
+  `direct/hermes-plugin`).
 - **Messaging-platform turns are not pushed** by default. The user gets them in Telegram etc.
   Approvals there stay answerable from the app (live).
 - **Answering from a notification is a short WebSocket** (resume + respond), not one HTTPS POST.

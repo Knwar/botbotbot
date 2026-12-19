@@ -1,31 +1,31 @@
 name: botbotbot
 label: botbotbot
-kind: platform
-version: 0.0.1
+kind: standalone
+version: "0.1.0"
+manifest_version: 2
+requires_hermes: ">=0.23.6"
 description: >
-  SPIKE. The botbotbot phone app as a Hermes messaging platform: one WebSocket
-  the phone connects to, chat with streaming, approvals and clarify answered
-  from the phone, pushes through ntfy, and an event log for offline catch-up.
+  Two phone notifications Hermes and its mobile connector don't send: a reply that failed,
+  and a stranger on Telegram or another chat app asking to talk to a bot. Sent through the
+  hermes-mobile-app-connector's push platform, so they use its pairing, relay and encryption.
 author: botbotbot
-requires_env:
-  - name: BOTBOTBOT_TOKEN
-    description: "Bearer token the phone presents (spike: one shared token)"
-    prompt: "botbotbot phone token"
-    password: true
-optional_env:
-  - name: BOTBOTBOT_PORT
-    description: "Port the phone connects to (default 8765)"
-    prompt: "botbotbot port"
-    password: false
-  - name: BOTBOTBOT_NTFY_URL
-    description: "ntfy server used for pushes (empty: no pushes)"
-    prompt: "ntfy URL"
-    password: false
-  - name: BOTBOTBOT_NTFY_TOPIC
-    description: "ntfy topic the phone subscribes to"
-    prompt: "ntfy topic"
-    password: false
-  - name: BOTBOTBOT_ALLOWED_USERS
-    description: "Allowed phone user ids (spike: phone)"
-    prompt: "allowed users"
-    password: false
+provides_hooks:
+  - on_session_end
+  - api_request_error
+  - pre_api_request
+requires_plugins:
+  - id: hermes-mobile-app-connector
+    version_range: ">=2.0.3"
+config_schema:
+  failed_replies:
+    type: boolean
+    default: true
+    description: Push when a reply fails.
+  pairing_requests:
+    type: boolean
+    default: true
+    description: Push when someone asks to talk to this bot.
+  pairing_poll_seconds:
+    type: integer
+    default: 15
+    description: How often to look for new pairing requests, in seconds (5 to 300).
