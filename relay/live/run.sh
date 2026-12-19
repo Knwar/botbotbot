@@ -48,7 +48,7 @@ chmod -R a+rwX "$work"
 echo "== containers ($P*)"
 docker network create "$net" >/dev/null
 docker run -d --name "${P}fake" --network "$net" --network-alias fake-model -e PORT=8080 -e FAKE_MODEL_SCENARIOS=/scen/ \
-  -v "$repo/companion/test/contract/fake-model:/fake-model:ro" -v "$repo/companion/test/contract/fake-model/scenarios:/scen:ro" \
+  -v "$repo/tools/fake-model:/fake-model:ro" -v "$repo/tools/fake-model/scenarios:/scen:ro" \
   "$node_image" node /fake-model/main.ts >/dev/null
 docker run -d --name "${P}ntfy" --network "$net" --network-alias ntfy -p "127.0.0.1:$ntfy_port:80" \
   -e NTFY_AUTH_FILE=/tmp/user.db -e NTFY_AUTH_DEFAULT_ACCESS=deny-all -e NTFY_ENABLE_LOGIN=true \

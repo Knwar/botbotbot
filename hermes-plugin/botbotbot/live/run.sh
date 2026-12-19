@@ -36,7 +36,7 @@ up)
   printf 'MODEL_API_KEY=fake\nAPI_SERVER_KEY=hp-api-key-scout-0123456789abcdef0123\n' > "$work/data/profiles/scout/.env"
   chmod -R a+rwX "$work/data"
   docker network create hpnet >/dev/null 2>&1 || true
-  fm="$repo/companion/test/contract/fake-model"
+  fm="$repo/tools/fake-model"
   docker run -d --name hp-fake --network hpnet --network-alias fake-model -e PORT=8080 -e FAKE_MODEL_SCENARIOS=/scen/ \
     -v "$fm:/fake-model:ro" -v "$fm/scenarios:/scen:ro" "$node" node /fake-model/main.ts >/dev/null
   docker run -d --name hp-ntfy --network hpnet --network-alias ntfy -p 127.0.0.1:42080:8080 -v "$nc:/c:ro" "$node" node /c/ntfy-mini.mjs >/dev/null

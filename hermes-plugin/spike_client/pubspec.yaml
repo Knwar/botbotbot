@@ -1,7 +1,0 @@
-name: hermes_direct_spike
-description: SPIKE. Sign in to Hermes Web Access the way a phone would and manage bots directly.
-publish_to: none
-environment:
-  sdk: ^3.9.0
-dependencies:
-  crypto: ^3.0.6

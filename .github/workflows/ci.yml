@@ -16,8 +16,6 @@ concurrency:
 env:
   GITLEAKS_VERSION: 8.30.1
   GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-  OASDIFF_VERSION: 1.44.0
-  OASDIFF_SHA256: d718efa02a133d67b3615a877f606be45ca413707ddc7bd86ea886c32700f680
 
 jobs:
   secrets:
@@ -38,44 +36,6 @@ jobs:
       - name: Scan git history
         run: |
           "$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --redact --verbose --exit-code 1
-
-  companion:
-    name: Companion (lint, typecheck, test, OpenAPI)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: companion
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v6
-        with:
-          package_json_file: companion/package.json
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: companion/pnpm-lock.yaml
-      - run: pnpm install --frozen-lockfile
-      - name: Lint (eslint)
-        run: pnpm lint
-      - name: Analyze (tsc --noEmit)
-        run: pnpm typecheck
-      - name: Test (vitest)
-        run: pnpm test
-      - name: Install oasdiff
-        run: |
-          curl -sSLf -o "$RUNNER_TEMP/oasdiff.tgz" \
-            "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
-          echo "${OASDIFF_SHA256}  $RUNNER_TEMP/oasdiff.tgz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/oasdiff.tgz" -C "$RUNNER_TEMP" oasdiff
-          echo "OASDIFF=$RUNNER_TEMP/oasdiff" >> "$GITHUB_ENV"
-      - name: OpenAPI breaking-change check (oasdiff vs base)
-        env:
-          # On a PR compare with its base branch; on main, with the previous commit.
-          OPENAPI_BASE_REF: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || 'HEAD~1' }}
-        run: pnpm openapi:breaking
 
   relay:
     name: Push relay (lint, typecheck, test)
@@ -101,36 +61,35 @@ jobs:
       - name: Test (vitest)
         run: pnpm test
 
-  companion-image:
-    name: Companion image (build, non-root, read-only root)
+  plugin:
+    name: Hermes plugin (pytest)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: hermes-plugin/botbotbot
     steps:
       - uses: actions/checkout@v7
-      # Builds companion/Dockerfile, then runs it like deploy/compose.yaml
-      # (--read-only, tmpfs /tmp, cap_drop ALL, no-new-privileges) and checks
-      # UID 10000, /healthz, unwritable root and app files, the migrated DB
-      # and a clean SIGTERM.
-      - name: Build and check the image
-        run: companion/scripts/image-check.sh botbotbot/companion:ci
-
-  # The home server is probably a 64-bit Raspberry Pi: the companion image is
-  # built there from the same Dockerfile, so prove it builds for arm64 (under
-  # emulation here; slow because better-sqlite3 may compile).
-  companion-image-arm64:
-    name: Companion image builds for linux/arm64
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v3
+      - uses: actions/setup-python@v6
         with:
-          platforms: arm64
-      - uses: docker/setup-buildx-action@v3
-      - name: Build for arm64 and print the architecture
-        run: |
-          docker buildx build --platform linux/arm64 --load -t botbotbot/companion:arm64 companion
-          docker run --rm --platform linux/arm64 --entrypoint node botbotbot/companion:arm64 -e "console.log(process.arch)"
+          python-version: '3.12'
+      # The tests stand in for Hermes (tests/conftest.py): pytest is all
+      # they need.
+      - run: python -m pip install pytest==9.1.1
+      - name: Test (pytest)
+        run: python -m pytest
+
+  fake-model:
+    name: Fake model (node --test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Only node: imports, run with Node's type stripping (no install).
+      - name: Test (node --test)
+        working-directory: tools/fake-model
+        run: node --test fake-model.test.ts
 
   evals:
     name: Evals harness (lint, typecheck, test, tasks)
@@ -185,32 +144,11 @@ jobs:
         run: docker version --format '{{.Server.Version}}' && docker compose version
       # compose.yaml + compose.test.yaml from a clean state: every service
       # healthy within 120 s of `up`, Hermes configured for and answered by
-      # the fake model. --keep leaves the stack up for the spikes.
+      # the fake model.
       - name: Home stack config (no host ports, healthchecks, limits, Tailscale serve.json)
         run: deploy/test/config-check.sh
       - name: Boot and smoke test
-        run: deploy/test/smoke.sh --keep
-      # Only the companion writes to ntfy, phones (ntfy-add-phone.sh) only read.
-      - name: ntfy accounts (companion write-only, phones read-only)
-        run: deploy/test/ntfy-access.sh
-      # Through the front (Caddy on plain HTTP; the Tailscale front needs a
-      # real key): the event stream arrives as it happens, not at the end, and
-      # X-Forwarded-For reaches the companion.
-      - name: SSE through the front and X-Forwarded-For
-        run: deploy/test/front.sh
-      # Phase-0 spikes run against this Hermes (companion/spikes/<id>/run.ts,
-      # today S1 and S8). Each writes results.md/.json and .sse fixtures to
-      # deploy/data/spikes-out/<id>/; the tables also go on the run summary.
-      - name: Spikes against the CI Hermes
-        run: deploy/test/run-spikes.sh
-      # To commit them: deploy/test/collect-spike-results.sh <run id>.
-      - name: Upload spike results and SSE fixtures
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: spikes-${{ github.sha }}
-          path: deploy/data/spikes-out/
-          if-no-files-found: warn
+        run: deploy/test/smoke.sh
       - name: Service state and logs
         if: failure()
         working-directory: deploy
@@ -218,32 +156,6 @@ jobs:
           c() { docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml --profile caddy "$@"; }
           c ps -a
           c logs --no-color --timestamps
-      - name: Tear down
-        if: always()
-        working-directory: deploy
-        run: docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml down -v --remove-orphans
-
-  # S1(a) on a Hermes from before the #98728 fix (spec §9): shows the S1 test
-  # catches the bug. Tries deploy/test/prefix-images.txt in order.
-  spikes-prefix:
-    name: Spike S1(a) on a pre-#98728 Hermes (must reproduce the bug)
-    needs: images
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - name: S1 in bug mode on the pre-fix candidates
-        run: deploy/test/s1-prefix.sh
-      - name: Upload pre-fix S1 results and SSE fixtures
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: spikes-prefix-${{ github.sha }}
-          path: deploy/data/spikes-out-prefix/
-          if-no-files-found: warn
       - name: Tear down
         if: always()
         working-directory: deploy
@@ -270,8 +182,10 @@ jobs:
           flutter gen-l10n
           dart run build_runner build
           git diff --exit-code -- lib
-      # Regenerates packages/companion_api from companion/openapi/companion.v1.yaml
-      # (swagger_parser + build_runner) and fails if it differs from the commit.
+      # Regenerates packages/companion_api (the app's client of its own
+      # contract, app/contract/app.v1.yaml; the backend adapter answers it on
+      # the phone by calling Hermes) with swagger_parser + build_runner, and
+      # fails if it differs from the commit.
       - name: Generated companion_api is up to date (swagger_parser)
         run: tool/gen_api.sh --check
       - name: Analyze and test companion_api
