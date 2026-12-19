@@ -331,11 +331,7 @@ Future<Map<String, Object?>> _setup(HermesContext ctx, String bot) async {
     },
     'toolsets': [
       for (final t in botToolsets)
-        {
-          'name': t,
-          'label': t,
-          'enabled': !disabled.contains(t),
-        },
+        {'name': t, 'label': t, 'enabled': !disabled.contains(t)},
     ],
     'messageOtherBots': agent['bot_mode_protocol'] != false,
     'counts': {

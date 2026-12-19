@@ -97,17 +97,44 @@ never makes up data for a call that has not moved.
 | --- | --- | --- |
 | `GET /capabilities` | `getCapabilities` | `/api/status` for the version. `runtime.describe` on the socket for chat and approvals. The dashboard routes probed for the other features (kept 5 minutes). |
 | `GET /bots` | `listBots` | `profiles.list` on the socket (the REST list hides our `ui_meta`). |
-| `GET /bots/{id}/images/{imageId}` | `getBotImage` | `profiles.get_asset` (the profile avatar). |
-| `GET /machine` | `getMachine` | `/api/status`, `/api/cron/jobs`, `/api/profiles`. |
+| `POST /bots`, `POST /bots/{id}/duplicate` | `createBot`, `duplicateBot` (`backend/bots/`) | `POST /api/profiles` (`clone_from` for a copy), tools in `agent.*` (`PUT /api/config`), our settings (`profiles.configure`), the machine's model servers. The connector and the botbotbot plugin are copied from the main bot (`/api/files`), switched on in `plugins.enabled` and loaded (`/api/dashboard/agent-plugins/activate`). |
+| `PATCH /bots/{id}`, `DELETE /bots/{id}` | `updateBot`, `deleteBot` | `profiles.configure` (`botbotbot`, and the name as `hermes-bots.title`); `DELETE /api/profiles/{name}`. |
+| `GET\|PATCH /bots/{id}/setup` | `getBotSetup`, `updateBotSetup` | `/api/profiles`, `/api/config`, `/api/cron/jobs`, `/api/profiles/sessions`, `/api/learning/graph`, `/api/skills`, `/api/mcp/servers`; `PUT /api/profiles/{name}/description\|model`. |
+| `GET\|PUT /bots/{id}/persona` | `getBotPersona`, `putBotPersona` | `/api/profiles/{name}/soul` (SOUL.md). |
+| `GET\|PUT\|DELETE /bots/{id}/memories` | `listBotMemories`, `updateBotMemory`, `deleteBotMemory` | `/api/learning/graph`, `/api/learning/node`. |
+| `GET\|PUT /bots/{id}/appearance`, `PUT\|DELETE /bots/{id}/appearance/chats/{sid}` | `getBotAppearance`, `putBotAppearance`, `putChatBackground`, `deleteChatBackground` | `profiles.set_asset` for the picture, `profiles.configure` for the rest. |
+| `POST /bots/{id}/images`, `GET /bots/{id}/images/{imageId}` | `uploadBotImage`, `getBotImage` | Photos are files in the bot's folder (`botbotbot/images/`, `/api/files/upload\|read`); the picture is the profile avatar (`profiles.get_asset`). |
+| `GET /models`, `PUT /models/default`, `PUT /models/scheduled` | `getModels`, `setDefaultModel`, `setScheduledModel` (`backend/models/`) | `/api/model/options`, `/api/env`, `/api/providers/oauth`, `/api/profiles`; `PUT /api/profiles/{name}/model` on the main bot and the bots that follow it; `cron.model` on every bot. |
+| `POST /models/providers/{provider}/sign-in`, `GET …/sign-in/{sessionId}` | `startProviderSignIn`, `pollProviderSignIn` | `/api/providers/oauth/{provider}/start\|poll`. |
+| `GET\|POST /models/endpoints`, `POST /models/endpoints/test`, `DELETE /models/endpoints/{endpointId}` | `listModelEndpoints`, `saveModelEndpoint`, `testModelEndpoint`, `deleteModelEndpoint` | `/api/providers/custom-endpoints` on every bot (`/validate` to test). A key goes to a bot that lacks it through `/api/env/reveal`. |
+| `GET\|PUT /models/routing`, `PUT /models/fallbacks` | `getModelRouting`, `setModelRouting`, `setModelFallbacks` | `/api/config`; changes are made in the raw file (`/api/config/raw`): Hermes's merge cannot take a setting out. |
+| `GET /keys`, `PUT\|DELETE /keys/{name}` | `listKeys`, `setKey`, `deleteKey` | `/api/env` (whether each is set, never a value), on every bot. |
+| `GET /machine` | `getMachine` (`backend/machine/`) | `/api/status`, `/api/cron/jobs`, `profiles.list`, `/api/actions/doctor/status`. |
+| `POST /machine/gateway/restart`, `PUT /machine/scheduler`, `POST /machine/health-check`, `GET /machine/logs` | `restartGateway`, `setScheduler`, `runHealthCheck`, `getLogs` | `/api/gateway/restart`; `/api/cron/jobs/{id}/pause\|resume`; `/api/ops/doctor`; `/api/logs` (keys in lines shortened). |
+| `GET\|PUT /config-file`, `GET /config-file/revisions`, `GET /config-file/revisions/{rid}` | `getConfigFile`, `putConfigFile`, `listConfigRevisions`, `getConfigRevision` | `/api/config/raw`, `/api/config/issues`; secrets masked as `<kept on the machine>`; revisions are files in the bot's folder (`botbotbot/config-revisions/`). |
+| `GET /health`, `GET /healthz` | `getHealthStatus`, `getHealth` | `/api/health`. |
+| `GET /hermes/connection`, `DELETE /hermes/connection/sign-in`, `POST /hermes/connection/fixes/{fix}` | `getHermesConnection`, `signOutOfHermes`, `fixHermes` | The phone's own sign-in, `/api/health`, `/api/auth/me`, `/api/config`, the probed features, each bot's plugins. |
 
 What these leave out for now:
 
 - `GET /capabilities`: `push` is empty and `ntfyUrl` null until push moves.
   `chatTransport` reads `chat_stream` until chat moves to `/api/ws`.
-- `GET /machine`: the health check reads "not run". The scheduler always
-  reads on.
-- `GET /bots/{id}/images/{imageId}`: only the bot's picture. Photo
-  backgrounds are not stored on Hermes yet (404).
+- Bots: Hermes installs a new profile's plugins from the network; the app
+  copies them from the main bot instead. When the main bot lacks one, the
+  bot shows as not ready on Your Hermes, with the command to install it.
+  A copy does not take the connector's phone pairing.
+- Models: Hermes cannot switch back to an inline `provider: custom` model
+  (deploy's `MODEL_BASE_URL`) by name once a bot moved off it; the config
+  editor (or a revision) puts it back.
+- Scheduler off pauses every running task and records which in the main
+  bot's `ui_meta.botbotbot.schedulerPaused`; on resumes those only.
+- The health check runs `hermes doctor`; it is read back when the machine
+  is next shown.
+- Your Hermes: there is no API server check (the app does not use it) and
+  no permissions (`consents` is empty). The `api_server` fix answers 409
+  `not_needed`. Signing in with a token, a password or the browser from
+  this screen stays unmoved (501): a signed-out phone goes back to the
+  app's own sign-in screen. The permission switches are 501 too (none).
 
 ## Per-bot settings in Hermes
 
@@ -120,9 +147,13 @@ settings in the profile's `ui_meta`, under the key `botbotbot` (write it with
  "avatarSeed": "scout", "background": {"kind": "none"}, "chats": []}
 ```
 
-The bot's name is Hermes's `display_name`. Its picture is the profile avatar
-(`profiles.set_asset`). The picture's `imageId` is the first 32 hex digits of
-its SHA-256, so a new picture gets a new id.
+The bot's name is `displayName` there (Hermes's API cannot set another
+profile's `display_name`), also written as the desktop app's bot title
+(`ui_meta.hermes-bots.title`); Hermes's `display_name` is read when ours is
+missing. Its picture is the profile avatar (`profiles.set_asset`). The
+picture's `imageId` is the first 32 hex digits of its SHA-256, so a new
+picture gets a new id. A write sends the key's revision
+(`ui_meta_expected_revisions`) and reads again on a conflict.
 
 ## Errors
 
