@@ -1,5 +1,8 @@
 # Phase 0 answers
 
+A record of the companion-server phases. The companion was removed since; see
+[migration-from-companion.md](../migration-from-companion.md).
+
 Assumption table and the Brief fallbacks taken. Filled in by the card
 "Phase 0 answers, Hermes pin and tested.json".
 

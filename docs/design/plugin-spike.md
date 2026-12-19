@@ -1,7 +1,8 @@
 # Spike: the app talks to Hermes directly, plus a botbotbot Hermes plugin
 
 Status: spike, 2026-12-19. Branch `spike/hermes-plugin`. Hermes 1.0.3 (the pinned image).
-The spike code (platform plugin, dashboard routes, harness) was removed; it lives in commit 0d60647.
+The spike code (platform plugin, dashboard routes, harness, and later the Dart client in
+`hermes-plugin/spike_client/`) was removed; it lives in commit 0d60647.
 Question: can we drop the companion and have the app use Hermes's own management API and sign-in,
 plus a Python platform plugin for what must run on the machine (chat, approvals, clarify, pushes,
 scheduled-task delivery, offline catch-up, small storage)?

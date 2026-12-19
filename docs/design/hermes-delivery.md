@@ -2,6 +2,10 @@
 
 Status: proposed, 2026-12-15. Applies to `deploy/`, `companion/` and the Hermes seed.
 
+**Superseded:** the companion server was removed; the app talks to Hermes directly
+([plugin-architecture.md](plugin-architecture.md), [migration-from-companion.md](../migration-from-companion.md)).
+Kept as a record.
+
 ## Problem
 
 Messages Hermes sends on its own (a routine's result, a reminder) reach the app

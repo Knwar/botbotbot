@@ -1,7 +1,8 @@
 # botbotbot on Hermes directly: no companion, one small plugin for the gaps
 
-Status: **approved, being built** (branches `direct/*`). Built on the spike in [plugin-spike.md](plugin-spike.md)
-and the research in [hermes-native.md](hermes-native.md), both run against the real Hermes 1.0.3.
+Status: **built** (branches `direct/*`; the companion is removed). Built on the spike in
+[plugin-spike.md](plugin-spike.md) and the research in [hermes-native.md](hermes-native.md), both run
+against the real Hermes 1.0.3. Where the build differs from this plan, see [As built](#as-built).
 
 The companion server goes away. Our Hermes plugin is small: it only adds the notifications Hermes and
 its connector don't send (section 1, R3). Hermes already ships the rest of what a phone app needs:
@@ -54,7 +55,8 @@ Still a gap: turns on Telegram and other chat apps aren't pushed unless a settin
 | A12 | **Cross-bot views:** Activity, all tasks, usage, library | one call per bot, combined in the app | Was companion aggregation. |
 
 **How the app moves without rewriting every screen:** the app keeps its own typed contract
-(`companion.v1.yaml` and the generated `companion_api` models) as an *internal* API, and the
+(then `companion.v1.yaml`, now `app/contract/app.v1.yaml`, and the generated `companion_api`
+models) as an *internal* API, and the
 companion's work moves into the app: a Dio adapter answers each contract call by calling Hermes
 directly (`app/lib/hermes/`). Screens and their tests stay as they are. Chat, the event stream and
 notifications get a gateway of their own over `/api/ws`, because their shape changes. Calls not
@@ -104,3 +106,46 @@ call is moved, the contract is renamed and trimmed to what the app uses.
 5. Deploy (bundled + existing Hermes), migration notes, delete the companion and the spike plugin.
 
 Each step is its own branch and is tested against the real pinned Hermes.
+
+## As built
+
+What differs from the plan above, and what Hermes 1.0.3 does not allow. The details are in
+[app/lib/hermes/README.md](../../app/lib/hermes/README.md).
+
+**Deviations**
+
+- **The plugin has one more hook than planned.** A provider error ends a turn without
+  `on_session_end`, so the plugin also listens to `api_request_error` and then looks for Hermes's
+  `failed_turn` row in the transcript (R3). Both paths push once per failed reply.
+- **The contract stays, trimmed and moved.** It lives at `app/contract/app.v1.yaml` and holds only
+  the calls the app makes; every one has a handler on the phone, and a test checks that none
+  answers 501. The generated package keeps the name `companion_api` (renaming it would touch every
+  file that imports it). Chat, run progress and the app's events are not contract calls: they go
+  over `/api/ws` (`HermesChatGateway`).
+- **Capabilities keep old field values.** `companionVersion` reads `hermes-direct` and
+  `chatTransport` reads `chat_stream`, though chat goes over `/api/ws`.
+- **A new or copied bot gets its plugins from the main bot.** Hermes installs a new profile's
+  plugins from the network; the app copies the connector and the botbotbot plugin from the main
+  bot instead. A bot whose main bot lacks one shows as not ready on Your Hermes, with the install
+  command. A copy does not take the connector's phone pairing.
+- **Machines set up with the companion are added again** (decision 1, a hard switch): the app lists
+  them as "Add it again", one tap from Add a Hermes machine. See
+  [migration-from-companion.md](../migration-from-companion.md).
+
+**Hermes limits the app lives with**
+
+- The inbox lists open prompts only: Hermes keeps no history of answered ones. A prompt's expiry is
+  known only when the app saw it being asked, and retry works for prompts this app run saw go away.
+- Catch-up after the socket comes back reaches 512 events per session; past that, or after a Hermes
+  restart, the reply is finished from the transcript.
+- Messages bots send on their own are read from Hermes's inbox: only jobs that deliver to it.
+- A delivery push names no task, so tapping it opens Activity.
+- A chat on the bot's model reads as using the bot's model.
+- Hermes cannot switch a bot back by name to an inline `provider: custom` model once it moved off
+  it; the config editor (or a revision) puts it back.
+- Pairing requests have no per-request deny in Hermes: the app keeps denials in the profile's
+  `ui_meta` for 3 hours.
+- Telegram and WhatsApp setups live in Hermes's memory for a few minutes.
+- Webhooks: only the main bot's routes, and no address to give out for a loopback or any-address
+  listener.
+- Hermes keeps no list of phones: there is no devices list, only this phone's sign-in.

@@ -2,6 +2,10 @@
 
 Status: accepted, 2026-12-18. Applies to `companion/`, `app/` and `deploy/`.
 
+**Superseded:** the companion server was removed; the app talks to Hermes directly
+([plugin-architecture.md](plugin-architecture.md), [migration-from-companion.md](../migration-from-companion.md)).
+Kept as a record.
+
 ## Problem
 
 The companion only works with the Hermes that `deploy/compose.yaml` starts:
