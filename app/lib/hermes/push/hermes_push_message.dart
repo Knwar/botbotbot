@@ -117,6 +117,10 @@ class HermesPushMessage {
   final String? platform;
   final String? source;
 
+  /// A bot's turn in a group room (`bot_room`). The push names the bot's own
+  /// session in the room, not the room.
+  bool get fromRoom => platform == 'bot_room' || source == 'bot_room';
+
   /// The connector's thread (a chat, or a scheduled task's deliveries).
   final String? threadId;
   final String? eventId;

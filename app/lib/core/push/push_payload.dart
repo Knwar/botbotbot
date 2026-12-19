@@ -153,6 +153,7 @@ class NotificationPayload {
     this.requestId,
     this.hermesKind,
     this.answersWithText = false,
+    this.room = false,
   });
 
   /// A push from a Hermes machine: [hermes] is its address, [sessionId] the
@@ -167,6 +168,7 @@ class NotificationPayload {
         hermesKind: m.kind.name,
         answersWithText: m.answersWithText,
         pairing: m.kind == HermesPushKind.pairing,
+        room: m.fromRoom,
       );
 
   /// The Hermes machine the push came from; null for a companion push.
@@ -179,6 +181,9 @@ class NotificationPayload {
 
   /// A question that takes a typed answer from the notification.
   final bool answersWithText;
+
+  /// A bot's turn in a group room; the push does not say which room.
+  final bool room;
 
   /// An approval that can be answered from the notification.
   bool get hermesApproval =>
@@ -229,6 +234,7 @@ class NotificationPayload {
     hermes: hermes,
     sessionId: sessionId,
     hermesKind: hermesKind,
+    room: room,
   );
 
   bool get hasButtons =>
@@ -256,9 +262,11 @@ class NotificationPayload {
   }
 
   /// A Hermes push opens the chat it is about; a task's or webhook's result
-  /// and a pairing request open Activity; a restart opens the app.
+  /// and a pairing request open Activity; a restart opens the app; a bot's
+  /// turn in a room opens the chats, where the rooms are.
   String? get _hermesRoute {
     final bot = botId;
+    if (room && !hermesApproval && !hermesQuestion) return '/chat';
     switch (hermesKind) {
       case 'delivery' || 'pairing':
         return '/activity';
@@ -286,6 +294,7 @@ class NotificationPayload {
     'r': ?requestId,
     'k': ?hermesKind,
     if (answersWithText) 'a': 1,
+    if (room) 'g': 1,
   });
 
   static NotificationPayload? tryDecode(String? s) {
@@ -306,6 +315,7 @@ class NotificationPayload {
         requestId: j['r'] as String?,
         hermesKind: j['k'] as String?,
         answersWithText: j['a'] == 1,
+        room: j['g'] == 1,
       );
     } on FormatException {
       return null;
