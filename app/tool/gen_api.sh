@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerates app/packages/companion_api from companion/openapi/companion.v1.yaml
+# Regenerates app/packages/companion_api from app/contract/app.v1.yaml
 # (spec §8, ADR-1): swagger_parser (retrofit + freezed), then build_runner.
 # The package's lib/ is generated output only; never edit it by hand.
 #
@@ -50,12 +50,12 @@ if $check; then
   # Tracked changes, deletions and new untracked files all count as drift.
   if ! git diff --quiet -- lib || [[ -n "$(git ls-files --others --exclude-standard -- lib)" ]]; then
     echo >&2
-    echo "companion_api is out of date with companion/openapi/companion.v1.yaml." >&2
+    echo "companion_api is out of date with app/contract/app.v1.yaml." >&2
     echo "Run app/tool/gen_api.sh and commit the result (never edit lib/ by hand)." >&2
     git status --short -- lib >&2
     git --no-pager diff --stat -- lib >&2
     restore=true # put back what was there, not the drifted regeneration
     exit 1
   fi
-  echo "companion_api is up to date with companion.v1.yaml."
+  echo "companion_api is up to date with app.v1.yaml."
 fi

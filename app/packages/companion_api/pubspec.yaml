@@ -1,8 +1,8 @@
 name: companion_api
 description: >-
-  Dart client for the botbotbot companion, GENERATED from
-  companion/openapi/companion.v1.yaml by swagger_parser (dio + retrofit +
-  freezed). Never edit lib/ by hand: run app/tool/gen_api.sh.
+  Dart client for the app's own contract, GENERATED from
+  app/contract/app.v1.yaml by swagger_parser (dio + retrofit + freezed).
+  Never edit lib/ by hand: run app/tool/gen_api.sh.
 publish_to: none
 version: 1.0.0
 

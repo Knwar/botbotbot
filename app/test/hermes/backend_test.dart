@@ -42,7 +42,7 @@ void main() {
     });
 
     test('the generated routes match the contract', () {
-      final yaml = File('../companion/openapi/companion.v1.yaml');
+      final yaml = File('contract/app.v1.yaml');
       final routes = parseContractRoutes(yaml.readAsStringSync());
       expect(
         File('lib/hermes/backend/contract_routes.g.dart').readAsStringSync(),
