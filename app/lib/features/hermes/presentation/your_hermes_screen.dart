@@ -313,7 +313,8 @@ class _YourHermesScreenState extends ConsumerState<YourHermesScreen> {
             divider: i < c.bots.length - 1,
           ),
       ],
-      if (remote) ...[
+      // Only a companion asks for these; the app on its own has none.
+      if (remote && c.consents.isNotEmpty) ...[
         DsSectionLabel(l10n.hermesPermissionsSection),
         ControlRow(
           title: l10n.hermesShareEndpoints,
