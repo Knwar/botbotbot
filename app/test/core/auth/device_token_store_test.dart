@@ -57,6 +57,12 @@ void main() {
     // A Hermes machine's sign-in: kept in the machine's token slot through
     // DeviceTokenStore; it only passes the storage on.
     const hermesCredentialPath = 'lib/hermes/auth/hermes_credential.dart';
+    // A Hermes machine's push keys (install and preview keys) and its relay
+    // settings: in secure storage too, never the token.
+    const pushStorePaths = [
+      'lib/hermes/push/push_pairing_store.dart',
+      'lib/hermes/push/push_relay_settings.dart',
+    ];
 
     String rel(File f) => f.path.replaceAll(r'\', '/');
 
@@ -67,7 +73,15 @@ void main() {
           if (f.readAsStringSync().contains('package:flutter_secure_storage/'))
             rel(f),
       ]..sort();
-      expect(importers, [storePath, databaseOpenerPath, hermesCredentialPath]);
+      expect(
+        importers,
+        [
+          storePath,
+          databaseOpenerPath,
+          hermesCredentialPath,
+          ...pushStorePaths,
+        ]..sort(),
+      );
     });
 
     test('only the token store names the storage key', () {

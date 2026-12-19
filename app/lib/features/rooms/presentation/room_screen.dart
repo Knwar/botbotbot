@@ -9,6 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../data/remote/companion_gateway.dart' show RemoteError;
 import '../../../data/remote/management.dart';
+import '../../../data/remote/providers.dart' show activeHermesMachineProvider;
+import '../../../hermes/socket/hermes_socket.dart' show HermesEvent;
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
 import '../../chat/presentation/chat_markdown.dart';
@@ -17,7 +19,8 @@ import '../../shared/bot_avatar.dart';
 import '../../shared/error_state_view.dart';
 
 /// A room: several bots and the user in one discussion. Messages are read
-/// every [pollEvery] while it is open, and at once when the app comes back
+/// every [pollEvery] while it is open (on a Hermes machine when its socket
+/// says the room changed), and at once when the app comes back
 /// (from the last `latestSeq`, so nothing said meanwhile is missed); bots
 /// still answering show as thinking.
 class RoomScreen extends ConsumerStatefulWidget {
@@ -26,6 +29,9 @@ class RoomScreen extends ConsumerStatefulWidget {
   final String roomId;
 
   static const pollEvery = Duration(seconds: 3);
+
+  /// On a Hermes machine, which says when a room changes.
+  static const pollEveryHermes = Duration(seconds: 20);
 
   @override
   ConsumerState<RoomScreen> createState() => _RoomScreenState();
@@ -43,16 +49,34 @@ class _RoomScreenState extends ConsumerState<RoomScreen> {
   Timer? _timer;
   late final AppLifecycleListener _lifecycle;
 
+  StreamSubscription<HermesEvent>? _changes;
+
   @override
   void initState() {
     super.initState();
     _read();
-    _timer = Timer.periodic(RoomScreen.pollEvery, (_) => _read());
+    // On a Hermes machine, `groups.changed` on its socket says when to read
+    // again; the poll is only a safety net there.
+    final hermes = ref.read(activeHermesMachineProvider);
+    _changes = hermes?.socket.events
+        .where((e) => e.type == 'groups.changed' && _isThisRoom(e.payload))
+        .listen((_) => _read());
+    _timer = Timer.periodic(
+      hermes == null ? RoomScreen.pollEvery : RoomScreen.pollEveryHermes,
+      (_) => _read(),
+    );
     _lifecycle = AppLifecycleListener(onResume: _read);
+  }
+
+  /// No `room_ids`: every open room may have moved.
+  bool _isThisRoom(Object? payload) {
+    final ids = payload is Map ? payload['room_ids'] : null;
+    return ids is! List || ids.isEmpty || ids.contains(widget.roomId);
   }
 
   @override
   void dispose() {
+    _changes?.cancel();
     _timer?.cancel();
     _lifecycle.dispose();
     _text.dispose();

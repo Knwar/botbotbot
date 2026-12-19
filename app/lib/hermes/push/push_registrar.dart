@@ -273,3 +273,22 @@ class PushRegistrar {
     return id;
   }
 }
+
+/// What `GET /capabilities` says about push on this machine: `unifiedpush`
+/// when Hermes's mobile connector is ready, and the ntfy server the phone's
+/// distributor should use. Kept for [pushCapabilityMaxAge].
+Future<({List<String> push, String? ntfyUrl})> pushCapability(
+  HermesContext ctx,
+) => ctx.cache.get('push.capability', pushCapabilityMaxAge, () async {
+  final ready = await PushRegistrar(ctx).connectorBots().catchError(
+    (Object _) => null,
+    test: (e) => e is HermesException && e is! HermesSignedOut,
+  );
+  final s = await PushRelaySettingsStore().read(ctx.address);
+  return (
+    push: ready == null ? const <String>[] : const ['unifiedpush'],
+    ntfyUrl: ready == null ? null : s.ntfy,
+  );
+});
+
+const pushCapabilityMaxAge = Duration(minutes: 5);

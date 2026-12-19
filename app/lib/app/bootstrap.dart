@@ -9,6 +9,7 @@ import '../core/flavor/flavor.dart';
 import '../core/network/interceptors.dart';
 import '../core/push/notification_actions.dart';
 import '../core/push/push_api.dart';
+import '../core/push/push_payload.dart';
 import '../core/push/push_providers.dart';
 import '../core/push/push_service.dart';
 import '../core/push/push_transport.dart';
@@ -17,6 +18,9 @@ import '../data/db/open.dart';
 import '../data/providers.dart';
 import '../data/remote/companion_gateway.dart' show BusyError, TransientError;
 import '../data/remote/providers.dart';
+import '../features/machine/application/machine_providers.dart';
+import '../hermes/push/hermes_push_message.dart';
+import '../hermes/push/push_pairing_store.dart';
 import 'app.dart';
 import 'router.dart';
 
@@ -69,27 +73,44 @@ Future<void> _handleResponse(
   NotificationResponse response,
 ) async {
   final url = await container.read(serverUrlProvider.future);
+  final target = NotificationPayload.tryDecode(response.payload);
   await NotificationActions(
     notifier: container.read(pushNotifierProvider),
     redeemer: url == null ? null : ActionRedeemer(url),
-    open: (route) => container.read(routerProvider).go(route),
-  ).handle(actionId: response.actionId, payload: response.payload);
+    open: (route) async {
+      // A push from another Hermes machine: make it the active one first.
+      final from = target?.hermes;
+      if (from != null && from != url) {
+        if (!await container.read(machineSwitcherProvider).activate(from)) {
+          return;
+        }
+      }
+      container.read(routerProvider).go(route);
+    },
+  ).handle(
+    actionId: response.actionId,
+    payload: response.payload,
+    input: response.input,
+  );
 }
 
 /// A push arrived while the app was closed: Android started this isolate
 /// through the UnifiedPush plugin. Show it (and tell the companion it
-/// arrived), with no UI and no database.
+/// arrived; a Hermes push is opened with the bot's preview key from secure
+/// storage), with no UI and no database.
 Future<void> _runPushInBackground() async {
   final store = ServerStore();
   final active = await store.readUrl();
-  // Push is not moved to Hermes yet: a Hermes machine has no push API here.
+  // A Hermes machine's pushes need no call back (no ack).
   final hermes = (await store.machines()).any(
     (m) => m.url == active && m.hermes,
   );
   final url = hermes ? null : active;
   Dio? dio;
+  final pairings = PushPairingStore();
   final service = PushService(
     transport: UnifiedPushTransport(),
+    hermes: (bytes) => HermesPushMessage.open(bytes, pairings),
     api: () {
       if (url == null) return null;
       return DioPushApi(

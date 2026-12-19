@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../../hermes/push/hermes_push_message.dart';
+
 /// The `choice` of a notification button. "Always allow" is never offered
 /// (spec §7).
 enum ActionChoice {
@@ -146,7 +148,51 @@ class NotificationPayload {
     this.messageId,
     this.taskId,
     this.pairing = false,
+    this.hermes,
+    this.sessionId,
+    this.requestId,
+    this.hermesKind,
+    this.answersWithText = false,
   });
+
+  /// A push from a Hermes machine: [hermes] is its address, [sessionId] the
+  /// chat and [requestId] the prompt an approval or question is answered
+  /// with (on Hermes's socket, not with a token).
+  factory NotificationPayload.fromHermes(HermesPushMessage m) =>
+      NotificationPayload(
+        botId: m.bot,
+        hermes: m.address,
+        sessionId: m.sessionId,
+        requestId: m.requestId,
+        hermesKind: m.kind.name,
+        answersWithText: m.answersWithText,
+        pairing: m.kind == HermesPushKind.pairing,
+      );
+
+  /// The Hermes machine the push came from; null for a companion push.
+  final String? hermes;
+  final String? sessionId;
+  final String? requestId;
+
+  /// [HermesPushKind.name].
+  final String? hermesKind;
+
+  /// A question that takes a typed answer from the notification.
+  final bool answersWithText;
+
+  /// An approval that can be answered from the notification.
+  bool get hermesApproval =>
+      hermes != null &&
+      hermesKind == HermesPushKind.approval.name &&
+      sessionId != null &&
+      requestId != null;
+
+  /// A question that can be answered from the notification.
+  bool get hermesQuestion =>
+      hermes != null &&
+      answersWithText &&
+      sessionId != null &&
+      requestId != null;
 
   final String? botId;
   final String? itemId;
@@ -180,9 +226,13 @@ class NotificationPayload {
     messageId: messageId,
     taskId: taskId,
     pairing: pairing,
+    hermes: hermes,
+    sessionId: sessionId,
+    hermesKind: hermesKind,
   );
 
-  bool get hasButtons => onceToken != null || denyToken != null;
+  bool get hasButtons =>
+      onceToken != null || denyToken != null || hermesApproval;
 
   String? tokenFor(ActionChoice c) => switch (c) {
     ActionChoice.once => onceToken,
@@ -192,6 +242,7 @@ class NotificationPayload {
   /// The go_router location a tap opens: the card of an item, the thread
   /// of a task, the chat for a message; null when there is none.
   String? get route {
+    if (hermes != null) return _hermesRoute;
     if (pairing) return '/activity';
     if (botId != null && itemId != null) {
       return '/bots/${Uri.encodeComponent(botId!)}/inbox/${Uri.encodeComponent(itemId!)}';
@@ -204,6 +255,24 @@ class NotificationPayload {
     return botId == null ? '/chat' : '/bots/${Uri.encodeComponent(botId!)}';
   }
 
+  /// A Hermes push opens the chat it is about; a task's or webhook's result
+  /// and a pairing request open Activity; a restart opens the app.
+  String? get _hermesRoute {
+    final bot = botId;
+    switch (hermesKind) {
+      case 'delivery' || 'pairing':
+        return '/activity';
+      case 'system' || 'credits' || 'test':
+        return null;
+    }
+    if (bot == null) return null;
+    final path = '/bots/${Uri.encodeComponent(bot)}';
+    final s = sessionId;
+    return s == null
+        ? path
+        : Uri(path: path, queryParameters: {'session': s}).toString();
+  }
+
   String encode() => jsonEncode({
     if (botId != null) 'b': botId,
     if (itemId != null) 'i': itemId,
@@ -212,6 +281,11 @@ class NotificationPayload {
     if (messageId != null) 'm': messageId,
     if (taskId != null) 't': taskId,
     if (pairing) 'p': 1,
+    'h': ?hermes,
+    's': ?sessionId,
+    'r': ?requestId,
+    'k': ?hermesKind,
+    if (answersWithText) 'a': 1,
   });
 
   static NotificationPayload? tryDecode(String? s) {
@@ -227,6 +301,11 @@ class NotificationPayload {
         messageId: j['m'] as int?,
         taskId: j['t'] as String?,
         pairing: j['p'] == 1,
+        hermes: j['h'] as String?,
+        sessionId: j['s'] as String?,
+        requestId: j['r'] as String?,
+        hermesKind: j['k'] as String?,
+        answersWithText: j['a'] == 1,
       );
     } on FormatException {
       return null;

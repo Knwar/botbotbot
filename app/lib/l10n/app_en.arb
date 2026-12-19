@@ -7041,5 +7041,91 @@
   "hermesSignedOutMessage": "Sign in again to continue.",
   "@hermesSignedOutMessage": {
     "description": "Add a machine screen banner: Hermes ended this phone's sign-in."
+  },
+  "notificationActionAnswer": "Answer",
+  "@notificationActionAnswer": {
+    "description": "Button on a notification with a question from a bot: type an answer right there."
+  },
+  "notificationAnswerHint": "Your answer",
+  "@notificationAnswerHint": {
+    "description": "Hint in the answer field of a question notification."
+  },
+  "notificationOutcomeAnswered": "Answer sent",
+  "@notificationOutcomeAnswered": {
+    "description": "A question notification after its answer was sent."
+  },
+  "notificationReplyFailedBody": "A reply didn't finish. Tap to see what happened.",
+  "@notificationReplyFailedBody": {
+    "description": "Notification when a bot could not finish a reply (shown when its own text could not be read)."
+  },
+  "notificationInputBody": "Your bot needs something from you. Tap to open it.",
+  "@notificationInputBody": {
+    "description": "Notification when a bot waits for input other than an approval or a question (a password, a value)."
+  },
+  "notificationSystemTitle": "Hermes",
+  "@notificationSystemTitle": {
+    "description": "Title of a notification about the Hermes machine itself (restarting, back online)."
+  },
+  "notificationSystemBody": "Hermes is restarting, or is back.",
+  "@notificationSystemBody": {
+    "description": "Notification about a Hermes restart, when its own text could not be read."
+  },
+  "notificationCreditsBody": "Your bot ran out of credits. Tap to open.",
+  "@notificationCreditsBody": {
+    "description": "Notification when the model provider has no credits left."
+  },
+  "devicesHermesIntro": "Hermes keeps no list of phones. Each phone signs in on its own, and only this one is shown here.",
+  "@devicesHermesIntro": {
+    "description": "Devices screen on a Hermes machine: why only this phone shows."
+  },
+  "devicesHermesPassword": "Signed in with a username and password",
+  "@devicesHermesPassword": {
+    "description": "Devices screen on a Hermes machine: how this phone signed in."
+  },
+  "devicesHermesBrowser": "Signed in with a login provider",
+  "@devicesHermesBrowser": {
+    "description": "Devices screen on a Hermes machine: how this phone signed in (browser sign-in)."
+  },
+  "devicesHermesToken": "Signed in with an access token",
+  "@devicesHermesToken": {
+    "description": "Devices screen on a Hermes machine: how this phone signed in (deployment token)."
+  },
+  "devicesHermesUser": "As {user}",
+  "@devicesHermesUser": {
+    "description": "Devices screen on a Hermes machine: the account this phone signed in as.",
+    "placeholders": {
+      "user": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesHermesNotifications": "{count, plural, =0{No notifications yet} =1{Notifications from 1 bot} other{Notifications from {count} bots}}",
+  "@devicesHermesNotifications": {
+    "description": "Devices screen on a Hermes machine: how many bots send this phone notifications.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "devicesHermesOtherPhones": "To sign out another phone, sign out on that phone, or change your password on Hermes.",
+  "@devicesHermesOtherPhones": {
+    "description": "Devices screen on a Hermes machine: how other phones are signed out."
+  },
+  "devicesHermesSignOut": "Sign out",
+  "@devicesHermesSignOut": {
+    "description": "Devices screen on a Hermes machine: sign this phone out."
+  },
+  "devicesHermesSignOutTitle": "Sign this phone out?",
+  "@devicesHermesSignOutTitle": {
+    "description": "Confirm title before signing this phone out of a Hermes machine."
+  },
+  "devicesHermesSignOutMessage": "This phone stops getting notifications from this machine and goes back to sign-in. Your bots and chats stay on Hermes.",
+  "@devicesHermesSignOutMessage": {
+    "description": "Confirm message before signing this phone out of a Hermes machine."
+  },
+  "devicesHermesSignOutFailed": "Couldn't sign out. Try again.",
+  "@devicesHermesSignOutFailed": {
+    "description": "Toast when signing out of a Hermes machine failed."
   }
 }

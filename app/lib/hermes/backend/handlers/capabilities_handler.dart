@@ -1,5 +1,6 @@
 import '../../../core/version.dart';
 import '../../hermes_errors.dart';
+import '../../push/push_registrar.dart';
 import '../../rest/hermes_rest.dart';
 import '../hermes_backend.dart';
 
@@ -41,8 +42,8 @@ const _featureRoutes = <String, String>{
 /// approvals, the dashboard routes for the rest.
 ///
 /// `companionVersion` is `hermes-direct` (no companion); `chatTransport`
-/// stays `chat_stream` until chat moves to `/api/ws`; `push` is empty and
-/// `ntfyUrl` null until push pairing with the connector moves.
+/// stays `chat_stream` until chat moves to `/api/ws`; `push` and `ntfyUrl`
+/// come from Hermes's mobile connector (`pushCapability`).
 Future<HermesResponse> getCapabilities(
   HermesContext ctx,
   HermesRequest req,
@@ -65,6 +66,7 @@ Future<HermesResponse> getCapabilities(
       ctx.cache.put(_featuresKey, (at: ctx.now(), list: features));
     }
   }
+  final push = await pushCapability(ctx);
   return HermesResponse.json({
     'apiVersion': supportedApiVersion,
     'companionVersion': 'hermes-direct',
@@ -84,8 +86,8 @@ Future<HermesResponse> getCapabilities(
       'approvals': true,
       'clarify': true,
       'chatTransport': 'chat_stream',
-      'push': <String>[],
-      'ntfyUrl': null,
+      'push': push.push,
+      'ntfyUrl': push.ntfyUrl,
       'hermes': features,
     },
   });

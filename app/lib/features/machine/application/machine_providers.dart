@@ -13,6 +13,7 @@ import '../../../core/push/push_providers.dart';
 import '../../../data/remote/management.dart';
 import '../../../data/remote/providers.dart';
 import '../../../hermes/hermes_providers.dart';
+import '../../../hermes/push/push_registrar.dart';
 
 /// Every machine this phone is paired with, in pairing order.
 final pairedMachinesProvider = FutureProvider<List<PairedMachine>>((ref) {
@@ -133,11 +134,11 @@ class MachineSwitcher {
     return true;
   }
 
-  /// Push follows the active machine: [previous] stops pushing here.
-  /// (Push from a Hermes machine is not moved yet: nothing to stop.)
+  /// Push follows the active machine: [previous] stops pushing here (a
+  /// Hermes machine's bots: this phone's endpoint comes off the relay; the
+  /// bots stay paired for the other phones).
   Future<void> movePush(String previous) async {
     if (_ref.read(flavorProvider) == Flavor.store) return;
-    if (_ref.read(hermesMachineRegistryProvider).isHermes(previous)) return;
     final dio = _ref.read(machineDioProvider)(previous);
     try {
       await _ref.read(pushServiceProvider).moveTo(previous: DioPushApi(dio));
@@ -159,7 +160,12 @@ class MachineSwitcher {
     final deviceId = machine?.deviceId;
     final registry = _ref.read(hermesMachineRegistryProvider);
     if (machine?.hermes ?? registry.isHermes(url)) {
-      await _ref.read(hermesMachineProvider(url)).signOut();
+      final hermes = _ref.read(hermesMachineProvider(url));
+      // Off the relay first (no Hermes call needed), then sign out.
+      await PushRegistrar(hermes.context)
+          .unregister()
+          .catchError((Object _) {});
+      await hermes.signOut();
       registry.remove(url);
       _ref.invalidate(hermesMachineProvider(url));
     } else if (deviceId != null && deviceId.isNotEmpty) {

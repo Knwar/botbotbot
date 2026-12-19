@@ -5389,4 +5389,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hermesSignedOutMessage => 'Sign in again to continue.';
+
+  @override
+  String get notificationActionAnswer => 'Answer';
+
+  @override
+  String get notificationAnswerHint => 'Your answer';
+
+  @override
+  String get notificationOutcomeAnswered => 'Answer sent';
+
+  @override
+  String get notificationReplyFailedBody =>
+      'A reply didn\'t finish. Tap to see what happened.';
+
+  @override
+  String get notificationInputBody =>
+      'Your bot needs something from you. Tap to open it.';
+
+  @override
+  String get notificationSystemTitle => 'Hermes';
+
+  @override
+  String get notificationSystemBody => 'Hermes is restarting, or is back.';
+
+  @override
+  String get notificationCreditsBody =>
+      'Your bot ran out of credits. Tap to open.';
+
+  @override
+  String get devicesHermesIntro =>
+      'Hermes keeps no list of phones. Each phone signs in on its own, and only this one is shown here.';
+
+  @override
+  String get devicesHermesPassword => 'Signed in with a username and password';
+
+  @override
+  String get devicesHermesBrowser => 'Signed in with a login provider';
+
+  @override
+  String get devicesHermesToken => 'Signed in with an access token';
+
+  @override
+  String devicesHermesUser(String user) {
+    return 'As $user';
+  }
+
+  @override
+  String devicesHermesNotifications(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Notifications from $count bots',
+      one: 'Notifications from 1 bot',
+      zero: 'No notifications yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get devicesHermesOtherPhones =>
+      'To sign out another phone, sign out on that phone, or change your password on Hermes.';
+
+  @override
+  String get devicesHermesSignOut => 'Sign out';
+
+  @override
+  String get devicesHermesSignOutTitle => 'Sign this phone out?';
+
+  @override
+  String get devicesHermesSignOutMessage =>
+      'This phone stops getting notifications from this machine and goes back to sign-in. Your bots and chats stay on Hermes.';
+
+  @override
+  String get devicesHermesSignOutFailed => 'Couldn\'t sign out. Try again.';
 }
