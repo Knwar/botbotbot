@@ -1,11 +1,11 @@
 #!/bin/sh
-# Gives one phone its own ntfy login (spec §7).
+# Gives one phone its own ntfy login.
 #
 #   ./ntfy-add-phone.sh <phone-name>        e.g. ./ntfy-add-phone.sh pixel
 #
 # The phone's user is called phone-<name> and may only READ the up* topics
-# (where the companion's pushes for that phone arrive). It cannot send
-# anything, and it sees nothing else: ntfy runs deny-all. Only the companion
+# (where the push relay posts that phone's pushes). It cannot send
+# anything, and it sees nothing else: ntfy runs deny-all. Only the relay
 # can write. Run it from the deploy folder, with the stack running.
 #
 # Prints the server address, the user name and a new random password. Type
@@ -36,7 +36,7 @@ if ! $COMPOSE exec -T -e NTFY_PASSWORD="$password" ntfy ntfy user add --role=use
   echo "Could not add $user. If it already exists, remove it first: ./ntfy-remove-phone.sh $name" >&2
   exit 1
 fi
-# Read only: the phone listens, the companion speaks.
+# Read only: the phone listens, the relay speaks.
 $COMPOSE exec -T ntfy ntfy access "$user" 'up*' read-only >/dev/null
 
 url=$($COMPOSE exec -T ntfy printenv NTFY_BASE_URL | tr -d '\r')

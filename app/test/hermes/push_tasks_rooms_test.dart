@@ -202,6 +202,52 @@ void main() {
     );
   });
 
+  group('a machine link', () {
+    test('gives the relay, ntfy and token it carries', () {
+      final s = PushRelaySettings.fromLink(
+        'botbotbot://hermes?u=https%3A%2F%2Fbox.tail1.ts.net'
+        '&relay=https%3A%2F%2Fbox.tail1.ts.net%3A8444%2F'
+        '&ntfy=https%3A%2F%2Fbox.tail1.ts.net%3A8443'
+        '&hermes_relay=http%3A%2F%2F127.0.0.1%3A8089&relay_token=t1',
+      )!;
+      expect(s.phoneRelay, 'https://box.tail1.ts.net:8444');
+      expect(s.ntfy, 'https://box.tail1.ts.net:8443');
+      expect(s.hermesRelay, 'http://127.0.0.1:8089');
+      expect(s.registerToken, 't1');
+    });
+
+    test('a missing or bad field takes the bundled value', () {
+      final s = PushRelaySettings.fromLink(
+        'botbotbot://hermes?u=https%3A%2F%2Fbox.example.com'
+        '&ntfy=https%3A%2F%2Fntfy.example.com&relay=ftp%3A%2F%2Fx',
+      )!;
+      expect(s.ntfy, 'https://ntfy.example.com');
+      expect(s.phoneRelay, 'https://box.example.com:8444');
+      expect(s.hermesRelay, PushRelaySettings.bundledHermesRelay);
+      expect(s.registerToken, isNull);
+    });
+
+    test('no fields, no address, or not a machine link: null', () {
+      expect(
+        PushRelaySettings.fromLink(
+          'botbotbot://hermes?u=https%3A%2F%2Fbox.example.com',
+        ),
+        isNull,
+      );
+      expect(
+        PushRelaySettings.fromLink('botbotbot://hermes?ntfy=https%3A%2F%2Fn'),
+        isNull,
+      );
+      expect(PushRelaySettings.fromLink('https://box.example.com'), isNull);
+      expect(
+        PushRelaySettings.fromLink(
+          'botbotbot://pair?u=https%3A%2F%2Fb&ntfy=https%3A%2F%2Fn',
+        ),
+        isNull,
+      );
+    });
+  });
+
   group('answering from the notification', () {
     late List<Map<String, Object?>> responded;
     setUp(() {
@@ -580,6 +626,50 @@ void main() {
       final page = await api.listRoomMessages(rid: room.id);
       expect(page.thinking, ['scout']);
     });
+
+    test(
+      'a bot whose turn failed could not answer: an empty message',
+      () async {
+        final room = await api.createRoom(
+          body: const RoomCreate(name: 'Plans', bots: ['default', 'scout']),
+        );
+        await api.sendRoomMessage(
+          rid: room.id,
+          body: const RoomSend(text: 'Hi'),
+        );
+        final log = groups.logs[room.id]!;
+        void add(
+          String kind,
+          Map<String, Object?> payload, {
+          Map<String, Object?>? actor,
+        }) => log.add({
+          'seq': log.length + 1,
+          'kind': kind,
+          'actor': actor ?? {'kind': 'gateway'},
+          'payload': payload,
+        });
+        // Hermes names the bot by its member id in turn events.
+        add('turn.started', {'member_id': 'scout'});
+        add('turn.failed', {'member_id': 'scout', 'error': 'runtime_draining'});
+        // A member message with no text is not a message.
+        add(
+          'message.member',
+          {'member_id': 'scout', 'text': '  '},
+          actor: {'kind': 'member', 'profile': 'scout'},
+        );
+        final page = await api.listRoomMessages(rid: room.id);
+        expect(page.thinking, isEmpty);
+        // The fake answered first; then the failed turn, the room's last line.
+        expect(
+          (page.messages.last.author, page.messages.last.text),
+          ('scout', ''),
+        );
+        expect(page.messages.where((m) => m.text.trim().isEmpty), hasLength(1));
+        final rooms = await api.listRooms();
+        expect(rooms.single.lastAuthor, 'scout');
+        expect(rooms.single.lastText, '');
+      },
+    );
 
     test('one bot, an unknown bot, an unknown room', () async {
       await expectLater(

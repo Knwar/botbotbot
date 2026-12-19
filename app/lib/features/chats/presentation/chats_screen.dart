@@ -596,6 +596,8 @@ class _RoomRow extends StatelessWidget {
             ? l10n.chatsRoomEmpty
             : author == null
             ? l10n.chatsYouSaid(plainPreview(text))
+            : text.trim().isEmpty
+            ? l10n.chatsRoomCouldNotAnswer(names[author] ?? author)
             : l10n.chatsAuthorSaid(names[author] ?? author, plainPreview(text)),
       ),
       onTap: () => context.push(Routes.room(room.id)),

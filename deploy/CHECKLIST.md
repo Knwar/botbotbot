@@ -37,7 +37,8 @@ What you told us, and the defaults this checklist follows:
    It can be undone: stop the stack and start your old Hermes again; its data
    is untouched.
    (*Keep yours running*, where Botbotbot connects to the Hermes you already
-   run, needs work from the team first, so it isn't in this checklist.)
+   run, is described in `docs/design/existing-hermes.md`; this checklist
+   follows *take over*.)
 4. **Always on and on your Tailscale network:** yes.
 5. **Access for the team:** only Botbotbot's address. A remote login to the
    device can be added later if the live checks need to read its logs.
@@ -194,12 +195,10 @@ Don't create `data/hermes` yourself: the copy below makes it. Then:
 Success: `ls -a data/hermes` shows your `config.yaml` and `.env` (and sessions
 and so on) directly, not inside another folder.
 
-Then **tell the team you've copied an existing `config.yaml` and `.env`**. The
-stack only fills these in when they are missing, so your files need two things
-added before the first start: the settings that let Botbotbot talk to Hermes,
-and the approval settings Botbotbot relies on. The team sends exactly which
-lines to add. No keys travel in that message: the one key needed is made on
-your device.
+You don't need to edit your copied `config.yaml`: on every start the stack
+turns on what the app needs (Web Access on port 9120, every bot served, the
+two plugins) and leaves the rest as you had it, comments included. It also
+makes the folder writable by Hermes only, which Hermes needs for rooms.
 
 Your original data folder stays as it was. To go back at any time:
 `docker compose down` in `botbotbot/deploy`, then start your old Hermes as
@@ -209,9 +208,12 @@ before (and re-enable it: `docker update --restart=unless-stopped <name>` or
 ## 8. Fill in `.env`
 
 ```sh
-cp .env.example .env
+./setup.sh
 nano .env
 ```
+
+The first `./setup.sh` only makes `.env` (with a notification password in it)
+and tells you to fill it in.
 
 Set:
 
@@ -222,12 +224,13 @@ Set:
 | `MODEL_API_KEY` | Leave empty unless oMLX asks for a key | oMLX's server settings |
 | `TS_AUTHKEY` | The Tailscale auth key | Step 9 |
 | `COMPOSE_PROFILES=tailscale` | Already set in the template: leave it | The Tailscale connection is on by default. To use Caddy instead (unsupported), change it to `caddy`, fill in the `CADDY_…` lines and set `PUBLIC_URL=https://<CADDY_DOMAIN>` (see the Caddy section of `deploy/README.md`) |
-| `NTFY_COMPANION_PASSWORD` | A password you make up: 32 letters and digits | Run `LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom \| head -c 32; echo`, copy what it prints. This is the one account allowed to send you notifications. You never type it anywhere else |
+| `NTFY_RELAY_PASSWORD` | Already filled in | `./setup.sh` made it when it created `.env`. This is the one account allowed to send you notifications. You never type it anywhere else |
 | `TS_HOSTNAME` | Botbotbot's name on your tailnet; `botbotbot` is fine | Your choice; must not clash with another machine in your Tailscale admin (so not the Pi's own name) |
 | `TS_TAILNET` | Your tailnet's name, like `tail1234.ts.net` | Tailscale admin console › **DNS** › "Tailnet name" |
 
-Leave the `CADDY_…` lines commented out (unless you switch to Caddy). There is no Hermes key to fill in:
-the stack makes one on first start and keeps it in `data/hermes/.env`.
+Leave the `CADDY_…` lines commented out (unless you switch to Caddy). The
+model lines are used on the first start only (they are written into Hermes's
+own settings); later you change the model in the app.
 
 Save with Ctrl+O, Enter, then Ctrl+X.
 
@@ -255,39 +258,41 @@ that, the stack remembers its connection and the key can expire.
 ## 10. Start the stack
 
 ```sh
-docker compose up -d --wait
+./setup.sh
 ```
 
 The first start downloads and builds for a while (on a Pi, up to 15 minutes).
+It prints Hermes's sign-in **user name and password once**: write them down
+somewhere safe (a password manager). At the end it prints a QR code.
 
 Success:
 
 - The command ends without an error (it waits until everything is healthy).
-- `docker compose ps -a` shows `hermes`, `companion`, `ntfy` and `tailscale` as
+- `docker compose ps -a` shows `hermes`, `relay`, `ntfy` and `tailscale` as
   **running (healthy)**, and `hermes-init` and `ntfy-init` as **exited (0)**.
   (`exited (0)` is right for those two: they do their one job and stop.)
 - In the Tailscale admin console › **Machines**, a machine named your
   `TS_HOSTNAME` appears as connected (next to the Pi, which stays listed under
   its own name).
 - On your phone, with Tailscale on, open
-  `https://<TS_HOSTNAME>.<TS_TAILNET>/healthz` in the browser. It shows
-  `{"status":"ok"}` with a padlock (no certificate warning). The very first
-  visit can take up to a minute while the certificate is issued.
+  `https://<TS_HOSTNAME>.<TS_TAILNET>/api/status` in the browser. It shows a
+  line starting `{"version":"1.0.3"` with a padlock (no certificate warning).
+  The very first visit can take up to a minute while the certificate is
+  issued.
 
 If something is not healthy: `docker compose logs <service name>` shows why.
 Send the team the last lines of that output after checking they contain no key
 (they shouldn't). A message with `exec format error` or `no matching manifest`
 means a part isn't available for the Pi's chip yet: send it to the team.
 
-Then ask Botbotbot to check itself:
+Then check the plugins and the folder:
 
 ```sh
-docker compose exec companion companion doctor
+docker compose logs hermes-init
 ```
 
-Success: every line starts with `OK`. A line starting with `SKIP` or `WARN` is
-fine to send along; a line starting with `FAIL` is not: copy the whole output to
-the team (it contains no keys).
+Success: no line says `error`; on the first start it says it installed
+`hermes-mobile-app-connector (2.0.3)` and `botbotbot`.
 
 ## 11. Give your phone its notification login
 
@@ -312,9 +317,9 @@ server.
 
 If you lose the password, or the phone is lost or replaced:
 `./ntfy-remove-phone.sh pixel`, then add it again (or add the new phone) with
-`./ntfy-add-phone.sh`, as in sub-step 2 above. For a lost phone also stop its access to Botbotbot itself:
-`docker compose exec companion companion devices` lists the paired phones and
-`docker compose exec companion companion revoke <id>` stops one.
+`./ntfy-add-phone.sh`, as in sub-step 2 above. For a lost phone also stop its access to Hermes:
+`./setup.sh password` sets a new sign-in password, which signs every phone
+out; sign the others in again with the new one.
 
 ## 12. Hand back Botbotbot's address and access
 
@@ -326,7 +331,7 @@ If you lose the password, or the phone is lost or replaced:
    - **The address**: `https://<TS_HOSTNAME>.<TS_TAILNET>/`
      (for example `https://botbotbot.tail1234.ts.net/`).
    - **A screenshot or copy of `docker compose ps -a`.**
-   - **The output of `docker compose exec companion companion doctor`.**
+   - **The output of `docker compose logs hermes-init`.**
    - The **device type** from step 1 (`aarch64` or `x86_64`) and how much memory
      it has (`free -h`, the "Mem: total" figure).
 
@@ -334,12 +339,12 @@ That is all the team needs: the address (reachable only over your Tailscale
 network), the Tailscale share (revocable by you any time) and those printouts.
 Nothing else leaves your device.
 
-Success: the team confirms they can open `/healthz`.
+Success: the team confirms they can open `/api/status`.
 
-**Later, when the phone app is ready:** make a one-time code with
-`docker compose exec companion companion pair`. It shows a QR code (valid
-10 minutes, works once) that the app scans. You don't need this to finish the
-checklist.
+**Later, when the phone app is ready:** `./setup.sh qr` shows the QR code
+again. In the app: Add a Hermes machine, scan it, and sign in with the user
+name and password from step 10. The code holds only addresses, no password.
+You don't need this to finish the checklist.
 
 A remote login to the device can be added later if the live checks need its
 logs; the team will ask then.
@@ -351,21 +356,19 @@ model or Hermes.
 
 ## For the team
 
-- Built against Compose v1 (card D1): the real companion image, the
-  `ntfy-init` service (makes the `companion` ntfy user, write-only on `up*`,
-  from `NTFY_COMPANION_PASSWORD`), `ntfy-add-phone.sh` / `ntfy-remove-phone.sh`
+- The app talks to Hermes directly (Web Access, sign-in with username and
+  password); there is no companion. `deploy/test/e2e.sh` runs the whole stack
+  with every live smoke of the app.
+- Built against Compose v1 (card D1), now: Hermes with the two plugins, the
+  relay, the `ntfy-init` service (makes the `relay` ntfy user, write-only on
+  `up*`, from `NTFY_RELAY_PASSWORD`), `ntfy-add-phone.sh` / `ntfy-remove-phone.sh`
   (phone users **read-only** on `up*`; the spec §7 text says `rw`, the card
   tightened it: a phone only subscribes), limits and healthchecks on every
   service. Image digests are multi-arch index pins.
-- **Not proven until the first GitHub run and the live boot:** the CI jobs
-  (`stack`, `companion-image-arm64`) have not run yet; CI tests the front with
-  Caddy (the Tailscale front needs a real key), so SSE and X-Forwarded-For
-  through `tailscale serve` are checked only at the live boot (step 12:
-  open `/healthz` on the phone while handing back the address). Add a
-  streamed-run check from the phone then.
-- **Observed, not changed:** the companion re-resolves the front's address
-  every 30 s (`TrustedProxies`), so for up to 30 s after the Tailscale front
-  starts, clients share one rate-limit bucket. Harmless on a tailnet.
+- **Not proven until the live boot:** CI tests the front with Caddy (the
+  Tailscale front needs a real key), so the socket streaming through
+  `tailscale serve` is checked only at the live boot. Add a streamed chat
+  check from the phone then.
 - **arm64 (Raspberry Pi).** The device is most likely a Pi, so step 1 checks
   `uname -m`. On `aarch64`, every image must have a linux/arm64 variant:
   - `nousresearch/hermes-agent:<tag>`: check the tag publishes linux/arm64
@@ -374,29 +377,21 @@ model or Hermes.
   - `binwiederhier/ntfy`, `tailscale/tailscale`, `caddy`: multi-arch upstream,
     but P0-8 must pin the **index (manifest list) digest**, not the amd64
     image digest, or arm64 pulls fail with "no matching manifest".
-  - `companion` is built on the device from `node:24-alpine` (multi-arch), so
-    it builds natively. CI should also build it for linux/arm64
-    (`docker buildx build --platform linux/arm64`), so the user doesn't find
-    breakage first.
+  - `relay` is built on the device from `node:24-alpine` (multi-arch), and
+    `hermes` from the pinned Hermes image plus two plugin folders (no
+    compiling), so both build natively.
   - A 32-bit OS (`armv7l`) isn't supported: Hermes and Node publish no 32-bit
     ARM images. Step 1 tells the user to stop; reinstalling 64-bit Pi OS wipes
     the SD card, so back up the Hermes data folder first.
   - Resource limits: `hermes` is capped at 2 GB. Check the Pi's RAM (`free -h`)
     at live boot; on a 4 GB Pi the whole stack is tight.
-- **Take over** needs the existing `data/hermes/config.yaml` and `.env` merged
-  by hand: `hermes-init` skips both when present, so `API_SERVER_ENABLED/HOST/PORT/KEY`
-  and the baseline `approvals` block are not added. A merge step (or seed.sh
-  appending missing API_SERVER_* lines) would remove that hand-off. Also check
-  file ownership after the `sudo cp` in step 7: `hermes-init` only chowns the
-  files it creates (Hermes's stage2 hook is expected to fix the rest).
-- **Keep yours running** is not supported by `compose.yaml`: `HERMES_URL`
-  and the `./data/hermes` mount are fixed, and `hermes` always starts. It would
-  need a profile that drops `hermes`/`hermes-init`, an overridable
-  `HERMES_URL` (`host.docker.internal:8642` for a direct install, or a
-  shared network for a Docker one) and an overridable data path, plus the
-  user's Hermes at a version with #98728.
-  (`host.docker.internal` on Linux would also need
-  `extra_hosts: ["host.docker.internal:host-gateway"]`.)
+- **Take over**: `hermes-init` (`hermes/ensure_config.py`) adds Web Access,
+  `multiplex_profiles` and the two plugins to a copied `config.yaml`, keeps
+  the rest, and makes the home `go-w`. A copied `approvals` block is kept as
+  it was. Check file ownership after the `sudo cp` in step 7: `hermes-init`
+  chowns the top folder, Hermes's stage2 hook the rest.
+- **Keep yours running**: `compose.existing.yaml` and
+  `docs/design/existing-hermes.md` (not tested live yet).
 - **Model on another machine.** The model is oMLX on the user's Mac Studio,
   reached over the tailnet (as in `evals/.env.example`). The `hermes`
   container must make provider calls to a MagicDNS name / 100.x (CGNAT)
@@ -412,7 +407,7 @@ model or Hermes.
     Fallback: the Mac Studio's 100.x IP (`tailscale ip -4 <mac-studio>`) in
     `MODEL_BASE_URL`.
   - in-container reachability: `docker compose exec hermes python3 -c
-    "import os,urllib.request as u; print(u.urlopen(os.environ['MODEL_BASE_URL']+'/models').status)"`
+    "import urllib.request as u; print(u.urlopen('<MODEL_BASE_URL>/models').status)"`
     → `200`.
 - **`deploy/.env.example`** is added on this branch with only the model lines
   changed from the Compose v0 version (792af6a / ad7b306, identical on all

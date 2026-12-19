@@ -1,0 +1,28 @@
+# Opt in: lets outside services (GitHub, a form, a monitor) reach Hermes's
+# webhook listener, so a webhook you add in the app can start a bot run.
+# Without this file the listener (port 8644) is reachable from nowhere.
+#
+#   docker compose -f compose.yaml -f compose.webhooks.yaml up -d --wait
+#   (or COMPOSE_FILE=compose.yaml:compose.webhooks.yaml in .env)
+#
+# Tailscale front: https://<TS_HOSTNAME>.<TS_TAILNET>:10000/webhooks/<name>,
+# open to the whole internet through Tailscale Funnel (only this port; Web
+# Access, ntfy and the relay stay on your tailnet). Your tailnet must allow
+# Funnel for this machine (Tailscale admin console > Access controls, the
+# "funnel" node attribute). Caddy front: https://<WEBHOOK_DOMAIN>/webhooks/<name>.
+#
+# Every webhook is signed with its own secret (shown once in the app when you
+# add it); Hermes refuses unsigned or wrongly signed deliveries.
+
+services:
+  tailscale:
+    volumes: !override
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale/serve.webhooks.json:/config/serve.json:ro
+
+  caddy:
+    environment:
+      WEBHOOK_DOMAIN: ${WEBHOOK_DOMAIN:-}
+    volumes: !override
+      - ./caddy/Caddyfile.webhooks:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data

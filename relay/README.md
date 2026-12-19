@@ -64,10 +64,13 @@ NTFY_PUBLIC_URL=https://ntfy.example DATA_DIR=./data pnpm start
 pnpm -s typecheck && pnpm -s lint && pnpm -s test
 ```
 
-In the home stack it is the `relay` service of `deploy/compose.yaml`; phones reach it at
-`https://<host>.<tailnet>.ts.net:8444`. The Caddy fallback front and the existing-Hermes stack
-(`compose.existing.yaml`) do not route to it yet. The live check against a real Hermes and ntfy is
-`relay/live/run.sh` (see its header).
+In the home stack it is the `relay` service of `deploy/compose.yaml`, and Hermes runs in its
+network (so the connector reaches it at `http://127.0.0.1:8088`); phones reach it at
+`https://<host>.<tailnet>.ts.net:8444`, or at `RELAY_DOMAIN` with the Caddy fallback front. With a
+Hermes you already run it is in `deploy/compose.existing.yaml` (how Hermes reaches it there:
+`docs/design/existing-hermes.md`). The live check against a real Hermes and ntfy is
+`relay/live/run.sh` (see its header); `deploy/test/e2e.sh` runs the app's push smoke against the
+whole stack.
 
 ## Settings (environment)
 
@@ -75,7 +78,7 @@ In the home stack it is the `relay` service of `deploy/compose.yaml`; phones rea
 |---|---|---|
 | `NTFY_PUBLIC_URL` | required | ntfy as phones reach it. Only `/up…` topics on this address can be registered. |
 | `NTFY_URL` | `NTFY_PUBLIC_URL` | ntfy as the relay reaches it (the home stack: `http://ntfy:80`). |
-| `NTFY_USER`, `NTFY_PASSWORD` | none | ntfy login for posting (the home stack: the write-only `companion` user). Both or neither. |
+| `NTFY_USER`, `NTFY_PASSWORD` | none | ntfy login for posting (the home stack: the write-only `relay` user). Both or neither. |
 | `REGISTER_TOKEN` | none | When set, needed to register. |
 | `PORT`, `HOST` | `8088`, `0.0.0.0` | Where it listens. |
 | `DATA_DIR` | `/var/lib/relay` | Holds `installs.json` (mode 0600). |

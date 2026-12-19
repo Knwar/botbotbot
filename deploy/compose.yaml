@@ -1,14 +1,21 @@
-# botbotbot: the stack you run at home (spec §2 Deploy).
+# botbotbot: the stack you run at home. The app talks to Hermes directly.
 #
-#   cp .env.example .env    # then fill it in
+#   ./setup.sh              # first time: makes .env, sets the sign-in, starts, prints the QR code
 #   docker compose up -d --wait
 #
-# One network, `backend`. No service publishes a host port: the phone reaches
-# the companion (443), ntfy (8443) and the push relay (8444) only through the
-# Tailscale front, on your tailnet. Hermes is reachable only by the companion, on `backend`.
+# Services:
+#   hermes     Hermes 1.0.3 with Web Access (sign-in required), every bot served
+#              by one gateway, the mobile connector 2.0.3 and the botbotbot plugin.
+#   relay      the push relay (relay/): Hermes's pushes -> each phone's ntfy topic.
+#   ntfy       where phones pick up their pushes (UnifiedPush).
+#   tailscale  the front: the only way in, on your tailnet. Caddy is the fallback.
+#
+# One network, `backend`. No service publishes a host port (except the Caddy
+# fallback): the phone reaches Web Access (:443), ntfy (:8443) and the relay
+# (:8444) only through the front.
 #
 # Images are pinned by tag and digest, never `latest`. HERMES_IMAGE exists for
-# the nightly run against a newer Hermes; leave it unset at home.
+# a nightly run against a newer Hermes; leave it unset at home.
 
 name: botbotbot
 
@@ -16,147 +23,89 @@ x-hardening: &hardening
   security_opt:
     - no-new-privileges:true
 
-x-hermes-image: &hermes-image ${HERMES_IMAGE:-nousresearch/hermes-agent:v1.0.3@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761}
+# Hermes plus the two plugins (deploy/hermes/Dockerfile). The connector comes
+# from Nous's repository at the commit Hermes 1.0.3's catalog pins (2.0.3);
+# CONNECTOR_SOURCE can point at a local checkout of that folder instead.
+x-hermes-build: &hermes-build
+  context: ./hermes
+  additional_contexts:
+    connector: ${CONNECTOR_SOURCE:-https://github.com/NousResearch/hermes-official-plugins.git#49283ed8d9b2e96918cc732e631fa49234dfacbb:hermes-mobile-app-connector}
+    botbotbot: ../hermes-plugin/botbotbot
+  args:
+    HERMES_IMAGE: ${HERMES_IMAGE:-nousresearch/hermes-agent:v1.0.3@sha256:a573bcc2879965f535d2f4be4dae7165df041f162872afde5ad5d87064682761}
 
 x-ntfy-image: &ntfy-image binwiederhier/ntfy:v2.38.4@sha256:921f9adcb8687d2e72904519b572f7dafdcba51fc37984d0df5466c88ec15559
 
 services:
+  # Seeds data/hermes (config.yaml, the plugins, permissions), then exits.
   hermes-init:
-    image: *hermes-image
+    image: botbotbot/hermes:dev
+    build: *hermes-build
     entrypoint: ["/bin/sh", "/seed/seed.sh"]
     user: "0:0"
     network_mode: none
     restart: "no"
+    # Written into a new config.yaml and .env (seed.sh); later changes are
+    # made in the app, or in data/hermes by hand.
+    environment:
+      MODEL_BASE_URL: ${MODEL_BASE_URL:?set MODEL_BASE_URL in deploy/.env}
+      MODEL_NAME: ${MODEL_NAME:?set MODEL_NAME in deploy/.env}
+      MODEL_API_KEY: ${MODEL_API_KEY:-none}
     volumes:
-      - ./data/hermes:/opt/data
+      - ${HERMES_DATA_DIR:-./data/hermes}:/opt/data
       - ./hermes:/seed:ro
 
   hermes:
     <<: *hardening
-    image: *hermes-image
+    image: botbotbot/hermes:dev
+    build: *hermes-build
     command: ["gateway", "run"]
     depends_on:
       hermes-init:
         condition: service_completed_successfully
+      relay:
+        condition: service_started
     restart: unless-stopped
     environment:
       HERMES_UID: "10000"
       HERMES_GID: "10000"
-      MODEL_BASE_URL: ${MODEL_BASE_URL:?set MODEL_BASE_URL in deploy/.env}
-      MODEL_NAME: ${MODEL_NAME:?set MODEL_NAME in deploy/.env}
-      MODEL_API_KEY: ${MODEL_API_KEY:-none}
-      # Messages Hermes sends on its own (scheduled jobs, reminders) go to the
-      # companion's delivery port through Hermes's bundled ntfy platform; the
-      # companion shows them in the app's chat. The topic is the bot ID, and
-      # the home channel makes it where a job made from the app delivers.
-      # Off when HERMES_DELIVERY_TOKEN is unset.
-      NTFY_TOPIC: ${HERMES_DELIVERY_TOKEN:+default}
-      NTFY_HOME_CHANNEL: ${HERMES_DELIVERY_TOKEN:+default}
-      NTFY_HOME_CHANNEL_NAME: botbotbot app
-      NTFY_SERVER_URL: http://companion:8090
-      NTFY_TOKEN: ${HERMES_DELIVERY_TOKEN:-}
-      # Hermes's management API (bots, tasks, keys, models, config.yaml, rooms)
-      # for the app's bot and settings screens. It runs in this container,
-      # beside the gateway, so it can restart it; port 9119 on `backend` only,
-      # for the companion, which holds the token. Off when the token is unset.
-      HERMES_DASHBOARD: ${HERMES_DASHBOARD_TOKEN:+1}
-      HERMES_DASHBOARD_SESSION_TOKEN: ${HERMES_DASHBOARD_TOKEN:-}
-      GATEWAY_HEALTH_URL: http://127.0.0.1:8642
+      # Web Access as the phone reaches it (through the front, over https).
+      # Hermes checks a browser's Origin against it and builds sign-in
+      # redirects from it.
+      HERMES_DASHBOARD_PUBLIC_URL: ${PUBLIC_URL:-https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}}
     volumes:
-      - ./data/hermes:/opt/data
-    # `relay` is the push relay, which runs in this container's network (see
-    # the relay service): the front reaches it as relay:8088.
-    networks:
-      backend:
-        aliases: [relay]
-    # A model server on this computer (oMLX, Ollama, LM Studio, ...): bots
-    # reach it at http://host.docker.internal:<port>/v1, not localhost, which
-    # is this container. Docker Desktop has the name already; this line gives
-    # it on Linux too. The server must listen on 0.0.0.0, not 127.0.0.1.
-    extra_hosts: ["host.docker.internal:host-gateway"]
-    expose: ["8642", "9119", "8088"]
+      - ${HERMES_DATA_DIR:-./data/hermes}:/opt/data
+    # Hermes runs in the relay's network (see the relay service), so the
+    # connector reaches the relay at http://127.0.0.1:8088, and the rest of
+    # the stack reaches Hermes as hermes:9120. The relay holds the network
+    # because Hermes restarts more often (a new sign-in, an update): a
+    # container that joins another's network loses it when that one restarts.
+    network_mode: "service:relay"
     healthcheck:
       test:
         - CMD
         - python3
         - -c
-        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8642/health', timeout=2).status == 200 else 1)"
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9120/api/status', timeout=2).status == 200 else 1)"
       interval: 5s
       timeout: 3s
       retries: 5
-      start_period: 90s
+      start_period: 120s
     deploy:
       resources:
         limits:
           cpus: "2"
           memory: 2g
 
-  companion:
-    <<: *hardening
-    build:
-      context: ../companion
-    image: botbotbot/companion:dev
-    user: "10000:10000"
-    read_only: true
-    tmpfs: [/tmp]
-    cap_drop: [ALL]
-    restart: unless-stopped
-    environment:
-      PORT: "8080"
-      HERMES_URL: http://hermes:8642
-      # Only the TLS front's X-Forwarded-For is believed (rate limits per
-      # client); names are resolved on `backend`, a stopped front resolves
-      # to nothing.
-      TRUST_PROXY: tailscale,caddy
-      NTFY_URL: http://ntfy:80
-      # As the phone reaches them (Tailscale front): pairing QR codes
-      # (`companion pair`), /capabilities and doctor.
-      PUBLIC_URL: ${PUBLIC_URL:-https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}}
-      NTFY_PUBLIC_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
-      NTFY_COMPANION_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
-      # doctor checks that the model endpoint answers.
-      MODEL_BASE_URL: ${MODEL_BASE_URL:-}
-      # The delivery port (8090, `backend` only): Hermes hands over messages
-      # it sends on its own. Never published; the front does not route to it.
-      HERMES_DELIVERY_TOKEN: ${HERMES_DELIVERY_TOKEN:-}
-      # Hermes's management API (see the hermes service). New bots get the
-      # model settings (MODEL_*) in their own .env, since a profile expands
-      # config.yaml's ${VAR}s and reads keys only from it.
-      HERMES_DASHBOARD_URL: ${HERMES_DASHBOARD_TOKEN:+http://hermes:9119}
-      HERMES_DASHBOARD_TOKEN: ${HERMES_DASHBOARD_TOKEN:-}
-      MODEL_NAME: ${MODEL_NAME:-}
-      MODEL_API_KEY: ${MODEL_API_KEY:-}
-      # The machine's name in the app.
-      MACHINE_NAME: ${TS_HOSTNAME:-botbotbot}
-      # Where outside services reach Hermes's webhook listener, if you publish it (.env.example).
-      WEBHOOK_PUBLIC_URL: ${WEBHOOK_PUBLIC_URL:-}
-    volumes:
-      - ./data/hermes:/hermes:ro
-      - companion-db:/var/lib/companion
-    networks: [backend]
-    expose: ["8080", "8090"]
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-      start_period: 10s
-    deploy:
-      resources:
-        limits:
-          cpus: "1"
-          memory: 256m
-
-  # Makes the `companion` ntfy user (write-only on up*) from
-  # NTFY_COMPANION_PASSWORD, then exits. Phone users come from
-  # ntfy-add-phone.sh.
+  # Makes the `relay` ntfy user (write-only on up*) from NTFY_RELAY_PASSWORD,
+  # then exits. Phone users come from ntfy-add-phone.sh.
   ntfy-init:
     image: *ntfy-image
     entrypoint: ["/bin/sh", "/init/init.sh"]
     network_mode: none
     restart: "no"
     environment:
-      NTFY_COMPANION_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
+      NTFY_RELAY_PASSWORD: ${NTFY_RELAY_PASSWORD:-}
       NTFY_BASE_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
     volumes:
       - ./ntfy/server.yml:/etc/ntfy/server.yml:ro
@@ -193,10 +142,10 @@ services:
 
   # The push relay (relay/): takes the pushes of Hermes's mobile connector
   # (POST /notify) and posts them, still sealed, to each phone's UnifiedPush
-  # topic on ntfy. It shares Hermes's network, so the connector reaches it at
+  # topic on ntfy. Hermes shares its network, so the connector reaches it at
   # http://127.0.0.1:8088: the connector takes plain http only to localhost.
   # Phones register their topic through the front (:8444). It writes to
-  # ntfy as the write-only `companion` user (ntfy-init).
+  # ntfy as the write-only `relay` user (ntfy-init).
   relay:
     <<: *hardening
     build:
@@ -206,18 +155,28 @@ services:
     read_only: true
     cap_drop: [ALL]
     restart: unless-stopped
-    network_mode: "service:hermes"
     depends_on:
-      hermes:
-        condition: service_started
       ntfy:
         condition: service_healthy
+    # This network is Hermes's too: `hermes` is its name on it, for the front.
+    networks:
+      backend:
+        aliases: [hermes]
+    # A model server on this computer (oMLX, Ollama, LM Studio, ...): bots
+    # reach it at http://host.docker.internal:<port>/v1, not localhost, which
+    # is this container. Docker Desktop has the name already; this line gives
+    # it on Linux too. The server must listen on 0.0.0.0, not 127.0.0.1.
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    # 8088 the relay; Hermes's ports: 9120 Web Access (the front), 8644 the
+    # webhook listener (published only with compose.webhooks.yaml), 8642 the
+    # API server (evals).
+    expose: ["8088", "9120", "8644", "8642"]
     environment:
       PORT: "8088"
       NTFY_PUBLIC_URL: https://${TS_HOSTNAME:-botbotbot}.${TS_TAILNET:-example.ts.net}:8443
       NTFY_URL: http://ntfy:80
-      NTFY_USER: ${NTFY_COMPANION_PASSWORD:+companion}
-      NTFY_PASSWORD: ${NTFY_COMPANION_PASSWORD:-}
+      NTFY_USER: ${NTFY_RELAY_PASSWORD:+relay}
+      NTFY_PASSWORD: ${NTFY_RELAY_PASSWORD:-}
       # Optional: when set, a phone needs it to register (relay/README.md).
       REGISTER_TOKEN: ${RELAY_REGISTER_TOKEN:-}
     volumes:
@@ -234,9 +193,9 @@ services:
           cpus: "0.25"
           memory: 96m
 
-  # The TLS front (ADR-5): a node on your tailnet with a ts.net certificate.
-  # serve.json maps :443 to the companion, :8443 to ntfy and :8444 to the push
-  # relay, and nothing else.
+  # The TLS front: a node on your tailnet with a ts.net certificate.
+  # serve.json maps :443 to Web Access, :8443 to ntfy and :8444 to the push
+  # relay, and nothing else (compose.webhooks.yaml adds the webhook listener).
   # It needs your auth key, so it sits behind the "tailscale" profile, which is
   # on by default via COMPOSE_PROFILES=tailscale in .env.example: set TS_AUTHKEY
   # before starting. Remove or change COMPOSE_PROFILES to boot the rest of the
@@ -247,7 +206,7 @@ services:
     image: tailscale/tailscale:v1.106.5@sha256:9119cc18a8d35d208f30dab95072c4311516c05f2419bc58b6f380008d10b387
     hostname: ${TS_HOSTNAME:-botbotbot}
     restart: unless-stopped
-    depends_on: [companion, ntfy, relay]
+    depends_on: [hermes, ntfy, relay]
     environment:
       TS_AUTHKEY: ${TS_AUTHKEY:-}
       TS_HOSTNAME: ${TS_HOSTNAME:-botbotbot}
@@ -274,18 +233,18 @@ services:
           cpus: "0.5"
           memory: 256m
 
-  # Unsupported fallback front for setups without Tailscale. CI exercises the
-  # front through Caddy (compose.test.yaml caddy/front-test) as a stand-in for
-  # Tailscale, which needs a real auth key; Tailscale stays the only supported front.
+  # Fallback front for setups without Tailscale: your own domains with
+  # automatic certificates. CI tests the front through it (plain HTTP).
   caddy:
     <<: *hardening
     profiles: [caddy]
     image: caddy:2.11.9@sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7
     restart: unless-stopped
-    depends_on: [companion, ntfy]
+    depends_on: [hermes, ntfy, relay]
     environment:
       CADDY_DOMAIN: ${CADDY_DOMAIN:-}
       NTFY_DOMAIN: ${NTFY_DOMAIN:-}
+      RELAY_DOMAIN: ${RELAY_DOMAIN:-}
     ports:
       - "443:443"
       - "80:80"
@@ -309,7 +268,6 @@ networks:
   backend: {}
 
 volumes:
-  companion-db: {}
   relay-data: {}
   ntfy-cache: {}
   ntfy-auth: {}

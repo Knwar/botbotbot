@@ -397,15 +397,31 @@ class _BotMessage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                MessageMenu(
-                  text: message.text,
-                  markdown: true,
-                  child: ChatMarkdown(
-                    message.text,
-                    botId: message.author!,
-                    style: TextStyle(fontSize: 15, height: 1.4, color: p.text),
+                // No text: the bot's turn failed (the backend's room log).
+                if (message.text.trim().isEmpty)
+                  Text(
+                    AppLocalizations.of(context).chatsRoomCouldNotAnswer(name),
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.4,
+                      fontStyle: FontStyle.italic,
+                      color: p.textMuted,
+                    ),
+                  )
+                else
+                  MessageMenu(
+                    text: message.text,
+                    markdown: true,
+                    child: ChatMarkdown(
+                      message.text,
+                      botId: message.author!,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.4,
+                        color: p.text,
+                      ),
+                    ),
                   ),
-                ),
               ],
             ),
           ),

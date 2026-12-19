@@ -11,6 +11,7 @@ import 'package:botbotbot/hermes/auth/hermes_credential.dart';
 import 'package:botbotbot/hermes/hermes_errors.dart';
 import 'package:botbotbot/hermes/hermes_providers.dart';
 import 'package:botbotbot/features/pairing/presentation/qr_scanner.dart';
+import 'package:botbotbot/hermes/push/push_relay_settings.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +26,13 @@ final _studio = HermesCredential(
   kind: HermesSignInKind.token,
   accessToken: FakeHermes().deploymentToken,
 ).encode();
+
+/// What deploy/setup.sh puts in a Caddy machine's QR code.
+const setupLink =
+    'botbotbot://hermes?u=https%3A%2F%2Fh.example.com'
+    '&relay=https%3A%2F%2Frelay.example.com'
+    '&ntfy=https%3A%2F%2Fntfy.example.com%2F'
+    '&hermes_relay=http%3A%2F%2F127.0.0.1%3A8088&relay_token=tok-1';
 
 void main() {
   late FakeHermes hermes;
@@ -73,6 +81,10 @@ void main() {
                     'botbotbot://hermes?u=https%3A%2F%2Fh.example.com',
                   ),
                   child: const Text('fake scan good'),
+                ),
+                TextButton(
+                  onPressed: () => onCode(setupLink),
+                  child: const Text('fake scan setup'),
                 ),
                 TextButton(
                   onPressed: () => onCode('hello'),
@@ -281,6 +293,43 @@ void main() {
       await tester.tap(find.text('fake scan good'));
       await tester.pumpAndSettle();
       expect(find.text('h.example.com · Hermes 1.0.3'), findsOneWidget);
+    });
+
+    testWidgets('a setup QR keeps its relay and ntfy for the machine', (
+      tester,
+    ) async {
+      await pump(tester, paired: false);
+      await openScanner(tester);
+      await tester.tap(find.text('fake scan setup'));
+      await tester.pumpAndSettle();
+      expect(find.text('h.example.com · Hermes 1.0.3'), findsOneWidget);
+      // Nothing is kept before the sign-in.
+      expect(
+        (await PushRelaySettingsStore().read('https://h.example.com')).ntfy,
+        'https://h.example.com:8443',
+      );
+      await enterPassword(tester);
+
+      expect(location(), Routes.home);
+      final s = await PushRelaySettingsStore().read('https://h.example.com');
+      expect(s.phoneRelay, 'https://relay.example.com');
+      expect(s.hermesRelay, 'http://127.0.0.1:8088');
+      expect(s.ntfy, 'https://ntfy.example.com');
+      expect(s.registerToken, 'tok-1');
+      await leave(tester);
+    });
+
+    testWidgets('a setup link pasted as the address works like the QR', (
+      tester,
+    ) async {
+      await pump(tester, paired: false);
+      await enterAddress(tester, setupLink);
+      expect(find.text('h.example.com · Hermes 1.0.3'), findsOneWidget);
+      await enterPassword(tester);
+
+      final s = await PushRelaySettingsStore().read('https://h.example.com');
+      expect(s.ntfy, 'https://ntfy.example.com');
+      await leave(tester);
     });
 
     testWidgets('a QR that holds no address is explained', (tester) async {
