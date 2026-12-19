@@ -4999,7 +4999,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String webhooksNotReachable(int port) {
-    return 'Hermes listens for webhooks on port $port of the machine. This setup doesn’t publish that port, so services outside the machine can’t call it yet. To let them, publish the port (for example with Tailscale Serve for your tailnet only, or Tailscale Funnel or a reverse proxy for the internet) and set WEBHOOK_PUBLIC_URL in the companion’s settings. Your phone’s Tailscale connection doesn’t change this.';
+    return 'Hermes listens for webhooks on port $port of the machine. This setup doesn’t publish that port, so services outside the machine can’t call it yet. To let them, publish the port (for example with Tailscale Serve for your tailnet only, or Tailscale Funnel or a reverse proxy for the internet); a webhook’s address is then that address plus its path. Your phone’s Tailscale connection doesn’t change this.';
   }
 
   @override

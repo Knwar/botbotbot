@@ -99,6 +99,16 @@ never makes up data for a call that has not moved.
 | `GET /bots` | `listBots` | `profiles.list` on the socket (the REST list hides our `ui_meta`). |
 | `GET /bots/{id}/images/{imageId}` | `getBotImage` | `profiles.get_asset` (the profile avatar). |
 | `GET /machine` | `getMachine` | `/api/status`, `/api/cron/jobs`, `/api/profiles`. |
+| Skills, skills hub (`/skills/**`, `/skills-hub/**`) | `backend/integrations/skills.dart` | `/api/skills?profile=` per bot, merged by name; `/api/skills/toggle`; `/api/skills/hub/*`. |
+| Plugins (`/plugins/**`) | `backend/integrations/plugins.dart` | `/api/dashboard/plugins/hub` and `/catalog`, `/api/dashboard/agent-plugins/*`; on and off per bot in each profile's config (`plugins.enabled` / `plugins.disabled`). |
+| MCP servers (`/mcp-servers/**`, `/mcp-catalog`) | `backend/integrations/mcp.dart` | `/api/mcp/servers?profile=` per bot, `/api/mcp/servers/{name}/auth`, `/api/mcp/oauth/flows/{id}`. The catalog is a short list in the app (Hermes's is empty). |
+| Bot tools (`/bots/{id}/tools/**`) | `backend/integrations/toolsets.dart` | `/api/tools/toolsets?profile=` and its `/config`, `/models`, `/provider`, `/env`, `/model`, `/post-setup`; `/api/actions/tools-post-setup/status`. |
+| Memory providers (`/bots/{id}/memory-providers/**`) | `backend/integrations/memory_providers.dart` | `/api/memory`, `/api/memory/provider`, `/api/memory/providers/{name}/config` and `/setup`. |
+| Messaging (`/bots/{id}/messaging/**`) | `backend/messaging/` | `/api/messaging/platforms`, `/api/messaging/catalog/{name}/install`, `/api/messaging/{telegram,whatsapp}/onboarding/*`, `/api/pairing*`. |
+| `GET /pairing-requests` | `listPairingRequests` | `/api/pairing?profile=` per bot, less the app's denials. |
+| `GET /library`, `DELETE /bots/{id}/library` | `backend/library/library.dart` | `/api/files?path=` over the media folders, `/api/sessions` and their messages for the files replies name; `DELETE /api/files`. |
+| Webhooks (`/webhooks/**`) | `backend/library/webhooks.dart` | `/api/webhooks*` (main bot); runs from `/api/sessions?source=webhook` per bot. |
+| `GET /usage` | `getUsage` | `/api/analytics/usage` and `/models` per bot, summed. |
 
 What these leave out for now:
 
@@ -108,6 +118,26 @@ What these leave out for now:
   reads on.
 - `GET /bots/{id}/images/{imageId}`: only the bot's picture. Photo
   backgrounds are not stored on Hermes yet (404).
+
+### Integrations, messaging, the Library
+
+- `GET /mcp-servers/{name}/oauth-callback` stays 501: the browser comes back
+  to Hermes's own page (`/api/mcp/oauth/callback/<name>`, no sign-in needed),
+  whose address Hermes builds from the address the phone used, or from
+  `dashboard.public_url`. Starting a sign-in clears a return address the
+  companion once wrote into the server's config.
+- Pairing: Hermes has no per-request deny. A denial is kept in the profile's
+  `ui_meta` under `botbotbot-pairing` (`{denied: [{platform, requestId,
+  at}]}`, dropped after 3 hours), so every phone sees it. `firstSeenAt` is
+  to the minute (Hermes gives the age in minutes).
+- Telegram and WhatsApp setups: Hermes keeps them in its memory for a few
+  minutes. Which bot started one is kept on the phone for the app's life.
+- Webhooks: the address outside services use is Hermes's listener
+  (`platforms.webhook.extra.host` and `port`, `http://localhost:8644` by
+  default). A loopback or any-address listener gives no `url`; publishing
+  the port is up to the machine. Only the main bot's routes.
+- A bot switched off a tool is Hermes's own toggle for its `cli` surface,
+  which `/api/ws` chats use.
 
 ## Per-bot settings in Hermes
 

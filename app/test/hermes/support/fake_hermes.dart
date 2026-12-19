@@ -90,6 +90,10 @@ class FakeHermes {
   /// Paths answered with this status instead (probing features).
   final statusOf = <String, int>{'/api/files/download': 422};
 
+  /// Extra dashboard routes (or overrides), tried in order before the
+  /// built-in ones; a route answers null to pass the call on.
+  final routes = <FakeReply? Function(FakeCall c)>[];
+
   /// Every HTTP call, as `METHOD /path`.
   final calls = <String>[];
 
@@ -332,6 +336,9 @@ class FakeHermes {
     }
     if (forced != null) {
       return FakeReply.json({'detail': 'status $forced'}, status: forced);
+    }
+    for (final route in routes) {
+      if (route(c) case final reply?) return reply;
     }
     switch ((c.method, c.path)) {
       case ('GET', '/api/auth/me'):
