@@ -133,7 +133,7 @@ cp .env.existing.example .env.existing   # HERMES_WEB_URL, TS_*, NTFY_RELAY_PASS
 | `test/e2e.sh` | all of the above, then a second bot and every live smoke of the app (`app/tool/hermes_live/`) against the stack, with a pass/fail line each |
 
 The test stack (`compose.test.yaml`) uses the scripted fake model in
-`test/fake-model/` and its own data folder (`data/test/`). `test/e2e.sh` uses
+`../tools/fake-model/` and its own data folder (`data/test/`). `test/e2e.sh` uses
 a scratch folder outside `deploy/data`, names its containers `dp-e2e-*` and
 listens on `127.0.0.1:48120` (Web Access), `:48088` (relay) and `:48080`
 (ntfy). It needs docker, node and flutter. Where containers cannot fetch from

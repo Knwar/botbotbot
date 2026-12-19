@@ -38,7 +38,7 @@ up)
   # Hermes refuses a home others may write to (see deploy/hermes/seed.sh).
   chmod go-w "$work/data" "$work/data/profiles" "$work/data/profiles/scout"
   docker network create hpnet >/dev/null 2>&1 || true
-  fm="$repo/deploy/test/fake-model"
+  fm="$repo/tools/fake-model"
   docker run -d --name hp-fake --network hpnet --network-alias fake-model -e PORT=8080 -e FAKE_MODEL_SCENARIOS=/scen/ \
     -v "$fm:/fake-model:ro" -v "$fm/scenarios:/scen:ro" "$node" node /fake-model/main.ts >/dev/null
   docker run -d --name hp-ntfy --network hpnet --network-alias ntfy -p 127.0.0.1:42080:8080 -v "$nc:/c:ro" "$node" node /c/ntfy-mini.mjs >/dev/null

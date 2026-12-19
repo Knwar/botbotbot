@@ -23,7 +23,7 @@ cp "$here/config.yaml" "$work/data/config.yaml"
 printf 'MODEL_API_KEY=fake\nNTFY_SERVER_URL=http://ntfy:8080\nNTFY_TOPIC=hermes-in\nNTFY_PUBLISH_TOPIC=hermes-out\nNTFY_ALLOWED_USERS=hermes-in\nNTFY_HOME_CHANNEL=hermes-out\nAPI_SERVER_ENABLED=true\nAPI_SERVER_HOST=0.0.0.0\nAPI_SERVER_PORT=8642\nAPI_SERVER_KEY=native-api-key-0123456789abcdef0123\n' > "$work/data/.env"
 chmod -R a+rwX "$work"
 docker network create nhnet >/dev/null 2>&1 || true
-fm="$repo/deploy/test/fake-model"
+fm="$repo/tools/fake-model"
 docker run -d --name nh-fake --network nhnet --network-alias fake-model -e PORT=8080 -e FAKE_MODEL_SCENARIOS=/scen/ \
   -v "$fm:/fake-model:ro" -v "$fm/scenarios:/scen:ro" "$node" node /fake-model/main.ts
 docker run -d --name nh-ntfy --network nhnet --network-alias ntfy -p 127.0.0.1:38080:8080 -v "$here:/c:ro" "$node" node /c/ntfy-mini.mjs

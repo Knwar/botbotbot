@@ -1,4 +1,4 @@
-# Test overlay: adds the scripted fake model (test/fake-model) and points
+# Test overlay: adds the scripted fake model (tools/fake-model) and points
 # Hermes at it. Used by the tests in deploy/test; never part of the user's stack.
 #
 #   docker compose --env-file test/test.env -f compose.yaml -f compose.test.yaml up -d --wait
@@ -23,7 +23,7 @@ services:
     environment:
       PORT: "8080"
     volumes:
-      - ./test/fake-model:/fake-model:ro
+      - ../tools/fake-model:/fake-model:ro
     networks: [backend]
     expose: ["8080"]
     healthcheck:

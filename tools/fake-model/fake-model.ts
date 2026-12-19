@@ -1,7 +1,7 @@
 /**
  * Scripted OpenAI-compatible fake model (spec §Testing, ADR-7).
  *
- * Hermes is pointed at it by deploy/compose.test.yaml. Replies are deterministic:
+ * Hermes is pointed at it by compose.test.yaml. Replies are deterministic:
  *
  * - A user message containing `#scenario:<name>` selects `scenarios/<name>.json`.
  *   The step played is the number of assistant messages sent since that user
