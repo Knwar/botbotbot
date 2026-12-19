@@ -1,7 +1,7 @@
 import 'package:companion_api/companion_api.dart' as api;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../data/remote/companion_gateway.dart';
+import '../../../data/remote/app_gateway.dart';
 import '../../../data/remote/management.dart';
 import '../../../data/providers.dart';
 import '../../../data/remote/providers.dart';
@@ -85,7 +85,7 @@ List<SessionDto> sortSideChats(List<SessionDto> list) => [
 ];
 
 /// The Archived view of a bot's side chats: Hermes's list when the
-/// companion can ask Hermes's dashboard ([localOnly] false), else the chats
+/// app can ask Hermes's dashboard ([localOnly] false), else the chats
 /// this phone archived or saw archived.
 final archivedChatsProvider =
     FutureProvider.family<({List<SessionDto> chats, bool localOnly}), String>((

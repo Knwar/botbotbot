@@ -16,8 +16,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:botbotbot/data/remote/companion_gateway.dart';
-import 'package:botbotbot/data/remote/dio_companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/hermes/chat/hermes_chat_gateway.dart';
 import 'package:botbotbot/hermes/hermes_machine.dart';
 import 'package:companion_api/companion_api.dart' as api;
@@ -96,7 +95,7 @@ void main() {
     );
     final dio = Dio(BaseOptions(baseUrl: address))
       ..httpClientAdapter = machine.adapter;
-    gw = HermesChatGateway(machine.context, DioCompanionGateway(dio));
+    gw = HermesChatGateway(machine.context, dio);
     client = api.CompanionApi(dio).api;
   });
 

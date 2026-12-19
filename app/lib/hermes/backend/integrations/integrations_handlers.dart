@@ -6,12 +6,9 @@ import 'skills.dart';
 import 'toolsets.dart';
 
 /// Skills, plugins, MCP servers, a bot's tools and its memory provider,
-/// answered from Hermes's dashboard API (spread into `movedHandlers`).
-///
-/// Not here: `GET /mcp-servers/{name}/oauth-callback`. It was the
-/// companion's landing page for the browser after an MCP sign-in; Hermes's
-/// own callback (`/api/mcp/oauth/callback/<name>`, no sign-in needed) takes
-/// that place, so the app never calls it.
+/// answered from Hermes's dashboard API (spread into `movedHandlers`). The
+/// browser comes back from an MCP sign-in to Hermes's own page
+/// (`/api/mcp/oauth/callback/<name>`).
 const integrationsHandlers = <String, HermesHandler>{
   'GET /skills': listSkills,
   'PUT /skills/{name}': setSkill,

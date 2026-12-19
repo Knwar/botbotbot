@@ -10,7 +10,7 @@
 // `@file:` lines at the end of its text ([splitFileReferences]).
 //
 // The app reads it to finish a reply whose stream it lost (the app went to the
-// background mid-turn): the companion reads every turn to its end, so the
+// background mid-turn): Hermes runs every turn to its end, so the
 // reply is in the transcript even though the phone missed it.
 
 import 'dart:convert';

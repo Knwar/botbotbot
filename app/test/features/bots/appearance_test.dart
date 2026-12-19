@@ -128,12 +128,12 @@ void main() {
 
   group('BotAvatar', () {
     Future<void> pumpAvatar(WidgetTester tester, api.Bot b) async {
-      final companion = FakeCompanion({
+      final backend = FakeBackend({
         'GET /bots/scout/images/$imageA': (_) => imageBody(),
       });
       await pumpChatsApp(
         tester,
-        overrides: [companion.override],
+        overrides: [backend.override],
         home: Scaffold(body: BotAvatar(bot: b, size: 96)),
       );
     }
@@ -188,12 +188,12 @@ void main() {
       WidgetTester tester,
       api.ChatBackground? b,
     ) async {
-      final companion = FakeCompanion({
+      final backend = FakeBackend({
         'GET /bots/scout/images/$imageA': (_) => imageBody(),
       });
       await pumpChatsApp(
         tester,
-        overrides: [companion.override],
+        overrides: [backend.override],
         home: Scaffold(
           body: ChatBackdrop(
             botId: 'scout',
@@ -268,7 +268,7 @@ void main() {
     late FakePhotos photos;
     late FakeProcessor processor;
 
-    Future<FakeCompanion> pump(
+    Future<FakeBackend> pump(
       WidgetTester tester, {
       Map<String, Object?>? start,
       Uint8List? photo,
@@ -276,7 +276,7 @@ void main() {
       current = start ?? look();
       photos = FakePhotos(photo ?? png);
       processor = FakeProcessor();
-      final companion = FakeCompanion({
+      final backend = FakeBackend({
         'GET /bots': (_) => [
           botJson(id: 'default', name: 'Hermes'),
           lookingBot('scout', 'Scout', current),
@@ -294,7 +294,7 @@ void main() {
         'POST /bots/scout/images': (_) =>
             jsonBody(201, {'id': imageB, 'type': 'image/jpeg', 'size': 4}),
         'PUT /bots/scout/appearance': (o) {
-          final body = FakeCompanion.body(o);
+          final body = FakeBackend.body(o);
           current = {
             ...current,
             if (body['avatar'] != null) 'avatar': body['avatar'],
@@ -311,7 +311,7 @@ void main() {
       await pumpChatsApp(
         tester,
         overrides: [
-          companion.override,
+          backend.override,
           photoSourceProvider.overrideWithValue(photos),
           photoProcessorProvider.overrideWithValue(processor),
         ],
@@ -319,7 +319,7 @@ void main() {
       );
       unawaited(router.push('/bots/scout/profile'));
       await settleScreen(tester);
-      return companion;
+      return backend;
     }
 
     Future<void> open(WidgetTester tester, String row) async {
@@ -331,13 +331,13 @@ void main() {
       await settleScreen(tester);
     }
 
-    Map<String, Object?> lastPut(FakeCompanion c) =>
-        FakeCompanion.body(c.sent('PUT /bots/scout/appearance').last);
+    Map<String, Object?> lastPut(FakeBackend c) =>
+        FakeBackend.body(c.sent('PUT /bots/scout/appearance').last);
 
     testWidgets('picking another generated picture saves its seed', (
       tester,
     ) async {
-      final companion = await pump(tester);
+      final backend = await pump(tester);
       expect(find.text('Generated'), findsOneWidget);
       await open(tester, 'bot-picture');
       expect(find.text("Scout's picture"), findsOneWidget);
@@ -352,7 +352,7 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('picture-choice-2')));
       await settleScreen(tester);
-      expect(lastPut(companion), {
+      expect(lastPut(backend), {
         'avatar': {'kind': 'generated', 'seed': choices[2]},
       });
 
@@ -369,7 +369,7 @@ void main() {
 
     testWidgets('Choose photo frames, uploads and sets it; Remove takes it '
         'back', (tester) async {
-      final companion = await pump(tester);
+      final backend = await pump(tester);
       await open(tester, 'bot-picture');
       await tester.tap(find.byKey(const ValueKey('picture-choose-photo')));
       await settleScreen(tester);
@@ -388,17 +388,17 @@ void main() {
           closeTo(600, 0.01),
         ],
       );
-      final upload = companion.sent('POST /bots/scout/images').single;
+      final upload = backend.sent('POST /bots/scout/images').single;
       expect(upload.data, [0xFF, 0xD8, 0xFF, 1]);
       expect(upload.contentType, 'application/octet-stream');
-      expect(lastPut(companion), {
+      expect(lastPut(backend), {
         'avatar': {'kind': 'photo', 'seed': 'scout', 'imageId': imageB},
       });
       expect(find.byType(PhotoAvatar), findsWidgets);
 
       await tester.tap(find.byKey(const ValueKey('picture-remove-photo')));
       await settleScreen(tester);
-      expect(lastPut(companion), {
+      expect(lastPut(backend), {
         'avatar': {'kind': 'generated', 'seed': 'scout'},
       });
     });
@@ -406,18 +406,18 @@ void main() {
     testWidgets('backing out of the photo picker changes nothing', (
       tester,
     ) async {
-      final companion = await pump(tester);
+      final backend = await pump(tester);
       await open(tester, 'bot-picture');
       await tester.tap(find.byKey(const ValueKey('picture-choose-photo')));
       await settleScreen(tester);
       await tester.tap(find.byType(CloseButton));
       await settleScreen(tester);
-      expect(companion.sent('POST /bots/scout/images'), isEmpty);
-      expect(companion.sent('PUT /bots/scout/appearance'), isEmpty);
+      expect(backend.sent('POST /bots/scout/images'), isEmpty);
+      expect(backend.sent('PUT /bots/scout/appearance'), isEmpty);
     });
 
     testWidgets('a file that is no image is said so', (tester) async {
-      final companion = await pump(tester, photo: Uint8List(0));
+      final backend = await pump(tester, photo: Uint8List(0));
       await open(tester, 'bot-picture');
       await tester.tap(find.byKey(const ValueKey('picture-choose-photo')));
       await settleScreen(tester);
@@ -425,11 +425,11 @@ void main() {
         find.text('That file is not a photo the app can use.'),
         findsOneWidget,
       );
-      expect(companion.sent('POST /bots/scout/images'), isEmpty);
+      expect(backend.sent('POST /bots/scout/images'), isEmpty);
     });
 
     testWidgets('a drawn background is previewed, then saved', (tester) async {
-      final companion = await pump(tester);
+      final backend = await pump(tester);
       expect(find.text('None'), findsOneWidget);
       await open(tester, 'bot-background');
       expect(find.text("Scout's background"), findsOneWidget);
@@ -439,11 +439,11 @@ void main() {
       await settleScreen(tester);
       // The preview shows it with a sample reply on a backing.
       expect(find.byKey(const ValueKey('backdrop-bubble')), findsWidgets);
-      expect(companion.sent('PUT /bots/scout/appearance'), isEmpty);
+      expect(backend.sent('PUT /bots/scout/appearance'), isEmpty);
 
       await tester.tap(find.byKey(const ValueKey('background-save')));
       await settleScreen(tester);
-      expect(lastPut(companion), {
+      expect(lastPut(backend), {
         'background': {'kind': 'preset', 'preset': 'ember'},
       });
       expect(find.text('Ember'), findsOneWidget);
@@ -452,7 +452,7 @@ void main() {
     testWidgets('a photo background is shrunk, uploaded, dimmed and saved', (
       tester,
     ) async {
-      final companion = await pump(tester);
+      final backend = await pump(tester);
       await open(tester, 'bot-background');
       final tile = find.byKey(const ValueKey('background-photo'));
       await tester.ensureVisible(tile);
@@ -460,7 +460,7 @@ void main() {
       await tester.tap(tile);
       await settleScreen(tester);
       expect(processor.backgrounds, 1);
-      expect(companion.sent('POST /bots/scout/images'), hasLength(1));
+      expect(backend.sent('POST /bots/scout/images'), hasLength(1));
       await settleScreen(tester);
 
       final dim = find.descendant(
@@ -477,7 +477,7 @@ void main() {
       await tester.pump();
       await tester.tap(save);
       await settleScreen(tester);
-      final sent = lastPut(companion)['background']! as Map<String, Object?>;
+      final sent = lastPut(backend)['background']! as Map<String, Object?>;
       expect(sent['kind'], 'photo');
       expect(sent['imageId'], imageB);
       expect(sent['dim'] as num, closeTo(0.45, 0.05));

@@ -1,5 +1,5 @@
 import 'package:botbotbot/app/bootstrap.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

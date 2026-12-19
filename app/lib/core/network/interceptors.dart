@@ -3,16 +3,12 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 
-import '../auth/device_token_store.dart';
 import 'backoff.dart';
 import 'failure.dart';
 
 /// `RequestOptions.extra` keys understood by the interceptors. They are
 /// plain strings so any dio client (the generated one included) can set them.
 abstract final class NetExtra {
-  /// `true`: send no `Authorization` header (e.g. `POST /pair`, `/health`).
-  static const skipAuth = 'bbb.skipAuth';
-
   /// The `Idempotency-Key` to send, taken from the outbox row (spec §8).
   static const idempotencyKey = 'bbb.idempotencyKey';
 
@@ -26,28 +22,6 @@ abstract final class NetHeaders {
   static const authorization = 'Authorization';
   static const correlationId = 'X-Correlation-Id';
   static const idempotencyKey = 'Idempotency-Key';
-}
-
-/// Adds `Authorization: Bearer <token>`, read from secure storage on every
-/// request (so a cleared token stops being sent at once).
-class AuthInterceptor extends Interceptor {
-  AuthInterceptor(this._tokens);
-
-  final DeviceTokenStore _tokens;
-
-  @override
-  Future<void> onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) async {
-    if (options.extra[NetExtra.skipAuth] != true) {
-      final token = await _tokens.read();
-      if (token != null) {
-        options.headers[NetHeaders.authorization] = 'Bearer $token';
-      }
-    }
-    handler.next(options);
-  }
 }
 
 /// Adds an `X-Correlation-Id` (spec §4) unless the caller set one. A retry
@@ -190,9 +164,9 @@ class FailureInterceptor extends Interceptor {
   }
 }
 
-/// Calls [onLost] when the companion refuses the device token (401
-/// `unauthorized` or `device_revoked`), so the app goes back to pairing
-/// whichever call noticed first. Add it after [FailureInterceptor].
+/// Calls [onLost] when a call comes back 401 (Hermes ended this phone's
+/// sign-in), so the app goes back to sign-in whichever call noticed first.
+/// Add it after [FailureInterceptor].
 class AuthLostInterceptor extends Interceptor {
   AuthLostInterceptor(this._onLost);
 
@@ -203,23 +177,20 @@ class AuthLostInterceptor extends Interceptor {
     final failure = Failure.from(err);
     if (failure is Revoked) {
       _onLost(revoked: true);
-    } else if (failure is Unauthorized &&
-        err.requestOptions.extra[NetExtra.skipAuth] != true) {
+    } else if (failure is Unauthorized) {
       _onLost(revoked: false);
     }
     handler.next(err);
   }
 }
 
-/// Builds the dio used for every companion call (generated client and SSE
-/// alike): auth, correlation ID, idempotency key, retry, failure mapping,
-/// and network logging (without the token) when [logNetwork] is set.
-/// [onAuthLost] hears about a refused token. Without [tokens] no
-/// `Authorization` is added (a Hermes machine's [adapter] answers in the app
-/// and signs in to Hermes itself).
-Dio createCompanionDio({
+/// Builds the dio every contract call goes through: correlation ID,
+/// idempotency key, retry, failure mapping, and network logging when
+/// [logNetwork] is set. [adapter] is the Hermes machine's backend adapter,
+/// which answers the calls in the app and signs in to Hermes itself.
+/// [onAuthLost] hears about a sign-in Hermes ended.
+Dio createApiDio({
   required String baseUrl,
-  required DeviceTokenStore? tokens,
   void Function({required bool revoked})? onAuthLost,
   bool logNetwork = false,
   void Function(Object)? log,
@@ -239,7 +210,6 @@ Dio createCompanionDio({
   dio.interceptors.addAll([
     CorrelationIdInterceptor(),
     IdempotencyKeyInterceptor(),
-    ?(tokens == null ? null : AuthInterceptor(tokens)),
     if (logNetwork)
       LogInterceptor(
         requestHeader: false,

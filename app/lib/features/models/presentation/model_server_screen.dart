@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/remote/companion_gateway.dart' show RemoteError;
+import '../../../data/remote/app_gateway.dart' show RemoteError;
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
@@ -17,7 +17,7 @@ import '../application/models_providers.dart';
 /// Adds or edits a local model server (an OpenAI-compatible endpoint: oMLX,
 /// Ollama, LM Studio, llama.cpp, vLLM...): name, address, optional key, a
 /// test from Hermes's container that lists its models, the model it uses by
-/// default. The companion writes it to every bot.
+/// default. The app writes it to every bot.
 class ModelServerScreen extends ConsumerStatefulWidget {
   const ModelServerScreen({super.key, this.endpointId});
 

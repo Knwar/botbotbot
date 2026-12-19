@@ -1,8 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/remote/companion_gateway.dart'
-    show OfflineError, RejectedError;
+import '../../../data/remote/app_gateway.dart' show OfflineError, RejectedError;
 import '../../../l10n/gen/app_localizations.dart';
 
 /// When something last happened, as a chat list shows it: "now", a time

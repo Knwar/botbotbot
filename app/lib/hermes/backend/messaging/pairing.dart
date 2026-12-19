@@ -10,7 +10,7 @@ import 'platforms.dart';
 /// an hour. An approved user may talk to the bot from then on.
 ///
 /// The `botbotbot` Hermes plugin pushes a new request to the phone; the app
-/// reads the stores itself (no companion keeps a copy). Hermes has no
+/// reads the stores itself. Hermes has no
 /// per-request deny: Deny is the app's, kept on Hermes in the profile's
 /// `ui_meta` under [deniedKey] (so every phone sees it), and the request
 /// leaves Needs you until Hermes drops it.

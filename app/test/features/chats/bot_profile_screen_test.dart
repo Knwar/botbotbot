@@ -41,13 +41,13 @@ Map<String, Object?> setupJson(
 void main() {
   late GoRouter router;
 
-  Future<FakeCompanion> pump(
+  Future<FakeBackend> pump(
     WidgetTester tester,
     String botId, {
     Map<String, Object? Function(RequestOptions o)> extra = const {},
     Object? Function()? setup,
   }) async {
-    final companion = FakeCompanion({
+    final backend = FakeBackend({
       'GET /bots': (_) => [
         botJson(id: 'default', name: 'Hermes'),
         botJson(id: 'scout', name: 'Scout'),
@@ -69,10 +69,10 @@ void main() {
       '/bots/:id/profile': (s) =>
           BotProfileScreen(botId: s.pathParameters['id']!),
     });
-    await pumpChatsApp(tester, overrides: [companion.override], router: router);
+    await pumpChatsApp(tester, overrides: [backend.override], router: router);
     unawaited(router.push('/bots/$botId/profile'));
     await settleScreen(tester);
-    return companion;
+    return backend;
   }
 
   testWidgets('shows the bot, its counts, tasks, setup and tools', (
@@ -90,7 +90,7 @@ void main() {
   });
 
   testWidgets('a tool switch sends the new tool list', (tester) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       'scout',
       extra: {'PATCH /bots/scout/setup': (_) => setupJson('scout', 'Scout')},
@@ -104,14 +104,14 @@ void main() {
     );
     await settleScreen(tester);
 
-    final sent = FakeCompanion.body(
-      companion.sent('PATCH /bots/scout/setup').single,
+    final sent = FakeBackend.body(
+      backend.sent('PATCH /bots/scout/setup').single,
     );
     expect(sent['toolsets'], containsAll(['web', 'memory', 'terminal']));
   });
 
   testWidgets('Model pins this bot to a model of its own', (tester) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       'scout',
       extra: {
@@ -131,8 +131,8 @@ void main() {
     await tester.tap(find.text('small/model'));
     await settleScreen(tester);
 
-    final sent = FakeCompanion.body(
-      companion.sent('PATCH /bots/scout/setup').single,
+    final sent = FakeBackend.body(
+      backend.sent('PATCH /bots/scout/setup').single,
     );
     expect(sent, {'model': 'small/model', 'modelProvider': 'openrouter'});
   });
@@ -140,7 +140,7 @@ void main() {
   testWidgets('Same as Hermes puts a pinned bot back on the default', (
     tester,
   ) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       'scout',
       setup: () => setupJson('scout', 'Scout', pinned: 'small/model'),
@@ -156,14 +156,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('model-follow-default')));
     await settleScreen(tester);
 
-    final sent = FakeCompanion.body(
-      companion.sent('PATCH /bots/scout/setup').single,
+    final sent = FakeBackend.body(
+      backend.sent('PATCH /bots/scout/setup').single,
     );
     expect(sent, {'model': ''});
   });
 
   testWidgets('Library, Usage and Webhooks open for this bot', (tester) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       'scout',
       extra: {
@@ -191,7 +191,7 @@ void main() {
       find.byKey(const ValueKey('bot-webhooks')),
       200,
     );
-    expect(companion.sent('GET /usage').single.queryParameters, {
+    expect(backend.sent('GET /usage').single.queryParameters, {
       'days': 30,
       'bot': 'scout',
     });
@@ -213,7 +213,7 @@ void main() {
   });
 
   testWidgets('delete asks first, then deletes and goes home', (tester) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       'scout',
       extra: {'DELETE /bots/scout': (_) => null},
@@ -230,20 +230,20 @@ void main() {
     expect(find.text('Delete Scout?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await settleScreen(tester);
-    expect(companion.sent('DELETE /bots/scout'), isEmpty);
+    expect(backend.sent('DELETE /bots/scout'), isEmpty);
 
     await tester.tap(find.byKey(const ValueKey('bot-delete')));
     await settleScreen(tester);
     await tester.tap(find.byKey(const ValueKey('bot-delete-confirm')));
     await settleScreen(tester);
-    expect(companion.sent('DELETE /bots/scout'), hasLength(1));
+    expect(backend.sent('DELETE /bots/scout'), hasLength(1));
     expect(find.text('chats'), findsOneWidget);
   });
 
   testWidgets('a hidden bot is still reachable and can be shown again', (
     tester,
   ) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       'scout',
       extra: {
@@ -261,7 +261,7 @@ void main() {
     await tester.tap(find.text('Show in Chats'));
     await settleScreen(tester);
 
-    final sent = FakeCompanion.body(companion.sent('PATCH /bots/scout').single);
+    final sent = FakeBackend.body(backend.sent('PATCH /bots/scout').single);
     expect(sent, {'hidden': false});
     expect(find.text('Back in Chats'), findsOneWidget);
   });
@@ -279,7 +279,7 @@ void main() {
   });
 
   testWidgets('Edit renames the bot', (tester) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       'scout',
       extra: {'PATCH /bots/scout': (_) => botJson(id: 'scout', name: 'Sc')},
@@ -291,16 +291,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('edit-bot-save')));
     await settleScreen(tester);
 
-    final sent = FakeCompanion.body(companion.sent('PATCH /bots/scout').single);
+    final sent = FakeBackend.body(backend.sent('PATCH /bots/scout').single);
     expect(sent['displayName'], 'Sc');
     // What it does was left as it was: not sent.
-    expect(companion.sent('PATCH /bots/scout/setup'), isEmpty);
+    expect(backend.sent('PATCH /bots/scout/setup'), isEmpty);
   });
 
   testWidgets('the profile shows what the bot does, and Edit changes it', (
     tester,
   ) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       'scout',
       extra: {
@@ -319,8 +319,8 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('edit-bot-save')));
     await settleScreen(tester);
 
-    final sent = FakeCompanion.body(
-      companion.sent('PATCH /bots/scout/setup').single,
+    final sent = FakeBackend.body(
+      backend.sent('PATCH /bots/scout/setup').single,
     );
     expect(sent, {'description': 'Tracks competitors and their releases.'});
   });
@@ -338,7 +338,7 @@ void main() {
   testWidgets('memories: edit sends the new text, Forget asks first', (
     tester,
   ) async {
-    final companion = FakeCompanion({
+    final backend = FakeBackend({
       'GET /bots/scout/memories': (_) => [
         {
           'id': 'm1',
@@ -353,7 +353,7 @@ void main() {
     });
     await pumpChatsApp(
       tester,
-      overrides: [companion.override],
+      overrides: [backend.override],
       home: BotMemoriesScreen(
         bot: api.Bot.fromJson(botJson(id: 'scout', name: 'Scout')),
       ),
@@ -371,8 +371,8 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('memory-save')));
     await settleScreen(tester);
-    final edit = FakeCompanion.body(
-      companion.sent('PUT /bots/scout/memories').single,
+    final edit = FakeBackend.body(
+      backend.sent('PUT /bots/scout/memories').single,
     );
     expect(edit, {'id': 'm1', 'content': 'Prefers bullet points'});
 
@@ -383,20 +383,20 @@ void main() {
     expect(find.text('Forget this?'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('memory-forget-confirm')));
     await settleScreen(tester);
-    final forget = companion.sent('DELETE /bots/scout/memories').single;
+    final forget = backend.sent('DELETE /bots/scout/memories').single;
     expect(forget.queryParameters.values, contains('m1'));
   });
 
   testWidgets('persona: the text is loaded and saved', (tester) async {
-    final companion = FakeCompanion({
+    final backend = FakeBackend({
       'GET /bots/scout/persona': (_) => {'content': 'You are Scout.'},
-      'PUT /bots/scout/persona': (o) => FakeCompanion.body(o),
+      'PUT /bots/scout/persona': (o) => FakeBackend.body(o),
     });
     final router = testRouter('/', {
       '/': (_) => const Scaffold(body: Text('profile')),
       '/persona': (_) => const BotPersonaScreen(botId: 'scout'),
     });
-    await pumpChatsApp(tester, overrides: [companion.override], router: router);
+    await pumpChatsApp(tester, overrides: [backend.override], router: router);
     unawaited(router.push('/persona'));
     await settleScreen(tester);
     expect(find.text('You are Scout.'), findsOneWidget);
@@ -409,10 +409,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('persona-save')));
     await settleScreen(tester);
 
-    expect(
-      FakeCompanion.body(companion.sent('PUT /bots/scout/persona').single),
-      {'content': 'You are Scout. Be brief.'},
-    );
+    expect(FakeBackend.body(backend.sent('PUT /bots/scout/persona').single), {
+      'content': 'You are Scout. Be brief.',
+    });
     // Saved: back on the profile, with a note.
     expect(find.text('Persona saved'), findsOneWidget);
     expect(find.text('profile'), findsOneWidget);

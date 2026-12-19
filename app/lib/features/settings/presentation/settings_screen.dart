@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../core/flavor/flavor.dart';
 import '../../../core/push/push_provider.dart';
-import '../../../data/remote/companion_gateway.dart';
+import '../../../data/remote/app_gateway.dart';
 import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';

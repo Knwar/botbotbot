@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:botbotbot/data/db/app_database.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/repositories/chat_repository.dart';
 import 'package:botbotbot/data/repositories/messages_repository.dart';
 import 'package:botbotbot/features/chat/domain/thread.dart';

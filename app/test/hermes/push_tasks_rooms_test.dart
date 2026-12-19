@@ -200,10 +200,6 @@ void main() {
         expect(m.requestId, sent.msgId);
       },
     );
-
-    test('acks are accepted and do nothing', () async {
-      await api.ackPush(body: const AckPushRequest(msgId: 'm1'));
-    });
   });
 
   group('answering from the notification', () {

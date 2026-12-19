@@ -48,11 +48,11 @@ class const BotCounts({
   factory BotCounts.fromJson(Map<String, Object?> json) =>
       _$BotCountsFromJson(json);
 
-  static int _read_tasks(Object? value) => _readJsonInteger(value);
+  static int _read_tasks(Object? value) => value as int;
   static Object? _write_tasks(int value) => value;
-  static int _read_threads(Object? value) => _readJsonInteger(value);
+  static int _read_threads(Object? value) => value as int;
   static Object? _write_threads(int value) => value;
-  static int _read_memories(Object? value) => _readJsonInteger(value);
+  static int _read_memories(Object? value) => value as int;
   static Object? _write_memories(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -65,14 +65,4 @@ class const BotCounts({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$BotCountsToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

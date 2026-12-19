@@ -217,7 +217,7 @@ void main() {
     testWidgets('lists the connected platforms with status and who asks', (
       tester,
     ) async {
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'GET /bots/default/messaging': (_) => messaging(),
         'GET /pairing-requests': (_) => [
           request('r1'),
@@ -231,7 +231,7 @@ void main() {
             child: MessagingSection(botId: 'default'),
           ),
         ),
-        companion: c,
+        backend: c,
       );
 
       expect(
@@ -249,7 +249,7 @@ void main() {
     });
 
     testWidgets('nothing connected says what it is for', (tester) async {
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'GET /bots/default/messaging': (_) =>
             messaging(platforms: [platform('discord', 'Discord')]),
         'GET /pairing-requests': (_) => [],
@@ -261,7 +261,7 @@ void main() {
             child: MessagingSection(botId: 'default'),
           ),
         ),
-        companion: c,
+        backend: c,
       );
 
       expect(
@@ -275,7 +275,7 @@ void main() {
       tester,
     ) async {
       var state = 'pending_restart';
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'GET /bots/default/messaging': (_) =>
             messaging(platforms: [telegram(state: state)]),
         'GET /pairing-requests': (_) => [],
@@ -288,7 +288,7 @@ void main() {
             child: MessagingSection(botId: 'default'),
           ),
         ),
-        companion: c,
+        backend: c,
       );
 
       expect(find.byKey(const ValueKey('messaging-restart')), findsOneWidget);
@@ -306,7 +306,7 @@ void main() {
     });
 
     testWidgets('could not load says so, with a retry', (tester) async {
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'GET /bots/default/messaging': (_) => problem(502, 'hermes_down'),
         'GET /pairing-requests': (_) => [],
       });
@@ -317,7 +317,7 @@ void main() {
             child: MessagingSection(botId: 'default'),
           ),
         ),
-        companion: c,
+        backend: c,
       );
 
       expect(find.text('Could not load this bot\u2019s platforms.'), findsOne);
@@ -329,12 +329,12 @@ void main() {
   });
 
   group('platform screen', () {
-    late FakeCompanion c;
+    late FakeBackend c;
     late Map<String, Object?> current;
 
     setUp(() {
       current = messaging();
-      c = FakeCompanion({
+      c = FakeBackend({
         'GET /bots/default/messaging': (_) => current,
         'GET /pairing-requests': (_) => [],
         'PUT /bots/default/messaging/telegram': (_) => saved(),
@@ -346,7 +346,7 @@ void main() {
       await pumpControl(
         tester,
         launcher(PlatformScreen(botId: 'default', platformId: id)),
-        companion: c,
+        backend: c,
       );
       await open(tester);
     }
@@ -516,7 +516,7 @@ void main() {
       tester,
     ) async {
       var installed = false;
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'GET /bots/default/messaging': (_) => messaging(
           platforms: [
             telegram(),
@@ -563,7 +563,7 @@ void main() {
             child: MessagingSection(botId: 'default'),
           ),
         ),
-        companion: c,
+        backend: c,
       );
 
       await tester.tap(find.byKey(const ValueKey('messaging-add')));
@@ -595,7 +595,7 @@ void main() {
     });
 
     testWidgets('picking a platform opens its settings', (tester) async {
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'GET /bots/default/messaging': (_) => messaging(),
         'GET /pairing-requests': (_) => [],
       });
@@ -606,7 +606,7 @@ void main() {
             child: MessagingSection(botId: 'default'),
           ),
         ),
-        companion: c,
+        backend: c,
       );
 
       await tester.tap(find.byKey(const ValueKey('messaging-add')));
@@ -626,7 +626,7 @@ void main() {
     ) async {
       final opened = <Uri>[];
       var status = 'waiting';
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'GET /bots': (_) => bots,
         'GET /bots/default/messaging': (_) => messaging(),
         'POST /bots/default/messaging/telegram/setup': (_) => {
@@ -650,7 +650,7 @@ void main() {
       await pumpControl(
         tester,
         launcher(const TelegramSetupScreen(botId: 'default')),
-        companion: c,
+        backend: c,
         overrides: [
           openLinkProvider.overrideWithValue((uri) async {
             opened.add(uri);
@@ -708,7 +708,7 @@ void main() {
     });
 
     testWidgets('Telegram: leaving mid-way cancels the setup', (tester) async {
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'GET /bots': (_) => bots,
         'POST /bots/default/messaging/telegram/setup': (_) => {
           'setupId': 'tg1',
@@ -722,7 +722,7 @@ void main() {
       await pumpControl(
         tester,
         launcher(const TelegramSetupScreen(botId: 'default')),
-        companion: c,
+        backend: c,
         overrides: [
           qrCodeBuilderProvider.overrideWithValue(
             (data, size) => Text('qr:$data'),
@@ -745,7 +745,7 @@ void main() {
       tester,
     ) async {
       var status = 'waiting';
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'GET /bots/default/messaging': (_) => messaging(),
         'POST /bots/default/messaging/whatsapp/setup': (_) => {
           'setupId': 'wa1',
@@ -775,7 +775,7 @@ void main() {
       await pumpControl(
         tester,
         launcher(const WhatsAppSetupScreen(botId: 'default')),
-        companion: c,
+        backend: c,
         overrides: [
           qrCodeBuilderProvider.overrideWithValue(
             (data, size) => Text('qr:$data'),
@@ -822,7 +822,7 @@ void main() {
     testWidgets('WhatsApp: a failed link says why and starts again', (
       tester,
     ) async {
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'POST /bots/default/messaging/whatsapp/setup': (_) => {
           'setupId': 'wa1',
           'status': 'error',
@@ -837,7 +837,7 @@ void main() {
       await pumpControl(
         tester,
         const WhatsAppSetupScreen(botId: 'default'),
-        companion: c,
+        backend: c,
       );
 
       await tester.tap(find.byKey(const ValueKey('whatsapp-start')));
@@ -854,12 +854,12 @@ void main() {
   });
 
   group('who can message', () {
-    late FakeCompanion c;
+    late FakeBackend c;
     late List<Map<String, Object?>> pending;
 
     setUp(() {
       pending = [request('r1')];
-      c = FakeCompanion({
+      c = FakeBackend({
         'GET /bots/default/messaging': (_) => messaging(),
         'GET /pairing-requests': (_) => pending,
         'GET /bots/default/messaging/access': (_) => {
@@ -889,7 +889,7 @@ void main() {
       await pumpControl(
         tester,
         const BotAccessScreen(botId: 'default'),
-        companion: c,
+        backend: c,
       );
 
       expect(find.text('Ana wants to message on Telegram'), findsOneWidget);
@@ -909,7 +909,7 @@ void main() {
       await pumpControl(
         tester,
         const BotAccessScreen(botId: 'default'),
-        companion: c,
+        backend: c,
       );
 
       await tester.tap(find.byKey(const ValueKey('pairing-deny-r1')));
@@ -927,7 +927,7 @@ void main() {
       await pumpControl(
         tester,
         const BotAccessScreen(botId: 'default'),
-        companion: c,
+        backend: c,
       );
 
       await tester.tap(find.byKey(const ValueKey('pairing-approve-r1')));
@@ -939,7 +939,7 @@ void main() {
       await pumpControl(
         tester,
         const BotAccessScreen(botId: 'default'),
-        companion: c,
+        backend: c,
       );
 
       await tester.tap(find.byKey(const ValueKey('revoke-telegram-777')));

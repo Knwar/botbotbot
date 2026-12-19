@@ -10,7 +10,7 @@ import '../../shared/error_state_view.dart';
 import '../application/machine_providers.dart';
 
 /// A Hermes log of the active machine (agent, errors or gateway): the last
-/// lines, a search, and copy. Secrets are blanked out by the companion.
+/// lines, a search, and copy. Secrets are blanked out before they are shown.
 class LogsScreen extends ConsumerStatefulWidget {
   const LogsScreen({super.key});
 

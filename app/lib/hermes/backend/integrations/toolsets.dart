@@ -7,9 +7,9 @@ import 'hermes_json.dart';
 /// tool settings, per profile (`/api/tools/toolsets*?profile=<bot>`).
 ///
 /// On and off is Hermes's own switch. It writes `platform_toolsets.cli`,
-/// which is what a chat over `/api/ws` reads (the companion had to write the
-/// API server's list instead). An old `agent.disabled_toolsets` entry
-/// (every surface, written by the companion) is taken out when a tool is
+/// which is what a chat over `/api/ws` reads. An old
+/// `agent.disabled_toolsets` entry (every surface, written by the old
+/// companion server) is taken out when a tool is
 /// turned back on, or it would stay off. Keys go to the bot's `.env`
 /// through Hermes and come back as set or not.
 

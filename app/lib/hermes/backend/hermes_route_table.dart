@@ -1,4 +1,4 @@
-/// One operation of the app's contract (`companion.v1.yaml`).
+/// One operation of the app's contract (`app/contract/app.v1.yaml`).
 class ContractRoute {
   const ContractRoute(this.method, this.template, this.operationId);
 

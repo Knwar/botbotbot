@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
-import '../remote/companion_gateway.dart';
+import '../remote/app_gateway.dart';
 import '../repositories/inbox_repository.dart';
 import '../sync/outbox.dart';
 
@@ -26,7 +26,7 @@ class BackgroundSync {
        _inbox = InboxRepository(db, OutboxStore(db), clock: clock);
 
   final AppDatabase _db;
-  final CompanionGateway _gateway;
+  final AppGateway _gateway;
   final PendingItemNotifier _notifier;
   final DateTime Function() _now;
   final InboxRepository _inbox;

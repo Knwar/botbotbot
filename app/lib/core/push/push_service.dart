@@ -11,10 +11,6 @@ import 'push_transport.dart';
 /// generic: nothing from the item (its command, its question) reaches the lock
 /// screen (spec §7).
 abstract interface class PushNotifier {
-  /// An approval, clarify or failure push. An approval with tokens gets the
-  /// Allow once and Deny buttons.
-  Future<void> showItem(PushPayload push);
-
   /// Asks for the notification permission (Android 13+).
   Future<void> requestPermission();
 
@@ -106,7 +102,7 @@ class PushService extends ChangeNotifier implements PushTransportEvents {
   }
 
   /// Wires the transport. When a distributor was chosen before, registers
-  /// again (an endpoint can change; the companion keeps the latest).
+  /// again (an endpoint can change; the relay keeps the latest).
   ///
   /// The background isolate passes [register] false: it only listens.
   Future<void> start({bool register = true}) async {
@@ -165,7 +161,7 @@ class PushService extends ChangeNotifier implements PushTransportEvents {
     try {
       await _api()?.unregister();
     } on Object {
-      // The companion stops pushing when the distributor says it is gone.
+      // Pushes stop when the distributor says the endpoint is gone.
     }
     _set(const PushSetupState());
   }
@@ -229,23 +225,9 @@ class PushService extends ChangeNotifier implements PushTransportEvents {
     unawaited(handleMessage(content));
   }
 
-  /// A push arrived. Unreadable or unknown ones are dropped.
+  /// A push arrived from a Hermes machine (through the relay). Unreadable
+  /// or unknown ones are dropped.
   Future<void> handleMessage(List<int> content) async {
-    final push = PushPayload.tryParse(content);
-    if (push == null) return _handleHermes(content);
-    // Tell the companion first, so a failing notification still counts as
-    // delivered; its latency is what the exit test measures.
-    unawaited(_ack(push.msgId));
-    if (push.kind == PushKind.test) {
-      _testsSeen.add(push.msgId);
-      await _notifier.showTest();
-      if (push.msgId == _testMsgId) _testArrived();
-      return;
-    }
-    await _notifier.showItem(push);
-  }
-
-  Future<void> _handleHermes(List<int> content) async {
     final open = _hermes;
     if (open == null) return;
     final HermesPushMessage? m;
@@ -263,14 +245,6 @@ class PushService extends ChangeNotifier implements PushTransportEvents {
       return;
     }
     await _notifier.showHermes(m);
-  }
-
-  Future<void> _ack(String msgId) async {
-    try {
-      await _api()?.ack(msgId);
-    } on Object {
-      // Best effort; the push itself is what matters.
-    }
   }
 
   @override

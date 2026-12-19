@@ -3,7 +3,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/remote/companion_gateway.dart' show RejectedError;
+import '../../../data/remote/app_gateway.dart' show RejectedError;
 import '../../../l10n/gen/app_localizations.dart';
 import '../../settings/presentation/control_widgets.dart';
 import '../application/messaging_providers.dart';

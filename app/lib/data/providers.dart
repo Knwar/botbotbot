@@ -26,7 +26,7 @@ final machineDataGateProvider = Provider<MachineDataGate>(
 /// the background by the gateway's guard.
 final syncEngineProvider = Provider<SyncEngine>((ref) {
   final url = ref.watch(serverUrlProvider).value;
-  if (url == null) throw StateError('Not paired: no companion URL yet.');
+  if (url == null) throw StateError('No machine yet: no Hermes address.');
   final session = ref.read(deviceSessionProvider);
   final gate = ref.watch(machineDataGateProvider);
   final engine = SyncEngine(

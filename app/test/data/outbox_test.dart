@@ -1,7 +1,7 @@
 import 'dart:math';
 
 import 'package:botbotbot/data/db/app_database.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/repositories/inbox_repository.dart';
 import 'package:botbotbot/data/repositories/messages_repository.dart';
 import 'package:botbotbot/data/repositories/runs_repository.dart';

@@ -45,7 +45,7 @@ Map<String, Object?> hooksJson({
 };
 
 void main() {
-  late FakeCompanion companion;
+  late FakeBackend backend;
   late Map<String, Object?> state;
   late List<String> shared;
 
@@ -68,7 +68,7 @@ void main() {
         },
       ],
     );
-    companion = FakeCompanion({
+    backend = FakeBackend({
       'GET /bots': (_) => bots,
       'GET /webhooks': (_) => state,
       'POST /webhooks/enable': (_) => {
@@ -90,7 +90,7 @@ void main() {
   Future<void> pump(WidgetTester tester, {String? botId}) => pumpControl(
     tester,
     WebhooksScreen(botId: botId),
-    companion: companion,
+    backend: backend,
     overrides: [
       shareTextProvider.overrideWithValue((t) async => shared.add(t)),
     ],
@@ -106,7 +106,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('webhooks-enable')));
     await tester.pumpAndSettle();
 
-    expect(companion.callsTo('POST /webhooks/enable'), hasLength(1));
+    expect(backend.callsTo('POST /webhooks/enable'), hasLength(1));
     expect(find.text('Webhooks turned on'), findsOneWidget);
     expect(find.byKey(const ValueKey('webhooks-off')), findsNothing);
     expect(find.byKey(const ValueKey('webhooks-add')), findsOneWidget);
@@ -176,10 +176,9 @@ void main() {
     await tester.tap(dsSwitch('Webhook github-issues on'));
     await tester.pumpAndSettle();
 
-    expect(
-      companion.callsTo('PUT /webhooks/github-issues/enabled').single.body,
-      {'enabled': false},
-    );
+    expect(backend.callsTo('PUT /webhooks/github-issues/enabled').single.body, {
+      'enabled': false,
+    });
     expect(switchOn(tester, 'Webhook github-issues on'), isFalse);
   });
 
@@ -200,7 +199,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
     await tester.pumpAndSettle();
 
-    expect(companion.callsTo('DELETE /webhooks/github-issues'), hasLength(1));
+    expect(backend.callsTo('DELETE /webhooks/github-issues'), hasLength(1));
     await tester.scrollUntilVisible(
       find.textContaining('No webhooks yet'),
       200,
@@ -246,7 +245,7 @@ void main() {
     await tester.tap(create());
     await tester.pumpAndSettle();
 
-    expect(companion.callsTo('POST /webhooks').single.body, {
+    expect(backend.callsTo('POST /webhooks').single.body, {
       'name': 'deploys',
       'prompt': 'Deploy finished: {status}',
       'deliver': 'ntfy',
@@ -271,7 +270,7 @@ void main() {
   testWidgets('a platform delivery asks for a chat id; a refusal says why', (
     tester,
   ) async {
-    companion.routes['POST /webhooks'] = (_) =>
+    backend.routes['POST /webhooks'] = (_) =>
         problem(409, 'webhook_exists', detail: 'A webhook has that name.');
     await pump(tester);
 
@@ -291,7 +290,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('webhook-create')));
     await tester.pumpAndSettle();
 
-    final body = companion.callsTo('POST /webhooks').single.body! as Map;
+    final body = backend.callsTo('POST /webhooks').single.body! as Map;
     expect(body['deliver'], 'telegram');
     expect(body['deliverChatId'], '-100123');
     expect(find.text('A webhook has that name.'), findsOneWidget);

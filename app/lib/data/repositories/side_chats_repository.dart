@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
-import '../remote/companion_gateway.dart';
+import '../remote/app_gateway.dart';
 
 /// A search hit: a side chat whose title matched, or one of its messages.
 class ChatSearchHit {

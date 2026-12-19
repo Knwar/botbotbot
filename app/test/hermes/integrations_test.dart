@@ -369,10 +369,6 @@ void main() {
         (404, 'mcp_server_not_found'),
       );
     });
-
-    test('the old callback route stays with the companion', () async {
-      expect((await problem(api.mcpOAuthCallback(name: 'linear'))).$1, 501);
-    });
   });
 
   group('tools and memory providers', () {

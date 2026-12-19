@@ -59,7 +59,7 @@ Future<void> pill(WidgetTester tester, String name) async {
 }
 
 void main() {
-  late FakeCompanion companion;
+  late FakeBackend backend;
   late List<Map<String, Object?>> files;
   late List<(int, String, String)> shared;
 
@@ -93,7 +93,7 @@ void main() {
         size: 30 * 1024 * 1024,
       ),
     ];
-    companion = FakeCompanion({
+    backend = FakeBackend({
       'GET /bots': (_) => bots,
       'GET /library': (_) => files,
       'GET /bots/default/media': (o) => bytes(_png, 'image/png'),
@@ -106,7 +106,7 @@ void main() {
   Future<void> pump(WidgetTester tester, {String? botId}) => pumpControl(
     tester,
     LibraryScreen(botId: botId),
-    companion: companion,
+    backend: backend,
     overrides: [
       shareFileProvider.overrideWithValue(
         (b, name, mime) async => shared.add((b.length, name, mime)),
@@ -130,7 +130,7 @@ void main() {
     expect(find.text('report.pdf'), findsOneWidget);
     expect(find.textContaining('Scout'), findsWidgets);
     expect(find.textContaining('3.0 MB'), findsOneWidget);
-    final asked = companion.callsTo('GET /library').single;
+    final asked = backend.callsTo('GET /library').single;
     expect(asked.query['limit'], 500);
     expect(asked.query.containsKey('bot'), isFalse);
     expect(asked.query.containsKey('since'), isFalse);
@@ -161,7 +161,7 @@ void main() {
     await tester.tap(find.text('Last 7 days').last);
     await tester.pumpAndSettle();
     final since = DateTime.parse(
-      companion.callsTo('GET /library').last.query['since'] as String,
+      backend.callsTo('GET /library').last.query['since'] as String,
     );
     expect(
       DateTime.now().difference(since).inHours,
@@ -170,7 +170,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('bot-scout')));
     await tester.pumpAndSettle();
-    expect(companion.callsTo('GET /library').last.query['bot'], 'scout');
+    expect(backend.callsTo('GET /library').last.query['bot'], 'scout');
   });
 
   testWidgets('a text file previews, shares, copies its path and opens '
@@ -184,7 +184,7 @@ void main() {
     expect(find.text('Research notes'), findsOneWidget);
     expect(find.text('Scout'), findsOneWidget);
     expect(
-      companion.callsTo('GET /bots/scout/media').last.query['path'],
+      backend.callsTo('GET /bots/scout/media').last.query['path'],
       '/opt/data/profiles/scout/cache/documents/notes.txt',
     );
 
@@ -244,18 +244,18 @@ void main() {
     files.removeAt(1);
     await tester.pumpAndSettle();
 
-    final sent = companion.callsTo('DELETE /bots/scout/library').single;
+    final sent = backend.callsTo('DELETE /bots/scout/library').single;
     expect(
       sent.query['path'],
       '/opt/data/profiles/scout/cache/documents/notes.txt',
     );
     expect(find.text('File deleted'), findsOneWidget);
     expect(find.text('notes.txt'), findsNothing);
-    expect(companion.callsTo('GET /library'), hasLength(2));
+    expect(backend.callsTo('GET /library'), hasLength(2));
   });
 
   testWidgets('a refused delete says why and stays', (tester) async {
-    companion.routes['DELETE /bots/scout/library'] = (_) =>
+    backend.routes['DELETE /bots/scout/library'] = (_) =>
         problem(403, 'forbidden', detail: 'Hermes keeps that file.');
     await pump(tester);
 
@@ -275,7 +275,7 @@ void main() {
     await pump(tester, botId: 'scout');
 
     expect(find.text('Nothing here yet'), findsOneWidget);
-    expect(companion.callsTo('GET /library').single.query['bot'], 'scout');
+    expect(backend.callsTo('GET /library').single.query['bot'], 'scout');
   });
 
   group('logic', () {

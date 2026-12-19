@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:botbotbot/data/db/app_database.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/repositories/inbox_repository.dart';
 import 'package:botbotbot/data/repositories/runs_repository.dart';
 import 'package:botbotbot/data/sync/sync_engine.dart';
@@ -159,7 +159,7 @@ void main() {
         gateway.holdEventsCancel = null;
         gateway.calls.clear();
 
-        gateway.eventsCtl!.add(const CompanionReset());
+        gateway.eventsCtl!.add(const AppEventsReset());
         await settle();
         final disconnecting = engine.disconnect();
         hold.complete();
@@ -173,7 +173,7 @@ void main() {
 
     test('stores the seq after each event', () async {
       gateway.eventsCtl!.add(
-        const CompanionEventMessage(seq: 5, kind: 'run.started'),
+        const AppEventMessage(seq: 5, kind: 'run.started'),
       );
       await settle();
       expect(await engine.settings.lastSeq('s1'), 5);
@@ -181,11 +181,11 @@ void main() {
 
     test('event: reset clears the seq and redoes the inbox step', () async {
       gateway.eventsCtl!.add(
-        const CompanionEventMessage(seq: 9, kind: 'run.started'),
+        const AppEventMessage(seq: 9, kind: 'run.started'),
       );
       await settle();
       gateway.inbox = [item('new')];
-      gateway.eventsCtl!.add(const CompanionReset());
+      gateway.eventsCtl!.add(const AppEventsReset());
       await settle();
       expect(await engine.settings.lastSeq('s1'), isNull);
       // The inbox is redone, then /events reopens from the start.
@@ -205,7 +205,7 @@ void main() {
         await addRun('r1', 'running');
         gateway.inbox = [item('i1', runId: 'r1')];
         gateway.eventsCtl!.add(
-          const CompanionEventMessage(
+          const AppEventMessage(
             seq: 10,
             kind: 'approval.requested',
             payload: {'runId': 'r1'},
@@ -222,7 +222,7 @@ void main() {
       final sub = engine.appearanceChanges.listen(changed.add);
       addTearDown(sub.cancel);
       gateway.eventsCtl!.add(
-        const CompanionEventMessage(
+        const AppEventMessage(
           seq: 12,
           kind: 'appearance.changed',
           payload: {'botId': 'scout', 'sessionId': null},
@@ -235,7 +235,7 @@ void main() {
 
     test('device.revoked signs out', () async {
       gateway.eventsCtl!.add(
-        const CompanionEventMessage(seq: 11, kind: 'device.revoked'),
+        const AppEventMessage(seq: 11, kind: 'device.revoked'),
       );
       await settle();
       expect(authLost, 1);
@@ -342,7 +342,7 @@ void main() {
       gateway.calls.clear();
       gateway.botMessages = [msg(1)];
       gateway.eventsCtl!.add(
-        const CompanionEventMessage(
+        const AppEventMessage(
           seq: 20,
           kind: 'message.created',
           payload: {'messageId': 1},

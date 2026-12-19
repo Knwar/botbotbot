@@ -42,29 +42,25 @@ void main() {
   late GoRouter router;
 
   group('NewRoom', () {
-    Future<FakeCompanion> pump(
+    Future<FakeBackend> pump(
       WidgetTester tester, {
       Object? Function()? create,
     }) async {
-      final companion = FakeCompanion({
+      final backend = FakeBackend({
         'GET /bots': (_) => threeBots(),
         'POST /rooms': (o) => create?.call() ?? roomJson(),
       });
       router = testRouter('/rooms/new', {
         '/rooms/new': (_) => const NewRoomScreen(),
       });
-      await pumpChatsApp(
-        tester,
-        overrides: [companion.override],
-        router: router,
-      );
-      return companion;
+      await pumpChatsApp(tester, overrides: [backend.override], router: router);
+      return backend;
     }
 
     testWidgets('needs a name and at least two bots, then opens the room', (
       tester,
     ) async {
-      final companion = await pump(tester);
+      final backend = await pump(tester);
       Finder create() => find.byKey(const ValueKey('new-room-create'));
       bool enabled() =>
           tester.widget<ButtonStyleButton>(create()).onPressed != null;
@@ -84,7 +80,7 @@ void main() {
       await tester.tap(create());
       await settleScreen(tester);
 
-      final sent = FakeCompanion.body(companion.sent('POST /rooms').single);
+      final sent = FakeBackend.body(backend.sent('POST /rooms').single);
       expect(sent, {
         'name': 'Launch room',
         'bots': ['scout', 'quill'],
@@ -110,12 +106,12 @@ void main() {
   });
 
   group('Room', () {
-    Future<FakeCompanion> pump(
+    Future<FakeBackend> pump(
       WidgetTester tester,
       Object? Function(RequestOptions o) messages, {
       Map<String, Object? Function(RequestOptions o)> extra = const {},
     }) async {
-      final companion = FakeCompanion({
+      final backend = FakeBackend({
         'GET /bots': (_) => threeBots(),
         'GET /rooms': (_) => [roomJson()],
         'GET /rooms/r1/messages': messages,
@@ -125,22 +121,18 @@ void main() {
         '/': (_) => const Scaffold(body: Text('chats')),
         '/rooms/:id': (s) => RoomScreen(roomId: s.pathParameters['id']!),
       });
-      await pumpChatsApp(
-        tester,
-        overrides: [companion.override],
-        router: router,
-      );
+      await pumpChatsApp(tester, overrides: [backend.override], router: router);
       unawaited(router.push('/rooms/r1'));
       await settleScreen(tester);
       // The room polls: stop it with the test.
       addTearDown(() => tester.pumpWidget(const SizedBox()));
-      return companion;
+      return backend;
     }
 
     testWidgets('messages with names, who is thinking, and polling from the '
         'latest seq', (tester) async {
       var reads = 0;
-      final companion = await pump(tester, (o) {
+      final backend = await pump(tester, (o) {
         reads++;
         return reads == 1
             ? {
@@ -168,14 +160,14 @@ void main() {
       await tester.pump(RoomScreen.pollEvery);
       await settleScreen(tester);
 
-      final second = companion.sent('GET /rooms/r1/messages')[1];
+      final second = backend.sent('GET /rooms/r1/messages')[1];
       expect(second.queryParameters['since'], 2);
       expect(find.text('Agreed, beta first.'), findsOneWidget);
       expect(find.text('Quill is thinking…'), findsNothing);
     });
 
     testWidgets('sending posts the text and shows it', (tester) async {
-      final companion = await pump(
+      final backend = await pump(
         tester,
         (o) => {
           'messages': <Object?>[],
@@ -194,15 +186,14 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('room-send')));
       await settleScreen(tester);
 
-      expect(
-        FakeCompanion.body(companion.sent('POST /rooms/r1/messages').single),
-        {'text': 'Hello all'},
-      );
+      expect(FakeBackend.body(backend.sent('POST /rooms/r1/messages').single), {
+        'text': 'Hello all',
+      });
       expect(find.text('Hello all'), findsOneWidget);
     });
 
     testWidgets('delete asks, deletes and leaves the room', (tester) async {
-      final companion = await pump(
+      final backend = await pump(
         tester,
         (o) => {
           'messages': <Object?>[],
@@ -220,7 +211,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('room-delete-confirm')));
       await settleScreen(tester);
 
-      expect(companion.sent('DELETE /rooms/r1'), hasLength(1));
+      expect(backend.sent('DELETE /rooms/r1'), hasLength(1));
       expect(find.text('chats'), findsOneWidget);
     });
 

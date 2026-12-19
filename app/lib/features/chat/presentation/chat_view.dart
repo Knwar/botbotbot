@@ -12,7 +12,7 @@ import '../../../data/attachments/attachment.dart';
 import '../../../data/attachments/attachment_files.dart';
 import '../../../data/db/app_database.dart';
 import '../../../data/providers.dart';
-import '../../../data/remote/companion_gateway.dart';
+import '../../../data/remote/app_gateway.dart';
 import '../../../data/remote/management.dart' show apiClientProvider;
 import '../../../data/remote/providers.dart';
 import '../../../data/repositories/messages_repository.dart';

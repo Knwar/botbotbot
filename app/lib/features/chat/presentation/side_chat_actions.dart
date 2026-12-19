@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../data/providers.dart';
-import '../../../data/remote/companion_gateway.dart';
+import '../../../data/remote/app_gateway.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../bots/application/bots_providers.dart';
 import '../../chats/presentation/chats_format.dart';

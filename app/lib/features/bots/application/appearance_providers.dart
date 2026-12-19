@@ -51,7 +51,7 @@ bool hasOwnBackground(api.Bot? bot, String sessionId) =>
 /// The seed of [bot]'s generated picture (its ID when it never had one).
 String avatarSeedOf(api.Bot bot) => bot.appearance?.avatar.seed ?? bot.id;
 
-/// Changes a bot's look on the companion, then fetches the bots again so
+/// Changes a bot's look on Hermes, then fetches the bots again so
 /// every screen shows it.
 class AppearanceActions {
   AppearanceActions(this._ref);

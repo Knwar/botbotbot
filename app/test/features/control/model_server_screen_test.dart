@@ -10,7 +10,7 @@ import 'models_screen_test.dart' show modelsJson, server;
 /// A first page with a button that opens [location], so the form can pop.
 Future<void> openForm(
   WidgetTester tester,
-  FakeCompanion c, {
+  FakeBackend c, {
   String location = '/servers/new',
 }) async {
   await pumpControl(
@@ -23,7 +23,7 @@ Future<void> openForm(
         ),
       ),
     ),
-    companion: c,
+    backend: c,
     routes: [
       GoRoute(
         path: '/servers/new',
@@ -40,13 +40,12 @@ Future<void> openForm(
   await tester.pumpAndSettle();
 }
 
-FakeCompanion companion({Map<String, Answer> more = const {}}) =>
-    FakeCompanion({
-      'GET /bots': (_) => bots,
-      'GET /models': (_) => modelsJson(),
-      'GET /models/endpoints': (_) => [server('omlx', 'oMLX', hasApiKey: true)],
-      ...more,
-    });
+FakeBackend backend({Map<String, Answer> more = const {}}) => FakeBackend({
+  'GET /bots': (_) => bots,
+  'GET /models': (_) => modelsJson(),
+  'GET /models/endpoints': (_) => [server('omlx', 'oMLX', hasApiKey: true)],
+  ...more,
+});
 
 Map<String, Object?> okResult({
   String baseUrl = 'http://host.docker.internal:8000/v1',
@@ -90,7 +89,7 @@ void main() {
   testWidgets('adds a server: localhost help, test, pick a model, save', (
     tester,
   ) async {
-    final c = companion(
+    final c = backend(
       more: {
         'POST /models/endpoints/test': (_) => okResult(),
         'POST /models/endpoints': (_) => server('omlx', 'oMLX'),
@@ -157,7 +156,7 @@ void main() {
   });
 
   testWidgets('a failed test says what to do, in plain words', (tester) async {
-    final c = companion(
+    final c = backend(
       more: {
         'POST /models/endpoints/test': (_) => {
           'ok': false,
@@ -188,7 +187,7 @@ void main() {
   testWidgets('a key goes only to the server; a bad URL is flagged', (
     tester,
   ) async {
-    final c = companion(
+    final c = backend(
       more: {
         'POST /models/endpoints/test': (_) => {
           ...okResult(baseUrl: 'https://llm.lan/v1'),
@@ -227,7 +226,7 @@ void main() {
   testWidgets(
     'edits a server: keeps or removes the saved key, shows refusals',
     (tester) async {
-      final c = companion(
+      final c = backend(
         more: {
           'POST /models/endpoints': (_) => problem(
             400,
@@ -276,7 +275,7 @@ void main() {
     tester,
   ) async {
     var inUse = true;
-    final c = companion(
+    final c = backend(
       more: {
         'DELETE /models/endpoints/omlx': (_) => inUse
             ? problem(

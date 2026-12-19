@@ -11,7 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 export '../tasks/task_test_support.dart'
-    show FakeCompanion, refusal, botJson, taskJson;
+    show FakeBackend, refusal, botJson, taskJson;
 
 /// A paired phone.
 class PairedUrl extends ServerUrl {

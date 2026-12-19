@@ -107,7 +107,7 @@ class HermesConnect {
     await _store.addMachine(PairedMachine(url: address, hermes: true), text);
     _registry.add(address);
     _onSignedIn(address);
-    await _store.write(url: address, deviceId: '');
+    await _store.write(url: address);
     await _onUrl(address);
     await _session.storeToken(text);
   }

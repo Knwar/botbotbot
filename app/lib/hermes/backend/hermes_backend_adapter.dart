@@ -11,14 +11,16 @@ import 'hermes_backend.dart';
 import 'hermes_route_table.dart';
 import 'moved_handlers.dart';
 
-/// Answers the app's own contract (`companion.v1.yaml`, the generated
-/// `companion_api` client) inside the app, by calling Hermes directly.
+/// Answers the app's own contract (`app/contract/app.v1.yaml`, the
+/// generated `companion_api` client) inside the app, by calling Hermes
+/// directly.
 ///
-/// Installed as the `HttpClientAdapter` of `companionDioProvider` for a
+/// Installed as the `HttpClientAdapter` of `apiDioProvider` for a
 /// Hermes machine: nothing leaves the phone as a contract call. Each call is
 /// matched to its contract route and handed to the handler in
-/// [movedHandlers]; a route with no handler yet answers 501 `not_moved_yet`
-/// in the contract's problem shape, so screens show their error state.
+/// [movedHandlers]; every contract route has one (a test checks). A route
+/// with none would answer 501 `not_moved_yet` in the contract's problem
+/// shape, so screens show their error state.
 /// Hermes failures map to problems as README.md ("Errors") describes; no
 /// answer from Hermes is a connection error, as for an unreachable server.
 class HermesBackendAdapter implements HttpClientAdapter {
@@ -186,7 +188,7 @@ class HermesBackendAdapter implements HttpClientAdapter {
       return ResponseBody.fromString('', 204, headers: headers);
     }
     return ResponseBody.fromString(
-      jsonEncode(r.json),
+      jsonEncode(wholeNumbersAsInts(r.json)),
       r.status,
       headers: headers,
     );
@@ -241,3 +243,17 @@ class HermesBackendAdapter implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 }
+
+/// [json] with every whole, finite double as an int (`12.0` as `12`).
+///
+/// Hermes (Python) often sends counts and seconds as floats; the generated
+/// client reads an `integer` field with `as int`, which a `12.0` fails. A
+/// `number` field is a `num` there, so it takes either.
+Object? wholeNumbersAsInts(Object? json) => switch (json) {
+  final double d when d.isFinite && d == d.truncateToDouble() => d.toInt(),
+  final Map<Object?, Object?> m => {
+    for (final e in m.entries) e.key: wholeNumbersAsInts(e.value),
+  },
+  final List<Object?> l => [for (final v in l) wholeNumbersAsInts(v)],
+  _ => json,
+};

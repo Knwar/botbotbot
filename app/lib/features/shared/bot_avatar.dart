@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../bots/application/appearance_providers.dart';
 
-/// A bot's picture: its photo when it has one (the companion's
+/// A bot's picture: its photo when it has one (its
 /// `appearance.avatar`), else the picture its seed draws in its colour.
 /// While a photo loads, or when it cannot, the generated picture shows.
 class BotAvatar extends ConsumerWidget {

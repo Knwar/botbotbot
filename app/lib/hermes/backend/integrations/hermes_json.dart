@@ -3,7 +3,7 @@ import '../../rest/hermes_rest.dart';
 import '../hermes_backend.dart';
 
 /// Small readers for Hermes's JSON, which the app never trusts to have a
-/// shape (the companion's `control/json.ts`), and the bot list the
+/// shape, and the bot list the
 /// management handlers share.
 typedef Obj = Map<String, Object?>;
 

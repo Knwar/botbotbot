@@ -42,7 +42,7 @@ void main() {
     launched = [];
   });
 
-  Future<FakeCompanion> pump(WidgetTester tester, Widget child) async {
+  Future<FakeBackend> pump(WidgetTester tester, Widget child) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,
       (call) async {
@@ -58,21 +58,21 @@ void main() {
         null,
       ),
     );
-    final companion = FakeCompanion({
+    final backend = FakeBackend({
       'GET /bots/scout/media': (o) =>
           jsonBody(404, {'code': 'media_not_found', 'detail': 'not served'}),
     });
     await pumpChatsApp(
       tester,
       overrides: [
-        companion.override,
+        backend.override,
         linkLauncherProvider.overrideWithValue(
           (uri) async => launched.add(uri),
         ),
       ],
       home: Scaffold(body: SelectionArea(child: child)),
     );
-    return companion;
+    return backend;
   }
 
   testWidgets('a web link opens outside the app; other schemes do not', (
@@ -99,7 +99,7 @@ void main() {
   testWidgets('a file the machine does not serve says so and copies its path', (
     tester,
   ) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       const ChatMarkdown(
         'Saved it.\nMEDIA:/opt/data/out/chart.png',
@@ -114,7 +114,7 @@ void main() {
     );
     await settleScreen(tester);
 
-    final asked = companion.sent('GET /bots/scout/media').single;
+    final asked = backend.sent('GET /bots/scout/media').single;
     expect(asked.queryParameters['path'], '/opt/data/out/chart.png');
     expect(find.text('On the machine'), findsOneWidget);
 

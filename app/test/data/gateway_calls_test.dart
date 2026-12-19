@@ -1,4 +1,6 @@
-import 'package:botbotbot/data/remote/dio_companion_gateway.dart';
+import 'package:botbotbot/hermes/chat/hermes_chat_gateway.dart';
+import 'package:botbotbot/hermes/hermes_errors.dart';
+import 'package:botbotbot/hermes/hermes_machine.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -6,7 +8,7 @@ import '../core/support/fake_adapter.dart';
 
 void main() {
   late FakeAdapter http;
-  late DioCompanionGateway gateway;
+  late HermesChatGateway gateway;
 
   setUp(() {
     http = FakeAdapter(
@@ -34,7 +36,12 @@ void main() {
     );
     final dio = Dio(BaseOptions(baseUrl: 'https://bots.example.com'))
       ..httpClientAdapter = http;
-    gateway = DioCompanionGateway(dio);
+    final machine = HermesMachine(
+      address: 'https://bots.example.com',
+      connect: (uri) async => throw const HermesUnreachable('no socket'),
+    );
+    addTearDown(machine.close);
+    gateway = HermesChatGateway(machine.context, dio);
   });
 
   test('side chats ask Hermes for chat sessions only, not task runs', () async {
@@ -67,14 +74,7 @@ void main() {
     expect(http.requests.single.path, '/bots/scout/hermes/api/sessions/s1');
   });
 
-  test('a redirect posts the text once, without retrying', () async {
-    await gateway.steerRun('scout', 'run_1', 'shorter');
-    final r = http.requests.single;
-    expect(r.path, '/bots/scout/hermes/v1/runs/run_1/steer');
-    expect(r.data, {'input': 'shorter'});
-  });
-
-  test('archived chats come from the companion', () async {
+  test('archived chats come from their own call', () async {
     final list = await gateway.listArchivedSessions('scout');
     expect(list.single.id, 'old');
     expect(list.single.archived, isTrue);

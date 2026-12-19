@@ -67,11 +67,9 @@ class const ActivityRunning({
       value == null ? null : DateTime.parse(value as String).toUtc();
   static Object? _write_startedAt(DateTime? value) =>
       value?.toUtc().toIso8601String();
-  static int? _read_step(Object? value) =>
-      value == null ? null : _readJsonInteger(value);
+  static int? _read_step(Object? value) => value as int?;
   static Object? _write_step(int? value) => value;
-  static int? _read_steps(Object? value) =>
-      value == null ? null : _readJsonInteger(value);
+  static int? _read_steps(Object? value) => value as int?;
   static Object? _write_steps(int? value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -84,14 +82,4 @@ class const ActivityRunning({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$ActivityRunningToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

@@ -4,7 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../attachments/attachment.dart';
 import '../attachments/attachment_files.dart';
 import '../db/app_database.dart';
-import '../remote/companion_gateway.dart';
+import '../remote/app_gateway.dart';
 import '../sync/outbox.dart';
 
 /// Message statuses (§8).

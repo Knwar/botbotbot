@@ -1,5 +1,5 @@
 import 'package:botbotbot/data/db/app_database.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/remote/providers.dart';
 import 'package:botbotbot/features/bots/application/bots_providers.dart';
 import 'package:botbotbot/features/chats/application/chats_providers.dart';

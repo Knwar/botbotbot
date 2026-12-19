@@ -59,11 +59,11 @@ class const Scheduler({
   factory Scheduler.fromJson(Map<String, Object?> json) =>
       _$SchedulerFromJson(json);
 
-  static int _read_jobs(Object? value) => _readJsonInteger(value);
+  static int _read_jobs(Object? value) => value as int;
   static Object? _write_jobs(int value) => value;
-  static int _read_activeJobs(Object? value) => _readJsonInteger(value);
+  static int _read_activeJobs(Object? value) => value as int;
   static Object? _write_activeJobs(int value) => value;
-  static int _read_tickSeconds(Object? value) => _readJsonInteger(value);
+  static int _read_tickSeconds(Object? value) => value as int;
   static Object? _write_tickSeconds(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -76,14 +76,4 @@ class const Scheduler({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$SchedulerToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

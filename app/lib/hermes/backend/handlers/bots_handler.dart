@@ -19,7 +19,7 @@ import '../hermes_backend.dart';
 /// its picture is Hermes's profile avatar (`profiles.set_asset`).
 const uiMetaKey = 'botbotbot';
 
-/// The app's bot swatches; `default` takes the first (as the companion did).
+/// The app's bot swatches; `default` takes the first.
 const botColors = ['#E6D04A', '#7FB2F0', '#F0A04B', '#B79CF2', '#6FCF8E'];
 
 /// How long a fetched bot picture is reused before it is read again.

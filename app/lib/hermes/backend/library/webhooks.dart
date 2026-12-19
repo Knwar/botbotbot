@@ -7,7 +7,7 @@ import '../integrations/hermes_json.dart';
 /// listener (port 8644 by default), signed with the route's secret.
 ///
 /// The listener runs in the gateway and serves the main bot's routes, so the
-/// app manages those only (as the companion did). Where outside services
+/// app manages those only. Where outside services
 /// reach it is the listener's own address, as Hermes reports it
 /// (`platforms.webhook.extra.host` and `port`): a loopback or any-address
 /// listener has no address the app could give out, so `url` and

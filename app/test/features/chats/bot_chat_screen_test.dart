@@ -1,6 +1,6 @@
 import 'package:botbotbot/data/db/app_database.dart';
 import 'package:botbotbot/data/providers.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/remote/providers.dart';
 import 'package:botbotbot/data/sync/sync_engine.dart';
 import 'package:botbotbot/features/bots/application/bots_providers.dart';
@@ -29,7 +29,7 @@ void main() {
   late FakeGateway gateway;
   late SyncEngine engine;
   late GoRouter router;
-  late FakeCompanion companion;
+  late FakeBackend backend;
   late Map<String, Object?> settings;
 
   setUp(() {
@@ -43,7 +43,7 @@ void main() {
     };
     Object? settingsRoute(RequestOptions o) {
       if (o.method == 'PUT') {
-        final b = FakeCompanion.body(o);
+        final b = FakeBackend.body(o);
         if (b.containsKey('model')) {
           final m = b['model'] as String;
           settings['model'] = m.isEmpty ? null : m;
@@ -56,7 +56,7 @@ void main() {
       return settings;
     }
 
-    companion = FakeCompanion({
+    backend = FakeBackend({
       'GET /bots/scout/sessions/bot-chat/settings': settingsRoute,
       'PUT /bots/scout/sessions/bot-chat/settings': settingsRoute,
       'GET /models': (o) => modelsJson(),
@@ -84,9 +84,9 @@ void main() {
   List<Override> overrides({
     List<api.Task>? tasks,
     List<api.Bot>? bots,
-    FakeCompanion? fake,
+    FakeBackend? fake,
   }) => [
-    (fake ?? companion).override,
+    (fake ?? backend).override,
     serverUrlProvider.overrideWith(PairedUrl.new),
     syncEngineProvider.overrideWithValue(engine),
     gatewayProvider.overrideWithValue(gateway),
@@ -244,11 +244,8 @@ void main() {
       },
     });
 
-    List<Override> withLook(FakeCompanion companion) => [
-      ...overrides(
-        bots: [bot('default', 'Hermes'), looking()],
-        fake: companion,
-      ),
+    List<Override> withLook(FakeBackend backend) => [
+      ...overrides(bots: [bot('default', 'Hermes'), looking()], fake: backend),
     ];
 
     DsBackdrop? shown(WidgetTester tester) {
@@ -261,8 +258,8 @@ void main() {
     testWidgets('the Bot Chat shows the bot\'s, a side chat its own', (
       tester,
     ) async {
-      final companion = FakeCompanion({});
-      await pump(tester, '/bots/scout', o: withLook(companion));
+      final backend = FakeBackend({});
+      await pump(tester, '/bots/scout', o: withLook(backend));
       expect(shown(tester), DsBackdrop.dusk);
       router.go('/bots/scout?session=side-1');
       await settle(tester);
@@ -274,12 +271,12 @@ void main() {
 
     testWidgets('a side chat\'s menu sets its own background, or goes back '
         'to the bot\'s', (tester) async {
-      final companion = FakeCompanion({
+      final backend = FakeBackend({
         'PUT /bots/scout/appearance/chats/side-1': (_) => looking().appearance,
         'DELETE /bots/scout/appearance/chats/side-1': (_) =>
             looking().appearance,
       });
-      await pump(tester, '/bots/scout?session=side-1', o: withLook(companion));
+      await pump(tester, '/bots/scout?session=side-1', o: withLook(backend));
 
       Future<void> openSheet() async {
         await tester.tap(find.byKey(const ValueKey('bot-chat-menu')));
@@ -295,8 +292,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('background-save')));
       await settle(tester);
       expect(
-        FakeCompanion.body(
-          companion.sent('PUT /bots/scout/appearance/chats/side-1').single,
+        FakeBackend.body(
+          backend.sent('PUT /bots/scout/appearance/chats/side-1').single,
         ),
         {'kind': 'preset', 'preset': 'ocean'},
       );
@@ -307,7 +304,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('background-save')));
       await settle(tester);
       expect(
-        companion.sent('DELETE /bots/scout/appearance/chats/side-1'),
+        backend.sent('DELETE /bots/scout/appearance/chats/side-1'),
         hasLength(1),
       );
     });
@@ -315,10 +312,10 @@ void main() {
     testWidgets('the Bot Chat\'s menu sets the bot\'s background', (
       tester,
     ) async {
-      final companion = FakeCompanion({
+      final backend = FakeBackend({
         'PUT /bots/scout/appearance': (_) => looking().appearance,
       });
-      await pump(tester, '/bots/scout', o: withLook(companion));
+      await pump(tester, '/bots/scout', o: withLook(backend));
       await tester.tap(find.byKey(const ValueKey('bot-chat-menu')));
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey('bot-chat-background')));
@@ -330,7 +327,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('background-save')));
       await settle(tester);
       expect(
-        FakeCompanion.body(companion.sent('PUT /bots/scout/appearance').single),
+        FakeBackend.body(backend.sent('PUT /bots/scout/appearance').single),
         {
           'background': {'kind': 'none'},
         },
@@ -655,8 +652,8 @@ void main() {
       await tester.tap(find.text('small/model'));
       await settle(tester);
 
-      final put = companion.sent('PUT /bots/scout/sessions/bot-chat/settings');
-      expect(FakeCompanion.body(put.single), {
+      final put = backend.sent('PUT /bots/scout/sessions/bot-chat/settings');
+      expect(FakeBackend.body(put.single), {
         'model': 'small/model',
         'provider': 'openrouter',
       });
@@ -676,8 +673,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('model-follow-default')));
       await settle(tester);
       expect(
-        FakeCompanion.body(
-          companion.sent('PUT /bots/scout/sessions/bot-chat/settings').last,
+        FakeBackend.body(
+          backend.sent('PUT /bots/scout/sessions/bot-chat/settings').last,
         ),
         {'model': '', 'provider': ''},
       );
@@ -701,8 +698,8 @@ void main() {
       await tester.tap(find.text('High'));
       await settle(tester);
       expect(
-        FakeCompanion.body(
-          companion.sent('PUT /bots/scout/sessions/bot-chat/settings').single,
+        FakeBackend.body(
+          backend.sent('PUT /bots/scout/sessions/bot-chat/settings').single,
         ),
         {'reasoningEffort': 'high'},
       );
@@ -713,8 +710,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('reasoning-bot')));
       await settle(tester);
       expect(
-        FakeCompanion.body(
-          companion.sent('PUT /bots/scout/sessions/bot-chat/settings').last,
+        FakeBackend.body(
+          backend.sent('PUT /bots/scout/sessions/bot-chat/settings').last,
         ),
         {'reasoningEffort': ''},
       );
@@ -730,7 +727,7 @@ void main() {
     });
 
     testWidgets('a refused change says why and keeps the pill', (tester) async {
-      companion.routes['PUT /bots/scout/sessions/bot-chat/settings'] = (o) =>
+      backend.routes['PUT /bots/scout/sessions/bot-chat/settings'] = (o) =>
           refusal('Hermes did not take the model', status: 409);
       await pump(tester, '/bots/scout');
       await tester.tap(find.byKey(const ValueKey('chat-reasoning-pill')));
@@ -744,7 +741,7 @@ void main() {
     testWidgets('without the settings route there are no pills', (
       tester,
     ) async {
-      companion.routes.remove('GET /bots/scout/sessions/bot-chat/settings');
+      backend.routes.remove('GET /bots/scout/sessions/bot-chat/settings');
       await pump(tester, '/bots/scout');
       expect(find.byKey(const ValueKey('chat-model-pill')), findsNothing);
       expect(find.byKey(const ValueKey('chat-reasoning-pill')), findsNothing);
@@ -795,8 +792,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('composer-send')));
       await settle(tester);
       expect(
-        FakeCompanion.body(
-          companion.sent('PUT /bots/scout/sessions/bot-chat/settings').single,
+        FakeBackend.body(
+          backend.sent('PUT /bots/scout/sessions/bot-chat/settings').single,
         ),
         {'reasoningEffort': 'high'},
       );

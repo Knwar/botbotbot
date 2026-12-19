@@ -6,7 +6,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart' as crypto;
 
 import '../../core/network/backoff.dart';
-import '../../core/sse/background_stream_guard.dart';
+import '../../core/network/background_stream_guard.dart';
 import '../hermes_errors.dart';
 
 /// Where a [HermesSocket] is.

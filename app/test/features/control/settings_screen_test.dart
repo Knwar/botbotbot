@@ -36,63 +36,62 @@ class FakeAuthenticator implements DeviceAuthenticator {
   }
 }
 
-FakeCompanion companion({Map<String, Answer> more = const {}}) =>
-    FakeCompanion({
-      'GET /machine': (_) => machineJson(
-        platforms: [
-          {'name': 'telegram', 'state': 'connected'},
-        ],
-      ),
-      'GET /bots': (_) => bots,
-      'GET /models': (_) => {
-        'default': {
-          'provider': 'anthropic',
-          'model': 'claude-sonnet',
-          'providerName': 'Anthropic',
-          'bots': ['default'],
-        },
-        'scheduled': {'mode': 'default'},
-        'providers': <Object>[],
-        'botsOnOtherModel': <Object>[],
+FakeBackend backend({Map<String, Answer> more = const {}}) => FakeBackend({
+  'GET /machine': (_) => machineJson(
+    platforms: [
+      {'name': 'telegram', 'state': 'connected'},
+    ],
+  ),
+  'GET /bots': (_) => bots,
+  'GET /models': (_) => {
+    'default': {
+      'provider': 'anthropic',
+      'model': 'claude-sonnet',
+      'providerName': 'Anthropic',
+      'bots': ['default'],
+    },
+    'scheduled': {'mode': 'default'},
+    'providers': <Object>[],
+    'botsOnOtherModel': <Object>[],
+  },
+  'GET /skills': (_) => [
+    for (final n in ['a', 'b', 'c'])
+      {
+        'name': n,
+        'description': '',
+        'category': null,
+        'provenance': null,
+        'enabledFor': n == 'c' ? <String>[] : ['default'],
+        'installedFor': ['default'],
       },
-      'GET /skills': (_) => [
-        for (final n in ['a', 'b', 'c'])
-          {
-            'name': n,
-            'description': '',
-            'category': null,
-            'provenance': null,
-            'enabledFor': n == 'c' ? <String>[] : ['default'],
-            'installedFor': ['default'],
-          },
-      ],
-      'GET /mcp-servers': (_) => [
-        {
-          'name': 'github',
-          'transport': 'stdio',
-          'description': null,
-          'enabledFor': ['default'],
-          'installedFor': ['default'],
-          'tools': null,
-        },
-      ],
-      'GET /keys': (_) => [
-        for (final (n, set) in [('A', true), ('B', true), ('C', false)])
-          {
-            'name': n,
-            'isSet': set,
-            'description': '',
-            'provider': null,
-            'url': null,
-            'advanced': false,
-          },
-      ],
-      ...more,
-    });
+  ],
+  'GET /mcp-servers': (_) => [
+    {
+      'name': 'github',
+      'transport': 'stdio',
+      'description': null,
+      'enabledFor': ['default'],
+      'installedFor': ['default'],
+      'tools': null,
+    },
+  ],
+  'GET /keys': (_) => [
+    for (final (n, set) in [('A', true), ('B', true), ('C', false)])
+      {
+        'name': n,
+        'isSet': set,
+        'description': '',
+        'provider': null,
+        'url': null,
+        'advanced': false,
+      },
+  ],
+  ...more,
+});
 
 Future<AppDatabase> pumpSettings(
   WidgetTester tester, {
-  FakeCompanion? c,
+  FakeBackend? c,
   DeviceAuthenticator? auth,
 }) async {
   final db = AppDatabase(NativeDatabase.memory());
@@ -100,7 +99,7 @@ Future<AppDatabase> pumpSettings(
   await pumpControl(
     tester,
     const SettingsScreen(),
-    companion: c ?? companion(),
+    backend: c ?? backend(),
     overrides: [
       flavorProvider.overrideWithValue(Flavor.foss),
       pushServiceProvider.overrideWithValue(fakePushService()),
@@ -275,7 +274,7 @@ void main() {
     Never offline(RequestOptions o) => throw connectionError(o);
     await pumpSettings(
       tester,
-      c: FakeCompanion({
+      c: FakeBackend({
         'GET /machine': offline,
         'GET /models': offline,
         'GET /skills': offline,

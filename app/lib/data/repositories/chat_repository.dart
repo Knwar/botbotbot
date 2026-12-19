@@ -5,7 +5,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../db/app_database.dart';
-import '../remote/companion_gateway.dart';
+import '../remote/app_gateway.dart';
 import 'messages_repository.dart';
 import 'runs_repository.dart';
 
@@ -83,7 +83,7 @@ String? deltaTextOf(Map<String, Object?> data) {
 ///
 /// A turn's reply is one assistant message `a:<runId>`, tied to a `runs` row
 /// with `isChatTurn`: under `chat_stream` the row is named by the
-/// `X-Companion-Run-Id` header, under `runs` by the run's ID. Tool chips are
+/// turn's key, under `runs` by the run's ID. Tool chips are
 /// `run_steps` of the turn; reply text under `runs` is the delta steps joined
 /// in order, so replaying a run stream never doubles it.
 class ChatRepository {
@@ -238,7 +238,7 @@ class ChatRepository {
       if (!ended) await finish(runId);
       return false;
     } on Object {
-      // Cut mid-reply. The companion still reads the turn to its end, so
+      // Cut mid-reply. Hermes still runs the turn to its end, so
       // Hermes's transcript will have the answer: leave it to recovery.
       return !ended;
     } finally {

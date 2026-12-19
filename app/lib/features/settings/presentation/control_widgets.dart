@@ -1,7 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/remote/companion_gateway.dart';
+import '../../../data/remote/app_gateway.dart';
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
 

@@ -1,17 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
 
-import '../../data/remote/companion_gateway.dart';
-import '../../data/remote/dio_companion_gateway.dart';
+import 'package:companion_api/companion_api.dart';
+import 'package:dio/dio.dart';
+
+import '../../core/network/failure.dart';
+import '../../data/remote/app_gateway.dart';
+import '../../data/remote/management.dart' show manage;
+import '../../data/remote/remote_errors.dart';
 import '../backend/hermes_backend.dart';
 import '../hermes_errors.dart';
 import '../socket/hermes_socket.dart';
 import 'hermes_chat.dart';
 
-/// [CompanionGateway] for a Hermes machine: the chat over the machine's
-/// shared `/api/ws` socket ([HermesChat]), everything else through [_rest]
-/// (the same contract calls, answered inside the app by the Hermes
-/// handlers).
+/// The [AppGateway] of a Hermes machine: the chat over the machine's shared
+/// `/api/ws` socket ([HermesChat]), everything else as contract calls on
+/// [_dio], whose adapter answers them inside the app by calling Hermes
+/// (`lib/hermes/README.md`).
 ///
 /// - A message is `prompt.submit` (its outbox key is the `submission_id`,
 ///   so a retry is not sent twice) and its reply streams from the session's
@@ -23,60 +28,140 @@ import 'hermes_chat.dart';
 ///   the run stream's names.
 /// - `events()` says when the inbox or the bots' sessions changed on
 ///   Hermes, so the sync engine reads them again.
-class HermesChatGateway implements CompanionGateway {
-  HermesChatGateway(this._ctx, this._rest);
+class HermesChatGateway implements AppGateway {
+  HermesChatGateway(this._ctx, this._dio) : _api = CompanionApi(_dio).api;
 
   final HermesContext _ctx;
-  final CompanionGateway _rest;
+  final Dio _dio;
+  final ApiClient _api;
 
   HermesChat get _chat => HermesChat.of(_ctx);
+
+  static String _hermes(String botId, String path) =>
+      '/bots/${Uri.encodeComponent(botId)}/hermes/$path';
 
   // ---------------------------------------------------------------------------
   // Through the handlers
 
   @override
-  Future<List<BotDto>> listBots() => _rest.listBots();
+  Future<List<BotDto>> listBots() => _call(() async {
+    final bots = await _api.listBots();
+    return [
+      for (final b in bots)
+        BotDto(id: b.id, name: b.displayName, color: b.color),
+    ];
+  });
 
   @override
-  Future<List<SessionDto>> listSessions(String botId) =>
-      _rest.listSessions(botId);
+  Future<CapabilitiesDto> getCapabilities() => _call(() async {
+    final c = await _api.getCapabilities();
+    return CapabilitiesDto(
+      apiVersion: c.apiVersion.value,
+      companionVersion: c.companionVersion,
+      chatTransport: c.features.chatTransport.value,
+      ntfyUrl: c.features.ntfyUrl,
+      minAppVersion: c.minAppVersion,
+      runs: c.features.runs,
+      approvals: c.features.approvals,
+      clarify: c.features.clarify,
+      hermesUnavailable: {
+        for (final f in c.features.hermes ?? const <HermesFeature>[])
+          if (!f.available) f.id.value: f.reason ?? '',
+      },
+    );
+  });
+
+  /// Chat sessions only: Hermes lists every scheduled task run as a session
+  /// too (`source: cron`), which would bury the side chats.
+  @override
+  Future<List<SessionDto>> listSessions(String botId) => _call(() async {
+    final r = await _dio.get<Object?>(
+      _hermes(botId, 'api/sessions'),
+      queryParameters: {'source': 'api_server', 'limit': '100'},
+    );
+    return sessionsFromJson(r.data);
+  });
 
   @override
-  Future<SessionDto> createSession(String botId) => _rest.createSession(botId);
+  Future<SessionDto> createSession(String botId) => _call(() async {
+    final r = await _dio.post<Object?>(
+      _hermes(botId, 'api/sessions'),
+      data: const <String, Object?>{},
+    );
+    final m = _map(r.data);
+    final s = sessionFromJson(m['session'] is Map ? _map(m['session']) : m);
+    if (s == null) throw const TransientError('session_without_id');
+    return s;
+  });
 
   @override
-  Future<CapabilitiesDto> getCapabilities() => _rest.getCapabilities();
+  Future<List<InboxItemDto>> getPendingInbox() => _call(() async {
+    final items = await _api.listInbox(status: ListInboxStatus.pending);
+    return [for (final i in items) inboxItemFromApi(i)];
+  });
 
   @override
-  Future<List<InboxItemDto>> getPendingInbox() => _rest.getPendingInbox();
+  Future<List<BotMessageDto>> listMessages({int after = 0}) => _call(() async {
+    final list = await _api.listMessages(after: after);
+    return [
+      for (final m in list)
+        BotMessageDto(
+          id: m.id,
+          botId: m.botId,
+          text: m.text,
+          createdAt: m.createdAt,
+        ),
+    ];
+  });
 
   @override
-  Future<List<BotMessageDto>> listMessages({int after = 0}) =>
-      _rest.listMessages(after: after);
-
-  @override
-  Future<String> openBotChat(String botId) => _rest.openBotChat(botId);
+  Future<String> openBotChat(String botId) =>
+      _call(() async => (await _api.openBotChat(id: botId)).sessionId);
 
   @override
   Future<List<TranscriptRow>> listSessionTranscript(
     String botId,
     String sessionId, {
     int limit = 100,
-  }) => _rest.listSessionTranscript(botId, sessionId, limit: limit);
+  }) => _call(() async {
+    final r = await _dio.get<Object?>(
+      _hermes(botId, 'api/sessions/${Uri.encodeComponent(sessionId)}/messages'),
+      queryParameters: {'order': 'latest', 'limit': '$limit'},
+    );
+    return TranscriptRow.listFromJson(r.data);
+  });
 
   @override
   Future<String> uploadFile(
     String botId, {
     required String name,
     required List<int> bytes,
-  }) => _rest.uploadFile(botId, name: name, bytes: bytes);
+  }) => _call(() async {
+    final f = await _api.uploadBotFile(
+      id: botId,
+      body: FileUpload(name: name, data: base64Encode(bytes)),
+      options: Options(
+        sendTimeout: const Duration(minutes: 5),
+        receiveTimeout: const Duration(minutes: 3),
+      ),
+    );
+    return f.path;
+  });
 
   @override
   Future<InboxItemDto> resolve(String itemId, Map<String, Object?> body) =>
-      _rest.resolve(itemId, body);
+      _call(() async {
+        final item = await _api.resolveInboxItem(
+          id: itemId,
+          body: ResolveRequest.fromJson(body),
+          options: Options(receiveTimeout: const Duration(seconds: 15)),
+        );
+        return inboxItemFromApi(item);
+      });
 
   @override
-  Future<String?> retryInboxItem(String itemId) => _rest.retryInboxItem(itemId);
+  Future<String?> retryInboxItem(String itemId) =>
+      _call(() async => (await _api.retryInboxItem(id: itemId)).runId);
 
   @override
   Future<SessionDto> updateSession(
@@ -85,21 +170,49 @@ class HermesChatGateway implements CompanionGateway {
     String? title,
     bool? pinned,
     bool? archived,
-  }) => _rest.updateSession(
-    botId,
-    sessionId,
-    title: title,
-    pinned: pinned,
-    archived: archived,
-  );
+  }) => _call(() async {
+    final r = await _dio.patch<Object?>(
+      _hermes(botId, 'api/sessions/${Uri.encodeComponent(sessionId)}'),
+      data: {'title': ?title, 'pinned': ?pinned, 'archived': ?archived},
+    );
+    final m = _map(r.data);
+    return sessionFromJson(m['session'] is Map ? _map(m['session']) : m) ??
+        SessionDto(id: sessionId, title: title);
+  });
 
   @override
-  Future<void> deleteSession(String botId, String sessionId) =>
-      _rest.deleteSession(botId, sessionId);
+  Future<void> deleteSession(String botId, String sessionId) => _call(() async {
+    await _dio.delete<void>(
+      _hermes(botId, 'api/sessions/${Uri.encodeComponent(sessionId)}'),
+    );
+  });
 
   @override
   Future<List<SessionDto>> listArchivedSessions(String botId) =>
-      _rest.listArchivedSessions(botId);
+      // A management call: its refusals keep their code.
+      manage(() async {
+        final list = await _api.listArchivedSessions(id: botId);
+        return [
+          for (final s in list.sessions)
+            SessionDto(
+              id: s.id,
+              title: s.title,
+              archived: true,
+              lastActive: s.lastActive,
+            ),
+        ];
+      });
+
+  /// A contract call: its failures as [RemoteError]s.
+  Future<T> _call<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on DioException catch (e) {
+      throw remoteErrorOf(e);
+    } on Failure catch (f) {
+      throw remoteErrorOf(f);
+    }
+  }
 
   // ---------------------------------------------------------------------------
   // Chat
@@ -327,18 +440,18 @@ class HermesChatGateway implements CompanionGateway {
   // Events
 
   @override
-  Stream<CompanionStreamEvent> events({int? lastSeq}) {
+  Stream<AppEvent> events({int? lastSeq}) {
     var seq = lastSeq ?? 0;
-    late StreamController<CompanionStreamEvent> out;
+    late StreamController<AppEvent> out;
     final subs = <StreamSubscription<Object?>>[];
     void add(String kind) {
       if (!out.isClosed) {
-        out.add(CompanionEventMessage(seq: ++seq, kind: kind));
+        out.add(AppEventMessage(seq: ++seq, kind: kind));
       }
     }
 
     var wasReady = _ctx.socket.state == HermesSocketState.ready;
-    out = StreamController<CompanionStreamEvent>(
+    out = StreamController<AppEvent>(
       onListen: () {
         subs
           ..add(
@@ -559,4 +672,61 @@ Stream<ChatStreamEvent> chatEventsOf(Stream<HermesEvent> events) async* {
       };
   }
   return null;
+}
+
+// -----------------------------------------------------------------------------
+// Decoding the contract's answers
+
+Map<String, Object?> _map(Object? o) =>
+    o is Map ? o.cast<String, Object?>() : const {};
+
+DateTime? _time(Object? v) => v is String
+    ? DateTime.tryParse(v)
+    : v is num
+    ? DateTime.fromMillisecondsSinceEpoch((v * 1000).round(), isUtc: true)
+    : null;
+
+/// A generated [InboxItem] as our [InboxItemDto].
+InboxItemDto inboxItemFromApi(InboxItem i) => InboxItemDto(
+  id: i.id,
+  botId: i.botId,
+  runId: i.runId,
+  sessionId: i.sessionId,
+  promptId: i.promptId,
+  kind: i.kind.value,
+  summary: i.summary,
+  payload: i.payload,
+  risk: i.risk.value,
+  status: i.status.value,
+  answerable: i.answerable,
+  expiresAt: i.expiresAt,
+  resolution: i.resolution,
+);
+
+/// The sessions of a `GET .../api/sessions` answer: a list, or an object
+/// holding one under `sessions`, `items` or `data`.
+List<SessionDto> sessionsFromJson(Object? body) {
+  final list = body is List
+      ? body
+      : body is Map
+      ? (body['sessions'] ?? body['items'] ?? body['data'])
+      : null;
+  return [
+    if (list is List)
+      for (final j in list) ?sessionFromJson(_map(j)),
+  ];
+}
+
+/// One session row; null without an id.
+SessionDto? sessionFromJson(Map<String, Object?> j) {
+  final id = j['id'] ?? j['session_id'] ?? j['sessionId'];
+  return id is String && id.isNotEmpty
+      ? SessionDto(
+          id: id,
+          title: j['title'] as String?,
+          pinned: j['pinned'] == true,
+          archived: j['archived'] == true,
+          lastActive: _time(j['last_active'] ?? j['started_at']),
+        )
+      : null;
 }

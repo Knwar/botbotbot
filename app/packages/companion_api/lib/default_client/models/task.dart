@@ -140,7 +140,7 @@ class const Task({
   static Object? _write_reportTo(TaskReportTo value) => value.toJson();
   static TaskNotify _read_notify(Object? value) => TaskNotify.fromJson(value);
   static Object? _write_notify(TaskNotify value) => value.toJson();
-  static int _read_runCount(Object? value) => _readJsonInteger(value);
+  static int _read_runCount(Object? value) => value as int;
   static Object? _write_runCount(int value) => value;
   static DateTime? _read_runningSince(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();
@@ -157,14 +157,4 @@ class const Task({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$TaskToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

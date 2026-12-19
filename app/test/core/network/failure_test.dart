@@ -1,6 +1,5 @@
 import 'dart:io' show HttpDate;
 
-import 'package:botbotbot/core/auth/device_token_store.dart';
 import 'package:botbotbot/core/network/failure.dart';
 import 'package:botbotbot/core/network/interceptors.dart';
 import 'package:dio/dio.dart';
@@ -142,9 +141,8 @@ void main() {
     late Dio dio;
     late FakeAdapter adapter;
 
-    Dio build(FakeAdapter a) => createCompanionDio(
-      baseUrl: 'https://companion.test',
-      tokens: DeviceTokenStore(),
+    Dio build(FakeAdapter a) => createApiDio(
+      baseUrl: 'https://h.example.com',
       adapter: a,
       sleep: (_) async {},
     );

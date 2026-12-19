@@ -15,11 +15,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/support/fake_adapter.dart';
 
-/// A fake companion for the management routes: `'GET /bots'` → a handler
+/// A fake backend for the management routes: `'GET /bots'` → a handler
 /// returning the JSON body, or a [ResponseBody] for any other status.
 /// Unknown routes answer 404. Every request is kept in [requests].
-class FakeCompanion {
-  FakeCompanion(this.routes);
+class FakeBackend {
+  FakeBackend(this.routes);
 
   final Map<String, Object? Function(RequestOptions o)> routes;
   late final adapter = FakeAdapter((o, _) {

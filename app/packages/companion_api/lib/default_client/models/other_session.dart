@@ -61,7 +61,7 @@ class const OtherSession({
       value == null ? null : DateTime.parse(value as String).toUtc();
   static Object? _write_lastActive(DateTime? value) =>
       value?.toUtc().toIso8601String();
-  static int _read_messageCount(Object? value) => _readJsonInteger(value);
+  static int _read_messageCount(Object? value) => value as int;
   static Object? _write_messageCount(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -74,14 +74,4 @@ class const OtherSession({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$OtherSessionToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

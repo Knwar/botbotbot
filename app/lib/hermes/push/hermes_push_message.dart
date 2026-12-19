@@ -131,7 +131,7 @@ class HermesPushMessage {
       kind == HermesPushKind.clarify && answerMode == 'text';
 
   /// True for a relay message (it carries `relay.install_id`), so a
-  /// companion push is never read as one.
+  /// push of the old companion server is never read as one.
   static bool looksLike(Object? json) =>
       json is Map &&
       json['relay'] is Map &&

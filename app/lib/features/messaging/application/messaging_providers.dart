@@ -23,7 +23,7 @@ final pairingRequestsProvider = FutureProvider<List<api.PairingRequest>>(
   (ref) => manage(() => ref.watch(apiClientProvider).listPairingRequests()),
 );
 
-/// Fetches the pairing requests again when the companion says they changed
+/// Fetches the pairing requests again when Hermes says they changed
 /// (`pairing.changed`). The app watches this at its root.
 final pairingSyncProvider = Provider<void>((ref) {
   if (ref.watch(serverUrlProvider).value == null) return;

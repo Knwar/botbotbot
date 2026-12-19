@@ -23,13 +23,13 @@ final pushTransportProvider = Provider<PushTransport>(
 );
 
 /// Registration, the test push and incoming pushes for this phone. Null api
-/// (not paired) makes every call a no-op.
+/// (no machine) makes every call a no-op.
 final pushServiceProvider = Provider<PushService>((ref) {
   final service = PushService(
     transport: ref.watch(pushTransportProvider),
     api: () {
       if (ref.read(serverUrlProvider).value == null) return null;
-      return DioPushApi(ref.read(companionDioProvider));
+      return DioPushApi(ref.read(apiDioProvider));
     },
     notifier: ref.watch(pushNotifierProvider),
     hermes: (bytes) =>

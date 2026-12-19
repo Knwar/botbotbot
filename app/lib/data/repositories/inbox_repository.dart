@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
-import '../remote/companion_gateway.dart';
+import '../remote/app_gateway.dart';
 import '../sync/outbox.dart';
 
 /// Inbox statuses (§3).

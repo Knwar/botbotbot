@@ -2,19 +2,19 @@ import 'dart:io' show HttpDate, HttpException;
 
 import 'package:dio/dio.dart';
 
-/// What went wrong with a call to the companion, in terms the app can act on
+/// What went wrong with a call to the machine, in terms the app can act on
 /// (spec §8 "core/"). Repositories turn every error into one of these, so the
 /// UI never sees a raw exception.
 sealed class Failure implements Exception {
   const Failure({this.code, this.detail, this.correlationId});
 
-  /// The problem+json `code`, when the companion sent one.
+  /// The problem+json `code`, when the answer had one.
   final String? code;
 
   /// The problem+json `detail` (for logs, not for display).
   final String? detail;
 
-  /// The companion's `correlationId`, to find the request in its logs.
+  /// The answer's `correlationId`, to find the request in logs.
   final String? correlationId;
 
   /// Maps any error thrown by a call to a [Failure].
@@ -39,7 +39,7 @@ final class Revoked extends Failure {
   const Revoked({super.code, super.detail, super.correlationId});
 }
 
-/// No connection to the companion (no network, DNS, TLS or a timeout).
+/// No connection to the machine (no network, DNS, TLS or a timeout).
 final class Offline extends Failure {
   const Offline({super.detail});
 }
@@ -83,7 +83,7 @@ final class ServerUnavailable extends Failure {
   final int? statusCode;
 }
 
-/// The companion speaks an API this app does not (`apiVersion` ≠ 1, or it
+/// The machine speaks an API this app does not (`apiVersion` ≠ 1, or it
 /// requires a newer app).
 final class IncompatibleServer extends Failure {
   const IncompatibleServer({super.code, super.detail, super.correlationId});

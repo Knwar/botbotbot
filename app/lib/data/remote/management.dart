@@ -3,8 +3,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/failure.dart';
-import 'companion_gateway.dart';
-import 'dio_companion_gateway.dart' show remoteErrorOf;
+import 'app_gateway.dart';
+import 'remote_errors.dart';
 import 'providers.dart';
 
 /// The generated client for the management routes (contract 1.1: bots,
@@ -12,7 +12,7 @@ import 'providers.dart';
 /// Screens call it through [manage], which turns every failure into a
 /// [RemoteError].
 final apiClientProvider = Provider<api.ApiClient>(
-  (ref) => api.CompanionApi(ref.watch(companionDioProvider)).api,
+  (ref) => api.CompanionApi(ref.watch(apiDioProvider)).api,
 );
 
 /// The problem code a server without Hermes management answers with

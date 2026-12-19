@@ -180,7 +180,7 @@ void main() {
     test('draws every bot when the list arrives, again on a change', () async {
       var bots = [botJson('default', 'Hermes'), botJson('scout', 'Scout')];
       final photo = await png(40, 40);
-      final c = FakeCompanion({
+      final c = FakeBackend({
         'GET /bots': (_) => bots,
         'GET /bots/scout/images/img1': (_) => ResponseBody.fromBytes(
           photo,

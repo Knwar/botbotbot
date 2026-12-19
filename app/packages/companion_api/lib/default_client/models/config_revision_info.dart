@@ -48,13 +48,13 @@ class const ConfigRevisionInfo({
   factory ConfigRevisionInfo.fromJson(Map<String, Object?> json) =>
       _$ConfigRevisionInfoFromJson(json);
 
-  static int _read_id(Object? value) => _readJsonInteger(value);
+  static int _read_id(Object? value) => value as int;
   static Object? _write_id(int value) => value;
   static DateTime _read_savedAt(Object? value) =>
       DateTime.parse(value as String).toUtc();
   static Object? _write_savedAt(DateTime value) =>
       value.toUtc().toIso8601String();
-  static int _read_size(Object? value) => _readJsonInteger(value);
+  static int _read_size(Object? value) => value as int;
   static Object? _write_size(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -67,14 +67,4 @@ class const ConfigRevisionInfo({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$ConfigRevisionInfoToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

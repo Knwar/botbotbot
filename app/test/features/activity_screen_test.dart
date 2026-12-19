@@ -38,7 +38,7 @@ GoRouter _router() => GoRouter(
 
 void main() {
   final now = DateTime.now();
-  late FakeCompanion server;
+  late FakeBackend server;
   late Map<String, Object?> activity;
 
   setUp(() {
@@ -96,7 +96,7 @@ void main() {
       ],
       'webhookRuns': <Object>[],
     };
-    server = FakeCompanion({
+    server = FakeBackend({
       'GET /bots': (_) => [
         botJson(name: 'Hermes'),
         botJson(id: 'scout', name: 'Scout'),
@@ -278,7 +278,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final sent = server.sent('POST /bots/scout/messaging/access/approve');
-    expect(FakeCompanion.body(sent.single), {
+    expect(FakeBackend.body(sent.single), {
       'platform': 'telegram',
       'requestId': 'r1',
     });

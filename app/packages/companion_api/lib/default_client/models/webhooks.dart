@@ -58,7 +58,7 @@ class const Webhooks({
   factory Webhooks.fromJson(Map<String, Object?> json) =>
       _$WebhooksFromJson(json);
 
-  static int _read_listenerPort(Object? value) => _readJsonInteger(value);
+  static int _read_listenerPort(Object? value) => value as int;
   static Object? _write_listenerPort(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -71,14 +71,4 @@ class const Webhooks({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$WebhooksToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

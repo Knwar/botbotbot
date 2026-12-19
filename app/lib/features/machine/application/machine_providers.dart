@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/auth/device_session.dart';
 import '../../../core/auth/device_token_store.dart';
 import '../../../core/flavor/flavor.dart';
-import '../../../core/network/interceptors.dart';
 import '../../../core/push/push_api.dart';
 import '../../../core/push/push_providers.dart';
 import '../../../data/remote/management.dart';
@@ -21,8 +20,8 @@ final pairedMachinesProvider = FutureProvider<List<PairedMachine>>((ref) {
   return ref.watch(serverStoreProvider).machines();
 });
 
-/// Whether this phone still holds a token for [url]'s machine (one that was
-/// refused is paired again).
+/// Whether this phone still holds a sign-in for [url]'s machine (one whose
+/// sign-in ended is signed in to again).
 final machineSignedInProvider = FutureProvider.autoDispose.family<bool, String>(
   (ref, url) async {
     ref.watch(pairedMachinesProvider);
@@ -38,8 +37,11 @@ enum MachineReach {
   /// Answered, but without its state (management off).
   reachable,
 
-  /// Refused this phone's token: pair it again.
+  /// Hermes ended this phone's sign-in: sign in again.
   signedOut,
+
+  /// A companion machine from before: add it again as a Hermes machine.
+  companion,
 
   /// Did not answer.
   offline,
@@ -53,38 +55,28 @@ class MachineProbe {
   final int? bots;
 }
 
-/// The transport [machineDioProvider]'s dios use; null is dio's own. Tests
-/// replace it.
-final machineHttpAdapterProvider = Provider<HttpClientAdapter?>((ref) => null);
-
-/// The dio a probe or a one-off call to a machine (not the active one) uses:
-/// its own token, short timeouts, no retries. A Hermes machine's calls are
-/// answered by its backend adapter (Hermes directly).
+/// The dio a probe or a one-off call to a Hermes machine (not the active
+/// one) uses: short timeouts, no retries, its calls answered by the
+/// machine's backend adapter (Hermes directly).
 final machineDioProvider = Provider<Dio Function(String url)>((ref) {
-  final adapter = ref.watch(machineHttpAdapterProvider);
-  final hermes = ref.watch(hermesMachineRegistryProvider);
-  return (url) {
-    final dio = Dio(
-      BaseOptions(
-        baseUrl: url,
-        connectTimeout: const Duration(seconds: 4),
-        receiveTimeout: const Duration(seconds: 6),
-      ),
-    );
-    if (hermes.isHermes(url)) {
-      dio.httpClientAdapter = ref.read(hermesMachineProvider(url)).adapter;
-      return dio;
-    }
-    if (adapter != null) dio.httpClientAdapter = adapter;
-    dio.interceptors.add(AuthInterceptor(DeviceTokenStore.forServer(url)));
-    return dio;
-  };
+  return (url) => Dio(
+    BaseOptions(
+      baseUrl: url,
+      connectTimeout: const Duration(seconds: 4),
+      receiveTimeout: const Duration(seconds: 6),
+    ),
+  )..httpClientAdapter = ref.read(hermesMachineProvider(url)).adapter;
 });
 
-/// Asks [url]'s machine how it is (`GET /machine` with its own token), and
-/// keeps the name it reports.
+/// Asks [url]'s machine how it is (`GET /machine` with its own sign-in),
+/// and keeps the name it reports. A companion machine from before is not
+/// asked.
 final machineProbeProvider = FutureProvider.autoDispose
     .family<MachineProbe, String>((ref, url) async {
+      final machines = await ref.watch(pairedMachinesProvider.future);
+      if (machines.any((m) => m.url == url && m.companion)) {
+        return const MachineProbe(MachineReach.companion);
+      }
       if (await DeviceTokenStore.forServer(url).read() == null) {
         return const MachineProbe(MachineReach.signedOut);
       }
@@ -117,17 +109,18 @@ class MachineSwitcher {
 
   ServerStore get _store => _ref.read(serverStoreProvider);
 
-  /// Makes [url] the active machine: its URL and token become the ones every
-  /// request, stream and screen uses (they all hang off [serverUrlProvider]).
-  /// False when it has no token any more: it must be paired again.
+  /// Makes [url] the active machine: its address and sign-in become the
+  /// ones every request, socket and screen uses (they all hang off
+  /// [serverUrlProvider]). False when its sign-in ended (sign in again), or
+  /// for a companion machine from before (add it again).
   Future<bool> activate(String url) async {
     final machine = (await _store.machines())
         .where((m) => m.url == url)
         .firstOrNull;
     final token = await DeviceTokenStore.forServer(url).read();
-    if (machine == null || token == null) return false;
+    if (machine == null || machine.companion || token == null) return false;
     final previous = _ref.read(serverUrlProvider).value;
-    await _store.write(url: url, deviceId: machine.deviceId ?? '');
+    await _store.write(url: url);
     await _ref.read(deviceSessionProvider).storeToken(token);
     await _ref.read(serverUrlProvider.notifier).set(url);
     if (previous != null && previous != url) unawaited(movePush(previous));
@@ -149,15 +142,14 @@ class MachineSwitcher {
     }
   }
 
-  /// Unpairs [url]: revokes this phone there when the machine answers (a
-  /// Hermes machine: signs out on Hermes), and forgets it here. When it was
-  /// the active one, the next paired machine takes over; with none left the
-  /// phone goes back to pairing.
+  /// Forgets [url]: signs out on Hermes when the machine answers, and
+  /// forgets it here (a companion machine from before is only forgotten
+  /// here). When it was the active one, the next machine takes over; with
+  /// none left the phone goes back to adding a machine.
   Future<void> forget(String url) async {
     final machine = (await _store.machines())
         .where((m) => m.url == url)
         .firstOrNull;
-    final deviceId = machine?.deviceId;
     final registry = _ref.read(hermesMachineRegistryProvider);
     if (machine?.hermes ?? registry.isHermes(url)) {
       final hermes = _ref.read(hermesMachineProvider(url));
@@ -168,17 +160,6 @@ class MachineSwitcher {
       await hermes.signOut();
       registry.remove(url);
       _ref.invalidate(hermesMachineProvider(url));
-    } else if (deviceId != null && deviceId.isNotEmpty) {
-      final dio = _ref.read(machineDioProvider)(url);
-      try {
-        await manage(
-          () => api.CompanionApi(dio).api.revokeDevice(id: deviceId),
-        );
-      } on Object {
-        // Unreachable or already revoked: forgetting it here is what counts.
-      } finally {
-        dio.close();
-      }
     }
     final wasActive = _ref.read(serverUrlProvider).value == url;
     await _store.remove(url);
@@ -197,8 +178,8 @@ final machineSwitcherProvider = Provider<MachineSwitcher>(MachineSwitcher.new);
 /// What the Logs screen asks for: which file, how many lines, and a search.
 typedef LogsQuery = ({api.GetLogsFile file, int lines, String search});
 
-/// The last lines of a Hermes log (`GET /machine/logs`), secrets blanked out
-/// by the companion.
+/// The last lines of a Hermes log (`GET /machine/logs`), secrets
+/// shortened.
 final logsProvider = FutureProvider.autoDispose.family<api.Logs, LogsQuery>(
   (ref, q) => manage(
     () => ref
@@ -211,7 +192,7 @@ final logsProvider = FutureProvider.autoDispose.family<api.Logs, LogsQuery>(
   ),
 );
 
-/// The host of a companion URL, for a machine known only by its address.
+/// The host of a machine's address, for a machine known only by it.
 String serverHost(String url) {
   final host = Uri.tryParse(url)?.host ?? '';
   return host.isEmpty ? url : host;

@@ -36,8 +36,7 @@ class const ToolsetSetup({
   factory ToolsetSetup.fromJson(Map<String, Object?> json) =>
       _$ToolsetSetupFromJson(json);
 
-  static int? _read_exitCode(Object? value) =>
-      value == null ? null : _readJsonInteger(value);
+  static int? _read_exitCode(Object? value) => value as int?;
   static Object? _write_exitCode(int? value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -50,14 +49,4 @@ class const ToolsetSetup({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$ToolsetSetupToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

@@ -6,7 +6,6 @@ import 'hermes_check.dart';
 import 'hermes_connection_bots_item.dart';
 import 'hermes_connection_mode.dart';
 import 'hermes_connection_version_standing.dart';
-import 'hermes_consent.dart';
 import 'hermes_feature.dart';
 import 'hermes_sign_in.dart';
 
@@ -42,7 +41,7 @@ class const HermesConnection({
   )
   required final HermesConnectionVersionStanding? versionStanding,
 
-  /// Remote mode only (null when the companion runs its own Hermes).
+  /// This phone's sign-in on the machine.
   @JsonKey(required: true) required final HermesSignIn? signIn,
 
   @JsonKey(required: true, disallowNullValue: true)
@@ -53,9 +52,6 @@ class const HermesConnection({
 
   @JsonKey(required: true, disallowNullValue: true)
   required final List<HermesConnectionBotsItem> bots,
-
-  @JsonKey(required: true, disallowNullValue: true)
-  required final List<HermesConsent> consents,
 
   @JsonKey(
     readValue: HermesConnection._extras,
@@ -74,7 +70,6 @@ class const HermesConnection({
     "checks",
     "features",
     "bots",
-    "consents",
   };
 
   factory HermesConnection.fromJson(Map<String, Object?> json) =>

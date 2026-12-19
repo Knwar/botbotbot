@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:botbotbot/data/attachments/attachment.dart';
 import 'package:botbotbot/data/attachments/attachment_files.dart';
 import 'package:botbotbot/data/db/app_database.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/repositories/chat_repository.dart';
 import 'package:botbotbot/data/repositories/messages_repository.dart';
 import 'package:botbotbot/data/sync/outbox.dart';
@@ -282,8 +282,8 @@ void main() {
           sessionId: 'chat',
           viaStream: true,
         );
-        await engine.handleCompanionEvent(
-          const CompanionEventMessage(
+        await engine.handleAppEvent(
+          const AppEventMessage(
             seq: 3,
             kind: 'run.failed',
             payload: {'runId': 'chat:chat:u1', 'reason': 'error'},

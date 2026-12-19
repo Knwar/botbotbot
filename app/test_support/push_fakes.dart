@@ -6,16 +6,12 @@ import 'package:botbotbot/core/push/push_transport.dart';
 
 /// Records what would have been shown.
 class FakePushNotifier implements PushNotifier {
-  final shown = <PushPayload>[];
   final hermes = <HermesPushMessage>[];
   var tests = 0;
   final outcomes = <(NotificationPayload, ActionChoice?, ActionResult)>[];
 
   @override
   Future<void> requestPermission() async {}
-
-  @override
-  Future<void> showItem(PushPayload push) async => shown.add(push);
 
   @override
   Future<void> showTest() async => tests++;

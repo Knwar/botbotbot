@@ -13,8 +13,8 @@ import 'rooms/rooms_handlers.dart';
 import 'tasks/tasks_handlers.dart';
 
 /// The contract calls answered from Hermes, keyed `METHOD /template`
-/// exactly as in `companion.v1.yaml` (a test checks every key is there).
-/// Every other contract call answers 501 `not_moved_yet`.
+/// exactly as in `app/contract/app.v1.yaml` (a test checks every key is
+/// there, and that every contract call has one).
 ///
 /// To move a call: write a [HermesHandler] under `handlers/`, add it here,
 /// test it against the fake Hermes (`test/hermes/support/`), and update the

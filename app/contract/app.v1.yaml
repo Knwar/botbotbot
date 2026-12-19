@@ -1,32 +1,29 @@
 openapi: 3.1.0
 info:
-  title: botbotbot companion
-  version: 1.1.0
+  title: botbotbot app
+  version: 2.0.0
   description: >
-    THE contract for the companion service (hand-written, OpenAPI 3.1).
-    Routes are registered from this file and the Dart client is generated
-    from it. A breaking change requires bumping the major of info.version.
+    The app's own contract (hand-written, OpenAPI 3.1). The Dart client
+    (`app/packages/companion_api`) and the route table of the Hermes backend
+    (`app/lib/hermes/backend/contract_routes.g.dart`) are generated from it.
+    The calls never leave the phone: the app's Hermes handlers answer them by
+    calling Hermes (`app/lib/hermes/README.md`). An operation with no handler
+    answers 501 `not_moved_yet`.
 
 
-    Every request may carry `X-Correlation-Id`; when it is missing or
-    malformed the companion generates one. Every response carries it back.
-    Errors are RFC 9457 `application/problem+json` documents (`Problem`).
+    Every request may carry `X-Correlation-Id`; when it is missing the app
+    makes one. Every answer carries it back. Errors are RFC 9457
+    `application/problem+json` documents (`Problem`).
   license:
     name: MIT
     identifier: MIT
 servers:
   - url: /
-# Every operation needs a device token unless it says `security: []`. Each
-# authenticated operation names the scope it needs in `x-scope` (chat,
-# approve, admin, or any); the companion refuses to boot when one is missing.
-security:
-  - deviceToken: []
 paths:
   /healthz:
     get:
       operationId: getHealth
       summary: Liveness check
-      security: []
       responses:
         '200':
           description: The service is up.
@@ -39,115 +36,6 @@ paths:
                 $ref: '#/components/schemas/Health'
         default:
           $ref: '#/components/responses/Problem'
-  /pair:
-    post:
-      operationId: pair
-      summary: Redeem a one-time pairing code for a device token
-      description: >
-        The code comes from `companion pair` (a QR of
-        `botbotbot://pair?u=<url>&c=<code>`). It is single use and expires
-        (10 minutes by default). Case, spaces and dashes in the code are
-        ignored. Limited to 5 attempts a minute per client address; 429 with
-        `Retry-After` beyond that.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/PairRequest'
-      responses:
-        '201':
-          description: Paired. Keep the token; it is shown only once.
-          headers:
-            X-Correlation-Id:
-              $ref: '#/components/headers/CorrelationId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PairResponse'
-        '401':
-          description: '`pairing_code_invalid`: no such code.'
-          $ref: '#/components/responses/Problem'
-        '409':
-          description: '`pairing_code_used`: the code has already been redeemed.'
-          $ref: '#/components/responses/Problem'
-        '410':
-          description: '`pairing_code_expired`.'
-          $ref: '#/components/responses/Problem'
-        '429':
-          description: '`rate_limited`, with `Retry-After`.'
-          $ref: '#/components/responses/Problem'
-        default:
-          $ref: '#/components/responses/Problem'
-  /devices:
-    get:
-      operationId: listDevices
-      summary: List paired devices, revoked ones included
-      x-scope: admin
-      responses:
-        '200':
-          description: Every device, oldest first.
-          headers:
-            X-Correlation-Id:
-              $ref: '#/components/headers/CorrelationId'
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Device'
-        default:
-          $ref: '#/components/responses/Problem'
-  /devices/{id}:
-    delete:
-      operationId: revokeDevice
-      summary: Revoke a device
-      description: >
-        Its tokens stop working at once (401 `device_revoked`), its open event
-        streams are closed, and its push registration and action tokens are
-        deleted. Revoking a revoked device is a no-op (204).
-      x-scope: admin
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            maxLength: 64
-      responses:
-        '204':
-          description: Revoked.
-          headers:
-            X-Correlation-Id:
-              $ref: '#/components/headers/CorrelationId'
-        '404':
-          description: '`device_not_found`.'
-          $ref: '#/components/responses/Problem'
-        default:
-          $ref: '#/components/responses/Problem'
-  /devices/self/rotate:
-    post:
-      operationId: rotateToken
-      summary: Replace this device's token
-      description: >
-        Returns a new token. The old one stays valid for 60 s (so requests in
-        flight still succeed), then answers 401. Rotating with the old token
-        during those 60 s (the first response was lost) issues another new
-        token without extending the grace.
-      x-scope: any
-      responses:
-        '200':
-          description: The new token.
-          headers:
-            X-Correlation-Id:
-              $ref: '#/components/headers/CorrelationId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RotateResponse'
-        default:
-          $ref: '#/components/responses/Problem'
   /health:
     get:
       operationId: getHealthStatus
@@ -156,7 +44,6 @@ paths:
         `degraded` while Hermes is unreachable, its version has not passed the
         check against tested.json, or a profile key cannot be read. Always 200
         while the process serves HTTP; `/healthz` is the liveness check.
-      security: []
       responses:
         '200':
           description: The service status.
@@ -176,7 +63,6 @@ paths:
       description: >
         503 `hermes_unavailable` (with `Retry-After: 10`) until Hermes's
         version has passed the check: `chatTransport` depends on it.
-      x-scope: any
       responses:
         '200':
           description: What this companion and its Hermes support.
@@ -195,7 +81,6 @@ paths:
     get:
       operationId: listBots
       summary: The bots (Hermes profiles) with display metadata
-      x-scope: chat
       parameters:
         - name: includeHidden
           in: query
@@ -225,7 +110,6 @@ paths:
         provider keys, sets its tools, and opens its Bot Chat. 409 `bot_exists`
         when the ID is taken. 503 `dashboard_not_configured` without Hermes
         management.
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -250,49 +134,12 @@ paths:
   # when Hermes cannot be reached; 503 `hermes_unavailable` (Retry-After: 10)
   # until its version check passes; 404 `bot_not_found` for an unknown bot.
   # Bodies are Hermes's own shapes (provisional until phase 0 records them).
-  /bots/{id}/hermes/v1/capabilities:
-    get:
-      operationId: hermesGetCapabilities
-      summary: Hermes's /v1/capabilities for this bot (passthrough)
-      tags: [hermes]
-      x-proxied: true
-      x-scope: chat
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-      responses:
-        '200':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/v1/models:
-    get:
-      operationId: hermesListModels
-      summary: Hermes's /v1/models for this bot (passthrough)
-      tags: [hermes]
-      x-proxied: true
-      x-scope: chat
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-      responses:
-        '200':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        default:
-          $ref: '#/components/responses/Problem'
   /bots/{id}/hermes/api/sessions:
     get:
       operationId: hermesListSessions
       summary: List the bot's sessions (passthrough)
       tags: [hermes]
       x-proxied: true
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -309,7 +156,6 @@ paths:
       summary: Create a session (passthrough)
       tags: [hermes]
       x-proxied: true
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -339,7 +185,6 @@ paths:
       summary: One session (passthrough)
       tags: [hermes]
       x-proxied: true
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SessionId'
@@ -362,7 +207,6 @@ paths:
         them); `archived: false` restores it.
       tags: [hermes]
       x-proxied: true
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SessionId'
@@ -392,7 +236,6 @@ paths:
         and publishes `inbox.changed` when there were any.
       tags: [hermes]
       x-proxied: true
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SessionId'
@@ -417,7 +260,6 @@ paths:
       summary: A session's messages (passthrough)
       tags: [hermes]
       x-proxied: true
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SessionId'
@@ -428,77 +270,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HermesAny'
-        default:
-          $ref: '#/components/responses/Problem'
-    post:
-      operationId: hermesAddSessionMessage
-      summary: Add a message to a session (passthrough)
-      tags: [hermes]
-      x-proxied: true
-      x-scope: chat
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/SessionId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SessionMessage'
-      responses:
-        '200':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        '201':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/api/sessions/{sid}/chat/stream:
-    post:
-      operationId: hermesChatStream
-      summary: Send a chat turn and stream the reply (passthrough + tee)
-      description: >
-        Streams Hermes's SSE reply unbuffered. The companion records the turn
-        as a run with origin `chat` and names it in `X-Companion-Run-Id`
-        (Hermes's run ID when the stream's first event carries one, else
-        `chat:<sid>:<turn uuid>`). It reads the upstream to its end even if
-        the client disconnects, so failures still reach the inbox. 409
-        `use_runs` when `chatTransport` is `runs`: send the turn as
-        `POST v1/runs` with `X-Hermes-Session-Id` instead.
-      tags: [hermes]
-      x-proxied: true
-      x-scope: chat
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/SessionId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SessionChatRequest'
-      responses:
-        '200':
-          description: Hermes's event stream.
-          headers:
-            X-Companion-Run-Id:
-              description: The companion's ID for this turn (`runs.run_id`); inbox items and failures carry it.
-              schema:
-                type: string
-          content:
-            text/event-stream:
-              schema:
-                type: string
-        '409':
-          description: '`use_runs`.'
-          $ref: '#/components/responses/Problem'
         default:
           $ref: '#/components/responses/Problem'
   /bots/{id}/hermes/v1/runs:
@@ -512,7 +283,6 @@ paths:
         (session from `X-Hermes-Session-Id`) and follows its events itself.
       tags: [hermes]
       x-proxied: true
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -544,7 +314,6 @@ paths:
       summary: A run (passthrough)
       tags: [hermes]
       x-proxied: true
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/RunId'
@@ -555,36 +324,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Run'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/v1/runs/{rid}/events:
-    get:
-      operationId: hermesRunEvents
-      summary: A run's events (served by the companion)
-      description: >
-        Served from the companion's buffer, not passed through. `id:` is the
-        run's sequence number (1, 2, 3, …); resume with `Last-Event-ID`. When
-        the ID is older than the buffer, or the companion restarted, the
-        stream starts with one `event: snapshot` whose data is
-        `{run, stepsTruncated: true}`. Events are Hermes's own (`RunEvent`).
-        404 `run_not_found` for a run not started through the companion.
-      tags: [hermes]
-      x-proxied: true
-      x-scope: chat
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/RunId'
-        - $ref: '#/components/parameters/LastEventId'
-      responses:
-        '200':
-          description: The run's event stream.
-          content:
-            text/event-stream:
-              schema:
-                type: string
-        '404':
-          description: '`run_not_found`.'
-          $ref: '#/components/responses/Problem'
         default:
           $ref: '#/components/responses/Problem'
   /bots/{id}/hermes/v1/runs/{rid}/stop:
@@ -599,7 +338,6 @@ paths:
         `run.cancelled` and its run becomes `stopped`, not failed.
       tags: [hermes]
       x-proxied: true
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/RunId'
@@ -628,7 +366,6 @@ paths:
         cannot take it. `rid` is resolved as for stop.
       tags: [hermes]
       x-proxied: true
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/RunId'
@@ -653,189 +390,6 @@ paths:
                 $ref: '#/components/schemas/HermesObject'
         default:
           $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/v1/runs/{rid}/approval:
-    post:
-      operationId: hermesAnswerRunApproval
-      summary: Answer an approval in Hermes's shape (through the inbox resolver)
-      description: >
-        Not a passthrough: the companion finds the inbox item by the run and
-        `prompt_id` in the body and answers it through the one resolver, so
-        the answer is audited and de-duplicated like any other. 404
-        `inbox_item_not_found` when the companion has no such item yet (the
-        event may not have reached it: retry shortly); 404 `route_not_available`
-        for a session path this Hermes version does not use. Other errors are
-        the resolver's (409 `already_resolved`, 410 `expired`, 422
-        `unanswerable`, 503 `hermes_busy`, 502).
-      tags: [hermes]
-      x-proxied: true
-      x-scope: approve
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/RunId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/HermesAnswerRequest'
-      responses:
-        '200':
-          description: Answered.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesAnswerResponse'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/v1/runs/{rid}/clarify:
-    post:
-      operationId: hermesAnswerRunClarify
-      summary: Answer a clarify request in Hermes's shape (through the inbox resolver)
-      description: Same as the approval route, for a clarify request (`answer` or `choice_id`).
-      tags: [hermes]
-      x-proxied: true
-      x-scope: approve
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/RunId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/HermesAnswerRequest'
-      responses:
-        '200':
-          description: Answered.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesAnswerResponse'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/api/sessions/{sid}/approval:
-    post:
-      operationId: hermesAnswerSessionApproval
-      summary: Answer a chat-stream approval by session (`chatApprovals` is `session`)
-      description: >
-        The item is found by session and `prompt_id`. 404 `route_not_available`
-        unless the pinned Hermes answers chat approvals on a session path.
-      tags: [hermes]
-      x-proxied: true
-      x-scope: approve
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/SessionId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/HermesAnswerRequest'
-      responses:
-        '200':
-          description: Answered.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesAnswerResponse'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/api/sessions/{sid}/clarify:
-    post:
-      operationId: hermesAnswerSessionClarify
-      summary: Answer a chat-stream clarify request by session (`chatApprovals` is `session`)
-      description: Same as the session approval route, for a clarify request.
-      tags: [hermes]
-      x-proxied: true
-      x-scope: approve
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/SessionId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/HermesAnswerRequest'
-      responses:
-        '200':
-          description: Answered.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesAnswerResponse'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/api/jobs:
-    get:
-      operationId: hermesListJobs
-      summary: List the bot's scheduled jobs (passthrough; the app's Routines)
-      description: >
-        Hermes answers `{jobs: [...]}`. Without `include_disabled=true` it
-        leaves out paused and finished jobs.
-      tags: [hermes]
-      x-proxied: true
-      x-scope: chat
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - name: include_disabled
-          in: query
-          required: false
-          schema:
-            type: string
-            enum: ['true', 'false']
-      responses:
-        '200':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/api/jobs/{jid}/pause:
-    post:
-      operationId: hermesPauseJob
-      summary: Pause a scheduled job (passthrough)
-      description: Hermes answers `{job}`, now `state` paused.
-      tags: [hermes]
-      x-proxied: true
-      x-scope: chat
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/JobId'
-      responses:
-        '200':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        default:
-          $ref: '#/components/responses/Problem'
-  /bots/{id}/hermes/api/jobs/{jid}/resume:
-    post:
-      operationId: hermesResumeJob
-      summary: Resume a paused scheduled job (passthrough)
-      description: >
-        Hermes answers `{job}`, now `state` scheduled. A finished one-shot job
-        cannot be resumed (Hermes answers 500).
-      tags: [hermes]
-      x-proxied: true
-      x-scope: chat
-      parameters:
-        - $ref: '#/components/parameters/BotId'
-        - $ref: '#/components/parameters/JobId'
-      responses:
-        '200':
-          description: Hermes's answer.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesObject'
-        default:
-          $ref: '#/components/responses/Problem'
   /inbox:
     get:
       operationId: listInbox
@@ -845,7 +399,6 @@ paths:
         `unanswerable` items (a request this server version cannot answer from
         a chat message; the app shows it with "Run as task"). `all` returns
         every item.
-      x-scope: chat
       parameters:
         - name: status
           in: query
@@ -890,7 +443,6 @@ paths:
         `hermes_busy` with `Retry-After`, and the item stays pending; repeat
         the same call (resolving is idempotent). 502: Hermes unreachable or
         refusing (`hermes_unreachable`, `hermes_unauthorized`, `hermes_error`).
-      x-scope: chat
       parameters:
         - name: id
           in: path
@@ -948,7 +500,6 @@ paths:
         `chat_stream`; the companion opens and drains it, `runId` is null) or
         as a run (`runs`, `chat_stream_degraded`, or an item without a
         session; `runId` is the new run). 409 `not_expired` for any other item.
-      x-scope: approve
       parameters:
         - name: id
           in: path
@@ -986,7 +537,6 @@ paths:
         oldest kept). Messages are kept 30 days. The app shows each one in
         its bot's chat as a message from the bot; `message.created` on
         `GET /events` and a `message` push say that a new one arrived.
-      x-scope: chat
       parameters:
         - name: after
           in: query
@@ -1009,41 +559,6 @@ paths:
                   $ref: '#/components/schemas/BotMessage'
         default:
           $ref: '#/components/responses/Problem'
-  /events:
-    get:
-      operationId: streamEvents
-      summary: The companion's event stream (SSE)
-      description: >
-        `id: <seq>`, `event: <kind>`, `data:` a `CompanionEvent`; resume with
-        `Last-Event-ID`; `: ping` every 15 s.
-
-
-        **Visibility rule:** every device with scope `chat` receives every
-        persisted event, for every bot and run. The one exception is
-        `device.revoked`, which only the revoked device receives, just before
-        its streams close. Token deltas and tool progress are not persisted,
-        so they are never on this stream (they come through the run or chat
-        stream).
-
-
-        **Resume:** without `Last-Event-ID` the stream starts live (fetch
-        `GET /inbox` for the state). With one, the events after it are
-        replayed first. Events are kept 7 days and at most 50,000 rows; when
-        the ID has been pruned (or is newer than anything this companion has
-        issued), the stream sends `event: reset` (data `{}`) and goes live:
-        the client then re-fetches `GET /inbox`.
-      x-scope: chat
-      parameters:
-        - $ref: '#/components/parameters/LastEventId'
-      responses:
-        '200':
-          description: The event stream.
-          content:
-            text/event-stream:
-              schema:
-                type: string
-        default:
-          $ref: '#/components/responses/Problem'
   /push/registration:
     put:
       operationId: putPushRegistration
@@ -1055,7 +570,6 @@ paths:
         other host is refused (400 `invalid_endpoint`), which keeps the
         companion from posting to addresses the user did not set up. 409
         `push_not_configured` when the server has no ntfy URL.
-      x-scope: any
       requestBody:
         required: true
         content:
@@ -1079,7 +593,6 @@ paths:
         answers it with `POST /push/ack`. 409 `no_push_registration` before
         the device has registered; 502 `push_failed` when ntfy refuses or is
         unreachable.
-      x-scope: any
       responses:
         '202':
           description: Handed to the push server.
@@ -1097,105 +610,10 @@ paths:
                     type: string
         default:
           $ref: '#/components/responses/Problem'
-  /push/ack:
-    post:
-      operationId: ackPush
-      summary: Tell the companion a push arrived
-      description: >
-        Records the delivery latency of a push to this device. Idempotent;
-        an unknown `msgId` is ignored (204).
-      x-scope: any
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [msgId]
-              additionalProperties: false
-              properties:
-                msgId:
-                  type: string
-                  minLength: 1
-                  maxLength: 64
-      responses:
-        '204':
-          description: Recorded.
-          headers:
-            X-Correlation-Id:
-              $ref: '#/components/headers/CorrelationId'
-        default:
-          $ref: '#/components/responses/Problem'
-  /actions/{token}:
-    post:
-      operationId: redeemActionToken
-      summary: Press a notification button (Allow once / Deny)
-      description: >
-        The token from a push's `actions` is the credential, so this route
-        takes no device token (limited to 30/min per client address). A token
-        is bound to one device, one inbox item and one choice, lives at most
-        15 minutes (and not past the item's expiry), and works once: using
-        either button of a push spends both. The choice is the token's; the
-        body is empty, so a button cannot be turned into another choice
-        (and "Always allow" is never offered). The answer goes through the
-        inbox resolver like `POST /inbox/{id}/resolve`.
-
-
-        `applied`: Hermes accepted the answer. `already_resolved`: the token
-        or the item was already used or answered. `expired`: the token or the
-        item ran out; open the app to retry. Nothing is queued: a press
-        that fails (503) is not retried by the companion.
-      security: []
-      parameters:
-        - name: token
-          in: path
-          required: true
-          schema:
-            type: string
-            pattern: '^[A-Za-z0-9_-]{43}$'
-      requestBody:
-        required: false
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-      responses:
-        '200':
-          description: What the press came to.
-          headers:
-            X-Correlation-Id:
-              $ref: '#/components/headers/CorrelationId'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ActionOutcome'
-        '404':
-          description: '`action_token_invalid`: no such token, or its device was revoked.'
-          $ref: '#/components/responses/Problem'
-        '422':
-          description: '`unanswerable`: the item cannot be answered from a notification.'
-          $ref: '#/components/responses/Problem'
-        '429':
-          description: '`rate_limited`.'
-          $ref: '#/components/responses/Problem'
-        '503':
-          description: '`hermes_busy` or `resolver_unavailable`: not applied, press again or open the app.'
-          $ref: '#/components/responses/Problem'
-        default:
-          $ref: '#/components/responses/Problem'
-  # ── Management (the chat-first redesign) ────────────────────────────────
-  # These routes drive Hermes's management side (its dashboard API, running in
-  # the hermes container with HERMES_DASHBOARD=1). They answer 503
-  # `dashboard_not_configured` when the companion has no HERMES_DASHBOARD_URL
-  # and HERMES_DASHBOARD_TOKEN; 502 `hermes_unavailable` when Hermes cannot be
-  # reached; 400 `hermes_rejected` with Hermes's reason when it refuses. No
-  # secret ever comes back: keys are reported as set or not.
   /bots/{id}:
     patch:
       operationId: updateBot
       summary: Change a bot's name, role, colour, face or visibility
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1217,7 +635,6 @@ paths:
       operationId: deleteBot
       summary: Delete a bot (its Hermes profile, with its memory, skills and keys)
       description: 409 `bot_is_default` for the main bot.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -1229,7 +646,6 @@ paths:
     post:
       operationId: duplicateBot
       summary: A new bot cloned from this one (persona, skills, memory, keys)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1251,7 +667,6 @@ paths:
     get:
       operationId: getBotSetup
       summary: The bot's model, tools and counts (the Bot profile screen)
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -1266,7 +681,6 @@ paths:
     patch:
       operationId: updateBotSetup
       summary: Change the bot's description, model or tools
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1288,7 +702,6 @@ paths:
     get:
       operationId: getBotPersona
       summary: The bot's persona (its SOUL.md)
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -1303,7 +716,6 @@ paths:
     put:
       operationId: putBotPersona
       summary: Replace the bot's persona
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1325,7 +737,6 @@ paths:
     get:
       operationId: listBotMemories
       summary: The bot's memory entries (about itself and about you)
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -1342,7 +753,6 @@ paths:
     put:
       operationId: updateBotMemory
       summary: Rewrite one memory entry
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1359,7 +769,6 @@ paths:
     delete:
       operationId: deleteBotMemory
       summary: Forget one memory entry
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - name: memoryId
@@ -1380,7 +789,6 @@ paths:
       description: >
         A Hermes session titled exactly "Bot Chat": the one where the bot can
         message other bots. Chat in it through the session routes.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -1400,7 +808,6 @@ paths:
         Hermes's session list leaves archived sessions out; this asks Hermes's
         dashboard for them (chats made through the API only). 503
         `dashboard_not_configured` without Hermes management.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -1424,7 +831,6 @@ paths:
         send into them: Hermes's API server would run such a turn beside the
         platform's own conversation and its reply would not reach the
         platform. 503 `dashboard_not_configured` without Hermes management.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - name: limit
@@ -1457,7 +863,6 @@ paths:
         `model` and `reasoningEffort` are null when the chat uses the bot's.
         `efforts` are the levels Hermes offers for the model the chat uses
         (empty when it does not reason); `none` turns thinking off.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SessionId'
@@ -1482,7 +887,6 @@ paths:
         The effort goes with each turn (`model_options.reasoning_effort`);
         under `chatTransport: runs` the model does too. Hermes refuses a
         model it cannot route (`hermes_conflict`).
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SessionId'
@@ -1511,7 +915,6 @@ paths:
         Hermes's data directory, is not a secret (.env, keys, databases,
         config.yaml, hidden directories) and is at most 25 MB. Anything else is
         404 `media_not_found`: show the path only.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - name: path
@@ -1547,7 +950,6 @@ paths:
         writes `@file:` and the path, as the official app does). At most
         16 MiB (Hermes's cap): 413 `file_too_large`. 503
         `dashboard_not_configured` without Hermes management.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1578,7 +980,6 @@ paths:
         holds. `speechToText.available` is false when speech-to-text is off
         or no provider can run (`reason`: `off`, `not_set_up`); the app then
         points to Settings instead of recording.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -1599,7 +1000,6 @@ paths:
         `text` means no speech was heard. At most 10 MB of audio: 413
         `audio_too_large`. 400 `hermes_rejected` carries Hermes's reason (no
         provider, a bad key).
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1628,7 +1028,6 @@ paths:
         Hermes's `POST /api/audio/speak` for the bot's profile: the whole
         text as one audio file. 400 `hermes_rejected` carries Hermes's reason
         (no provider, a bad key).
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1655,7 +1054,6 @@ paths:
         phone shows the same picture and backgrounds. A bot that never had
         one set gets a generated picture seeded with its ID and no background.
         `GET /bots` carries the same record on each bot.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -1675,7 +1073,6 @@ paths:
         for this bot (`POST /bots/{id}/images`), else 400 `image_not_found`.
         A photo that nothing uses any more is deleted. Sends
         `appearance.changed` on `GET /events`.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1697,7 +1094,6 @@ paths:
     put:
       operationId: putChatBackground
       summary: A side chat's own background, over the bot's
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SessionId'
@@ -1719,7 +1115,6 @@ paths:
     delete:
       operationId: deleteChatBackground
       summary: The side chat goes back to the bot's background
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SessionId'
@@ -1741,7 +1136,6 @@ paths:
         bytes), at most 4 MB. The app crops and shrinks it first. Then name
         it in `PUT /bots/{id}/appearance`; one nothing names within an hour
         is deleted. 409 `too_many_images` when the bot has 16 waiting.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1771,7 +1165,6 @@ paths:
       operationId: getBotImage
       summary: A photo uploaded for the bot (picture or background)
       description: Images never change once stored, so clients may cache them for good.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/ImageId'
@@ -1797,7 +1190,6 @@ paths:
         Hermes's catalog that must be installed before they can be set up.
         The platforms the companion itself uses (the bots' API, webhooks) are
         left out.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -1814,7 +1206,6 @@ paths:
       operationId: installMessagingPlatform
       summary: Install a platform from Hermes's catalog for the bot
       description: Can take a minute (Hermes downloads it). A refusal is `ok:false` with Hermes's reason.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - name: name
@@ -1841,7 +1232,6 @@ paths:
         and confirm; Telegram makes the bot. Then poll
         `GET .../telegram/setup/{setupId}` until `ready`, and apply it. The
         setup service is Hermes's (Nous Research); the token never reaches the phone.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1863,7 +1253,6 @@ paths:
     get:
       operationId: getTelegramSetup
       summary: Where Telegram's guided setup is
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SetupId'
@@ -1879,7 +1268,6 @@ paths:
     delete:
       operationId: cancelTelegramSetup
       summary: Give up Telegram's guided setup
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SetupId'
@@ -1893,7 +1281,6 @@ paths:
       operationId: applyTelegramSetup
       summary: Save the bot Telegram made, with who may message it
       description: Hermes saves the token and restarts the gateway itself; `restartNeeded` when that restart did not start.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SetupId'
@@ -1923,7 +1310,6 @@ paths:
         device. Poll `GET .../whatsapp/setup/{setupId}` until `connected`, then
         apply. A number already linked answers `connected` at once unless
         `reset`.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -1945,7 +1331,6 @@ paths:
     get:
       operationId: getWhatsAppSetup
       summary: Where WhatsApp linking is (the QR code to show)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SetupId'
@@ -1961,7 +1346,6 @@ paths:
     delete:
       operationId: cancelWhatsAppSetup
       summary: Give up WhatsApp linking
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SetupId'
@@ -1978,7 +1362,6 @@ paths:
         DMs from people not allowed ask to pair (they show in Needs you).
         Hermes restarts the gateway itself; `restartNeeded` when that restart
         did not start.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/SetupId'
@@ -2006,7 +1389,6 @@ paths:
         pairing code (requests last an hour; ones denied in the app are left
         out). `approved`: people paired with the bot. Allowlists are platform
         settings (`GET /bots/{id}/messaging`).
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -2023,7 +1405,6 @@ paths:
       operationId: approvePairing
       summary: Let the person who asked talk to the bot
       description: 410 `expired` when Hermes no longer has the request. Sends `pairing.changed`.
-      x-scope: approve
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -2045,7 +1426,6 @@ paths:
         Hermes has no per-request refusal: the request leaves Needs you, is
         never approved, and Hermes drops it when it expires. Sends
         `pairing.changed`.
-      x-scope: approve
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -2063,7 +1443,6 @@ paths:
     post:
       operationId: revokePairing
       summary: Take a paired person's access away
-      x-scope: approve
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -2086,7 +1465,6 @@ paths:
         are never sent back, so leave them empty to keep them); `clear`
         removes them. Hermes applies the change to the running gateway when
         it can; `restartNeeded` when only a gateway restart will.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/PlatformId'
@@ -2108,7 +1486,6 @@ paths:
     delete:
       operationId: removeMessagingPlatform
       summary: Disconnect a platform (off, and its saved settings removed)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/PlatformId'
@@ -2125,7 +1502,6 @@ paths:
     post:
       operationId: testMessagingPlatform
       summary: Is the platform connected, and can anyone reach the bot on it
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/PlatformId'
@@ -2147,7 +1523,6 @@ paths:
         companion checks Hermes every 20 s and pushes each new request once
         (kind `pairing`) to the devices with scope `approve`; `pairing.changed`
         on `GET /events` says when to fetch again.
-      x-scope: chat
       responses:
         '200':
           description: The requests, newest first.
@@ -2163,7 +1538,6 @@ paths:
     get:
       operationId: listTasks
       summary: Every task on the machine, or one bot's
-      x-scope: chat
       parameters:
         - name: bot
           in: query
@@ -2191,7 +1565,6 @@ paths:
         `every 2h`, `weekdays at 9am`, `in 30m` or an ISO time (once). With
         `notify: changes` the bot is asked to answer `[SILENT]` when nothing
         changed, and such runs are not pushed.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -2213,7 +1586,6 @@ paths:
     get:
       operationId: getTask
       summary: One task
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/JobId'
@@ -2229,7 +1601,6 @@ paths:
     patch:
       operationId: updateTask
       summary: Change, pause or resume a task
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/JobId'
@@ -2251,7 +1622,6 @@ paths:
     delete:
       operationId: deleteTask
       summary: Delete a task
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/JobId'
@@ -2264,7 +1634,6 @@ paths:
     post:
       operationId: runTask
       summary: Run the task now (on the scheduler's next tick, within a minute)
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/JobId'
@@ -2284,7 +1653,6 @@ paths:
       description: >
         Hermes's dashboard cancels the job's live run. `stopped` is false when
         nothing was running.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/JobId'
@@ -2301,7 +1669,6 @@ paths:
     get:
       operationId: listTaskRuns
       summary: The task's runs, newest first (its thread)
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/JobId'
@@ -2328,7 +1695,6 @@ paths:
       operationId: getActivity
       summary: What runs now, what runs next and what ran (the Activity tab)
       description: What needs you is the inbox (`GET /inbox`).
-      x-scope: chat
       responses:
         '200':
           description: The activity.
@@ -2342,7 +1708,6 @@ paths:
     get:
       operationId: getMachine
       summary: The machine's gateway, scheduler and health
-      x-scope: chat
       responses:
         '200':
           description: The machine.
@@ -2356,7 +1721,6 @@ paths:
     post:
       operationId: restartGateway
       summary: Restart the Hermes gateway (running turns finish first)
-      x-scope: admin
       responses:
         '202':
           description: Restarting.
@@ -2371,7 +1735,6 @@ paths:
       operationId: setScheduler
       summary: Turn the scheduler off (pause every running task) or back on
       description: On resumes only the tasks that turning it off paused.
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -2391,7 +1754,6 @@ paths:
     post:
       operationId: runHealthCheck
       summary: Start `hermes doctor`; the result shows on GET /machine
-      x-scope: admin
       responses:
         '202':
           description: Started (or already running).
@@ -2405,7 +1767,6 @@ paths:
     get:
       operationId: getLogs
       summary: The last lines of a Hermes log, with secrets blanked out
-      x-scope: admin
       parameters:
         - name: file
           in: query
@@ -2445,7 +1806,6 @@ paths:
     get:
       operationId: getModels
       summary: The default model, what scheduled tasks use, and the providers
-      x-scope: chat
       responses:
         '200':
           description: Models and providers.
@@ -2459,7 +1819,6 @@ paths:
     put:
       operationId: setDefaultModel
       summary: Change the default model (bots that follow it move with it)
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -2479,7 +1838,6 @@ paths:
     put:
       operationId: setScheduledModel
       summary: What scheduled tasks use when a task pins no model
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -2499,7 +1857,6 @@ paths:
     post:
       operationId: startProviderSignIn
       summary: Start signing in to a provider (device code; open the link on the phone)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/ProviderId'
       responses:
@@ -2515,7 +1872,6 @@ paths:
     get:
       operationId: pollProviderSignIn
       summary: Whether the sign-in finished
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/ProviderId'
         - name: sessionId
@@ -2540,7 +1896,6 @@ paths:
       description: >-
         Each is a `providers:` entry in every bot's config.yaml, so a bot can run on
         its models. A key's value is never returned, only whether one is saved.
-      x-scope: admin
       responses:
         '200':
           description: The endpoints, the default bot's first.
@@ -2560,7 +1915,6 @@ paths:
         "<kept on the machine>" keeps the saved key; "" removes it. Moving an endpoint
         to another host with a saved key needs the new host's key (or ""), or Hermes
         refuses (400). `makeDefault` also makes `model` the default model.
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -2584,7 +1938,6 @@ paths:
         Hermes calls `<baseUrl>/models` (and `<baseUrl>/v1/models`) from where the bots
         run. With `id` and no `apiKey`, the saved key is used. `problem` names what
         went wrong in a way the app can explain.
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -2605,7 +1958,6 @@ paths:
       operationId: deleteModelEndpoint
       summary: Remove a local model server from every bot
       description: Refused (409 endpoint_in_use) while a bot or scheduled tasks use its models.
-      x-scope: admin
       parameters:
         - name: endpointId
           in: path
@@ -2622,7 +1974,6 @@ paths:
     get:
       operationId: listKeys
       summary: The machine's API keys, set or not (never a value)
-      x-scope: admin
       responses:
         '200':
           description: The keys, set ones first.
@@ -2638,7 +1989,6 @@ paths:
     put:
       operationId: setKey
       summary: Save a key in every bot's .env on the machine
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/KeyName'
       requestBody:
@@ -2659,7 +2009,6 @@ paths:
     delete:
       operationId: deleteKey
       summary: Remove a key from every bot
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/KeyName'
       responses:
@@ -2671,7 +2020,6 @@ paths:
     get:
       operationId: listSkills
       summary: Skills on the machine, with the bots each is on for
-      x-scope: chat
       responses:
         '200':
           description: Your own skills first, then the bundled ones.
@@ -2687,7 +2035,6 @@ paths:
     put:
       operationId: setSkill
       summary: Turn a skill on or off, for some bots or all
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
       requestBody:
@@ -2705,7 +2052,6 @@ paths:
     get:
       operationId: searchSkillsHub
       summary: Search the skills hub (featured skills when `q` is empty)
-      x-scope: admin
       parameters:
         - name: q
           in: query
@@ -2728,7 +2074,6 @@ paths:
     post:
       operationId: installHubSkill
       summary: Install a hub skill for some bots or all (runs in the background)
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -2748,7 +2093,6 @@ paths:
     get:
       operationId: listPlugins
       summary: Plugins on the machine, with the bots each is on for
-      x-scope: chat
       responses:
         '200':
           description: The plugins.
@@ -2764,7 +2108,6 @@ paths:
     put:
       operationId: setPlugin
       summary: Turn a plugin on or off, for some bots or all (takes a gateway restart)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
       requestBody:
@@ -2785,7 +2128,6 @@ paths:
     delete:
       operationId: removePlugin
       summary: Remove a plugin from the machine (takes a gateway restart)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
       responses:
@@ -2801,7 +2143,6 @@ paths:
     get:
       operationId: listMcpServers
       summary: MCP servers on the machine, with the bots each is on for
-      x-scope: chat
       responses:
         '200':
           description: The servers.
@@ -2819,7 +2160,6 @@ paths:
       description: >
         Refused (409 `mcp_server_exists`) when a bot already has one by that
         name. A server that uses OAuth needs `POST .../sign-in` after.
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -2839,7 +2179,6 @@ paths:
     put:
       operationId: setMcpServer
       summary: Turn an MCP server on or off, for some bots or all (takes a gateway restart)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
       requestBody:
@@ -2860,7 +2199,6 @@ paths:
     delete:
       operationId: removeMcpServer
       summary: Remove an MCP server from one bot, or every bot (takes a gateway restart)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
         - name: bot
@@ -2883,7 +2221,6 @@ paths:
     post:
       operationId: testMcpServer
       summary: Connect to the server and list its tools
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
         - name: bot
@@ -2905,14 +2242,12 @@ paths:
   /hermes/connection:
     get:
       operationId: getHermesConnection
-      summary: Your Hermes — what the companion needs of it, checked now
+      summary: Your Hermes — what the app needs of it, checked now
       description: >-
-        Each requirement (reachable, Web Access, signed in, API server, version,
-        approvals, other bots) as ok / missing / warn / unknown with a short detail;
-        the features this Hermes has (probed); the sign-in; the bots and whether
-        each is ready; and the changes to an existing Hermes the user allowed.
-        In bundled mode the same checks, with no sign-in.
-      x-scope: admin
+        Each requirement (reachable, Web Access, signed in, version, approvals,
+        other bots) as ok / missing / warn / unknown with a short detail; the
+        features this Hermes has (probed); this phone's sign-in; and the bots
+        and whether each is ready.
       responses:
         '200':
           description: The connection.
@@ -2922,191 +2257,13 @@ paths:
                 $ref: '#/components/schemas/HermesConnection'
         default:
           $ref: '#/components/responses/Problem'
-  /hermes/connection/token:
-    put:
-      operationId: setHermesToken
-      summary: Sign in to an existing Hermes with its session token (HERMES_AUTH=token)
-      description: Checked against Hermes first, then kept sealed on the companion.
-      x-scope: admin
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [token]
-              additionalProperties: false
-              properties:
-                token:
-                  type: string
-                  minLength: 16
-                  maxLength: 4096
-      responses:
-        '200':
-          description: Signed in; the connection as it is now.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesConnection'
-        default:
-          $ref: '#/components/responses/Problem'
   /hermes/connection/sign-in:
-    post:
-      operationId: signInToHermes
-      summary: Sign in to an existing Hermes with a username and password (HERMES_AUTH=password)
-      description: >-
-        The companion runs Hermes's native-app sign-in itself; the password is used
-        once and never kept, only the tokens Hermes returns (sealed).
-      x-scope: admin
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [username, password]
-              additionalProperties: false
-              properties:
-                username:
-                  type: string
-                  minLength: 1
-                  maxLength: 256
-                password:
-                  type: string
-                  minLength: 1
-                  maxLength: 1024
-                provider:
-                  type: string
-                  pattern: '^[A-Za-z0-9_.-]{1,128}$'
-      responses:
-        '200':
-          description: Signed in; the connection as it is now.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesConnection'
-        default:
-          $ref: '#/components/responses/Problem'
     delete:
       operationId: signOutOfHermes
-      summary: Forget the companion's sign-in to Hermes (HERMES_WEB_TOKEN stays)
-      x-scope: admin
+      summary: End this phone's sign-in on Hermes and forget it
       responses:
         '204':
           description: Signed out.
-        default:
-          $ref: '#/components/responses/Problem'
-  /hermes/connection/sign-in/browser:
-    post:
-      operationId: startHermesBrowserSignIn
-      summary: Start a browser sign-in to Hermes (OIDC, Nous; HERMES_AUTH=browser)
-      description: >-
-        The app listens on `redirectUri` (http://127.0.0.1:<port>/…), opens
-        `authorizeUrl`, and sends the `code` and `state` it receives back to
-        /hermes/connection/sign-in/browser/complete. The PKCE verifier stays here.
-      x-scope: admin
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [redirectUri]
-              additionalProperties: false
-              properties:
-                redirectUri:
-                  type: string
-                  maxLength: 200
-                provider:
-                  type: string
-                  pattern: '^[A-Za-z0-9_.-]{1,128}$'
-      responses:
-        '200':
-          description: Where to sign in.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [authorizeUrl, state]
-                properties:
-                  authorizeUrl:
-                    type: string
-                  state:
-                    type: string
-        default:
-          $ref: '#/components/responses/Problem'
-  /hermes/connection/sign-in/browser/complete:
-    post:
-      operationId: completeHermesBrowserSignIn
-      summary: Finish a browser sign-in with the code Hermes sent to the app
-      x-scope: admin
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code, state]
-              additionalProperties: false
-              properties:
-                code:
-                  type: string
-                  minLength: 1
-                  maxLength: 512
-                state:
-                  type: string
-                  minLength: 1
-                  maxLength: 128
-      responses:
-        '200':
-          description: Signed in; the connection as it is now.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HermesConnection'
-        default:
-          $ref: '#/components/responses/Problem'
-  /hermes/connection/consents/{name}:
-    put:
-      operationId: setHermesConsent
-      summary: Allow or stop a change the companion makes to an existing Hermes
-      description: >-
-        `share_endpoints`: write local model servers (and their keys) to every bot,
-        and give new bots the servers of the bot they come from.
-        `mcp_sign_in_redirect`: point an MCP server's `oauth.redirect_uri` at the
-        companion so a sign-in started on the phone comes back to it.
-      x-scope: admin
-      parameters:
-        - name: name
-          in: path
-          required: true
-          schema:
-            type: string
-            enum: [share_endpoints, mcp_sign_in_redirect]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [granted]
-              additionalProperties: false
-              properties:
-                granted:
-                  type: boolean
-      responses:
-        '200':
-          description: The permissions now.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [consents]
-                properties:
-                  consents:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/HermesConsent'
         default:
           $ref: '#/components/responses/Problem'
   /hermes/connection/fixes/{fix}:
@@ -3115,17 +2272,15 @@ paths:
       summary: Change one setting of an existing Hermes, after the user agreed
       description: >-
         `approvals`: approvals.mode manual. `multiplex`: gateway.multiplex_profiles
-        on, then a gateway restart. `api_server`: a new API_SERVER_KEY and
-        API_SERVER_HOST=0.0.0.0 in Hermes's .env, then a gateway restart. Refused
-        (400 confirm_required) without `confirm: true`; 409 not_remote in bundled mode.
-      x-scope: admin
+        on, then a gateway restart. Refused (400 confirm_required) without
+        `confirm: true`.
       parameters:
         - name: fix
           in: path
           required: true
           schema:
             type: string
-            enum: [approvals, multiplex, api_server]
+            enum: [approvals, multiplex]
       requestBody:
         required: true
         content:
@@ -3159,7 +2314,6 @@ paths:
         Hermes 1.0.3 has no MCP catalog of its own any more (its catalog route
         answers an empty list), so these suggestions are the companion's.
         Adding one is the same as `POST /mcp-servers` with its values.
-      x-scope: chat
       responses:
         '200':
           description: The suggestions.
@@ -3178,7 +2332,6 @@ paths:
       description: >
         `include`: only these; `exclude`: all but these; neither: all of them.
         For some bots or all.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
       requestBody:
@@ -3209,7 +2362,6 @@ paths:
         itself; on an existing Hermes (remote mode) it changes that setting
         only once the user allowed `mcp_sign_in_redirect` in Your Hermes, else
         409 `consent_required`.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
       requestBody:
@@ -3236,7 +2388,6 @@ paths:
     get:
       operationId: getMcpSignIn
       summary: How a server sign-in is doing
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
         - $ref: '#/components/parameters/FlowId'
@@ -3253,7 +2404,6 @@ paths:
     delete:
       operationId: cancelMcpSignIn
       summary: Give up a server sign-in
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
         - $ref: '#/components/parameters/FlowId'
@@ -3261,63 +2411,6 @@ paths:
       responses:
         '204':
           description: Cancelled.
-        default:
-          $ref: '#/components/responses/Problem'
-  /mcp-servers/{name}/oauth-callback:
-    get:
-      operationId: mcpOAuthCallback
-      summary: Where the browser comes back after an MCP sign-in
-      description: >
-        Opened by the phone's browser, not the app: no device token. The
-        `state` is the credential; Hermes checks it against the sign-in it
-        started and takes the code. Answers a short HTML page. Limited to
-        30/min per client address.
-      security: []
-      parameters:
-        - $ref: '#/components/parameters/CapabilityName'
-        - name: code
-          in: query
-          required: false
-          schema:
-            type: string
-            maxLength: 4096
-        - name: state
-          in: query
-          required: false
-          schema:
-            type: string
-            maxLength: 4096
-        - name: error
-          in: query
-          required: false
-          schema:
-            type: string
-            maxLength: 4096
-        - name: iss
-          in: query
-          required: false
-          schema:
-            type: string
-            maxLength: 4096
-      responses:
-        '200':
-          description: Signed in.
-          content:
-            text/html:
-              schema:
-                type: string
-        '400':
-          description: The sign-in did not finish.
-          content:
-            text/html:
-              schema:
-                type: string
-        '404':
-          description: No sign-in is waiting for this answer.
-          content:
-            text/html:
-              schema:
-                type: string
         default:
           $ref: '#/components/responses/Problem'
   /plugins/catalog:
@@ -3328,7 +2421,6 @@ paths:
         Installed entries first, then official, verified and community ones.
         `category` is Hermes's (`memory`, `tools`, `voice`, `web`, `models`,
         `platform`, `automation`, `desktop`, `general`).
-      x-scope: chat
       parameters:
         - name: q
           in: query
@@ -3367,7 +2459,6 @@ paths:
         it can take minutes. A fresh install is switched on for the main bot;
         the Capabilities switch turns it on for others. A refusal is
         `ok:false` with Hermes's reason.
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -3396,7 +2487,6 @@ paths:
     post:
       operationId: updateAllPlugins
       summary: Update every plugin that has an update
-      x-scope: admin
       responses:
         '200':
           description: What happened to each.
@@ -3413,7 +2503,6 @@ paths:
       description: >
         `needs_review`: the update asks for more than the plugin had, or
         Hermes's scan flagged it; nothing changed (review it on the machine).
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/CapabilityName'
       responses:
@@ -3429,7 +2518,6 @@ paths:
     get:
       operationId: listBotTools
       summary: The bot's tools, on or off, and which have providers to choose from
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -3448,7 +2536,6 @@ paths:
       operationId: getBotTool
       summary: A tool's providers, what each needs, and its models
       description: Keys come back as set or not, never their values.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/Toolset'
@@ -3469,7 +2556,6 @@ paths:
         adds it to `platform_toolsets.api_server` when that list is spelled
         out). Hermes's own dashboard toggle writes the CLI's list, which the
         bots' API ignores. Speech to text switches its own `stt.enabled`.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/Toolset'
@@ -3501,7 +2587,6 @@ paths:
         `capability` (web only) picks the search or the extract provider
         apart. `needsSubscription`: the choice is a Nous subscription row and
         the machine is not signed in to one that includes it.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/Toolset'
@@ -3538,7 +2623,6 @@ paths:
       operationId: setBotToolKeys
       summary: Save a tool provider's keys
       description: Only keys the tool's providers declare. An empty value leaves a key as it is.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/Toolset'
@@ -3572,7 +2656,6 @@ paths:
     put:
       operationId: setBotToolModel
       summary: Choose the model a tool uses (image and video generation)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/Toolset'
@@ -3600,7 +2683,6 @@ paths:
     get:
       operationId: getBotToolSetup
       summary: Whether a provider's install still runs, and its last lines
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/Toolset'
@@ -3616,7 +2698,6 @@ paths:
     post:
       operationId: startBotToolSetup
       summary: Install what a provider needs (a local browser, a voice model)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/Toolset'
@@ -3646,7 +2727,6 @@ paths:
       operationId: listMemoryProviders
       summary: The bot's memory provider and the ones it could use
       description: '`active` is `""` for Hermes''s built-in memory.'
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
       responses:
@@ -3663,7 +2743,6 @@ paths:
       operationId: setMemoryProvider
       summary: Choose the bot's memory provider (`""` for the built-in one)
       description: Hermes refuses one that is not ready. Takes a gateway restart.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
       requestBody:
@@ -3692,7 +2771,6 @@ paths:
       operationId: getMemoryProvider
       summary: A memory provider's settings
       description: A secret setting comes back as set or not, never its value.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/MemoryProviderName'
@@ -3709,7 +2787,6 @@ paths:
       operationId: saveMemoryProvider
       summary: Save a memory provider's settings and use it for the bot
       description: An empty secret keeps the saved one. Takes a gateway restart.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/MemoryProviderName'
@@ -3732,7 +2809,6 @@ paths:
     post:
       operationId: setupMemoryProvider
       summary: Install what a memory provider needs (can take minutes)
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - $ref: '#/components/parameters/MemoryProviderName'
@@ -3764,7 +2840,6 @@ paths:
       operationId: getModelRouting
       summary: A bot's fallback models and OpenRouter provider routing
       description: The default bot when `bot` is absent.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/BotQuery'
       responses:
@@ -3780,7 +2855,6 @@ paths:
       operationId: setModelRouting
       summary: OpenRouter provider routing, for some bots or all (takes a gateway restart)
       description: A field left out stays as it is; an empty list or a null sort takes it out.
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -3803,7 +2877,6 @@ paths:
       description: >
         Replaces the list. An entry that was there before keeps its endpoint
         settings. Hermes applies it to new turns without a restart.
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -3823,7 +2896,6 @@ paths:
     get:
       operationId: getConfigFile
       summary: A bot's config.yaml, secrets masked
-      x-scope: admin
       parameters:
         - name: bot
           in: query
@@ -3847,7 +2919,6 @@ paths:
         400 `invalid_yaml` when the text does not parse; 400
         `secret_placeholder_moved` when a masked value was moved. The file as
         it was is kept as a revision.
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -3867,7 +2938,6 @@ paths:
     get:
       operationId: listConfigRevisions
       summary: Earlier versions of a bot's config.yaml (before each save from the app)
-      x-scope: admin
       parameters:
         - name: bot
           in: query
@@ -3890,7 +2960,6 @@ paths:
     get:
       operationId: getConfigRevision
       summary: One earlier version (secrets masked)
-      x-scope: admin
       parameters:
         - name: rid
           in: path
@@ -3911,7 +2980,6 @@ paths:
     get:
       operationId: listRooms
       summary: Rooms (group chats of 2 to 6 bots and you)
-      x-scope: chat
       responses:
         '200':
           description: Most recently changed first.
@@ -3926,7 +2994,6 @@ paths:
     post:
       operationId: createRoom
       summary: Make a room
-      x-scope: chat
       requestBody:
         required: true
         content:
@@ -3946,7 +3013,6 @@ paths:
     delete:
       operationId: deleteRoom
       summary: Close a room (stops its work first)
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/RoomId'
       responses:
@@ -3959,7 +3025,6 @@ paths:
       operationId: listRoomMessages
       summary: Messages after `since` (a `seq`), and who is replying now
       description: A `room.changed` event on `GET /events` says when to read again.
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/RoomId'
         - name: since
@@ -3980,7 +3045,6 @@ paths:
     post:
       operationId: sendRoomMessage
       summary: Say something in the room (`@handle` addresses one bot; none addresses all)
-      x-scope: chat
       parameters:
         - $ref: '#/components/parameters/RoomId'
       requestBody:
@@ -4010,7 +3074,6 @@ paths:
         people sent, generated images, screenshots, voice). Only files inside
         the bot's Hermes home that `GET /bots/{id}/media` would serve are
         listed; open one through that route. Newest first.
-      x-scope: chat
       parameters:
         - name: bot
           in: query
@@ -4057,7 +3120,6 @@ paths:
         Only a file the Library lists for this bot. Hermes deletes it (its
         managed-files route, which refuses secrets); chats that named it keep
         their text.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/BotId'
         - name: path
@@ -4084,7 +3146,6 @@ paths:
         gateway's own list), so each runs as the main bot. `url` is set when
         WEBHOOK_PUBLIC_URL says where outside services reach the listener;
         otherwise the app explains how to publish `listenerPort`.
-      x-scope: chat
       responses:
         '200':
           description: The webhooks.
@@ -4097,7 +3158,6 @@ paths:
     post:
       operationId: createWebhook
       summary: Add a webhook; its secret is in this answer only
-      x-scope: admin
       requestBody:
         required: true
         content:
@@ -4121,7 +3181,6 @@ paths:
       operationId: enableWebhooks
       summary: Turn Hermes's webhook listener on
       description: Hermes restarts its gateway to start the listener; `restartRequired` when it could not.
-      x-scope: admin
       responses:
         '200':
           description: On.
@@ -4135,7 +3194,6 @@ paths:
     delete:
       operationId: deleteWebhook
       summary: Delete a webhook
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/WebhookName'
       responses:
@@ -4148,7 +3206,6 @@ paths:
       operationId: setWebhookEnabled
       summary: Turn one webhook on or off (no restart)
       description: Hermes answers 403 to a webhook that is off.
-      x-scope: admin
       parameters:
         - $ref: '#/components/parameters/WebhookName'
       requestBody:
@@ -4189,7 +3246,6 @@ paths:
         price for (local models among them) counts 0 and has `priced: false`.
         `days` is a rolling window (1 = the last 24 hours); days are the
         machine's calendar days.
-      x-scope: chat
       parameters:
         - name: days
           in: query
@@ -4352,23 +3408,6 @@ components:
         type: string
         minLength: 1
         maxLength: 256
-    LastEventId:
-      name: Last-Event-ID
-      in: header
-      required: false
-      schema:
-        type: string
-        maxLength: 64
-  securitySchemes:
-    deviceToken:
-      type: http
-      scheme: bearer
-      bearerFormat: bbb_<43 chars base64url>
-      description: >
-        A device token from POST /pair. Errors: 401 `unauthorized` (missing,
-        malformed or unknown token), 401 `device_revoked`, 403
-        `insufficient_scope`, 429 `rate_limited` (300 requests a minute per
-        device).
   headers:
     CorrelationId:
       description: The request's correlation ID (echoed, or generated when missing).
@@ -4424,24 +3463,15 @@ components:
       properties:
         id:
           type: string
-          enum: [reachable, web_access, signed_in, api_server, version, approvals, other_bots]
+          enum: [reachable, web_access, signed_in, version, approvals, other_bots]
         status:
           type: string
           enum: [ok, missing, warn, unknown]
         detail:
           type: [string, 'null']
-    HermesConsent:
-      type: object
-      required: [name, granted]
-      properties:
-        name:
-          type: string
-          enum: [share_endpoints, mcp_sign_in_redirect]
-        granted:
-          type: boolean
     HermesSignIn:
       type: [object, 'null']
-      description: Remote mode only (null when the companion runs its own Hermes).
+      description: This phone's sign-in on the machine.
       required: [kind, signedIn, fromEnv, user, provider, expiresAt, providers, webPublicUrl]
       properties:
         kind:
@@ -4474,7 +3504,7 @@ components:
           type: [string, 'null']
     HermesConnection:
       type: object
-      required: [mode, webUrl, apiUrl, version, versionStanding, signIn, checks, features, bots, consents]
+      required: [mode, webUrl, apiUrl, version, versionStanding, signIn, checks, features, bots]
       properties:
         mode:
           type: string
@@ -4510,10 +3540,6 @@ components:
                 type: boolean
               problem:
                 type: [string, 'null']
-        consents:
-          type: array
-          items:
-            $ref: '#/components/schemas/HermesConsent'
     Capabilities:
       type: object
       required: [apiVersion, companionVersion, minAppVersion, hermes, features]
@@ -4632,9 +3658,6 @@ components:
           type: integer
           minimum: 0
           description: Seconds to wait before retrying (with 429 and 503).
-    Scope:
-      type: string
-      enum: [chat, approve, admin]
     PushRegistrationRequest:
       type: object
       required: [provider]
@@ -4661,137 +3684,6 @@ components:
               type: string
               maxLength: 32
               description: The app's 16-byte auth secret, base64url.
-    ActionOutcome:
-      type: object
-      required: [outcome]
-      additionalProperties: false
-      properties:
-        outcome:
-          type: string
-          enum: [applied, already_resolved, expired]
-    PushAction:
-      type: object
-      required: [label, choice, token]
-      additionalProperties: false
-      properties:
-        label:
-          type: string
-        choice:
-          type: string
-          enum: [once, deny]
-          description: '"Always allow" is never offered on a notification.'
-        token:
-          type: string
-          pattern: '^[A-Za-z0-9_-]{43}$'
-    PushPayload:
-      type: object
-      description: >
-        What a push carries (at most 3 KB). Nothing in it is about the
-        request: `preview` is a fixed line, never the command or question.
-        `actions` appear on approvals only; a clarify push opens the card.
-      required: [v, msgId, kind, botId, inboxItemId, runId, expiresAt, preview]
-      additionalProperties: false
-      properties:
-        v:
-          type: integer
-          const: 1
-        msgId:
-          type: string
-        kind:
-          type: string
-          enum: [approval, clarify, failure, message, task, pairing, test]
-        botId:
-          type: string
-        messageId:
-          type: integer
-          description: On `message`, the message to fetch with `GET /messages`.
-        taskId:
-          type: string
-          description: On `task` and task `failure`, the task whose thread to open.
-        inboxItemId:
-          type: [string, 'null']
-        runId:
-          type: [string, 'null']
-        expiresAt:
-          type: [string, 'null']
-          format: date-time
-        preview:
-          type: string
-          enum: [Needs your approval, Has a question for you, A task did not finish, Sent you a message, A task has news, Someone asked to talk to your bot, Test notification]
-        actions:
-          type: array
-          maxItems: 2
-          items:
-            $ref: '#/components/schemas/PushAction'
-    PairRequest:
-      type: object
-      required: [code, deviceName, platform]
-      additionalProperties: false
-      properties:
-        code:
-          type: string
-          minLength: 1
-          maxLength: 64
-          description: The pairing code (base32, 26 characters; case, spaces and dashes ignored).
-        deviceName:
-          type: string
-          minLength: 1
-          maxLength: 64
-        platform:
-          type: string
-          pattern: '^[a-z0-9_-]{1,32}$'
-          description: e.g. `android`, `ios`.
-    PairResponse:
-      type: object
-      required: [deviceId, token, scopes, companionVersion]
-      additionalProperties: false
-      properties:
-        deviceId:
-          type: string
-        token:
-          type: string
-          pattern: '^bbb_[A-Za-z0-9_-]{43}$'
-        scopes:
-          type: array
-          items:
-            $ref: '#/components/schemas/Scope'
-        companionVersion:
-          type: string
-    RotateResponse:
-      type: object
-      required: [token]
-      additionalProperties: false
-      properties:
-        token:
-          type: string
-          pattern: '^bbb_[A-Za-z0-9_-]{43}$'
-    Device:
-      type: object
-      required: [id, name, platform, scopes, createdAt, lastSeenAt, rotatedAt, revokedAt]
-      additionalProperties: false
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        platform:
-          type: string
-        scopes:
-          type: array
-          items:
-            $ref: '#/components/schemas/Scope'
-        createdAt:
-          type: string
-          format: date-time
-        lastSeenAt:
-          type: [string, 'null']
-          format: date-time
-        rotatedAt:
-          type: [string, 'null']
-          format: date-time
-        revokedAt:
-          type: [string, 'null']
-          format: date-time
     InboxItem:
       type: object
       description: >
@@ -4873,67 +3765,6 @@ components:
       properties:
         runId:
           type: [string, 'null']
-    CompanionRunEvent:
-      type: object
-      required: [seq, kind, botId, runId, at]
-      additionalProperties: true
-      properties:
-        seq:
-          type: integer
-        kind:
-          type: string
-          enum: [run.started, run.completed, run.failed, run.stopped]
-        botId:
-          type: [string, 'null']
-        runId:
-          type: [string, 'null']
-        at:
-          type: string
-          format: date-time
-        reason:
-          type: string
-          description: On `run.failed`, why (`error`, `stream_ended`, `lost`, `interrupted`, `http_<status>`).
-    CompanionInboxEvent:
-      type: object
-      required: [seq, kind, botId, runId, at, itemId]
-      additionalProperties: true
-      properties:
-        seq:
-          type: integer
-        kind:
-          type: string
-          enum: [approval.requested, approval.resolved, approval.expired, clarify.requested, clarify.resolved, inbox.changed]
-        botId:
-          type: [string, 'null']
-        runId:
-          type: [string, 'null']
-        at:
-          type: string
-          format: date-time
-        itemId:
-          type: string
-        status:
-          type: string
-          description: On `inbox.changed`, the item's new status.
-    CompanionMessageEvent:
-      type: object
-      required: [seq, kind, botId, runId, at, messageId]
-      additionalProperties: true
-      properties:
-        seq:
-          type: integer
-        kind:
-          type: string
-          const: message.created
-        botId:
-          type: [string, 'null']
-        runId:
-          type: [string, 'null']
-        at:
-          type: string
-          format: date-time
-        messageId:
-          type: integer
     BotMessage:
       type: object
       description: A message a bot sent on its own, such as a scheduled job's result.
@@ -4949,94 +3780,6 @@ components:
         createdAt:
           type: string
           format: date-time
-    CompanionDeviceEvent:
-      type: object
-      required: [seq, kind, botId, runId, at, deviceId]
-      additionalProperties: true
-      properties:
-        seq:
-          type: integer
-        kind:
-          type: string
-          const: device.revoked
-        botId:
-          type: [string, 'null']
-        runId:
-          type: [string, 'null']
-        at:
-          type: string
-          format: date-time
-        deviceId:
-          type: string
-    CompanionEvent:
-      description: The data of one event on `GET /events`, keyed by `kind`.
-      oneOf:
-        - $ref: '#/components/schemas/CompanionRunEvent'
-        - $ref: '#/components/schemas/CompanionInboxEvent'
-        - $ref: '#/components/schemas/CompanionMessageEvent'
-        - $ref: '#/components/schemas/CompanionDeviceEvent'
-        - $ref: '#/components/schemas/CompanionTaskEvent'
-        - $ref: '#/components/schemas/CompanionRoomEvent'
-        - $ref: '#/components/schemas/CompanionAppearanceEvent'
-        - $ref: '#/components/schemas/CompanionPairingEvent'
-      discriminator:
-        propertyName: kind
-        mapping:
-          run.started: '#/components/schemas/CompanionRunEvent'
-          run.completed: '#/components/schemas/CompanionRunEvent'
-          run.failed: '#/components/schemas/CompanionRunEvent'
-          run.stopped: '#/components/schemas/CompanionRunEvent'
-          approval.requested: '#/components/schemas/CompanionInboxEvent'
-          approval.resolved: '#/components/schemas/CompanionInboxEvent'
-          approval.expired: '#/components/schemas/CompanionInboxEvent'
-          clarify.requested: '#/components/schemas/CompanionInboxEvent'
-          clarify.resolved: '#/components/schemas/CompanionInboxEvent'
-          inbox.changed: '#/components/schemas/CompanionInboxEvent'
-          message.created: '#/components/schemas/CompanionMessageEvent'
-          device.revoked: '#/components/schemas/CompanionDeviceEvent'
-          task.run: '#/components/schemas/CompanionTaskEvent'
-          room.changed: '#/components/schemas/CompanionRoomEvent'
-          appearance.changed: '#/components/schemas/CompanionAppearanceEvent'
-          pairing.changed: '#/components/schemas/CompanionPairingEvent'
-    # ── Proxied Hermes subset (x-proxied paths). Provisional: phase 0 copies
-    # the real shapes from the pinned Hermes and the contract test checks
-    # them. Until then they name the fields the app relies on and allow more.
-    HermesAnswerRequest:
-      type: object
-      description: >
-        Hermes's answer body. Approval: `choice`. Clarify: `answer` or
-        `choice_id`. `prompt_id` names the request.
-      additionalProperties: true
-      required: [prompt_id]
-      properties:
-        prompt_id:
-          type: string
-          minLength: 1
-          maxLength: 256
-        execution_generation:
-          type: integer
-        choice:
-          type: string
-          enum: [once, session, always, deny]
-        answer:
-          type: string
-          minLength: 1
-          maxLength: 10000
-        choice_id:
-          type: string
-          minLength: 1
-          maxLength: 256
-    HermesAnswerResponse:
-      type: object
-      required: [ok, itemId, status]
-      additionalProperties: false
-      properties:
-        ok:
-          type: boolean
-        itemId:
-          type: string
-        status:
-          type: string
     HermesObject:
       type: object
       description: A Hermes JSON object, passed through as it is.
@@ -5063,50 +3806,6 @@ components:
           type: string
         status:
           type: string
-    RunEvent:
-      type: object
-      description: The data of one event on a run stream, in Hermes's own shape.
-      additionalProperties: true
-      properties:
-        run_id:
-          type: string
-    SessionChatRequest:
-      type: object
-      description: >
-        Hermes's chat-stream request. `message` is text, or OpenAI-style parts:
-        `text` and `image_url` (an `https:` URL or a `data:image/...;base64,`
-        URL). Hermes refuses file parts: a file goes up through `POST
-        /bots/{id}/files` and the text names its path. The whole request may
-        be up to 10 MB (Hermes's own limit).
-      additionalProperties: true
-      properties:
-        message:
-          oneOf:
-            - type: string
-            - type: array
-              maxItems: 32
-              items:
-                $ref: '#/components/schemas/ChatContentPart'
-    ChatContentPart:
-      type: object
-      additionalProperties: true
-      required: [type]
-      properties:
-        type:
-          type: string
-          enum: [text, image_url]
-        text:
-          type: string
-        image_url:
-          type: object
-          additionalProperties: true
-          required: [url]
-          properties:
-            url:
-              type: string
-              minLength: 1
-            detail:
-              type: string
     FileUpload:
       type: object
       additionalProperties: false
@@ -5198,15 +3897,6 @@ components:
           description: The audio, base64.
         mimeType:
           type: string
-    SessionMessage:
-      type: object
-      description: A message in a Hermes session.
-      additionalProperties: true
-      properties:
-        role:
-          type: string
-        content: {}
-    # ── Management (the chat-first redesign) ──────────────────────────────
     BotCreate:
       type: object
       additionalProperties: false
@@ -7141,70 +5831,6 @@ components:
           type: string
           minLength: 1
           maxLength: 16000
-    CompanionTaskEvent:
-      type: object
-      required: [seq, kind, botId, runId, at, taskId, status]
-      additionalProperties: true
-      properties:
-        seq:
-          type: integer
-        kind:
-          type: string
-          const: task.run
-        botId:
-          type: [string, 'null']
-        runId:
-          type: [string, 'null']
-        at:
-          type: string
-          format: date-time
-        taskId:
-          type: string
-        status:
-          type: string
-          enum: [running, done, failed, silent]
-        sessionId:
-          type: string
-    CompanionAppearanceEvent:
-      type: object
-      required: [seq, kind, botId, runId, at, sessionId]
-      additionalProperties: true
-      properties:
-        seq:
-          type: integer
-        kind:
-          type: string
-          const: appearance.changed
-        botId:
-          type: [string, 'null']
-        runId:
-          type: [string, 'null']
-        at:
-          type: string
-          format: date-time
-        sessionId:
-          type: [string, 'null']
-          description: The side chat whose background changed; null = the bot's own picture or background.
-    CompanionRoomEvent:
-      type: object
-      required: [seq, kind, botId, runId, at, roomId]
-      additionalProperties: true
-      properties:
-        seq:
-          type: integer
-        kind:
-          type: string
-          const: room.changed
-        botId:
-          type: [string, 'null']
-        runId:
-          type: [string, 'null']
-        at:
-          type: string
-          format: date-time
-        roomId:
-          type: [string, 'null']
-          description: null = every room may have changed.
     MessagingField:
       type: object
       description: One setting of a platform, as Hermes describes it.
@@ -7520,23 +6146,6 @@ components:
           type: string
           minLength: 1
           maxLength: 200
-    CompanionPairingEvent:
-      type: object
-      required: [seq, kind, botId, runId, at]
-      additionalProperties: true
-      properties:
-        seq:
-          type: integer
-        kind:
-          type: string
-          const: pairing.changed
-        botId:
-          type: [string, 'null']
-        runId:
-          type: [string, 'null']
-        at:
-          type: string
-          format: date-time
     LibraryKind:
       type: string
       enum: [image, document, audio, video, archive, other]

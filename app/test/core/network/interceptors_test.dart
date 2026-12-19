@@ -1,28 +1,20 @@
 import 'dart:math';
 
-import 'package:botbotbot/core/auth/device_token_store.dart';
 import 'package:botbotbot/core/network/backoff.dart';
 import 'package:botbotbot/core/network/failure.dart';
 import 'package:botbotbot/core/network/interceptors.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fake_adapter.dart';
 
 void main() {
   late List<Duration> slept;
-  late Map<String, String> secure;
 
-  setUp(() {
-    slept = [];
-    secure = {DeviceTokenStore.key: 'bbb_token1'};
-    FlutterSecureStorage.setMockInitialValues(secure);
-  });
+  setUp(() => slept = []);
 
-  Dio build(FakeAdapter adapter) => createCompanionDio(
-    baseUrl: 'https://companion.test',
-    tokens: DeviceTokenStore(),
+  Dio build(FakeAdapter adapter) => createApiDio(
+    baseUrl: 'https://h.example.com',
     adapter: adapter,
     retryBackoff: Backoff(
       base: const Duration(milliseconds: 400),
@@ -219,46 +211,6 @@ void main() {
       for (var i = 0; i < 3; i++) {
         expect(slept[i], lessThanOrEqualTo(ceilings.ceiling(i)));
       }
-    });
-  });
-
-  group('auth', () {
-    test('sends the token from secure storage', () async {
-      final adapter = failingThenOk(0);
-      await send(build(adapter), 'GET', '/bots');
-      expect(
-        adapter.sentHeaders.single[NetHeaders.authorization],
-        'Bearer bbb_token1',
-      );
-    });
-
-    test(
-      'reads it on every request (rotation and clearing apply at once)',
-      () async {
-        final adapter = failingThenOk(0);
-        final dio = build(adapter);
-        await send(dio, 'GET', '/bots');
-        await DeviceTokenStore().write('bbb_token2');
-        await send(dio, 'GET', '/bots');
-        await DeviceTokenStore().clear();
-        await send(dio, 'GET', '/bots');
-        expect(adapter.sentHeaders.map((h) => h[NetHeaders.authorization]), [
-          'Bearer bbb_token1',
-          'Bearer bbb_token2',
-          null,
-        ]);
-      },
-    );
-
-    test('skipAuth sends no token (pairing)', () async {
-      final adapter = failingThenOk(0);
-      await send(
-        build(adapter),
-        'POST',
-        '/pair',
-        o: Options(extra: {NetExtra.skipAuth: true}),
-      );
-      expect(adapter.sentHeaders.single[NetHeaders.authorization], isNull);
     });
   });
 }

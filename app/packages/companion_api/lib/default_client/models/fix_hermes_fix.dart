@@ -7,8 +7,7 @@ part 'fix_hermes_fix.g.dart';
 @JsonEnum(alwaysCreate: true, valueField: 'value')
 enum FixHermesFix {
   approvals("approvals"),
-  multiplex("multiplex"),
-  apiServer("api_server");
+  multiplex("multiplex");
 
   const FixHermesFix(this.value);
 

@@ -3,19 +3,17 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Holds a device token (`bbb_…`, spec §4 "Auth").
+/// A machine's token slot: this phone's sign-in on a Hermes machine (a
+/// `HermesCredential`, as JSON). A companion machine from before still has
+/// its old device token here until it is forgotten.
 ///
-/// Without a server it is the ACTIVE machine's token: the one the pairing
+/// Without a server it is the ACTIVE machine's slot: the one the sign-in
 /// state and the background isolates read. [DeviceTokenStore.forServer] is
-/// one paired machine's own token, which that machine's requests carry (so a
-/// request still in flight to the machine the phone just left never takes
-/// the new machine's token).
+/// one machine's own slot.
 ///
-/// Tokens live **only** in the platform's secure storage (Android
-/// Keystore-backed, iOS Keychain). They are never cached in memory beyond a
-/// single request, never written to Drift, preferences or logs: every caller
-/// reads them from here when it needs them, so revoking or clearing one takes
-/// effect on the next request.
+/// Slots live **only** in the platform's secure storage (Android
+/// Keystore-backed, iOS Keychain). They are never written to Drift,
+/// preferences or logs, so clearing one takes effect on the next call.
 class DeviceTokenStore {
   DeviceTokenStore([FlutterSecureStorage? storage])
     : _storage = storage ?? defaultStorage,
@@ -25,10 +23,12 @@ class DeviceTokenStore {
     : _storage = storage ?? defaultStorage,
       _server = server;
 
-  /// The storage key of the active machine's token. Exposed for tests.
+  /// The storage key of the active machine's slot. Exposed for tests. The
+  /// keys keep the names the companion app used, so a phone keeps what it
+  /// stored.
   static const key = 'companion.deviceToken';
 
-  /// The storage key of one machine's token.
+  /// The storage key of one machine's slot.
   static String keyFor(String server) => 'companion.deviceToken@$server';
 
   /// `first_unlock_this_device`: readable by the background push and sync
@@ -67,7 +67,7 @@ class DeviceTokenStore {
     );
   }
 
-  /// Forgets the token (revoked device, or unpairing).
+  /// Forgets the slot (signed out, or the machine forgotten).
   Future<void> clear() {
     final server = _server;
     return _storage.delete(key: server == null ? key : keyFor(server));
@@ -78,67 +78,60 @@ final deviceTokenStoreProvider = Provider<DeviceTokenStore>(
   (ref) => DeviceTokenStore(),
 );
 
-/// A machine this phone paired with: its address (its id), this device's
-/// id there, its name once known, and whether it is a Hermes machine the app
-/// talks to directly ([hermes]) or a companion.
+/// A machine this phone added: its address (its id), its name once known,
+/// and whether it is a Hermes machine ([hermes]). A machine that is not is a
+/// companion machine saved by an older app: it is listed as "add it again"
+/// until it is added as a Hermes machine or forgotten.
 class PairedMachine {
-  const PairedMachine({
-    required this.url,
-    this.deviceId,
-    this.name,
-    this.hermes = false,
-  });
+  const PairedMachine({required this.url, this.name, this.hermes = false});
 
-  /// A companion's base URL, or a Hermes machine's Web Access address.
+  /// A Hermes machine's Web Access address (a companion's base URL for a
+  /// machine saved by an older app).
   final String url;
-
-  /// This phone's id on a companion; null on a Hermes machine.
-  final String? deviceId;
   final String? name;
 
   /// Signed in to Hermes directly (its token slot holds a Hermes
-  /// credential), not paired with a companion.
+  /// credential).
   final bool hermes;
 
-  PairedMachine copyWith({String? name}) => PairedMachine(
-    url: url,
-    deviceId: deviceId,
-    name: name ?? this.name,
-    hermes: hermes,
-  );
+  /// A companion machine saved by an older app: it must be added again.
+  bool get companion => !hermes;
+
+  PairedMachine copyWith({String? name}) =>
+      PairedMachine(url: url, name: name ?? this.name, hermes: hermes);
 
   Map<String, Object?> toJson() => {
     'url': url,
-    'deviceId': ?deviceId,
     'name': ?name,
     if (hermes) 'kind': 'hermes',
   };
 
   static PairedMachine? fromJson(Object? json) {
     if (json is! Map || json['url'] is! String) return null;
-    final deviceId = json['deviceId'];
     final name = json['name'];
     return PairedMachine(
       url: json['url'] as String,
-      deviceId: deviceId is String ? deviceId : null,
       name: name is String ? name : null,
       hermes: json['kind'] == 'hermes',
     );
   }
 }
 
-/// The machines this phone is paired with, and which one is active: its
-/// base URL and this device's id there. Neither is a secret, but they live
-/// next to the tokens so they are cleared together.
+/// The machines this phone added, and which one is active (its address).
+/// Not secrets, but they live next to the sign-ins so they are cleared
+/// together.
 ///
-/// The active machine keeps the keys a single-machine phone used
-/// ([urlKey], [deviceIdKey], [DeviceTokenStore.key]), so a phone paired
-/// before is still paired, and [machines] adds it to the list the first time.
+/// The active machine keeps the keys a single-machine phone used ([urlKey],
+/// [DeviceTokenStore.key]); such a phone (from the companion days) gets its
+/// machine listed, as a companion machine, the first time.
 class ServerStore {
   ServerStore([FlutterSecureStorage? storage])
     : _storage = storage ?? DeviceTokenStore.defaultStorage;
 
   static const urlKey = 'companion.baseUrl';
+
+  /// The companion's id for this phone, written by older apps; cleared with
+  /// the active machine.
   static const deviceIdKey = 'companion.deviceId';
 
   /// The list of [PairedMachine]s, as JSON.
@@ -149,17 +142,14 @@ class ServerStore {
   /// The active machine's URL.
   Future<String?> readUrl() => _storage.read(key: urlKey);
 
-  /// This device's id on the active machine.
-  Future<String?> readDeviceId() => _storage.read(key: deviceIdKey);
-
   /// Makes [url] the active machine.
-  Future<void> write({required String url, required String deviceId}) async {
+  Future<void> write({required String url}) async {
     await _storage.write(key: urlKey, value: url);
-    await _storage.write(key: deviceIdKey, value: deviceId);
+    await _storage.delete(key: deviceIdKey);
   }
 
-  /// Every paired machine, in the order they were paired. The first call on
-  /// a phone paired before several machines were kept lists that one.
+  /// Every machine, in the order they were added. The first call on a phone
+  /// from before several machines were kept lists that one.
   Future<List<PairedMachine>> machines() async {
     final raw = await _storage.read(key: machinesKey);
     if (raw != null) {
@@ -171,10 +161,7 @@ class ServerStore {
     }
     final url = await readUrl();
     final token = await DeviceTokenStore(_storage).read();
-    final legacy = [
-      if (url != null && token != null)
-        PairedMachine(url: url, deviceId: await readDeviceId()),
-    ];
+    final legacy = [if (url != null && token != null) PairedMachine(url: url)];
     if (legacy.isNotEmpty) {
       await DeviceTokenStore.forServer(url!, _storage).write(token!);
     }
@@ -205,7 +192,7 @@ class ServerStore {
     await _save(list);
   }
 
-  /// [url]'s token was refused: it stays listed, to pair again.
+  /// [url]'s sign-in ended: it stays listed, to sign in again.
   Future<void> forgetToken(String url) =>
       DeviceTokenStore.forServer(url, _storage).clear();
 

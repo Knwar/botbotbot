@@ -23,8 +23,7 @@ String hermesStanding(String? version) {
 const featuresMaxAge = Duration(minutes: 5);
 
 /// Each feature's own read route on the dashboard API: present (2xx) or not
-/// (404 on a Hermes without it). The companion probed the same routes
-/// (`hermes/connection.ts`).
+/// (404 on a Hermes without it).
 const _featureRoutes = <String, String>{
   'management': '/api/profiles',
   'tasks': '/api/cron/jobs',
@@ -41,7 +40,8 @@ const _featureRoutes = <String, String>{
 /// probed: the app channel (`runtime.describe` on `/api/ws`) for chat and
 /// approvals, the dashboard routes for the rest.
 ///
-/// `companionVersion` is `hermes-direct` (no companion); `chatTransport`
+/// `companionVersion` (a field name kept from the old companion server) is
+/// `hermes-direct`; `chatTransport`
 /// stays `chat_stream` until chat moves to `/api/ws`; `push` and `ntfyUrl`
 /// come from Hermes's mobile connector (`pushCapability`).
 Future<HermesResponse> getCapabilities(

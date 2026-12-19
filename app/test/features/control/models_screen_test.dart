@@ -99,18 +99,17 @@ Map<String, Object?> key(
   'advanced': advanced,
 };
 
-FakeCompanion companion({Map<String, Answer> more = const {}}) =>
-    FakeCompanion({
-      'GET /models': (_) => modelsJson(),
-      'GET /keys': (_) => [
-        key('ANTHROPIC_API_KEY', isSet: true, description: 'Anthropic'),
-        key('OPENROUTER_API_KEY', description: 'OpenRouter'),
-        key('FIRECRAWL_API_KEY', advanced: true, description: 'Web'),
-      ],
-      'GET /bots': (_) => bots,
-      'GET /models/endpoints': (_) => <Object>[],
-      ...more,
-    });
+FakeBackend backend({Map<String, Answer> more = const {}}) => FakeBackend({
+  'GET /models': (_) => modelsJson(),
+  'GET /keys': (_) => [
+    key('ANTHROPIC_API_KEY', isSet: true, description: 'Anthropic'),
+    key('OPENROUTER_API_KEY', description: 'OpenRouter'),
+    key('FIRECRAWL_API_KEY', advanced: true, description: 'Web'),
+  ],
+  'GET /bots': (_) => bots,
+  'GET /models/endpoints': (_) => <Object>[],
+  ...more,
+});
 
 /// A few frames, for screens that spin and never settle.
 Future<void> settleFrames(WidgetTester tester) async {
@@ -123,7 +122,7 @@ void main() {
   testWidgets('shows the default model, providers, other bots and keys', (
     tester,
   ) async {
-    await pumpControl(tester, const ModelsScreen(), companion: companion());
+    await pumpControl(tester, const ModelsScreen(), backend: backend());
 
     expect(find.text('claude-sonnet'), findsOneWidget);
     expect(find.text('Anthropic · used by 2 bots'), findsOneWidget);
@@ -145,7 +144,7 @@ void main() {
   });
 
   testWidgets('changes the default model with the picker', (tester) async {
-    final c = companion(
+    final c = backend(
       more: {
         'PUT /models/default': (o) => {
           'provider': 'anthropic',
@@ -155,7 +154,7 @@ void main() {
         },
       },
     );
-    await pumpControl(tester, const ModelsScreen(), companion: c);
+    await pumpControl(tester, const ModelsScreen(), backend: c);
 
     await tester.tap(find.widgetWithText(FilledButton, 'Change'));
     await tester.pumpAndSettle();
@@ -171,7 +170,7 @@ void main() {
   });
 
   testWidgets('pins scheduled tasks to a model', (tester) async {
-    final c = companion(
+    final c = backend(
       more: {
         'PUT /models/scheduled': (o) => {
           'mode': 'pinned',
@@ -180,7 +179,7 @@ void main() {
         },
       },
     );
-    await pumpControl(tester, const ModelsScreen(), companion: c);
+    await pumpControl(tester, const ModelsScreen(), backend: c);
 
     await tester.tap(find.text('A pinned model'));
     await tester.pumpAndSettle();
@@ -197,7 +196,7 @@ void main() {
   testWidgets('sets a key obscured, and clears one after confirming', (
     tester,
   ) async {
-    final c = companion(
+    final c = backend(
       more: {
         'PUT /keys/OPENROUTER_API_KEY': (_) => {
           'name': 'OPENROUTER_API_KEY',
@@ -206,7 +205,7 @@ void main() {
         'DELETE /keys/ANTHROPIC_API_KEY': (_) => noContent(),
       },
     );
-    await pumpControl(tester, const ModelsScreen(), companion: c);
+    await pumpControl(tester, const ModelsScreen(), backend: c);
 
     // The provider row's Add opens the key dialog.
     await tester.tap(find.text('Add'));
@@ -236,7 +235,7 @@ void main() {
     tester,
   ) async {
     var polls = 0;
-    final c = companion(
+    final c = backend(
       more: {
         'POST /models/providers/nous/sign-in': (_) => jsonBody(201, {
           'sessionId': 's1',
@@ -251,7 +250,7 @@ void main() {
         },
       },
     );
-    await pumpControl(tester, const ModelsScreen(), companion: c);
+    await pumpControl(tester, const ModelsScreen(), backend: c);
 
     await tester.tap(find.text('Sign in'));
     // The dialog spins while it waits, so it never settles: pump by hand.
@@ -273,7 +272,7 @@ void main() {
   });
 
   testWidgets('a failed sign-in says so and offers a retry', (tester) async {
-    final c = companion(
+    final c = backend(
       more: {
         'POST /models/providers/nous/sign-in': (_) => jsonBody(201, {
           'sessionId': 's1',
@@ -288,7 +287,7 @@ void main() {
         },
       },
     );
-    await pumpControl(tester, const ModelsScreen(), companion: c);
+    await pumpControl(tester, const ModelsScreen(), backend: c);
 
     await tester.tap(find.text('Sign in'));
     await settleFrames(tester);
@@ -301,12 +300,12 @@ void main() {
   });
 
   testWidgets('offline shows an error with a retry', (tester) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /models': (o) => throw connectionError(o),
       'GET /keys': (_) => <Object>[],
       'GET /bots': (_) => bots,
     });
-    await pumpControl(tester, const ModelsScreen(), companion: c);
+    await pumpControl(tester, const ModelsScreen(), backend: c);
 
     expect(find.text('claude-sonnet'), findsNothing);
     expect(find.text('Try again'), findsOneWidget);
@@ -315,7 +314,7 @@ void main() {
   testWidgets('lists local model servers once, and uses one for the default', (
     tester,
   ) async {
-    final c = companion(
+    final c = backend(
       more: {
         'GET /models': (_) => modelsJson(
           providers: [
@@ -356,7 +355,7 @@ void main() {
         'PUT /models/default': (_) => modelsJson(),
       },
     );
-    await pumpControl(tester, const ModelsScreen(), companion: c);
+    await pumpControl(tester, const ModelsScreen(), backend: c);
 
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('server-custom')),
@@ -394,8 +393,8 @@ void main() {
   });
 
   testWidgets('opens the form to add a server', (tester) async {
-    final c = companion(more: {'GET /models/endpoints': (_) => <Object>[]});
-    await pumpControl(tester, const ModelsScreen(), companion: c);
+    final c = backend(more: {'GET /models/endpoints': (_) => <Object>[]});
+    await pumpControl(tester, const ModelsScreen(), backend: c);
 
     await tester.scrollUntilVisible(find.text('Add local model server'), 200);
     await tester.tap(find.text('Add local model server'));

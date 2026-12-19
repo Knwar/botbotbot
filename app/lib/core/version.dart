@@ -1,5 +1,5 @@
 /// This app's version (keep in step with `version:` in pubspec.yaml; a test
-/// checks it). The companion's `minAppVersion` is compared with it.
+/// checks it). The `minAppVersion` in capabilities is compared with it.
 const appVersion = '0.0.1';
 
 /// The only `apiVersion` this app speaks (spec §8).
@@ -23,7 +23,7 @@ int compareVersions(String a, String b) {
 
 int _int(String s) => int.tryParse(s) ?? 0;
 
-/// Whether this app can talk to a companion with [apiVersion] and
+/// Whether this app can talk to a machine with [apiVersion] and
 /// [minAppVersion]: false means "update needed".
 bool isServerCompatible({
   required int apiVersion,

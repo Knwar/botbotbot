@@ -8,10 +8,10 @@ export 'exports.dart';
 
 final class CompanionApi {
   /// API title from info.title.
-  static const String title = "botbotbot companion";
+  static const String title = "botbotbot app";
 
   /// API version from info.version.
-  static const String apiVersion = "1.1.0";
+  static const String apiVersion = "2.0.0";
 
   /// Exact Swagger or OpenAPI version.
   static const String specVersion = "3.1.0";

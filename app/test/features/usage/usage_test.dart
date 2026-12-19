@@ -51,7 +51,7 @@ Map<String, Object?> usageJson({
 
 void main() {
   final today = DateTime.now();
-  late FakeCompanion companion;
+  late FakeBackend backend;
   late Map<String, Object?> answer;
 
   setUp(() {
@@ -121,21 +121,21 @@ void main() {
       ],
       unpriced: 104000,
     );
-    companion = FakeCompanion({
+    backend = FakeBackend({
       'GET /bots': (_) => bots,
       'GET /usage': (o) => {...answer, 'days': o.queryParameters['days']},
     });
   });
 
   Future<void> pump(WidgetTester tester, {String? botId}) =>
-      pumpControl(tester, UsageScreen(botId: botId), companion: companion);
+      pumpControl(tester, UsageScreen(botId: botId), backend: backend);
 
   testWidgets('totals, the estimate note, per bot and per model', (
     tester,
   ) async {
     await pump(tester);
 
-    expect(companion.callsTo('GET /usage').single.query, {'days': 30});
+    expect(backend.callsTo('GET /usage').single.query, {'days': 30});
     expect(find.text('1.2M'), findsOneWidget);
     expect(find.text('34K'), findsOneWidget);
     expect(find.text(r'$3.40'), findsOneWidget);
@@ -197,12 +197,12 @@ void main() {
 
     await tester.tap(find.text('24 hours'));
     await tester.pumpAndSettle();
-    expect(companion.callsTo('GET /usage').last.query, {'days': 1});
+    expect(backend.callsTo('GET /usage').last.query, {'days': 1});
     expect(find.byKey(const ValueKey('usage-chart')), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('bot-scout')));
     await tester.pumpAndSettle();
-    expect(companion.callsTo('GET /usage').last.query, {
+    expect(backend.callsTo('GET /usage').last.query, {
       'days': 1,
       'bot': 'scout',
     });
@@ -228,7 +228,7 @@ void main() {
     await pump(tester, botId: 'scout');
 
     expect(find.text('No usage in this period'), findsOneWidget);
-    expect(companion.callsTo('GET /usage').single.query['bot'], 'scout');
+    expect(backend.callsTo('GET /usage').single.query['bot'], 'scout');
   });
 
   test('bars fill days with no use, oldest first', () {

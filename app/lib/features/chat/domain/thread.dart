@@ -28,7 +28,7 @@ class RequestEntry extends ThreadEntry {
 /// Whether [item] belongs to the thread of [sessionId].
 ///
 /// A chat turn's items carry the run the turn is recorded under (Hermes's run
-/// ID, or the companion's `chat:<session>:<turn>` key, spec §8, ADR 8): they
+/// ID, or the `chat:<session>:<turn>` key of a chat turn, spec §8, ADR 8): they
 /// match a turn of this session by `runId` (an item's `promptId` tells its
 /// prompts apart within the run); when no turn row matches, the stored
 /// `sessionId`, or the key's session part, is the fallback.

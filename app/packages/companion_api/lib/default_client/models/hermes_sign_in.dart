@@ -8,7 +8,7 @@ import 'hermes_sign_in_providers_item.dart';
 part 'hermes_sign_in.freezed.dart';
 part 'hermes_sign_in.g.dart';
 
-/// Remote mode only (null when the companion runs its own Hermes).
+/// This phone's sign-in on the machine.
 @Freezed(fromJson: false, toJson: false)
 @JsonSerializable(
   explicitToJson: true,

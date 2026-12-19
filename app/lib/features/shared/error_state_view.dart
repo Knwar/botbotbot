@@ -1,8 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/remote/companion_gateway.dart'
-    show OfflineError, RejectedError;
+import '../../data/remote/app_gateway.dart' show OfflineError, RejectedError;
 import '../../data/remote/management.dart' show isManagementNotSetUp;
 import '../../l10n/gen/app_localizations.dart';
 

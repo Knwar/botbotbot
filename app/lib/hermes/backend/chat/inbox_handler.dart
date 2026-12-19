@@ -9,8 +9,8 @@ import 'chat_common.dart';
 // `clarify.respond`. Hermes keeps no history of answered ones, so only
 // open items are listed.
 
-/// Commands and words that make an approval high risk (the companion's
-/// list, `inbox/risk.ts`; it can only grow).
+/// Commands and words that make an approval high risk (it can
+/// only grow).
 final riskPatterns = [
   RegExp(r'\brm\s+-\w*[rf]', caseSensitive: false),
   RegExp(r'\bsudo\b', caseSensitive: false),

@@ -1,10 +1,5 @@
-import 'dart:async';
-
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/remote/providers.dart';
-import 'package:botbotbot/features/chat/presentation/chat_markdown.dart'
-    show linkLauncherProvider;
-import 'package:botbotbot/features/hermes/application/hermes_providers.dart';
 import 'package:botbotbot/features/hermes/presentation/your_hermes_screen.dart';
 import 'package:botbotbot/features/models/presentation/models_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +14,6 @@ const _checkIds = [
   'reachable',
   'web_access',
   'signed_in',
-  'api_server',
   'version',
   'approvals',
   'other_bots',
@@ -30,7 +24,6 @@ Map<String, Object?> connectionJson({
   Map<String, Object?>? signIn,
   Map<String, String> statuses = const {},
   Map<String, String> unavailable = const {},
-  bool shareEndpoints = false,
   List<Map<String, Object?>>? bots,
 }) => {
   'mode': mode,
@@ -83,10 +76,6 @@ Map<String, Object?> connectionJson({
       [
         {'id': 'default', 'ready': true, 'problem': null},
       ],
-  'consents': [
-    {'name': 'share_endpoints', 'granted': shareEndpoints},
-    {'name': 'mcp_sign_in_redirect', 'granted': false},
-  ],
 };
 
 Map<String, Object?> signedOut(String kind, {List<Object?>? providers}) => {
@@ -111,31 +100,19 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
 }
 
-/// A loopback listener that answers what the test says.
-class FakeRedirect implements LoopbackRedirect {
-  final done = Completer<Map<String, String>>();
-  bool closed = false;
-
-  @override
-  String get redirectUri => 'http://127.0.0.1:53682/callback';
-
-  @override
-  Future<Map<String, String>> get result => done.future;
-
-  @override
-  Future<void> close() async => closed = true;
-}
-
 void main() {
   testWidgets('a bundled Hermes: addresses and checks, no sign-in', (
     tester,
   ) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /hermes/connection': (_) => connectionJson(mode: 'bundled'),
     });
-    await pumpControl(tester, const YourHermesScreen(), companion: c);
+    await pumpControl(tester, const YourHermesScreen(), backend: c);
 
-    expect(find.textContaining('runs its own Hermes'), findsOneWidget);
+    expect(
+      find.textContaining("set up with botbotbot's deploy files"),
+      findsOneWidget,
+    );
     expect(find.text('http://studio.ts.net:8642'), findsOneWidget);
     expect(find.text('1.0.3 (tested)'), findsOneWidget);
     expect(find.text('SIGN-IN'), findsNothing);
@@ -148,12 +125,12 @@ void main() {
   testWidgets('a missing requirement says what to do; a fix asks first', (
     tester,
   ) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /hermes/connection': (_) =>
           connectionJson(statuses: {'approvals': 'warn', 'other_bots': 'warn'}),
       'POST /hermes/connection/fixes/approvals': (_) => {'restarting': false},
     });
-    await pumpControl(tester, const YourHermesScreen(), companion: c);
+    await pumpControl(tester, const YourHermesScreen(), backend: c);
 
     expect(
       find.textContaining('Bots run risky commands without asking'),
@@ -183,208 +160,46 @@ void main() {
   });
 
   testWidgets('no fixes are offered while signed out', (tester) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /hermes/connection': (_) => connectionJson(
         signIn: signedOut('password'),
         statuses: {'signed_in': 'missing', 'approvals': 'warn'},
       ),
     });
-    await pumpControl(tester, const YourHermesScreen(), companion: c);
+    await pumpControl(tester, const YourHermesScreen(), backend: c);
 
     expect(find.textContaining('Not signed in.'), findsOneWidget);
     expect(find.byKey(const ValueKey('fix-approvals')), findsNothing);
   });
 
-  testWidgets('signs in with a username and password', (tester) async {
-    var signedIn = false;
-    final c = FakeCompanion({
-      'GET /hermes/connection': (_) =>
-          connectionJson(signIn: signedIn ? null : signedOut('password')),
-      'POST /hermes/connection/sign-in': (_) {
-        signedIn = true;
-        return connectionJson();
-      },
-    });
-    await pumpControl(tester, const YourHermesScreen(), companion: c);
-
-    await tester.enterText(find.byKey(const ValueKey('hermes-user')), 'ada');
-    await tester.enterText(
-      find.byKey(const ValueKey('hermes-password')),
-      'correct horse',
-    );
-    await tester.tap(find.byKey(const ValueKey('hermes-password-sign-in')));
-    await tester.pumpAndSettle();
-
-    expect(c.callsTo('POST /hermes/connection/sign-in').single.body, {
-      'username': 'ada',
-      'password': 'correct horse',
-    });
-    expect(find.text('Signed in as ada'), findsOneWidget);
-    expect(find.text('Signed in to Hermes'), findsOneWidget);
-  });
-
-  testWidgets('signs in with a session token, and signs out after a confirm', (
+  testWidgets('shows who is signed in, and signs out after a confirm', (
     tester,
   ) async {
-    var signedIn = false;
-    final c = FakeCompanion({
-      'GET /hermes/connection': (_) => connectionJson(
-        signIn: signedIn
-            ? {...signedOut('token'), 'signedIn': true, 'user': null}
-            : signedOut('token'),
-      ),
-      'PUT /hermes/connection/token': (_) {
-        signedIn = true;
-        return connectionJson();
-      },
-      'DELETE /hermes/connection/sign-in': (_) {
-        signedIn = false;
-        return noContent();
-      },
+    final c = FakeBackend({
+      'GET /hermes/connection': (_) => connectionJson(),
+      'DELETE /hermes/connection/sign-in': (_) => noContent(),
     });
-    await pumpControl(tester, const YourHermesScreen(), companion: c);
+    await pumpControl(tester, const YourHermesScreen(), backend: c);
 
-    expect(find.text('Session token'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey('hermes-token')),
-      'session-token-0123456789abcdef',
-    );
-    await tester.tap(find.byKey(const ValueKey('hermes-token-sign-in')));
-    await tester.pumpAndSettle();
-    expect(c.callsTo('PUT /hermes/connection/token').single.body, {
-      'token': 'session-token-0123456789abcdef',
-    });
-    expect(find.text('Session token'), findsNothing);
-
+    expect(find.text('Signed in as ada'), findsOneWidget);
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
     expect(find.text('Sign out of Hermes?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(c.callsTo('DELETE /hermes/connection/sign-in'), isEmpty);
+
+    await tester.tap(find.text('Sign out'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out').last);
     await tester.pumpAndSettle();
     expect(c.callsTo('DELETE /hermes/connection/sign-in'), hasLength(1));
-    expect(find.text('Session token'), findsOneWidget);
   });
 
-  testWidgets('a token from the machine cannot be signed out here', (
+  testWidgets('features this Hermes lacks say why; bots not ready too', (
     tester,
   ) async {
-    final c = FakeCompanion({
-      'GET /hermes/connection': (_) => connectionJson(
-        signIn: {...signedOut('token'), 'signedIn': true, 'fromEnv': true},
-      ),
-    });
-    await pumpControl(tester, const YourHermesScreen(), companion: c);
-
-    expect(find.textContaining('HERMES_WEB_TOKEN'), findsOneWidget);
-    expect(find.text('Sign out'), findsNothing);
-  });
-
-  testWidgets('signs in through the browser with a loopback redirect', (
-    tester,
-  ) async {
-    final redirect = FakeRedirect();
-    final opened = <Uri>[];
-    var signedIn = false;
-    final c = FakeCompanion({
-      'GET /hermes/connection': (_) => connectionJson(
-        signIn: signedIn
-            ? {
-                ...signedOut('browser', providers: []),
-                'signedIn': true,
-                'user': 'oidc-user',
-              }
-            : signedOut(
-                'browser',
-                providers: [
-                  {
-                    'name': 'self-hosted',
-                    'displayName': 'Company SSO',
-                    'password': false,
-                  },
-                ],
-              ),
-      ),
-      'POST /hermes/connection/sign-in/browser': (_) => {
-        'authorizeUrl': 'https://hermes.ts.net/auth/native/authorize?state=s1',
-        'state': 's1',
-      },
-      'POST /hermes/connection/sign-in/browser/complete': (_) {
-        signedIn = true;
-        return connectionJson();
-      },
-    });
-    await pumpControl(
-      tester,
-      const YourHermesScreen(),
-      companion: c,
-      overrides: [
-        loopbackRedirectProvider.overrideWithValue((_) async => redirect),
-        linkLauncherProvider.overrideWithValue((uri) async {
-          opened.add(uri);
-          redirect.done.complete({'code': 'c1', 'state': 's1'});
-        }),
-      ],
-    );
-
-    await tester.tap(find.text('Sign in with Company SSO'));
-    await tester.pumpAndSettle();
-
-    expect(c.callsTo('POST /hermes/connection/sign-in/browser').single.body, {
-      'redirectUri': 'http://127.0.0.1:53682/callback',
-      'provider': 'self-hosted',
-    });
-    expect(opened.single.host, 'hermes.ts.net');
-    expect(
-      c.callsTo('POST /hermes/connection/sign-in/browser/complete').single.body,
-      {'code': 'c1', 'state': 's1'},
-    );
-    expect(redirect.closed, isTrue);
-    expect(find.text('Signed in as oidc-user'), findsOneWidget);
-  });
-
-  testWidgets('a browser answer for another sign-in is not redeemed', (
-    tester,
-  ) async {
-    final redirect = FakeRedirect();
-    final c = FakeCompanion({
-      'GET /hermes/connection': (_) => connectionJson(
-        signIn: signedOut(
-          'browser',
-          providers: [
-            {'name': 'nous', 'displayName': 'Nous', 'password': false},
-          ],
-        ),
-      ),
-      'POST /hermes/connection/sign-in/browser': (_) => {
-        'authorizeUrl': 'https://hermes.ts.net/auth/native/authorize',
-        'state': 's1',
-      },
-    });
-    await pumpControl(
-      tester,
-      const YourHermesScreen(),
-      companion: c,
-      overrides: [
-        loopbackRedirectProvider.overrideWithValue((_) async => redirect),
-        linkLauncherProvider.overrideWithValue((uri) async {
-          redirect.done.complete({'code': 'c1', 'state': 'other'});
-        }),
-      ],
-    );
-
-    await tester.tap(find.text('Sign in with Nous'));
-    await tester.pumpAndSettle();
-    expect(
-      c.callsTo('POST /hermes/connection/sign-in/browser/complete'),
-      isEmpty,
-    );
-    expect(find.text("The sign-in didn't finish. Try again."), findsOneWidget);
-  });
-
-  testWidgets('features this Hermes lacks say why; sharing needs a switch', (
-    tester,
-  ) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /hermes/connection': (_) => connectionJson(
         unavailable: {'tasks': 'this Hermes version does not have it'},
         bots: [
@@ -396,13 +211,8 @@ void main() {
           },
         ],
       ),
-      'PUT /hermes/connection/consents/share_endpoints': (_) => {
-        'consents': [
-          {'name': 'share_endpoints', 'granted': true},
-        ],
-      },
     });
-    await pumpControl(tester, const YourHermesScreen(), companion: c);
+    await pumpControl(tester, const YourHermesScreen(), backend: c);
 
     await tester.scrollUntilVisible(
       find.text('Not available: this Hermes version does not have it'),
@@ -412,68 +222,13 @@ void main() {
       find.text('research: waiting to read its API key'),
       200,
     );
-    await tester.scrollUntilVisible(
-      dsSwitch('Share local model servers with every bot'),
-      200,
-    );
-    expect(
-      switchOn(tester, 'Share local model servers with every bot'),
-      isFalse,
-    );
-    await tapVisible(
-      tester,
-      dsSwitch('Share local model servers with every bot'),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      c.callsTo('PUT /hermes/connection/consents/share_endpoints').single.body,
-      {'granted': true},
-    );
-  });
-
-  testWidgets('signing in to MCP servers from the phone needs its own switch', (
-    tester,
-  ) async {
-    final c = FakeCompanion({
-      'GET /hermes/connection': (_) => connectionJson(
-        unavailable: {'webhooks': 'this Hermes version does not have it'},
-      ),
-      'PUT /hermes/connection/consents/mcp_sign_in_redirect': (_) => {
-        'consents': [
-          {'name': 'share_endpoints', 'granted': false},
-          {'name': 'mcp_sign_in_redirect', 'granted': true},
-        ],
-      },
-    });
-    await pumpControl(tester, const YourHermesScreen(), companion: c);
-    // The newer screens' features are listed with the rest.
-    await tester.scrollUntilVisible(find.text('Webhooks'), 200);
-    expect(
-      find.text('Not available: this Hermes version does not have it'),
-      findsOneWidget,
-    );
-    const label = 'Sign in to MCP servers from this app';
-    await tester.scrollUntilVisible(dsSwitch(label), 200);
-    expect(switchOn(tester, label), isFalse);
-    await tapVisible(tester, dsSwitch(label));
-    await tester.pumpAndSettle();
-    expect(
-      c
-          .callsTo('PUT /hermes/connection/consents/mcp_sign_in_redirect')
-          .single
-          .body,
-      {'granted': true},
-    );
-    expect(
-      c.callsTo('PUT /hermes/connection/consents/share_endpoints'),
-      isEmpty,
-    );
+    expect(find.text('PERMISSIONS'), findsNothing);
   });
 
   testWidgets('Models hides local model servers when Hermes lacks them', (
     tester,
   ) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /models': (_) => {
         'default': {
           'provider': 'anthropic',
@@ -492,7 +247,7 @@ void main() {
     await pumpControl(
       tester,
       const ModelsScreen(),
-      companion: c,
+      backend: c,
       overrides: [
         capabilitiesProvider.overrideWith(
           (ref) async => const CapabilitiesDto(

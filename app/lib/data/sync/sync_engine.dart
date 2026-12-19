@@ -5,7 +5,7 @@ import 'dart:math';
 import '../attachments/attachment.dart';
 import '../attachments/attachment_files.dart';
 import '../db/app_database.dart';
-import '../remote/companion_gateway.dart';
+import '../remote/app_gateway.dart';
 import '../repositories/chat_repository.dart';
 import '../repositories/inbox_repository.dart';
 import '../repositories/messages_repository.dart';
@@ -16,7 +16,7 @@ import '../repositories/settings_repository.dart';
 import '../repositories/side_chats_repository.dart';
 import 'outbox.dart';
 
-/// Drains the outbox in order and keeps Drift in step with the companion
+/// Drains the outbox in order and keeps Drift in step with the machine
 /// (spec §8 "Data flow").
 ///
 /// The app calls [connect] when it is online and in the foreground, and
@@ -48,7 +48,7 @@ class SyncEngine {
     sideChats = SideChatsRepository(db);
   }
 
-  final CompanionGateway _gateway;
+  final AppGateway _gateway;
   final String _serverId;
   final RetryPolicy _policy;
   final DateTime Function() _now;
@@ -487,7 +487,7 @@ class SyncEngine {
   /// Stops the reply [runId] in [sessionId]. Queued messages wait (paused)
   /// until [resumeQueue]. A reply nobody reads from its stream (the stream
   /// was cut) ends as stopped at once; a live one ends when its stream says
-  /// so. Throws [RemoteError] when the companion refused or could not be
+  /// so. Throws [RemoteError] when Hermes refused or could not be
   /// reached (409 `run_not_started`: the turn has no Hermes run yet).
   Future<void> stopTurn({
     required String botId,
@@ -566,7 +566,7 @@ class SyncEngine {
   }
 
   /// Deletes a side chat on Hermes, then everything of it here. Its open
-  /// requests go from the inbox (the companion dismissed them). Throws
+  /// requests go from the inbox (Hermes dismissed them). Throws
   /// [RejectedError] with status 409 while the bot is replying in it.
   Future<void> deleteSideChat(String botId, String sessionId) async {
     await _gateway.deleteSession(botId, sessionId);
@@ -582,8 +582,8 @@ class SyncEngine {
   // Lost replies
 
   /// Finishes chat replies whose stream was cut (the app went to the
-  /// background mid-turn) from Hermes's transcript: the companion read each
-  /// turn to its end, so the answer is there once Hermes is done. Turns still
+  /// background mid-turn) from Hermes's transcript: Hermes runs each turn
+  /// to its end, so the answer is there once it is done. Turns still
   /// running are looked for again every [lostTurnPoll] while online; past
   /// [lostTurnMaxAge] they are marked interrupted. Concurrent calls coalesce.
   Future<void> recoverTurns() =>
@@ -897,15 +897,15 @@ class SyncEngine {
     if (!online) return;
     _events = _gateway
         .events(lastSeq: lastSeq)
-        .asyncMap(handleCompanionEvent)
+        .asyncMap(handleAppEvent)
         .listen(null, onError: _handleStreamError);
   }
 
   /// Applies one `/events` event, then stores its seq (so a crash before the
   /// store replays it, and every handler is idempotent).
-  Future<void> handleCompanionEvent(CompanionStreamEvent event) async {
+  Future<void> handleAppEvent(AppEvent event) async {
     switch (event) {
-      case CompanionReset():
+      case AppEventsReset():
         // The stored seq was pruned: forget it and redo step 2.
         await settings.clearLastSeq(_serverId);
         await refreshInbox();
@@ -913,7 +913,7 @@ class SyncEngine {
         // reset again: reopen it from the start. Not awaited: this runs
         // inside the subscription being replaced.
         if (online) unawaited(_subscribeEvents());
-      case CompanionEventMessage(:final seq, :final kind, :final payload):
+      case AppEventMessage(:final seq, :final kind, :final payload):
         final runId = payload['runId'] as String?;
         switch (kind) {
           case 'approval.requested' || 'clarify.requested':

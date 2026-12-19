@@ -71,6 +71,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
   final _username = TextEditingController();
   final _password = TextEditingController();
   final _token = TextEditingController();
+  final _addressFocus = FocusNode();
   bool _scan = false;
   bool _useToken = false;
   _Busy? _busy;
@@ -100,6 +101,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     _username.dispose();
     _password.dispose();
     _token.dispose();
+    _addressFocus.dispose();
     super.dispose();
   }
 
@@ -225,8 +227,17 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
   }
 
   /// Uses a machine added before; one whose sign-in ended is signed in to
-  /// again.
+  /// again. A companion machine from before is added again: its Hermes has
+  /// its own address, so the address field is where to start.
   Future<void> _useMachine(PairedMachine m) async {
+    if (m.companion) {
+      setState(() {
+        _scan = false;
+        _problem = null;
+      });
+      _addressFocus.requestFocus();
+      return;
+    }
     try {
       if (await ref.read(machineSwitcherProvider).activate(m.url)) {
         if (mounted) context.go(Routes.home);
@@ -413,6 +424,19 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
             ),
           ),
         ],
+        if (known.any((m) => m.companion)) ...[
+          const SizedBox(height: DsSpacing.m),
+          DsCard(
+            key: const ValueKey('companion-machines'),
+            tone: DsTone.warn,
+            child: ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.swap_horiz_rounded),
+              title: Text(l10n.hermesConnectCompanionTitle),
+              subtitle: Text(l10n.hermesConnectCompanionMessage),
+            ),
+          ),
+        ],
         if (known.isNotEmpty) ...[
           DsSectionLabel(l10n.controlConnectKnown),
           for (final m in known)
@@ -443,6 +467,7 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
     TextField(
       key: const ValueKey('hermes-address'),
       controller: _address,
+      focusNode: _addressFocus,
       keyboardType: TextInputType.url,
       autocorrect: false,
       style: DsTheme.mono(context, size: 14),
@@ -643,7 +668,8 @@ class _PairingScreenState extends ConsumerState<PairingScreen> {
 }
 
 /// A machine added before: used again with a tap when its sign-in still
-/// holds, signed in to again otherwise.
+/// holds, signed in to again otherwise. A companion machine from before is
+/// added again.
 class _KnownMachine extends ConsumerWidget {
   const _KnownMachine({
     required this.machine,
@@ -659,8 +685,10 @@ class _KnownMachine extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final p = DsPalette.of(context);
+    final companion = machine.companion;
     final signedIn =
-        ref.watch(machineSignedInProvider(machine.url)).value ?? true;
+        !companion &&
+        (ref.watch(machineSignedInProvider(machine.url)).value ?? true);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -691,6 +719,8 @@ class _KnownMachine extends ConsumerWidget {
                 Text(
                   active
                       ? l10n.controlMachineActive
+                      : companion
+                      ? l10n.controlMachineAddAgain
                       : signedIn
                       ? serverHost(machine.url)
                       : l10n.controlMachineSignedOut,
@@ -701,10 +731,13 @@ class _KnownMachine extends ConsumerWidget {
           ),
           if (!active)
             FilledButton(
+              key: ValueKey('known-${machine.url}'),
               style: FilledButton.styleFrom(minimumSize: const Size(64, 40)),
               onPressed: onUse,
               child: Text(
-                signedIn
+                companion
+                    ? l10n.controlConnectAddAgain
+                    : signedIn
                     ? l10n.controlConnectUse
                     : l10n.controlMachinePairAgain,
               ),

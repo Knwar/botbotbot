@@ -6,7 +6,7 @@ import 'package:workmanager/workmanager.dart';
 import '../../l10n/gen/app_localizations.dart';
 import '../db/app_database.dart';
 import '../db/open.dart';
-import '../remote/companion_gateway.dart';
+import '../remote/app_gateway.dart';
 import 'background_sync.dart';
 import 'local_notifier.dart';
 
@@ -18,9 +18,7 @@ const backgroundSyncFrequency = Duration(minutes: 15);
 /// Builds the network gateway inside the background isolate, from what is
 /// stored (server URL in Drift, token in secure storage). Returns null when
 /// the app is not paired. Supplied by `core/` networking.
-typedef BackgroundGatewayFactory = Future<CompanionGateway?> Function(
-  AppDatabase db,
-);
+typedef BackgroundGatewayFactory = Future<AppGateway?> Function(AppDatabase db);
 
 /// Registers the periodic task. [dispatcher] is the app's top-level
 /// `@pragma('vm:entry-point')` function that calls [runBackgroundSyncTasks].

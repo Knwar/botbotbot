@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/auth/device_session.dart';
 import '../core/flavor/flavor.dart';
-import '../core/sse/background_stream_guard.dart';
+import '../core/network/background_stream_guard.dart';
 import 'hermes_machine.dart';
 import 'socket/hermes_socket.dart';
 
 /// Which paired machines are Hermes machines (signed in directly), by
 /// address. Filled from `ServerStore` before `serverUrlProvider` gives its
-/// first address, so a synchronous provider (`companionDioProvider`) can ask.
+/// first address, so a synchronous provider (`apiDioProvider`) can ask.
 class HermesMachineRegistry {
   final _addresses = <String>{};
 

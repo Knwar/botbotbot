@@ -64,9 +64,9 @@ class const Usage({
 
   factory Usage.fromJson(Map<String, Object?> json) => _$UsageFromJson(json);
 
-  static int _read_days(Object? value) => _readJsonInteger(value);
+  static int _read_days(Object? value) => value as int;
   static Object? _write_days(int value) => value;
-  static int _read_unpricedTokens(Object? value) => _readJsonInteger(value);
+  static int _read_unpricedTokens(Object? value) => value as int;
   static Object? _write_unpricedTokens(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -79,14 +79,4 @@ class const Usage({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$UsageToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

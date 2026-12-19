@@ -52,10 +52,10 @@ final _models = {
 };
 
 void main() {
-  late FakeCompanion server;
+  late FakeBackend server;
 
   setUp(() {
-    server = FakeCompanion({
+    server = FakeBackend({
       'GET /bots': (_) => [botJson()],
       'POST /bots/default/tasks': (_) => taskJson(id: 'j9'),
       'GET /bots/default/tasks/j1': (_) => taskJson(
@@ -110,7 +110,7 @@ void main() {
     await tester.tap(save);
     await tester.pumpAndSettle();
 
-    final body = FakeCompanion.body(
+    final body = FakeBackend.body(
       server.sent('POST /bots/default/tasks').single,
     );
     expect(body, {
@@ -136,7 +136,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('task-save')));
     await tester.pumpAndSettle();
 
-    final body = FakeCompanion.body(
+    final body = FakeBackend.body(
       server.sent('POST /bots/default/tasks').single,
     );
     expect(body['schedule'], '60m');
@@ -161,7 +161,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      FakeCompanion.body(
+      FakeBackend.body(
         server.sent('POST /bots/default/tasks').single,
       )['schedule'],
       'every blue moon',
@@ -196,7 +196,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('task-save')));
     await tester.pumpAndSettle();
 
-    final body = FakeCompanion.body(
+    final body = FakeBackend.body(
       server.sent('PATCH /bots/default/tasks/j1').single,
     );
     expect(body['schedule'], 'every 3h');

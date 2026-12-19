@@ -15,31 +15,30 @@ Map<String, Object?> file(
   List<Map<String, Object?>> issues = const [],
 }) => {'bot': bot, 'yaml': text, 'maskedSecrets': 1, 'issues': issues};
 
-FakeCompanion companion({Map<String, Answer> more = const {}}) =>
-    FakeCompanion({
-      'GET /bots': (_) => bots,
-      'GET /machine': (_) => machineJson(),
-      'GET /config-file': (o) => o.queryParameters['bot'] == 'scout'
-          ? file('scout', 'model:\n  default: claude-haiku\n')
-          : file(
-              'default',
-              yaml,
-              issues: [
-                {
-                  'severity': 'warning',
-                  'message': 'toolsets is empty',
-                  'hint': null,
-                },
-              ],
-            ),
-      ...more,
-    });
+FakeBackend backend({Map<String, Answer> more = const {}}) => FakeBackend({
+  'GET /bots': (_) => bots,
+  'GET /machine': (_) => machineJson(),
+  'GET /config-file': (o) => o.queryParameters['bot'] == 'scout'
+      ? file('scout', 'model:\n  default: claude-haiku\n')
+      : file(
+          'default',
+          yaml,
+          issues: [
+            {
+              'severity': 'warning',
+              'message': 'toolsets is empty',
+              'hint': null,
+            },
+          ],
+        ),
+  ...more,
+});
 
 Finder get editor => find.byKey(const ValueKey('config-editor'));
 
 void main() {
   testWidgets('shows the file, its problems and the notes', (tester) async {
-    await pumpControl(tester, const ConfigScreen(), companion: companion());
+    await pumpControl(tester, const ConfigScreen(), backend: backend());
 
     expect(find.text('on mac-mini'), findsOneWidget);
     expect(tester.widget<TextField>(editor).controller!.text, yaml);
@@ -58,7 +57,7 @@ void main() {
   });
 
   testWidgets('saves the edited text, restarting when asked', (tester) async {
-    final c = companion(
+    final c = backend(
       more: {
         'PUT /config-file': (o) => {
           ...file('default', (o.data as Map)['yaml'] as String),
@@ -67,7 +66,7 @@ void main() {
         'POST /machine/gateway/restart': (_) => {'accepted': true},
       },
     );
-    await pumpControl(tester, const ConfigScreen(), companion: c);
+    await pumpControl(tester, const ConfigScreen(), backend: c);
 
     await tester.enterText(editor, '$yaml# more\n');
     await tester.pumpAndSettle();
@@ -91,13 +90,13 @@ void main() {
   });
 
   testWidgets('invalid YAML shows why and keeps the edit', (tester) async {
-    final c = companion(
+    final c = backend(
       more: {
         'PUT /config-file': (_) =>
             problem(422, 'invalid_yaml', detail: 'line 2: bad indent'),
       },
     );
-    await pumpControl(tester, const ConfigScreen(), companion: c);
+    await pumpControl(tester, const ConfigScreen(), backend: c);
 
     await tester.enterText(editor, 'model:\n default: [\n');
     await tester.pumpAndSettle();
@@ -116,7 +115,7 @@ void main() {
   });
 
   testWidgets('restores an earlier version into the editor', (tester) async {
-    final c = companion(
+    final c = backend(
       more: {
         'GET /config-file/revisions': (_) => [
           {'id': 7, 'savedAt': '2026-12-01T10:00:00Z', 'size': 42},
@@ -129,7 +128,7 @@ void main() {
         },
       },
     );
-    await pumpControl(tester, const ConfigScreen(), companion: c);
+    await pumpControl(tester, const ConfigScreen(), backend: c);
 
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
@@ -149,7 +148,7 @@ void main() {
   });
 
   testWidgets('switching bots with unsaved edits asks first', (tester) async {
-    await pumpControl(tester, const ConfigScreen(), companion: companion());
+    await pumpControl(tester, const ConfigScreen(), backend: backend());
 
     await tester.enterText(editor, 'edited: true\n');
     await tester.pumpAndSettle();
@@ -181,7 +180,7 @@ void main() {
           ),
         ),
       ),
-      companion: companion(),
+      backend: backend(),
       routes: [
         GoRoute(
           path: '/config',
@@ -204,10 +203,10 @@ void main() {
   });
 
   testWidgets('a file that does not load offers a retry', (tester) async {
-    final c = companion(
+    final c = backend(
       more: {'GET /config-file': (_) => problem(500, 'internal')},
     );
-    await pumpControl(tester, const ConfigScreen(), companion: c);
+    await pumpControl(tester, const ConfigScreen(), backend: c);
     expect(editor, findsNothing);
     expect(find.text('Try again'), findsOneWidget);
   });

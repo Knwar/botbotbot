@@ -1,6 +1,6 @@
 import 'package:botbotbot/data/db/app_database.dart';
 import 'package:botbotbot/data/providers.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/remote/providers.dart';
 import 'package:botbotbot/data/sync/sync_engine.dart';
 import 'package:botbotbot/features/tasks/presentation/task_thread_screen.dart';
@@ -54,7 +54,7 @@ Future<void> _settle(WidgetTester tester) async {
 void main() {
   final now = DateTime.now();
   final tomorrow8 = DateTime(now.year, now.month, now.day + 1, 8);
-  late FakeCompanion server;
+  late FakeBackend server;
   late Map<String, Object?> task;
   late List<Map<String, Object?>> runs;
 
@@ -78,13 +78,13 @@ void main() {
         status: 'silent',
       ),
     ];
-    server = FakeCompanion({
+    server = FakeBackend({
       'GET /bots': (_) => [botJson()],
       'GET /bots/default/tasks/j1': (_) => task,
       'GET /bots/default/tasks/j1/runs': (_) => runs,
       'POST /bots/default/tasks/j1/run': (_) => task,
       'PATCH /bots/default/tasks/j1': (RequestOptions o) {
-        final b = FakeCompanion.body(o);
+        final b = FakeBackend.body(o);
         task = {...task, ...b, if (b['enabled'] == false) 'state': 'paused'};
         return task;
       },
@@ -143,7 +143,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('task-pause')));
     await tester.pumpAndSettle();
     expect(
-      FakeCompanion.body(server.sent('PATCH /bots/default/tasks/j1').single),
+      FakeBackend.body(server.sent('PATCH /bots/default/tasks/j1').single),
       {'enabled': false},
     );
     expect(find.text('Resume'), findsOneWidget);
@@ -272,7 +272,7 @@ void main() {
 
       expect(gateway.calls, contains('createSession:default'));
       expect(
-        FakeCompanion.body(server.sent('PATCH /bots/default/tasks/j1').single),
+        FakeBackend.body(server.sent('PATCH /bots/default/tasks/j1').single),
         {'chatSessionId': 'new'},
       );
       final sent = await tester.runAsync(

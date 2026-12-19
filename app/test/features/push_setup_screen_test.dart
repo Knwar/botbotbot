@@ -17,8 +17,6 @@ class _Notifier implements PushNotifier {
   @override
   Future<void> requestPermission() async {}
   @override
-  Future<void> showItem(PushPayload push) async {}
-  @override
   Future<void> showTest() async {}
   @override
   Future<void> showHermes(HermesPushMessage push) async {}
@@ -57,8 +55,6 @@ class _Transport implements PushTransport {
 class _Api implements PushApi {
   final testIds = <String>[];
   @override
-  Future<void> ack(String msgId) async {}
-  @override
   Future<void> register(String endpoint, {webpushKeys}) async {}
   @override
   Future<String> sendTest() async => 'test1';
@@ -88,6 +84,16 @@ void main() {
       transport: transport,
       api: _Api.new,
       notifier: _Notifier(),
+      // Stands in for opening a sealed Hermes push.
+      hermes: (bytes) async => String.fromCharCodes(bytes) == 'test:test1'
+          ? const HermesPushMessage(
+              kind: HermesPushKind.test,
+              address: 'https://h.example.com',
+              bot: 'default',
+              opened: true,
+              requestId: 'test1',
+            )
+          : null,
     );
     await tester.pumpWidget(_app(service));
     await tester.pump();
@@ -106,9 +112,7 @@ void main() {
     await tester.pump();
     expect(find.text('Waiting for it to arrive...'), findsOneWidget);
 
-    transport.events!.onMessage(
-      Uint8List.fromList('{"v":1,"msgId":"test1","kind":"test"}'.codeUnits),
-    );
+    transport.events!.onMessage(Uint8List.fromList('test:test1'.codeUnits));
     await tester.pump();
     await tester.pump();
     expect(find.text('Test notification received'), findsOneWidget);

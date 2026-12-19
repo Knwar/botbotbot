@@ -1,5 +1,5 @@
 import '../../../data/db/app_database.dart';
-import '../../../data/remote/companion_gateway.dart';
+import '../../../data/remote/app_gateway.dart';
 import '../../../data/repositories/inbox_repository.dart';
 
 /// What the user can do with an inbox item. Answers go to the outbox through
@@ -9,7 +9,7 @@ class InboxActions {
   InboxActions({required this.inbox, required this.gateway, this.runAsTask});
 
   final InboxRepository inbox;
-  final CompanionGateway gateway;
+  final AppGateway gateway;
 
   /// Starts an unanswerable request as a task (spec §6 "Run as task").
   final Future<void> Function(InboxItem item)? runAsTask;

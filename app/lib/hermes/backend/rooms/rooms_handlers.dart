@@ -7,7 +7,7 @@ import '../tasks/hermes_json.dart';
 import '../tasks/tasks_handlers.dart' show knownBots;
 
 /// Rooms are Hermes's hosted group chats (2 to 6 bots and you), over the
-/// socket's `groups.*` methods (as the companion did). Hermes sends no event
+/// socket's `groups.*` methods. Hermes sends no event
 /// with the message itself: `groups.changed` says a room moved, and the app
 /// reads the log again from its last `seq`.
 const roomHandlers = <String, HermesHandler>{

@@ -2,8 +2,7 @@ import 'dart:convert';
 
 import 'package:botbotbot/core/auth/device_token_store.dart';
 import 'package:botbotbot/data/db/app_database.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
-import 'package:botbotbot/data/remote/dio_companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/repositories/messages_repository.dart';
 import 'package:botbotbot/data/sync/sync_engine.dart';
 import 'package:botbotbot/hermes/chat/hermes_chat.dart';
@@ -47,7 +46,7 @@ void main() {
     );
     dio = Dio(BaseOptions(baseUrl: server.address))
       ..httpClientAdapter = machine.adapter;
-    gateway = HermesChatGateway(machine.context, DioCompanionGateway(dio));
+    gateway = HermesChatGateway(machine.context, dio);
     api = CompanionApi(dio).api;
   });
 
@@ -268,10 +267,10 @@ void main() {
 
     test('events() says when the inbox changed', () async {
       final sid = await newChat();
-      final seen = <CompanionEventMessage>[];
+      final seen = <AppEventMessage>[];
       final sub = gateway
           .events(lastSeq: 7)
-          .listen((e) => seen.add(e as CompanionEventMessage));
+          .listen((e) => seen.add(e as AppEventMessage));
       await gateway.sendChatMessage(
         botId: 'default',
         sessionId: sid,
@@ -684,7 +683,7 @@ void main() {
         ..httpClientAdapter = machine2.adapter;
       final engine2 = SyncEngine(
         db: db,
-        gateway: HermesChatGateway(machine2.context, DioCompanionGateway(dio2)),
+        gateway: HermesChatGateway(machine2.context, dio2),
         serverId: 's1',
       );
       addTearDown(engine2.disconnect);

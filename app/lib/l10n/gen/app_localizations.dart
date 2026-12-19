@@ -100,7 +100,7 @@ abstract class AppLocalizations {
   /// **'botbotbot'**
   String get appTitle;
 
-  /// Home screen, before the app is paired with a companion server.
+  /// Home screen, before the app has a Hermes machine or a bot.
   ///
   /// In en, this message translates to:
   /// **'No bot yet'**
@@ -153,12 +153,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The camera is not available. Allow camera access, or enter the code by hand.'**
   String get pairingCameraUnavailable;
-
-  /// Field label: the companion server's web address. It also accepts the whole pairing link.
-  ///
-  /// In en, this message translates to:
-  /// **'Server address'**
-  String get pairingUrlLabel;
 
   /// Field label: the one-time pairing code.
   ///
@@ -268,7 +262,7 @@ abstract class AppLocalizations {
   /// **'{minVersion, select, none{This server needs a newer version of the app. Update the app and pair again.} other{This server needs app version {minVersion} or newer. Update the app and pair again.}}'**
   String pairingUpdateMessage(String minVersion);
 
-  /// Settings row label: the companion server this phone is paired with.
+  /// Settings row label: the Hermes machine this phone uses.
   ///
   /// In en, this message translates to:
   /// **'Server'**
@@ -292,77 +286,11 @@ abstract class AppLocalizations {
   /// **'This phone'**
   String get devicesThisPhone;
 
-  /// Marks a device the server no longer accepts.
-  ///
-  /// In en, this message translates to:
-  /// **'Revoked'**
-  String get devicesRevoked;
-
-  /// A device that has not contacted the server yet.
-  ///
-  /// In en, this message translates to:
-  /// **'Never seen'**
-  String get devicesNeverSeen;
-
-  /// When a device last contacted the server.
-  ///
-  /// In en, this message translates to:
-  /// **'Last seen {when}'**
-  String devicesLastSeen(DateTime when);
-
-  /// Second line of a device row: its platform and when it was last seen.
-  ///
-  /// In en, this message translates to:
-  /// **'{platform} · {seen}'**
-  String devicesDeviceLine(String platform, String seen);
-
-  /// Button and menu item that removes a device's access.
-  ///
-  /// In en, this message translates to:
-  /// **'Revoke'**
-  String get devicesRevoke;
-
-  /// Confirm dialog title for revoking a device.
-  ///
-  /// In en, this message translates to:
-  /// **'Revoke {name}?'**
-  String devicesRevokeTitle(String name);
-
-  /// Confirm dialog text for revoking another device.
-  ///
-  /// In en, this message translates to:
-  /// **'It is signed out at once and has to pair again.'**
-  String get devicesRevokeMessage;
-
-  /// Confirm dialog text for revoking this phone itself.
-  ///
-  /// In en, this message translates to:
-  /// **'This phone is signed out and goes back to pairing.'**
-  String get devicesRevokeSelfMessage;
-
   /// Button that closes the revoke confirmation without revoking.
   ///
   /// In en, this message translates to:
   /// **'Cancel'**
   String get devicesCancel;
-
-  /// Message when revoking a device failed.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not revoke the device. Try again.'**
-  String get devicesRevokeFailed;
-
-  /// Empty state of the device list.
-  ///
-  /// In en, this message translates to:
-  /// **'No devices'**
-  String get devicesEmptyTitle;
-
-  /// Empty state text of the device list.
-  ///
-  /// In en, this message translates to:
-  /// **'Paired phones show up here.'**
-  String get devicesEmptyMessage;
 
   /// App bar title of the settings screen, and the tooltip of the settings button.
   ///
@@ -1168,7 +1096,7 @@ abstract class AppLocalizations {
   /// **'Scan a code instead'**
   String get pairingScanInstead;
 
-  /// Error state when the companion has no Hermes management (HERMES_DASHBOARD_TOKEN unset).
+  /// Error state when Hermes on this machine does not allow managing it from the app.
   ///
   /// In en, this message translates to:
   /// **'Management is off on this machine'**
@@ -2422,13 +2350,7 @@ abstract class AppLocalizations {
   /// **'Use'**
   String get controlConnectUse;
 
-  /// Label of the field for the companion server address.
-  ///
-  /// In en, this message translates to:
-  /// **'Companion address'**
-  String get controlConnectAddress;
-
-  /// Example address in the companion address field. A host name; keep as is.
+  /// Example address in the Hermes address field. A host name; keep as is.
   ///
   /// In en, this message translates to:
   /// **'hermes.your-tailnet.ts.net'**
@@ -2463,12 +2385,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Setting up'**
   String get controlConnectGuideTitle;
-
-  /// First paragraph of the setup guide sheet.
-  ///
-  /// In en, this message translates to:
-  /// **'Run Hermes and the botbotbot companion on a machine you own (see the project README). Then pair this phone with it.'**
-  String get controlConnectGuideBody;
 
   /// Label of the default model card.
   ///
@@ -4414,7 +4330,7 @@ abstract class AppLocalizations {
   /// **'This server is no longer on the machine.'**
   String get controlServerGone;
 
-  /// Settings row that opens the Your Hermes screen (the Hermes the companion uses).
+  /// Settings row that opens the Your Hermes screen (the Hermes machine this phone uses).
   ///
   /// In en, this message translates to:
   /// **'Your Hermes'**
@@ -4432,31 +4348,31 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 thing to fix} other{{count} things to fix}}'**
   String hermesSettingsToFix(int count);
 
-  /// Value of the Your Hermes settings row when the companion is not signed in to Hermes.
+  /// Value of the Your Hermes settings row when this phone is not signed in to Hermes.
   ///
   /// In en, this message translates to:
   /// **'Sign in needed'**
   String get hermesSettingsSignIn;
 
-  /// Title of the screen about the Hermes the companion uses.
+  /// Title of the screen about the Hermes machine this phone uses.
   ///
   /// In en, this message translates to:
   /// **'Your Hermes'**
   String get hermesTitle;
 
-  /// Intro of Your Hermes when the companion runs its own (bundled) Hermes.
+  /// Intro of Your Hermes when Hermes was set up with botbotbot's own deploy files.
   ///
   /// In en, this message translates to:
-  /// **'This machine runs its own Hermes, set up together with the companion. Its settings are in deploy/hermes on the machine.'**
+  /// **'This machine runs Hermes set up with botbotbot\'s deploy files. Its settings are in deploy/hermes on the machine.'**
   String get hermesModeBundled;
 
-  /// Intro of Your Hermes when the companion uses an existing Hermes.
+  /// Intro of Your Hermes for a Hermes the user already runs.
   ///
   /// In en, this message translates to:
-  /// **'The companion uses a Hermes you already run. It changes Hermes\'s settings only when you confirm it here.'**
+  /// **'The app talks to this Hermes directly. It changes Hermes\'s settings only when you confirm it here.'**
   String get hermesModeRemote;
 
-  /// Section label: the addresses of Hermes the companion uses.
+  /// Section label: the addresses of the Hermes this phone uses.
   ///
   /// In en, this message translates to:
   /// **'Addresses'**
@@ -4480,49 +4396,43 @@ abstract class AppLocalizations {
   /// **'Version'**
   String get hermesVersion;
 
-  /// Hermes's version and how it compares with what the companion was tested with.
+  /// Hermes's version and how it compares with what the app was tested with.
   ///
   /// In en, this message translates to:
   /// **'{version} ({standing, select, tested{tested} newer{newer than tested} untested_older{older than tested} older{too old} other{not compared}})'**
   String hermesVersionValue(String version, String standing);
 
-  /// Value of a row whose value the companion has not found out yet.
+  /// Value of a row whose value the app has not found out yet.
   ///
   /// In en, this message translates to:
   /// **'Not known yet'**
   String get hermesNotKnown;
 
-  /// Section label: how the companion signs in to Hermes.
+  /// Section label: this phone's sign-in to Hermes.
   ///
   /// In en, this message translates to:
   /// **'Sign-in'**
   String get hermesSignInSection;
 
-  /// The companion is signed in to Hermes as this user.
+  /// This phone is signed in to Hermes as this user.
   ///
   /// In en, this message translates to:
   /// **'Signed in as {user}'**
   String hermesSignedInAs(String user);
 
-  /// The companion is signed in to Hermes (user not known).
+  /// This phone is signed in to Hermes (user not known).
   ///
   /// In en, this message translates to:
   /// **'Signed in'**
   String get hermesSignedIn;
 
-  /// The companion signs in with a token from its own settings file.
+  /// Shown when this phone is not signed in to Hermes.
   ///
   /// In en, this message translates to:
-  /// **'Signed in with the session token set on the machine (HERMES_WEB_TOKEN).'**
-  String get hermesSignedInFromEnv;
-
-  /// Shown when the companion is not signed in to Hermes.
-  ///
-  /// In en, this message translates to:
-  /// **'Not signed in. Until you sign in, only the main bot can chat, and bots, tasks and models can\'t be managed.'**
+  /// **'Not signed in. Sign in again to chat with your bots and manage them.'**
   String get hermesSignedOut;
 
-  /// Button: the companion forgets its sign-in to Hermes.
+  /// Button: this phone forgets its sign-in to Hermes.
   ///
   /// In en, this message translates to:
   /// **'Sign out'**
@@ -4537,103 +4447,19 @@ abstract class AppLocalizations {
   /// Message of the dialog that confirms signing out of Hermes.
   ///
   /// In en, this message translates to:
-  /// **'The companion forgets its sign-in. Other bots and management stop working until you sign in again.'**
+  /// **'This phone forgets its sign-in to Hermes. Sign in again to use this machine.'**
   String get hermesSignOutMessage;
 
-  /// Field label: Hermes's session token.
-  ///
-  /// In en, this message translates to:
-  /// **'Session token'**
-  String get hermesTokenLabel;
-
-  /// Help under the session token field: where to find it.
-  ///
-  /// In en, this message translates to:
-  /// **'HERMES_DASHBOARD_SESSION_TOKEN from your Hermes\'s .env file.'**
-  String get hermesTokenHelp;
-
-  /// Field label: username for Hermes's sign-in.
-  ///
-  /// In en, this message translates to:
-  /// **'Username'**
-  String get hermesUsername;
-
-  /// Field label: password for Hermes's sign-in.
-  ///
-  /// In en, this message translates to:
-  /// **'Password'**
-  String get hermesPassword;
-
-  /// Help under the username and password fields.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Hermes\'s own sign-in. The password is used once and not kept; the companion keeps Hermes\'s sign-in, encrypted.'**
-  String get hermesPasswordHelp;
-
-  /// Label of the choice of Hermes sign-in method.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in with'**
-  String get hermesProvider;
-
-  /// Button that signs the companion in to Hermes.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in'**
-  String get hermesSignInButton;
-
-  /// Button that opens Hermes's sign-in page in the browser for this provider.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in with {provider}'**
-  String hermesBrowserButton(String provider);
-
-  /// Help next to the browser sign-in button.
-  ///
-  /// In en, this message translates to:
-  /// **'Opens your Hermes\'s sign-in page in the browser. When it says you\'re done, come back here.'**
-  String get hermesBrowserHelp;
-
-  /// Shown while the app waits for the browser sign-in to finish.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for the browser…'**
-  String get hermesBrowserWaiting;
-
-  /// Text of the page the browser shows when the Hermes sign-in has finished.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in. You can go back to the app.'**
-  String get hermesBrowserDonePage;
-
-  /// Shown when the browser sign-in did not come back in time or was cancelled.
-  ///
-  /// In en, this message translates to:
-  /// **'The sign-in didn\'t finish. Try again.'**
-  String get hermesBrowserFailed;
-
-  /// Shown when browser sign-in is chosen but Hermes offers no browser providers.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Hermes offers no sign-in page. Set HERMES_AUTH to token or password on the machine.'**
-  String get hermesNoBrowserSignIn;
-
-  /// Snackbar after signing in to Hermes.
-  ///
-  /// In en, this message translates to:
-  /// **'Signed in to Hermes'**
-  String get hermesSignedInDone;
-
-  /// Section label: what the companion needs of Hermes.
+  /// Section label: what the app needs of Hermes.
   ///
   /// In en, this message translates to:
   /// **'Requirements'**
   String get hermesChecksSection;
 
-  /// Name of one requirement the companion checks on Hermes.
+  /// Name of one requirement the app checks on Hermes.
   ///
   /// In en, this message translates to:
-  /// **'{id, select, reachable{Hermes answers} web_access{Web Access is on} signed_in{Signed in} api_server{API server is on} version{Supported version} approvals{Asks before risky commands} other_bots{Every bot is served} other{Requirement}}'**
+  /// **'{id, select, reachable{Hermes answers} web_access{Web Access is on} signed_in{Signed in} version{Supported version} approvals{Asks before risky commands} other_bots{Every bot is served} other{Requirement}}'**
   String hermesCheckTitle(String id);
 
   /// Result of one requirement check.
@@ -4645,13 +4471,13 @@ abstract class AppLocalizations {
   /// How to fix a requirement that is missing, in plain words.
   ///
   /// In en, this message translates to:
-  /// **'{id, select, reachable{The companion can\'t reach Hermes at this address. Check that Hermes is running, that HERMES_WEB_URL is right, and that no firewall blocks the port.} web_access{Turn on Web Access in Hermes\'s config.yaml (webapp: enabled: true, host: 0.0.0.0, port: 9120) with a sign-in, then restart Hermes.} signed_in{Sign in above. The session token, or a username and password, come from whoever set up Hermes.} api_server{Set API_SERVER_KEY and API_SERVER_HOST=0.0.0.0 in Hermes\'s .env and restart it, or turn it on below.} version{Update Hermes. The companion needs Hermes 1.0.3 or later.} approvals{Bots run risky commands without asking. Set approvals.mode to manual or smart in Hermes\'s config.yaml, or change it below.} other_bots{Only the main bot is served to apps. Turn on gateway.multiplex_profiles in Hermes\'s config.yaml, or change it below.} other{}}'**
+  /// **'{id, select, reachable{The app can\'t reach Hermes at this address. Check that Hermes is running, that Web Access is on, and that no firewall blocks the port.} web_access{Turn on Web Access in Hermes\'s config.yaml (webapp: enabled: true, host: 0.0.0.0, port: 9120) with a sign-in, then restart Hermes.} signed_in{Sign in again. The access token, or a username and password, come from whoever set up Hermes.} version{Update Hermes. The app needs Hermes 1.0.3 or later.} approvals{Bots run risky commands without asking. Set approvals.mode to manual or smart in Hermes\'s config.yaml, or change it below.} other_bots{Only the main bot is served to apps. Turn on gateway.multiplex_profiles in Hermes\'s config.yaml, or change it below.} other{}}'**
   String hermesCheckFix(String id);
 
   /// Note when Hermes's version is newer than tested.
   ///
   /// In en, this message translates to:
-  /// **'This Hermes is newer than the companion was tested with. What it reports works; anything it lacks is listed under What works.'**
+  /// **'This Hermes is newer than the app was tested with. What it reports works; anything it lacks is listed under What works.'**
   String get hermesCheckVersionNewer;
 
   /// What the check found (Hermes's words or a short fact).
@@ -4696,24 +4522,6 @@ abstract class AppLocalizations {
   /// **'Turns on gateway.multiplex_profiles in your Hermes\'s config.yaml and restarts its gateway. Chats running now stop.'**
   String get hermesFixMultiplexMessage;
 
-  /// Button: turn on Hermes's API server.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on'**
-  String get hermesFixApiServer;
-
-  /// Title of the dialog that confirms turning on Hermes's API server.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn on the API server?'**
-  String get hermesFixApiServerTitle;
-
-  /// Message of the dialog that confirms turning on Hermes's API server.
-  ///
-  /// In en, this message translates to:
-  /// **'Writes a new API_SERVER_KEY and API_SERVER_HOST=0.0.0.0 to your Hermes\'s .env and restarts its gateway. Other apps that use the old key need the new one.'**
-  String get hermesFixApiServerMessage;
-
   /// Confirm button of a dialog that changes a setting of Hermes.
   ///
   /// In en, this message translates to:
@@ -4756,7 +4564,7 @@ abstract class AppLocalizations {
   /// **'Available'**
   String get hermesFeatureOn;
 
-  /// A feature this Hermes lacks, and why (Hermes's or the companion's words).
+  /// A feature this Hermes lacks, and why (Hermes's or the app's words).
   ///
   /// In en, this message translates to:
   /// **'Not available: {reason}'**
@@ -4768,53 +4576,23 @@ abstract class AppLocalizations {
   /// **'Not available'**
   String get hermesFeatureOffShort;
 
-  /// Section label: the bots on this Hermes and whether the companion can reach them.
+  /// Section label: the bots on this Hermes and whether the app can reach them.
   ///
   /// In en, this message translates to:
   /// **'Bots'**
   String get hermesBotsSection;
 
-  /// A bot the companion can reach.
+  /// A bot the app can reach.
   ///
   /// In en, this message translates to:
   /// **'Ready'**
   String get hermesBotReady;
 
-  /// A bot the companion cannot reach yet, without a reason.
+  /// A bot the app cannot reach yet, without a reason.
   ///
   /// In en, this message translates to:
   /// **'Not reachable yet'**
   String get hermesBotNotReady;
-
-  /// Section label: changes the companion may make to Hermes.
-  ///
-  /// In en, this message translates to:
-  /// **'Permissions'**
-  String get hermesPermissionsSection;
-
-  /// Switch: allow the companion to add local model servers to every bot.
-  ///
-  /// In en, this message translates to:
-  /// **'Share local model servers with every bot'**
-  String get hermesShareEndpoints;
-
-  /// Explains the share local model servers switch.
-  ///
-  /// In en, this message translates to:
-  /// **'On: a model server you add in this app goes to every bot on your Hermes, with its key, and new bots get the servers of the bot they start from. Off: it goes to the main bot only.'**
-  String get hermesShareEndpointsHelp;
-
-  /// Switch: allow the companion to change an MCP server's sign-in return address in the user's Hermes.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to MCP servers from this app'**
-  String get hermesMcpRedirect;
-
-  /// Explains the MCP sign-in switch.
-  ///
-  /// In en, this message translates to:
-  /// **'On: signing in to an MCP server from this app points that server\'s sign-in return address in your Hermes at the companion, so your phone can finish the sign-in. Off: your Hermes is left as it is; sign in to those servers from Hermes itself.'**
-  String get hermesMcpRedirectHelp;
 
   /// Shown in place of a section whose feature this Hermes lacks.
   ///
@@ -8613,6 +8391,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t sign out. Try again.'**
   String get devicesHermesSignOutFailed;
+
+  /// Machines and the add-a-machine screen: the status of a machine saved by an older app (set up with the old companion server), which has to be added again as a Hermes machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it again: the app now connects to Hermes directly'**
+  String get controlMachineAddAgain;
+
+  /// Add-a-machine screen: button on a machine saved by an older app (set up with the companion); it moves to the address field to add it as a Hermes machine.
+  ///
+  /// In en, this message translates to:
+  /// **'Add again'**
+  String get controlConnectAddAgain;
+
+  /// Add-a-machine screen: title of the note shown while machines set up with the old companion server are still saved.
+  ///
+  /// In en, this message translates to:
+  /// **'The app now connects to Hermes directly'**
+  String get hermesConnectCompanionTitle;
+
+  /// Add-a-machine screen: what the user does about machines set up with the old companion server.
+  ///
+  /// In en, this message translates to:
+  /// **'Machines you set up with the old companion server have to be added again. Turn on Web Access on the machine, then type its address below or scan its code. Your bots and chats are kept on the machine.'**
+  String get hermesConnectCompanionMessage;
 }
 
 class _AppLocalizationsDelegate

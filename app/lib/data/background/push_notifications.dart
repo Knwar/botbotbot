@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart' show basicLocaleListResolution;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
-import '../../core/auth/device_token_store.dart';
 import '../../core/push/notification_actions.dart';
 import '../../core/push/push_api.dart';
 import '../../core/push/push_payload.dart';
@@ -167,8 +166,8 @@ AndroidNotificationDetails messageDetails(
   largeIcon: botLargeIcon(picture),
 );
 
-/// What shows for an item push. Built only from the app's own strings and the
-/// ids the push carries: never from anything describing the item.
+/// What shows for a push. Built only from the app's own strings and what the
+/// sealed preview says it is about: never from the item's own text.
 class ItemNotification {
   const ItemNotification({
     required this.id,
@@ -183,80 +182,6 @@ class ItemNotification {
   final String body;
   final AndroidNotificationDetails android;
   final String payload;
-}
-
-/// [picture] is the bot's picture (a PNG path), shown as the large icon.
-ItemNotification describeItemNotification(
-  PushNotificationStrings strings,
-  PushPayload push, {
-  String? picture,
-}) {
-  final target = NotificationPayload.fromPush(push);
-  if (push.kind == PushKind.message) {
-    return ItemNotification(
-      id: notificationIdFor('message:${push.messageId ?? push.msgId}'),
-      title: strings.messageTitle,
-      body: strings.messageBody,
-      android: messageDetails(strings, picture: picture),
-      payload: target.encode(),
-    );
-  }
-  if (push.kind == PushKind.task) {
-    // News, like a message: the messages channel; a tap opens the thread.
-    return ItemNotification(
-      id: notificationIdFor('task:${push.taskId ?? ''}:${push.msgId}'),
-      title: strings.taskTitle,
-      body: strings.taskBody,
-      android: messageDetails(strings, picture: picture),
-      payload: target.encode(),
-    );
-  }
-  if (push.kind == PushKind.pairing) {
-    // Someone waits to be let in: the approvals channel, no buttons (who it
-    // is shows only in the app); a tap opens Needs you.
-    return ItemNotification(
-      id: notificationIdFor('pairing:${push.botId ?? ''}'),
-      title: strings.pairingTitle,
-      body: strings.pairingBody,
-      android: androidDetails(strings, picture: picture),
-      payload: target.encode(),
-    );
-  }
-  final buttons = push.kind == PushKind.approval && target.hasButtons;
-  return ItemNotification(
-    id: notificationIdFor(push.inboxItemId ?? push.msgId),
-    title: strings.title,
-    body: switch (push.kind) {
-      PushKind.approval => strings.approvalBody,
-      PushKind.clarify => strings.clarifyBody,
-      _ => strings.failureBody,
-    },
-    android: androidDetails(
-      strings,
-      picture: picture,
-      actions: [
-        if (buttons && target.onceToken != null)
-          // Allow needs the phone unlocked: it opens the app, which presses
-          // the button (spec §7). The plugin has no "authentication
-          // required" flag for Android actions.
-          AndroidNotificationAction(
-            NotificationActionIds.allowOnce,
-            strings.allowOnce,
-            showsUserInterface: true,
-            cancelNotification: false,
-          ),
-        if (buttons && target.denyToken != null)
-          // Refusing is always safe: no unlock, no app.
-          AndroidNotificationAction(
-            NotificationActionIds.deny,
-            strings.deny,
-            showsUserInterface: false,
-            cancelNotification: false,
-          ),
-      ],
-    ),
-    payload: target.encode(),
-  );
 }
 
 /// What shows for a push from a Hermes machine. Its words are the sealed
@@ -397,22 +322,6 @@ class LocalPushNotifier implements PushNotifier {
       androidDetails(_strings, silent: silent);
 
   @override
-  Future<void> showItem(PushPayload push) async {
-    final n = describeItemNotification(
-      _strings,
-      push,
-      picture: await _picture(push.botId),
-    );
-    return _plugin.show(
-      id: n.id,
-      title: n.title,
-      body: n.body,
-      notificationDetails: NotificationDetails(android: n.android),
-      payload: n.payload,
-    );
-  }
-
-  @override
   Future<void> showHermes(HermesPushMessage push) async {
     final picture = await _picture(push.bot);
     final n = describeHermesNotification(_strings, push, picture: picture);
@@ -467,15 +376,11 @@ class LocalPushNotifier implements PushNotifier {
     ActionChoice? choice,
     ActionResult result,
   ) async {
-    final itemId = target.itemId;
     final picture = await _picture(target.botId);
-    final hermes = target.hermes;
     return _plugin.show(
-      id: hermes != null
-          ? notificationIdFor(
-              'hermes:$hermes:${target.botId}:prompt:${target.requestId}',
-            )
-          : notificationIdFor(itemId ?? 'unknown'),
+      id: notificationIdFor(
+        'hermes:${target.hermes}:${target.botId}:prompt:${target.requestId}',
+      ),
       title: _strings.title,
       body: switch (result) {
         ActionResult.applied => switch (choice) {
@@ -490,30 +395,23 @@ class LocalPushNotifier implements PushNotifier {
       notificationDetails: NotificationDetails(
         android: androidDetails(_strings, silent: true, picture: picture),
       ),
-      // No tokens any more: a tap still opens the card.
-      payload: target.withoutTokens().encode(),
+      // Nothing to answer any more: a tap still opens the chat.
+      payload: target.withoutButtons().encode(),
     );
   }
 }
 
 /// The body of the app-closed button handler. Android starts a new isolate
-/// for a button that does not open the app (Deny, Answer), so this builds
-/// what it needs from storage: the server URL, and no device token (the
-/// action token is the credential). A Hermes push answers on a short socket
-/// with the machine's stored sign-in.
+/// for a button that does not open the app (Deny, Answer): the answer goes
+/// on a short socket with the machine's stored sign-in.
 @pragma('vm:entry-point')
 Future<void> pushNotificationBackgroundResponse(
   NotificationResponse response,
 ) async {
-  final baseUrl = await ServerStore().readUrl();
   final notifier = await LocalPushNotifier.create(
     PushNotificationStrings.forDevice(),
   );
-  await NotificationActions(
-    notifier: notifier,
-    redeemer: baseUrl == null ? null : ActionRedeemer(baseUrl),
-    open: (_) {},
-  ).handle(
+  await NotificationActions(notifier: notifier, open: (_) {}).handle(
     actionId: response.actionId,
     payload: response.payload,
     input: response.input,

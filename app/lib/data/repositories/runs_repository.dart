@@ -3,11 +3,11 @@ import 'dart:math';
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
-import '../remote/companion_gateway.dart';
+import '../remote/app_gateway.dart';
 import '../sync/outbox.dart';
 import 'chat_repository.dart';
 
-/// Run statuses (§3). The app uses the companion's values.
+/// Run statuses (§3). The app uses the contract's values.
 abstract final class RunStatus {
   static const running = 'running';
   static const waiting = 'waiting';

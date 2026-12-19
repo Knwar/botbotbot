@@ -1,5 +1,4 @@
 import '../../hermes/push/prompt_answer.dart';
-import 'push_api.dart';
 import 'push_payload.dart';
 import 'push_service.dart';
 
@@ -24,15 +23,11 @@ abstract final class NotificationActionIds {
 class NotificationActions {
   NotificationActions({
     required this.notifier,
-    required this.redeemer,
     required this.open,
     PromptAnswerer? answerer,
   }) : answerer = answerer ?? PromptAnswerer();
 
   final PushNotifier notifier;
-
-  /// `POST /actions/{token}`; null when this phone is not paired.
-  final ActionRedeemer? redeemer;
 
   /// Answers a Hermes push's approval or question on Hermes's socket.
   final PromptAnswerer answerer;
@@ -50,27 +45,8 @@ class NotificationActions {
     String? input,
   }) async {
     final target = NotificationPayload.tryDecode(payload);
-    if (target == null) return;
-    if (target.hermes != null) return _hermes(target, actionId, input);
-    final choice = NotificationActionIds.choiceOf(actionId);
-    final route = target.route;
-    if (choice == null) {
-      // A tap opens the card, where the outbox handles retries.
-      if (route != null) open(route);
-      return;
-    }
-    final token = target.tokenFor(choice);
-    final r = redeemer;
-    if (token == null || r == null) {
-      if (route != null) open(route);
-      return;
-    }
-    // Not queued: if it does not go through now, the moment has passed.
-    final result = await r.redeem(token);
-    await notifier.showOutcome(target, choice, result);
-    // Allow once started the app (it needs the phone unlocked): show where
-    // the answer went.
-    if (choice == ActionChoice.once && route != null) open(route);
+    if (target == null || target.hermes == null) return;
+    return _hermes(target, actionId, input);
   }
 
   /// A Hermes push: Allow once and Deny answer the approval, Answer sends

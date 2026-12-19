@@ -3,7 +3,7 @@
 import 'dart:convert' as convert;
 
 import 'package:dio/dio.dart'
-    show Dio, Options, ResponseType, ResponseBody, CancelToken, RequestOptions;
+    show Dio, Options, ResponseType, CancelToken, RequestOptions;
 import 'package:retrofit/retrofit.dart'
     show
         RestApi,
@@ -17,17 +17,10 @@ import 'package:retrofit/retrofit.dart'
         Path,
         Header;
 
-import 'models/hermes_answer_request.dart' show HermesAnswerRequest;
-import 'models/hermes_answer_response.dart' show HermesAnswerResponse;
 import 'models/hermes_any.dart' as models show HermesAny;
-import 'models/hermes_list_jobs_include_disabled.dart'
-    as models
-    show HermesListJobsIncludeDisabled;
 import 'models/hermes_object.dart' as models show HermesObject;
 import 'models/run.dart' show Run;
 import 'models/run_create.dart' show RunCreate;
-import 'models/session_chat_request.dart' as models show SessionChatRequest;
-import 'models/session_message.dart' as models show SessionMessage;
 import 'models/session_update.dart' as models show SessionUpdate;
 
 part 'hermes_client.g.dart';
@@ -40,165 +33,12 @@ abstract class HermesClient {
 
   final Dio _transport;
 
-  static Stream<Map<String, Object?>> _readEvents(
-    Stream<List<int>> bytes,
-  ) async* {
-    final lines = const convert.LineSplitter().bind(
-      const convert.Utf8Decoder(allowMalformed: true).bind(bytes),
-    );
-    final data = <String>[];
-    String? id;
-    int? retry;
-    String? event;
-    await for (final line in lines) {
-      if (line.isEmpty) {
-        if (data.isNotEmpty) {
-          yield {
-            'data': data.join('\n'),
-            'event': event == null || event.isEmpty ? 'message' : event,
-            if (id != null) 'id': id,
-            if (retry != null) 'retry': retry,
-          };
-        }
-        data.clear();
-        event = null;
-        continue;
-      }
-      final colon = line.indexOf(':');
-      final key = colon < 0 ? line : line.substring(0, colon);
-      var value = colon < 0 ? '' : line.substring(colon + 1);
-      if (value.startsWith(' ')) value = value.substring(1);
-      switch (key) {
-        case 'data':
-          data.add(value);
-        case 'event':
-          event = value;
-        case 'id':
-          if (!value.contains('\u0000')) id = value;
-        case 'retry':
-          if (RegExp(r'^\d+$').hasMatch(value))
-            retry = int.tryParse(value) ?? retry;
-      }
-    }
-  }
-
-  static Stream<T> _cancelStream<T>(Stream<T> source, void Function() cancel) {
-    return Stream<T>.multi((output) {
-      final subscription = source.listen(
-        output.addSync,
-        onError: output.addErrorSync,
-        onDone: output.closeSync,
-      );
-      output.onPause = subscription.pause;
-      output.onResume = subscription.resume;
-      output.onCancel = () {
-        cancel();
-        return subscription.cancel();
-      };
-    });
-  }
-
-  /// Hermes's /v1/capabilities for this bot (passthrough)
-  Future<models.HermesObject> hermesGetCapabilities({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    required String id,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" + Uri.encodeComponent(id) + "/hermes/v1/capabilities",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return models.HermesObject.fromJson(response.data);
-  }
-
-  /// Hermes's /v1/models for this bot (passthrough)
-  Future<models.HermesObject> hermesListModels({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    required String id,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" + Uri.encodeComponent(id) + "/hermes/v1/models",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return models.HermesObject.fromJson(response.data);
-  }
-
   /// List the bot's sessions (passthrough)
   Future<models.HermesAny?> hermesListSessions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -232,17 +72,6 @@ abstract class HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -282,17 +111,6 @@ abstract class HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -333,17 +151,6 @@ abstract class HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -384,17 +191,6 @@ abstract class HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -441,17 +237,6 @@ abstract class HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -487,147 +272,11 @@ abstract class HermesClient {
         : models.HermesAny.fromJson(response.data);
   }
 
-  /// Add a message to a session (passthrough)
-  Future<models.HermesObject> hermesAddSessionMessage({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    required String id,
-    required String sid,
-    required models.SessionMessage body,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(sid))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" +
-          Uri.encodeComponent(id) +
-          "/hermes/api/sessions/" +
-          Uri.encodeComponent(sid) +
-          "/messages",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return models.HermesObject.fromJson(response.data);
-  }
-
-  /// Send a chat turn and stream the reply (passthrough + tee)
-  ///
-  /// Streams Hermes's SSE reply unbuffered. The companion records the turn as a run with origin `chat` and names it in `X-Companion-Run-Id` (Hermes's run ID when the stream's first event carries one, else `chat:<sid>:<turn uuid>`). It reads the upstream to its end even if the client disconnects, so failures still reach the inbox. 409 `use_runs` when `chatTransport` is `runs`: send the turn as `POST v1/runs` with `X-Hermes-Session-Id` instead.
-  Stream<Map<String, Object?>> hermesChatStream({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    required String id,
-    required String sid,
-    required models.SessionChatRequest body,
-  }) {
-    final _cancelToken = CancelToken();
-    if (cancelToken?.isCancelled ?? false)
-      _cancelToken.cancel(cancelToken!.cancelError);
-    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
-    return _cancelStream(() async* {
-      if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
-        throw ArgumentError('Invalid path segment.');
-      }
-      if (const {'', '.', '..'}.contains(Uri.encodeComponent(sid))) {
-        throw ArgumentError('Invalid path segment.');
-      }
-      final _options = (options ?? Options()).copyWith(
-        method: "POST",
-        responseType: ResponseType.stream,
-        extra: {...?options?.extra, ...extra},
-        contentType: "application/json",
-        headers: {
-          for (final entry
-              in (options?.headers ?? const <String, Object?>{}).entries)
-            if (entry.key.toLowerCase() != 'content-type')
-              entry.key: entry.value,
-          'Accept': "text/event-stream",
-        },
-        validateStatus: (status) => status != null && (status == 200),
-      );
-      final response = await _transport.request<dynamic>(
-        "/bots/" +
-            Uri.encodeComponent(id) +
-            "/hermes/api/sessions/" +
-            Uri.encodeComponent(sid) +
-            "/chat/stream",
-        options: _options,
-        data: convert.jsonEncode(body),
-        cancelToken: _cancelToken,
-      );
-      yield* _readEvents((response.data as ResponseBody).stream);
-    }(), _cancelToken.cancel);
-  }
-
   Future<Run> _hermesCreateRunWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -670,17 +319,6 @@ abstract class HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -700,17 +338,6 @@ abstract class HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -739,17 +366,6 @@ abstract class HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -759,69 +375,6 @@ abstract class HermesClient {
     @Path('rid') required String rid,
   });
 
-  /// A run's events (served by the companion)
-  ///
-  /// Served from the companion's buffer, not passed through. `id:` is the run's sequence number (1, 2, 3, …); resume with `Last-Event-ID`. When the ID is older than the buffer, or the companion restarted, the stream starts with one `event: snapshot` whose data is `{run, stepsTruncated: true}`. Events are Hermes's own (`RunEvent`). 404 `run_not_found` for a run not started through the companion.
-  Stream<Map<String, Object?>> hermesRunEvents({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    required String id,
-    required String rid,
-    String? lastEventId,
-  }) {
-    final _cancelToken = CancelToken();
-    if (cancelToken?.isCancelled ?? false)
-      _cancelToken.cancel(cancelToken!.cancelError);
-    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
-    return _cancelStream(() async* {
-      if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
-        throw ArgumentError('Invalid path segment.');
-      }
-      if (const {'', '.', '..'}.contains(Uri.encodeComponent(rid))) {
-        throw ArgumentError('Invalid path segment.');
-      }
-      final _options = (options ?? Options()).copyWith(
-        method: "GET",
-        responseType: ResponseType.stream,
-        extra: {...?options?.extra, ...extra},
-        headers: {
-          ...?options?.headers,
-          'Accept': "text/event-stream",
-          if (lastEventId != null) "Last-Event-ID": lastEventId,
-        },
-        validateStatus: (status) => status != null && (status == 200),
-      );
-      final response = await _transport.request<dynamic>(
-        "/bots/" +
-            Uri.encodeComponent(id) +
-            "/hermes/v1/runs/" +
-            Uri.encodeComponent(rid) +
-            "/events",
-        options: _options,
-        cancelToken: _cancelToken,
-      );
-      yield* _readEvents((response.data as ResponseBody).stream);
-    }(), _cancelToken.cancel);
-  }
-
   /// Stop a run (passthrough; idempotent)
   ///
   /// Also stops a chat-stream turn. `rid` may be the turn's `X-Companion-Run-Id`; a local `chat:<sid>:<uuid>` key is sent to Hermes as the turn's Hermes run ID once its stream named one (409 `run_not_started` before that). A stopped turn ends with `run.cancelled` and its run becomes `stopped`, not failed.
@@ -830,17 +383,6 @@ abstract class HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -882,17 +424,6 @@ abstract class HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -933,476 +464,6 @@ abstract class HermesClient {
     );
     return models.HermesObject.fromJson(response.data);
   }
-
-  Future<HermesAnswerResponse> _hermesAnswerRunApprovalWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-    required String rid,
-    required HermesAnswerRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" +
-          id.toString() +
-          "/hermes/v1/runs/" +
-          rid.toString() +
-          "/approval",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return HermesAnswerResponse.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Answer an approval in Hermes's shape (through the inbox resolver)
-  ///
-  /// Not a passthrough: the companion finds the inbox item by the run and `prompt_id` in the body and answers it through the one resolver, so the answer is audited and de-duplicated like any other. 404 `inbox_item_not_found` when the companion has no such item yet (the event may not have reached it: retry shortly); 404 `route_not_available` for a session path this Hermes version does not use. Other errors are the resolver's (409 `already_resolved`, 410 `expired`, 422 `unanswerable`, 503 `hermes_busy`, 502).
-  @POST('/bots/{id}/hermes/v1/runs/{rid}/approval')
-  @Headers({'Content-Type': 'application/json'})
-  Future<HermesAnswerResponse> hermesAnswerRunApproval({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    @Path('id') required String id,
-    @Path('rid') required String rid,
-    @Body() required HermesAnswerRequest body,
-  });
-  Future<HermesAnswerResponse> _hermesAnswerRunClarifyWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-    required String rid,
-    required HermesAnswerRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" +
-          id.toString() +
-          "/hermes/v1/runs/" +
-          rid.toString() +
-          "/clarify",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return HermesAnswerResponse.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Answer a clarify request in Hermes's shape (through the inbox resolver)
-  ///
-  /// Same as the approval route, for a clarify request (`answer` or `choice_id`).
-  @POST('/bots/{id}/hermes/v1/runs/{rid}/clarify')
-  @Headers({'Content-Type': 'application/json'})
-  Future<HermesAnswerResponse> hermesAnswerRunClarify({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    @Path('id') required String id,
-    @Path('rid') required String rid,
-    @Body() required HermesAnswerRequest body,
-  });
-  Future<HermesAnswerResponse> _hermesAnswerSessionApprovalWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-    required String sid,
-    required HermesAnswerRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" +
-          id.toString() +
-          "/hermes/api/sessions/" +
-          sid.toString() +
-          "/approval",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return HermesAnswerResponse.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Answer a chat-stream approval by session (`chatApprovals` is `session`)
-  ///
-  /// The item is found by session and `prompt_id`. 404 `route_not_available` unless the pinned Hermes answers chat approvals on a session path.
-  @POST('/bots/{id}/hermes/api/sessions/{sid}/approval')
-  @Headers({'Content-Type': 'application/json'})
-  Future<HermesAnswerResponse> hermesAnswerSessionApproval({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    @Path('id') required String id,
-    @Path('sid') required String sid,
-    @Body() required HermesAnswerRequest body,
-  });
-  Future<HermesAnswerResponse> _hermesAnswerSessionClarifyWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-    required String sid,
-    required HermesAnswerRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" +
-          id.toString() +
-          "/hermes/api/sessions/" +
-          sid.toString() +
-          "/clarify",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return HermesAnswerResponse.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Answer a chat-stream clarify request by session (`chatApprovals` is `session`)
-  ///
-  /// Same as the session approval route, for a clarify request.
-  @POST('/bots/{id}/hermes/api/sessions/{sid}/clarify')
-  @Headers({'Content-Type': 'application/json'})
-  Future<HermesAnswerResponse> hermesAnswerSessionClarify({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    @Path('id') required String id,
-    @Path('sid') required String sid,
-    @Body() required HermesAnswerRequest body,
-  });
-
-  /// List the bot's scheduled jobs (passthrough; the app's Routines)
-  ///
-  /// Hermes answers `{jobs: [...]}`. Without `include_disabled=true` it leaves out paused and finished jobs.
-  Future<models.HermesObject> hermesListJobs({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    required String id,
-    models.HermesListJobsIncludeDisabled? includeDisabled,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" + Uri.encodeComponent(id) + "/hermes/api/jobs",
-      options: _options,
-      queryParameters: <String, Object?>{
-        if (includeDisabled != null)
-          "include_disabled": includeDisabled.toJson(),
-      },
-      cancelToken: cancelToken,
-    );
-    return models.HermesObject.fromJson(response.data);
-  }
-
-  /// Pause a scheduled job (passthrough)
-  ///
-  /// Hermes answers `{job}`, now `state` paused.
-  Future<models.HermesObject> hermesPauseJob({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    required String id,
-    required String jid,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(jid))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" +
-          Uri.encodeComponent(id) +
-          "/hermes/api/jobs/" +
-          Uri.encodeComponent(jid) +
-          "/pause",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return models.HermesObject.fromJson(response.data);
-  }
-
-  /// Resume a paused scheduled job (passthrough)
-  ///
-  /// Hermes answers `{job}`, now `state` scheduled. A finished one-shot job cannot be resumed (Hermes answers 500).
-  Future<models.HermesObject> hermesResumeJob({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-
-    /// The bot (Hermes profile) ID, `default` for the root profile.
-    required String id,
-    required String jid,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(id))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(jid))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/bots/" +
-          Uri.encodeComponent(id) +
-          "/hermes/api/jobs/" +
-          Uri.encodeComponent(jid) +
-          "/resume",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return models.HermesObject.fromJson(response.data);
-  }
 }
 
 class _HermesClientWithOptions extends _HermesClient {
@@ -1414,17 +475,6 @@ class _HermesClientWithOptions extends _HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1460,17 +510,6 @@ class _HermesClientWithOptions extends _HermesClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1491,178 +530,6 @@ class _HermesClientWithOptions extends _HermesClient {
             options: options,
             id: id,
             rid: rid,
-          );
-  }
-
-  @override
-  Future<HermesAnswerResponse> hermesAnswerRunApproval({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-    required String rid,
-    required HermesAnswerRequest body,
-  }) {
-    return options == null
-        ? super.hermesAnswerRunApproval(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-            rid: rid,
-            body: body,
-          )
-        : _hermesAnswerRunApprovalWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-            rid: rid,
-            body: body,
-          );
-  }
-
-  @override
-  Future<HermesAnswerResponse> hermesAnswerRunClarify({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-    required String rid,
-    required HermesAnswerRequest body,
-  }) {
-    return options == null
-        ? super.hermesAnswerRunClarify(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-            rid: rid,
-            body: body,
-          )
-        : _hermesAnswerRunClarifyWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-            rid: rid,
-            body: body,
-          );
-  }
-
-  @override
-  Future<HermesAnswerResponse> hermesAnswerSessionApproval({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-    required String sid,
-    required HermesAnswerRequest body,
-  }) {
-    return options == null
-        ? super.hermesAnswerSessionApproval(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-            sid: sid,
-            body: body,
-          )
-        : _hermesAnswerSessionApprovalWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-            sid: sid,
-            body: body,
-          );
-  }
-
-  @override
-  Future<HermesAnswerResponse> hermesAnswerSessionClarify({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-    required String sid,
-    required HermesAnswerRequest body,
-  }) {
-    return options == null
-        ? super.hermesAnswerSessionClarify(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-            sid: sid,
-            body: body,
-          )
-        : _hermesAnswerSessionClarifyWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-            sid: sid,
-            body: body,
           );
   }
 }

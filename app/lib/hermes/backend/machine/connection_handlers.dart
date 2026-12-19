@@ -9,13 +9,9 @@ import '../hermes_backend.dart';
 
 /// Your Hermes, answered from the phone's own sign-in to the machine.
 ///
-/// With no companion, the app talks to Hermes's Web Access itself: there is
-/// no API server to check or fix, and nothing to give leave for (the app
-/// writes model servers to every bot; there is no companion for an MCP
-/// sign-in to come back to), so `checks` has no `api_server` row and
-/// `consents` is empty. Signing in again happens on the sign-in screen the
-/// app returns to when signed out, so the sign-in calls here (token,
-/// password, browser) stay unmoved; signing out is moved.
+/// The app talks to Hermes's Web Access itself: there is no API server to
+/// check or fix, so `checks` has no `api_server` row. Signing in again
+/// happens on the sign-in screen the app returns to when signed out.
 const connectionHandlers = <String, HermesHandler>{
   'GET /hermes/connection': getHermesConnection,
   'DELETE /hermes/connection/sign-in': signOutOfHermes,
@@ -150,7 +146,6 @@ Future<HermesResponse> getHermesConnection(
                     '${ready[i].map((p) => installCommand(p, bots[i])).join(' ; ')}',
         },
     ],
-    'consents': const <Object?>[],
   });
 }
 
@@ -175,8 +170,7 @@ Future<HermesResponse> signOutOfHermes(
 
 /// `POST /hermes/connection/fixes/{fix}`: `approvals` (approvals.mode
 /// manual) and `multiplex` (gateway.multiplex_profiles on, then a gateway
-/// restart). `api_server` is not needed: the app does not use the API
-/// server.
+/// restart).
 Future<HermesResponse> fixHermes(HermesContext ctx, HermesRequest req) async {
   if (req.jsonBody['confirm'] != true) {
     throw const HermesProblem(
@@ -210,12 +204,6 @@ Future<HermesResponse> fixHermes(HermesContext ctx, HermesRequest req) async {
       );
       await ctx.rest.post('/api/gateway/restart', bot: defaultBotId);
       return const HermesResponse.json({'restarting': true});
-    case 'api_server':
-      throw const HermesProblem(
-        409,
-        'not_needed',
-        'The app talks to Hermes directly; it does not use the API server',
-      );
     default:
       throw const HermesProblem(404, 'fix_not_found', 'no such fix');
   }

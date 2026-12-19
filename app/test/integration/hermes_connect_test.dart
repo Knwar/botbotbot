@@ -1,9 +1,9 @@
 import 'package:botbotbot/app/router.dart';
 import 'package:botbotbot/core/auth/device_session.dart';
 import 'package:botbotbot/core/auth/device_token_store.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/core/network/interceptors.dart';
-import 'package:botbotbot/data/remote/dio_companion_gateway.dart';
+import 'package:botbotbot/hermes/chat/hermes_chat_gateway.dart';
 import 'package:botbotbot/features/pairing/data/hermes_connect.dart';
 import 'package:botbotbot/hermes/auth/hermes_credential.dart';
 import 'package:botbotbot/hermes/hermes_errors.dart';
@@ -127,7 +127,7 @@ void main() {
 
   group('after signing in', () {
     late HermesMachine machine;
-    late DioCompanionGateway gateway;
+    late HermesChatGateway gateway;
 
     setUp(() async {
       await signIn();
@@ -135,12 +135,11 @@ void main() {
         address: server.address,
         onSignedOut: () => session.authLost(server: server.address).ignore(),
       );
-      final dio = createCompanionDio(
+      final dio = createApiDio(
         baseUrl: server.address,
-        tokens: null,
         adapter: machine.adapter,
       );
-      gateway = DioCompanionGateway(dio);
+      gateway = HermesChatGateway(machine.context, dio);
       addTearDown(() async {
         dio.close(force: true);
         await machine.close();
@@ -153,17 +152,6 @@ void main() {
       expect(c.companionVersion, 'hermes-direct');
       expect(c.approvals, isTrue);
       expect(c.hermesUnavailable, isEmpty);
-    });
-
-    test('a call not moved yet is a 501, not fake data', () async {
-      await expectLater(
-        gateway.listDevices(),
-        throwsA(
-          isA<RejectedError>()
-              .having((e) => e.code, 'code', 'not_moved_yet')
-              .having((e) => e.status, 'status', 501),
-        ),
-      );
     });
 
     test('Hermes ending the sign-in returns the app to Connect', () async {

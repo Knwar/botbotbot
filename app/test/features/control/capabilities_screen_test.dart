@@ -32,7 +32,7 @@ Map<String, Object?> mcp(String name, List<String> on) => {
   'tools': 3,
 };
 
-FakeCompanion companion({
+FakeBackend backend({
   List<Map<String, Object?>>? skills,
   Map<String, Answer> more = const {},
 }) {
@@ -42,7 +42,7 @@ FakeCompanion companion({
         skill('web-search', ['default', 'scout']),
         skill('github', ['default'], d: 'Issues and pull requests'),
       ];
-  return FakeCompanion({
+  return FakeBackend({
     'GET /bots': (_) => bots,
     'GET /skills': (_) => skillList,
     'PUT /skills/github': (o) {
@@ -72,11 +72,7 @@ void main() {
   testWidgets('lists skills, says which bots have one, and searches', (
     tester,
   ) async {
-    await pumpControl(
-      tester,
-      const CapabilitiesScreen(),
-      companion: companion(),
-    );
+    await pumpControl(tester, const CapabilitiesScreen(), backend: backend());
 
     expect(find.text('web-search'), findsOneWidget);
     expect(find.text('github'), findsOneWidget);
@@ -95,8 +91,8 @@ void main() {
   });
 
   testWidgets('turns a skill on for one bot', (tester) async {
-    final c = companion();
-    await pumpControl(tester, const CapabilitiesScreen(), companion: c);
+    final c = backend();
+    await pumpControl(tester, const CapabilitiesScreen(), backend: c);
 
     await tester.tap(find.byKey(const ValueKey('bot-scout')));
     await tester.pumpAndSettle();
@@ -112,13 +108,13 @@ void main() {
   });
 
   testWidgets('a plugin change asks for a gateway restart', (tester) async {
-    final c = companion(
+    final c = backend(
       more: {
         'POST /machine/gateway/restart': (_) =>
             jsonBody(202, {'accepted': true}),
       },
     );
-    await pumpControl(tester, const CapabilitiesScreen(), companion: c);
+    await pumpControl(tester, const CapabilitiesScreen(), backend: c);
 
     await tester.tap(find.text('Plugins'));
     await tester.pumpAndSettle();
@@ -141,8 +137,8 @@ void main() {
   });
 
   testWidgets('tests an MCP server and shows its tools', (tester) async {
-    final c = companion();
-    await pumpControl(tester, const CapabilitiesScreen(), companion: c);
+    final c = backend();
+    await pumpControl(tester, const CapabilitiesScreen(), backend: c);
 
     await tester.tap(find.text('MCP servers'));
     await tester.pumpAndSettle();
@@ -158,7 +154,7 @@ void main() {
   testWidgets('installs a skill from the hub for the selected bot', (
     tester,
   ) async {
-    final c = companion(
+    final c = backend(
       more: {
         'GET /skills-hub': (_) => [
           {
@@ -175,7 +171,7 @@ void main() {
         }),
       },
     );
-    await pumpControl(tester, const CapabilitiesScreen(), companion: c);
+    await pumpControl(tester, const CapabilitiesScreen(), backend: c);
 
     await tester.tap(find.byKey(const ValueKey('bot-scout')));
     await tester.pumpAndSettle();
@@ -194,11 +190,11 @@ void main() {
   });
 
   testWidgets('no skills, and a failed load, each say so', (tester) async {
-    final c = companion(
+    final c = backend(
       skills: const [],
       more: {'GET /plugins': (_) => problem(500, 'internal')},
     );
-    await pumpControl(tester, const CapabilitiesScreen(), companion: c);
+    await pumpControl(tester, const CapabilitiesScreen(), backend: c);
     expect(find.text('No skills on this machine'), findsOneWidget);
 
     await tester.tap(find.text('Plugins'));

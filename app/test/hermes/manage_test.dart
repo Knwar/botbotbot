@@ -815,7 +815,6 @@ void main() {
         'other_bots',
       ]);
       expect(c.checks.every((x) => x.status.value == 'ok'), isTrue);
-      expect(c.consents, isEmpty);
       final bots = {for (final b in c.bots) b.id: b};
       expect(bots['default']!.ready, isTrue);
       expect(bots['scout']!.ready, isFalse);
@@ -852,7 +851,7 @@ void main() {
           '/hermes/connection/fixes/api_server',
           body: {'confirm': true},
         ),
-        'not_needed',
+        'fix_not_found',
       );
     });
 

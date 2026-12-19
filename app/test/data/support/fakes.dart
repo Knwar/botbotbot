@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:botbotbot/data/db/app_database.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 
@@ -42,9 +42,9 @@ InboxItemDto item(
   expiresAt: expiresAt,
 );
 
-/// An in-memory [CompanionGateway]. Every call is logged in [calls] as
+/// An in-memory [AppGateway]. Every call is logged in [calls] as
 /// `name:arg`; [failNext] makes the next calls of a name throw.
-class FakeGateway implements CompanionGateway {
+class FakeGateway implements AppGateway {
   final calls = <String>[];
   final _failures = <String, List<Object>>{};
 
@@ -64,7 +64,7 @@ class FakeGateway implements CompanionGateway {
 
   final runStreams = <String, StreamController<RunStreamEvent>>{};
   final runStreamFrom = <String, int?>{};
-  StreamController<CompanionStreamEvent>? eventsCtl;
+  StreamController<AppEvent>? eventsCtl;
   int? eventsFrom;
 
   /// Set before the next `events()`: cancelling that stream waits for it.
@@ -142,18 +142,18 @@ class FakeGateway implements CompanionGateway {
   }
 
   @override
-  Stream<CompanionStreamEvent> events({int? lastSeq}) {
+  Stream<AppEvent> events({int? lastSeq}) {
     calls.add('events@$lastSeq');
     eventsFrom = lastSeq;
     eventsSubscriptions++;
     // [holdEventsCancel] makes closing this connection take a while.
     final hold = holdEventsCancel;
-    return (eventsCtl = StreamController<CompanionStreamEvent>(
+    return (eventsCtl = StreamController<AppEvent>(
       onCancel: hold == null ? null : () => hold.future,
     )).stream;
   }
 
-  /// The reply of the next chat turn, and the key the companion names it by.
+  /// The reply of the next chat turn, and the key the backend names it by.
   List<ChatStreamEvent> chatReply = const [];
   String? chatRunKey;
 

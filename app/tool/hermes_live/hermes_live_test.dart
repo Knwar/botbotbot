@@ -133,16 +133,6 @@ void main() {
       'GET /machine',
       '${m.name} ${m.hermesVersion} ${m.overall} gateway=${m.gateway.state} bots=${m.bots}',
     );
-    try {
-      await client.listDevices();
-      fail('GET /devices stays with the companion');
-    } on DioException catch (e) {
-      log(
-        'GET /devices',
-        '${e.response?.statusCode} ${(e.response?.data as Map?)?['code']}',
-      );
-      expect(e.response?.statusCode, 501);
-    }
 
     await machine.socket.call('gateway.ping');
     log(

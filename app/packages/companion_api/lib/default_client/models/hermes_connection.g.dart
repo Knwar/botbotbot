@@ -19,16 +19,8 @@ HermesConnection _$HermesConnectionFromJson(Map<String, dynamic> json) {
       'checks',
       'features',
       'bots',
-      'consents',
     ],
-    disallowNullValues: const [
-      'mode',
-      'apiUrl',
-      'checks',
-      'features',
-      'bots',
-      'consents',
-    ],
+    disallowNullValues: const ['mode', 'apiUrl', 'checks', 'features', 'bots'],
   );
   return HermesConnection(
     mode: HermesConnection._read_mode(json['mode']),
@@ -52,9 +44,6 @@ HermesConnection _$HermesConnectionFromJson(Map<String, dynamic> json) {
           (e) => HermesConnectionBotsItem.fromJson(e as Map<String, dynamic>),
         )
         .toList(),
-    consents: (json['consents'] as List<dynamic>)
-        .map((e) => HermesConsent.fromJson(e as Map<String, dynamic>))
-        .toList(),
     additionalProperties:
         HermesConnection._extras(json, 'additionalProperties') == null
         ? const {}
@@ -77,5 +66,4 @@ Map<String, dynamic> _$HermesConnectionToJson(HermesConnection instance) =>
       'checks': instance.checks.map((e) => e.toJson()).toList(),
       'features': instance.features.map((e) => e.toJson()).toList(),
       'bots': instance.bots.map((e) => e.toJson()).toList(),
-      'consents': instance.consents.map((e) => e.toJson()).toList(),
     };

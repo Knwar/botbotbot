@@ -107,19 +107,5 @@ void main() {
         }
       }
     });
-
-    test('the auth interceptor keeps no copy of the token', () {
-      final text = File('lib/core/network/interceptors.dart')
-          .readAsStringSync();
-      final auth = text.substring(
-        text.indexOf('class AuthInterceptor'),
-        text.indexOf('class CorrelationIdInterceptor'),
-      );
-      final fields = RegExp(
-        r'^\s+final\s+\w+\s+(\w+);',
-        multiLine: true,
-      ).allMatches(auth).map((m) => m.group(1)).toList();
-      expect(fields, ['_tokens']);
-    });
   });
 }

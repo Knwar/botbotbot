@@ -1,4 +1,4 @@
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/remote/providers.dart';
 import 'package:botbotbot/features/hermes/presentation/hermes_feature_gate.dart';
 import 'package:botbotbot/features/integrations/presentation/integrations_screen.dart';
@@ -35,11 +35,11 @@ void main() {
   for (final (feature, screen) in screens) {
     testWidgets('$feature: off on this Hermes says why, asks nothing, and '
         'leads to Your Hermes', (tester) async {
-      final c = FakeCompanion({});
+      final c = FakeBackend({});
       await pumpControl(
         tester,
         HermesFeatureGate(feature: feature, child: screen),
-        companion: c,
+        backend: c,
         overrides: [
           caps({feature: 'not signed in to Hermes'}),
         ],
@@ -65,7 +65,7 @@ void main() {
   testWidgets('another feature being off leaves the screen alone', (
     tester,
   ) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /usage': (_) => {
         'days': 30,
         'currency': 'USD',
@@ -86,7 +86,7 @@ void main() {
     await pumpControl(
       tester,
       const HermesFeatureGate(feature: 'usage', child: UsageScreen()),
-      companion: c,
+      backend: c,
       overrides: [
         caps({'webhooks': 'this Hermes version does not have it'}),
       ],

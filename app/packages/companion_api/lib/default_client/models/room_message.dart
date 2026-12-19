@@ -44,7 +44,7 @@ class const RoomMessage({
   factory RoomMessage.fromJson(Map<String, Object?> json) =>
       _$RoomMessageFromJson(json);
 
-  static int _read_seq(Object? value) => _readJsonInteger(value);
+  static int _read_seq(Object? value) => value as int;
   static Object? _write_seq(int value) => value;
   static DateTime? _read_at(Object? value) =>
       value == null ? null : DateTime.parse(value as String).toUtc();
@@ -60,14 +60,4 @@ class const RoomMessage({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$RoomMessageToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

@@ -27,20 +27,20 @@ $HermesConnectionCopyWith<HermesConnection> get copyWith => _$HermesConnectionCo
 @override
 bool operator ==(Object other) {
   final _this = this as HermesConnection;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HermesConnection&&(identical(other.mode, _this.mode) || other.mode == _this.mode)&&(identical(other.webUrl, _this.webUrl) || other.webUrl == _this.webUrl)&&(identical(other.apiUrl, _this.apiUrl) || other.apiUrl == _this.apiUrl)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.versionStanding, _this.versionStanding) || other.versionStanding == _this.versionStanding)&&(identical(other.signIn, _this.signIn) || other.signIn == _this.signIn)&&const DeepCollectionEquality().equals(other.checks, _this.checks)&&const DeepCollectionEquality().equals(other.features, _this.features)&&const DeepCollectionEquality().equals(other.bots, _this.bots)&&const DeepCollectionEquality().equals(other.consents, _this.consents)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HermesConnection&&(identical(other.mode, _this.mode) || other.mode == _this.mode)&&(identical(other.webUrl, _this.webUrl) || other.webUrl == _this.webUrl)&&(identical(other.apiUrl, _this.apiUrl) || other.apiUrl == _this.apiUrl)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.versionStanding, _this.versionStanding) || other.versionStanding == _this.versionStanding)&&(identical(other.signIn, _this.signIn) || other.signIn == _this.signIn)&&const DeepCollectionEquality().equals(other.checks, _this.checks)&&const DeepCollectionEquality().equals(other.features, _this.features)&&const DeepCollectionEquality().equals(other.bots, _this.bots)&&const DeepCollectionEquality().equals(other.additionalProperties, _this.additionalProperties));
 }
 
 
 @override
 int get hashCode {
   final _this = this as HermesConnection;
-  return Object.hash(runtimeType,_this.mode,_this.webUrl,_this.apiUrl,_this.version,_this.versionStanding,_this.signIn,const DeepCollectionEquality().hash(_this.checks),const DeepCollectionEquality().hash(_this.features),const DeepCollectionEquality().hash(_this.bots),const DeepCollectionEquality().hash(_this.consents),const DeepCollectionEquality().hash(_this.additionalProperties));
+  return Object.hash(runtimeType,_this.mode,_this.webUrl,_this.apiUrl,_this.version,_this.versionStanding,_this.signIn,const DeepCollectionEquality().hash(_this.checks),const DeepCollectionEquality().hash(_this.features),const DeepCollectionEquality().hash(_this.bots),const DeepCollectionEquality().hash(_this.additionalProperties));
 }
 
 @override
 String toString() {
   final _this = this as HermesConnection;
-  return 'HermesConnection(mode: ${_this.mode}, webUrl: ${_this.webUrl}, apiUrl: ${_this.apiUrl}, version: ${_this.version}, versionStanding: ${_this.versionStanding}, signIn: ${_this.signIn}, checks: ${_this.checks}, features: ${_this.features}, bots: ${_this.bots}, consents: ${_this.consents}, additionalProperties: ${_this.additionalProperties})';
+  return 'HermesConnection(mode: ${_this.mode}, webUrl: ${_this.webUrl}, apiUrl: ${_this.apiUrl}, version: ${_this.version}, versionStanding: ${_this.versionStanding}, signIn: ${_this.signIn}, checks: ${_this.checks}, features: ${_this.features}, bots: ${_this.bots}, additionalProperties: ${_this.additionalProperties})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $HermesConnectionCopyWith<$Res>  {
   factory $HermesConnectionCopyWith(HermesConnection value, $Res Function(HermesConnection) _then) = _$HermesConnectionCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(required: true, disallowNullValue: true, fromJson: HermesConnection._read_mode, toJson: HermesConnection._write_mode) HermesConnectionMode mode,@JsonKey(required: true) String? webUrl,@JsonKey(required: true, disallowNullValue: true) String apiUrl,@JsonKey(required: true) String? version,@JsonKey(required: true, fromJson: HermesConnection._read_versionStanding, toJson: HermesConnection._write_versionStanding) HermesConnectionVersionStanding? versionStanding,@JsonKey(required: true) HermesSignIn? signIn,@JsonKey(required: true, disallowNullValue: true) List<HermesCheck> checks,@JsonKey(required: true, disallowNullValue: true) List<HermesFeature> features,@JsonKey(required: true, disallowNullValue: true) List<HermesConnectionBotsItem> bots,@JsonKey(required: true, disallowNullValue: true) List<HermesConsent> consents,@JsonKey(readValue: HermesConnection._extras, fromJson: HermesConnection._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
+@JsonKey(required: true, disallowNullValue: true, fromJson: HermesConnection._read_mode, toJson: HermesConnection._write_mode) HermesConnectionMode mode,@JsonKey(required: true) String? webUrl,@JsonKey(required: true, disallowNullValue: true) String apiUrl,@JsonKey(required: true) String? version,@JsonKey(required: true, fromJson: HermesConnection._read_versionStanding, toJson: HermesConnection._write_versionStanding) HermesConnectionVersionStanding? versionStanding,@JsonKey(required: true) HermesSignIn? signIn,@JsonKey(required: true, disallowNullValue: true) List<HermesCheck> checks,@JsonKey(required: true, disallowNullValue: true) List<HermesFeature> features,@JsonKey(required: true, disallowNullValue: true) List<HermesConnectionBotsItem> bots,@JsonKey(readValue: HermesConnection._extras, fromJson: HermesConnection._readExtras, includeToJson: false) Map<String, Object?> additionalProperties
 });
 
 
@@ -68,7 +68,7 @@ class _$HermesConnectionCopyWithImpl<$Res>
 
 /// Create a copy of HermesConnection
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? webUrl = freezed,Object? apiUrl = null,Object? version = freezed,Object? versionStanding = freezed,Object? signIn = freezed,Object? checks = null,Object? features = null,Object? bots = null,Object? consents = null,Object? additionalProperties = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? mode = null,Object? webUrl = freezed,Object? apiUrl = null,Object? version = freezed,Object? versionStanding = freezed,Object? signIn = freezed,Object? checks = null,Object? features = null,Object? bots = null,Object? additionalProperties = null,}) {
   return _then(HermesConnection(
 mode: null == mode ? _self.mode : mode // ignore: cast_nullable_to_non_nullable
 as HermesConnectionMode,webUrl: freezed == webUrl ? _self.webUrl : webUrl // ignore: cast_nullable_to_non_nullable
@@ -79,8 +79,7 @@ as HermesConnectionVersionStanding?,signIn: freezed == signIn ? _self.signIn : s
 as HermesSignIn?,checks: null == checks ? _self.checks : checks // ignore: cast_nullable_to_non_nullable
 as List<HermesCheck>,features: null == features ? _self.features : features // ignore: cast_nullable_to_non_nullable
 as List<HermesFeature>,bots: null == bots ? _self.bots : bots // ignore: cast_nullable_to_non_nullable
-as List<HermesConnectionBotsItem>,consents: null == consents ? _self.consents : consents // ignore: cast_nullable_to_non_nullable
-as List<HermesConsent>,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
+as List<HermesConnectionBotsItem>,additionalProperties: null == additionalProperties ? _self.additionalProperties : additionalProperties // ignore: cast_nullable_to_non_nullable
 as Map<String, Object?>,
   ));
 }

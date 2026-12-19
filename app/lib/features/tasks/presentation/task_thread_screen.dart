@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../data/db/app_database.dart' show Session;
 import '../../../data/providers.dart';
-import '../../../data/remote/companion_gateway.dart' show RejectedError;
+import '../../../data/remote/app_gateway.dart' show RejectedError;
 import '../../../data/remote/management.dart';
 import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';

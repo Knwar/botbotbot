@@ -3,7 +3,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/remote/companion_gateway.dart' show RemoteError;
+import '../../../data/remote/app_gateway.dart' show RemoteError;
 import '../../../data/remote/management.dart';
 import '../../../l10n/gen/app_localizations.dart';
 import '../../chats/presentation/chats_format.dart';
@@ -132,8 +132,8 @@ String reasoningLabel(AppLocalizations l10n, String? level) =>
     level == null ? l10n.chatReasoningDefault : l10n.chatReasoningLevel(level);
 
 /// The chat's model and reasoning effort as two small pills above the
-/// composer; each opens its picker. Hidden until the companion answers, and
-/// when it cannot (an older companion, Hermes management off).
+/// composer; each opens its picker. Hidden until Hermes answers, and
+/// when it cannot (Hermes management off).
 class ChatSettingsBar extends ConsumerWidget {
   const ChatSettingsBar({super.key, required this.thread});
 

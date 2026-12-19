@@ -9,7 +9,6 @@ enum HermesCheckId {
   reachable("reachable"),
   webAccess("web_access"),
   signedIn("signed_in"),
-  apiServer("api_server"),
   version("version"),
   approvals("approvals"),
   otherBots("other_bots");

@@ -12,8 +12,8 @@ import 'package:retrofit/retrofit.dart'
         CancelRequest,
         GET,
         POST,
-        DELETE,
         PUT,
+        DELETE,
         PATCH,
         ParseErrorLogger,
         Body,
@@ -22,8 +22,6 @@ import 'package:retrofit/retrofit.dart'
         Query;
 
 import 'models/accepted.dart' show Accepted;
-import 'models/ack_push_request.dart' show AckPushRequest;
-import 'models/action_outcome.dart' as models show ActionOutcome;
 import 'models/activity.dart' show Activity;
 import 'models/archived_sessions.dart' show ArchivedSessions;
 import 'models/bot.dart' show Bot;
@@ -44,14 +42,11 @@ import 'models/capability_toggle.dart' show CapabilityToggle;
 import 'models/chat_background.dart' show ChatBackground;
 import 'models/chat_settings.dart' show ChatSettings;
 import 'models/chat_settings_update.dart' show ChatSettingsUpdate;
-import 'models/complete_hermes_browser_sign_in_request.dart'
-    show CompleteHermesBrowserSignInRequest;
 import 'models/config_file.dart' show ConfigFile;
 import 'models/config_file_save.dart' show ConfigFileSave;
 import 'models/config_file_saved.dart' show ConfigFileSaved;
 import 'models/config_revision.dart' show ConfigRevision;
 import 'models/config_revision_info.dart' as models show ConfigRevisionInfo;
-import 'models/device.dart' as models show Device;
 import 'models/fallbacks_update.dart' show FallbacksUpdate;
 import 'models/file_upload.dart' show FileUpload;
 import 'models/fix_hermes_fix.dart' as models show FixHermesFix;
@@ -105,8 +100,6 @@ import 'models/model_endpoint_test_result.dart' show ModelEndpointTestResult;
 import 'models/model_routing.dart' show ModelRouting;
 import 'models/models.dart' show Models;
 import 'models/other_sessions.dart' show OtherSessions;
-import 'models/pair_request.dart' show PairRequest;
-import 'models/pair_response.dart' show PairResponse;
 import 'models/pairing_answer.dart' show PairingAnswer;
 import 'models/pairing_request.dart' as models show PairingRequest;
 import 'models/pairing_revoke.dart' show PairingRevoke;
@@ -118,9 +111,6 @@ import 'models/plugin_updated.dart' show PluginUpdated;
 import 'models/plugins_updated.dart' show PluginsUpdated;
 import 'models/provider_routing_update.dart' show ProviderRoutingUpdate;
 import 'models/push_registration_request.dart' show PushRegistrationRequest;
-import 'models/redeem_action_token_request.dart'
-    as models
-    show RedeemActionTokenRequest;
 import 'models/resolve_request.dart' show ResolveRequest;
 import 'models/restart_required.dart' show RestartRequired;
 import 'models/retry_response.dart' show RetryResponse;
@@ -129,7 +119,6 @@ import 'models/room_create.dart' show RoomCreate;
 import 'models/room_message.dart' show RoomMessage;
 import 'models/room_messages.dart' show RoomMessages;
 import 'models/room_send.dart' show RoomSend;
-import 'models/rotate_response.dart' show RotateResponse;
 import 'models/scheduled_model.dart' show ScheduledModel;
 import 'models/scheduler.dart' show Scheduler;
 import 'models/scheduler_update.dart' show SchedulerUpdate;
@@ -140,16 +129,6 @@ import 'models/set_bot_tool_keys_request.dart' show SetBotToolKeysRequest;
 import 'models/set_bot_tool_model_request.dart' show SetBotToolModelRequest;
 import 'models/set_bot_tool_provider_request.dart'
     show SetBotToolProviderRequest;
-import 'models/set_hermes_consent_name.dart'
-    as models
-    show SetHermesConsentName;
-import 'models/set_hermes_consent_request.dart'
-    as models
-    show SetHermesConsentRequest;
-import 'models/set_hermes_consent_response200.dart'
-    as models
-    show SetHermesConsentResponse200;
-import 'models/set_hermes_token_request.dart' show SetHermesTokenRequest;
 import 'models/set_memory_provider_request.dart' show SetMemoryProviderRequest;
 import 'models/set_webhook_enabled_request.dart' show SetWebhookEnabledRequest;
 import 'models/set_webhook_enabled_response200.dart'
@@ -158,15 +137,10 @@ import 'models/setup_memory_provider_request.dart'
     show SetupMemoryProviderRequest;
 import 'models/sign_in.dart' as models show SignIn;
 import 'models/sign_in_status.dart' as models show SignInStatus;
-import 'models/sign_in_to_hermes_request.dart' show SignInToHermesRequest;
 import 'models/skill.dart' as models show Skill;
 import 'models/speak_request.dart' show SpeakRequest;
 import 'models/spoken_audio.dart' show SpokenAudio;
 import 'models/start_bot_tool_setup_request.dart' show StartBotToolSetupRequest;
-import 'models/start_hermes_browser_sign_in_request.dart'
-    show StartHermesBrowserSignInRequest;
-import 'models/start_hermes_browser_sign_in_response200.dart'
-    show StartHermesBrowserSignInResponse200;
 import 'models/start_mcp_sign_in_request.dart' show StartMcpSignInRequest;
 import 'models/start_provider_sign_in_provider.dart'
     as models
@@ -208,71 +182,11 @@ abstract class ApiClient {
 
   final Dio _transport;
 
-  static Stream<Map<String, Object?>> _readEvents(
-    Stream<List<int>> bytes,
-  ) async* {
-    final lines = const convert.LineSplitter().bind(
-      const convert.Utf8Decoder(allowMalformed: true).bind(bytes),
-    );
-    final data = <String>[];
-    String? id;
-    int? retry;
-    String? event;
-    await for (final line in lines) {
-      if (line.isEmpty) {
-        if (data.isNotEmpty) {
-          yield {
-            'data': data.join('\n'),
-            'event': event == null || event.isEmpty ? 'message' : event,
-            if (id != null) 'id': id,
-            if (retry != null) 'retry': retry,
-          };
-        }
-        data.clear();
-        event = null;
-        continue;
-      }
-      final colon = line.indexOf(':');
-      final key = colon < 0 ? line : line.substring(0, colon);
-      var value = colon < 0 ? '' : line.substring(colon + 1);
-      if (value.startsWith(' ')) value = value.substring(1);
-      switch (key) {
-        case 'data':
-          data.add(value);
-        case 'event':
-          event = value;
-        case 'id':
-          if (!value.contains('\u0000')) id = value;
-        case 'retry':
-          if (RegExp(r'^\d+$').hasMatch(value))
-            retry = int.tryParse(value) ?? retry;
-      }
-    }
-  }
-
-  static Stream<T> _cancelStream<T>(Stream<T> source, void Function() cancel) {
-    return Stream<T>.multi((output) {
-      final subscription = source.listen(
-        output.addSync,
-        onError: output.addErrorSync,
-        onDone: output.closeSync,
-      );
-      output.onPause = subscription.pause;
-      output.onResume = subscription.resume;
-      output.onCancel = () {
-        cancel();
-        return subscription.cancel();
-      };
-    });
-  }
-
   Future<Health> _getHealthWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
     },
     CancelToken? cancelToken,
     Options? options,
@@ -299,217 +213,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-  });
-  Future<PairResponse> _pairWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required PairRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-    );
-    final response = await _transport.request<dynamic>(
-      "/pair",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return PairResponse.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Redeem a one-time pairing code for a device token
-  ///
-  /// The code comes from `companion pair` (a QR of `botbotbot://pair?u=<url>&c=<code>`). It is single use and expires (10 minutes by default). Case, spaces and dashes in the code are ignored. Limited to 5 attempts a minute per client address; 429 with `Retry-After` beyond that.
-  @POST('/pair')
-  @Headers({'Content-Type': 'application/json'})
-  Future<PairResponse> pair({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-    @Body() required PairRequest body,
-  });
-
-  /// List paired devices, revoked ones included
-  Future<List<models.Device>> listDevices({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/devices",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return (response.data as List<Object?>)
-        .map((item) => models.Device.fromJson(item as Map<String, Object?>))
-        .toList();
-  }
-
-  Future<void> _revokeDeviceWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "DELETE",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-    );
-    await _transport.request<dynamic>(
-      "/devices/" + id.toString(),
-      options: _options,
-      cancelToken: cancelToken,
-    );
-  }
-
-  /// Revoke a device
-  ///
-  /// Its tokens stop working at once (401 `device_revoked`), its open event streams are closed, and its push registration and action tokens are deleted. Revoking a revoked device is a no-op (204).
-  @DELETE('/devices/{id}')
-  Future<void> revokeDevice({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-    @Path('id') required String id,
-  });
-  Future<RotateResponse> _rotateTokenWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "application/json"},
-    );
-    final response = await _transport.request<dynamic>(
-      "/devices/self/rotate",
-      options: _options,
-      cancelToken: cancelToken,
-    );
-    return RotateResponse.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Replace this device's token
-  ///
-  /// Returns a new token. The old one stays valid for 60 s (so requests in flight still succeed), then answers 401. Rotating with the old token during those 60 s (the first response was lost) issues another new token without extending the grace.
-  @POST('/devices/self/rotate')
-  Future<RotateResponse> rotateToken({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -519,8 +222,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
     },
     CancelToken? cancelToken,
     Options? options,
@@ -549,8 +250,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -560,17 +259,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -599,17 +287,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -621,17 +298,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -662,17 +328,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -710,17 +365,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -735,17 +379,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -776,17 +409,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -827,17 +449,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -849,17 +460,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -889,17 +489,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -914,17 +503,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -948,75 +526,11 @@ abstract class ApiClient {
         .toList();
   }
 
-  /// The companion's event stream (SSE)
-  ///
-  /// `id: <seq>`, `event: <kind>`, `data:` a `CompanionEvent`; resume with `Last-Event-ID`; `: ping` every 15 s.
-  ///
-  /// **Visibility rule:** every device with scope `chat` receives every persisted event, for every bot and run. The one exception is `device.revoked`, which only the revoked device receives, just before its streams close. Token deltas and tool progress are not persisted, so they are never on this stream (they come through the run or chat stream).
-  ///
-  /// **Resume:** without `Last-Event-ID` the stream starts live (fetch `GET /inbox` for the state). With one, the events after it are replayed first. Events are kept 7 days and at most 50,000 rows; when the ID has been pruned (or is newer than anything this companion has issued), the stream sends `event: reset` (data `{}`) and goes live: the client then re-fetches `GET /inbox`.
-  Stream<Map<String, Object?>> streamEvents({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    String? lastEventId,
-  }) {
-    final _cancelToken = CancelToken();
-    if (cancelToken?.isCancelled ?? false)
-      _cancelToken.cancel(cancelToken!.cancelError);
-    cancelToken?.whenCancel.then((error) => _cancelToken.cancel(error));
-    return _cancelStream(() async* {
-      final _options = (options ?? Options()).copyWith(
-        method: "GET",
-        responseType: ResponseType.stream,
-        extra: {...?options?.extra, ...extra},
-        headers: {
-          ...?options?.headers,
-          'Accept': "text/event-stream",
-          if (lastEventId != null) "Last-Event-ID": lastEventId,
-        },
-        validateStatus: (status) => status != null && (status == 200),
-      );
-      final response = await _transport.request<dynamic>(
-        "/events",
-        options: _options,
-        cancelToken: _cancelToken,
-      );
-      yield* _readEvents((response.data as ResponseBody).stream);
-    }(), _cancelToken.cancel);
-  }
-
   Future<void> _putPushRegistrationWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1053,17 +567,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1074,17 +577,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1115,149 +607,15 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
   });
-  Future<void> _ackPushWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required AckPushRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-    );
-    await _transport.request<dynamic>(
-      "/push/ack",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-  }
-
-  /// Tell the companion a push arrived
-  ///
-  /// Records the delivery latency of a push to this device. Idempotent; an unknown `msgId` is ignored (204).
-  @POST('/push/ack')
-  @Headers({'Content-Type': 'application/json'})
-  Future<void> ackPush({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-    @Body() required AckPushRequest body,
-  });
-
-  /// Press a notification button (Allow once / Deny)
-  ///
-  /// The token from a push's `actions` is the credential, so this route takes no device token (limited to 30/min per client address). A token is bound to one device, one inbox item and one choice, lives at most 15 minutes (and not past the item's expiry), and works once: using either button of a push spends both. The choice is the token's; the body is empty, so a button cannot be turned into another choice (and "Always allow" is never offered). The answer goes through the inbox resolver like `POST /inbox/{id}/resolve`.
-  ///
-  /// `applied`: Hermes accepted the answer. `already_resolved`: the token or the item was already used or answered. `expired`: the token or the item ran out; open the app to retry. Nothing is queued: a press that fails (503) is not retried by the companion.
-  Future<models.ActionOutcome> redeemActionToken({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String token,
-    models.RedeemActionTokenRequest? body,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(token))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/actions/" + Uri.encodeComponent(token),
-      options: _options,
-      data: body == null ? null : convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return models.ActionOutcome.fromJson(response.data as Map<String, Object?>);
-  }
-
   Future<void> _deleteBotWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1286,17 +644,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1309,17 +656,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1356,17 +692,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1380,17 +705,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1427,17 +741,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1451,17 +754,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1489,17 +781,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1512,17 +793,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1559,17 +829,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1583,17 +842,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1621,17 +869,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1644,17 +881,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1691,17 +917,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1717,17 +932,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1760,17 +964,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1806,17 +999,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1830,17 +1012,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1869,17 +1040,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1893,17 +1053,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1933,17 +1082,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -1956,17 +1094,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -1996,17 +1123,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2019,17 +1135,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2065,17 +1170,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2090,17 +1184,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2131,17 +1214,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2155,17 +1227,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2205,17 +1266,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2234,17 +1284,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2281,17 +1320,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2330,17 +1358,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2354,17 +1371,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2394,17 +1400,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2417,17 +1412,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2466,17 +1450,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2490,17 +1463,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2539,17 +1501,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2563,17 +1514,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2603,17 +1543,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2626,17 +1555,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2675,17 +1593,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2699,17 +1606,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2747,17 +1643,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2772,17 +1657,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2811,17 +1685,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -2839,17 +1702,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2891,17 +1743,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2941,17 +1782,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -2981,17 +1811,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3004,17 +1823,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3049,17 +1857,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3073,17 +1870,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3122,17 +1908,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3146,17 +1921,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3188,17 +1952,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3212,17 +1965,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3253,17 +1995,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3277,17 +2008,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3331,17 +2051,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3356,17 +2065,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3405,17 +2103,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3429,17 +2116,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3471,17 +2147,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3495,17 +2160,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3536,17 +2190,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3560,17 +2203,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3614,17 +2246,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3639,17 +2260,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3679,17 +2289,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3702,17 +2301,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3750,17 +2338,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3774,17 +2351,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3822,17 +2388,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3846,17 +2401,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3892,17 +2436,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3916,17 +2449,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -3966,17 +2488,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -3993,17 +2504,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4032,17 +2532,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4058,17 +2547,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4097,17 +2575,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4127,17 +2594,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4168,17 +2624,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4207,17 +2652,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4256,17 +2690,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4280,17 +2703,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4319,17 +2731,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4343,17 +2744,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4381,17 +2771,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4405,17 +2784,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4453,17 +2821,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4478,17 +2835,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4517,17 +2863,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4541,17 +2876,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4582,17 +2906,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4608,17 +2921,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4661,17 +2963,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4700,17 +2991,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4720,17 +3000,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4757,17 +3026,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4777,17 +3035,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4814,17 +3061,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4834,17 +3070,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4882,17 +3107,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4903,17 +3117,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -4940,17 +3143,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -4962,17 +3154,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5007,17 +3188,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5044,17 +3214,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -5064,17 +3223,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5110,17 +3258,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -5131,17 +3268,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5177,17 +3303,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -5200,17 +3315,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5248,17 +3352,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5303,17 +3396,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5340,17 +3422,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5388,17 +3459,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -5409,17 +3469,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5459,17 +3508,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -5480,17 +3518,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5519,17 +3546,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -5542,17 +3558,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5579,17 +3584,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5626,17 +3620,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -5648,17 +3631,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5685,17 +3657,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -5708,17 +3669,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5745,17 +3695,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5791,17 +3730,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -5815,17 +3743,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5854,17 +3771,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5900,17 +3806,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -5923,17 +3818,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -5960,17 +3844,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6007,17 +3880,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -6029,17 +3891,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6067,17 +3918,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -6090,17 +3930,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6127,17 +3956,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6175,17 +3993,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -6196,17 +4003,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6243,17 +4039,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -6265,17 +4050,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6305,17 +4079,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -6329,17 +4092,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6369,17 +4121,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -6391,17 +4132,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6420,9 +4150,9 @@ abstract class ApiClient {
     return HermesConnection.fromJson(response.data as Map<String, Object?>);
   }
 
-  /// Your Hermes — what the companion needs of it, checked now
+  /// Your Hermes — what the app needs of it, checked now
   ///
-  /// Each requirement (reachable, Web Access, signed in, API server, version, approvals, other bots) as ok / missing / warn / unknown with a short detail; the features this Hermes has (probed); the sign-in; the bots and whether each is ready; and the changes to an existing Hermes the user allowed. In bundled mode the same checks, with no sign-in.
+  /// Each requirement (reachable, Web Access, signed in, version, approvals, other bots) as ok / missing / warn / unknown with a short detail; the features this Hermes has (probed); this phone's sign-in; and the bots and whether each is ready.
   @GET('/hermes/connection')
   Future<HermesConnection> getHermesConnection({
     @Extras()
@@ -6430,175 +4160,15 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
-  });
-  Future<HermesConnection> _setHermesTokenWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required SetHermesTokenRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "PUT",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-    );
-    final response = await _transport.request<dynamic>(
-      "/hermes/connection/token",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return HermesConnection.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Sign in to an existing Hermes with its session token (HERMES_AUTH=token)
-  ///
-  /// Checked against Hermes first, then kept sealed on the companion.
-  @PUT('/hermes/connection/token')
-  @Headers({'Content-Type': 'application/json'})
-  Future<HermesConnection> setHermesToken({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-    @Body() required SetHermesTokenRequest body,
-  });
-  Future<HermesConnection> _signInToHermesWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required SignInToHermesRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-    );
-    final response = await _transport.request<dynamic>(
-      "/hermes/connection/sign-in",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return HermesConnection.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Sign in to an existing Hermes with a username and password (HERMES_AUTH=password)
-  ///
-  /// The companion runs Hermes's native-app sign-in itself; the password is used once and never kept, only the tokens Hermes returns (sealed).
-  @POST('/hermes/connection/sign-in')
-  @Headers({'Content-Type': 'application/json'})
-  Future<HermesConnection> signInToHermes({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-    @Body() required SignInToHermesRequest body,
   });
   Future<void> _signOutOfHermesWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6616,7 +4186,7 @@ abstract class ApiClient {
     );
   }
 
-  /// Forget the companion's sign-in to Hermes (HERMES_WEB_TOKEN stays)
+  /// End this phone's sign-in on Hermes and forget it
   @DELETE('/hermes/connection/sign-in')
   Future<void> signOutOfHermes({
     @Extras()
@@ -6624,237 +4194,19 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
   });
-  Future<StartHermesBrowserSignInResponse200>
-  _startHermesBrowserSignInWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required StartHermesBrowserSignInRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-    );
-    final response = await _transport.request<dynamic>(
-      "/hermes/connection/sign-in/browser",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return StartHermesBrowserSignInResponse200.fromJson(
-      response.data as Map<String, Object?>,
-    );
-  }
-
-  /// Start a browser sign-in to Hermes (OIDC, Nous; HERMES_AUTH=browser)
-  ///
-  /// The app listens on `redirectUri` (http://127.0.0.1:<port>/…), opens `authorizeUrl`, and sends the `code` and `state` it receives back to /hermes/connection/sign-in/browser/complete. The PKCE verifier stays here.
-  @POST('/hermes/connection/sign-in/browser')
-  @Headers({'Content-Type': 'application/json'})
-  Future<StartHermesBrowserSignInResponse200> startHermesBrowserSignIn({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-    @Body() required StartHermesBrowserSignInRequest body,
-  });
-  Future<HermesConnection> _completeHermesBrowserSignInWithOptions({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required CompleteHermesBrowserSignInRequest body,
-  }) async {
-    final _options = (options ?? Options()).copyWith(
-      method: "POST",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-    );
-    final response = await _transport.request<dynamic>(
-      "/hermes/connection/sign-in/browser/complete",
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return HermesConnection.fromJson(response.data as Map<String, Object?>);
-  }
-
-  /// Finish a browser sign-in with the code Hermes sent to the app
-  @POST('/hermes/connection/sign-in/browser/complete')
-  @Headers({'Content-Type': 'application/json'})
-  Future<HermesConnection> completeHermesBrowserSignIn({
-    @Extras()
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    @CancelRequest() CancelToken? cancelToken,
-    Options? options,
-    @Body() required CompleteHermesBrowserSignInRequest body,
-  });
-
-  /// Allow or stop a change the companion makes to an existing Hermes
-  ///
-  /// `share_endpoints`: write local model servers (and their keys) to every bot, and give new bots the servers of the bot they come from. `mcp_sign_in_redirect`: point an MCP server's `oauth.redirect_uri` at the companion so a sign-in started on the phone comes back to it.
-  Future<models.SetHermesConsentResponse200> setHermesConsent({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required models.SetHermesConsentName name,
-    required models.SetHermesConsentRequest body,
-  }) async {
-    if (const {
-      '',
-      '.',
-      '..',
-    }.contains(Uri.encodeComponent((name.toJson()).toString()))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "PUT",
-      responseType: ResponseType.json,
-      extra: {...?options?.extra, ...extra},
-      contentType: "application/json",
-      headers: {
-        for (final entry
-            in (options?.headers ?? const <String, Object?>{}).entries)
-          if (entry.key.toLowerCase() != 'content-type') entry.key: entry.value,
-        'Accept': "application/json",
-      },
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/hermes/connection/consents/" +
-          Uri.encodeComponent((name.toJson()).toString()),
-      options: _options,
-      data: convert.jsonEncode(body),
-      cancelToken: cancelToken,
-    );
-    return models.SetHermesConsentResponse200.fromJson(
-      response.data as Map<String, Object?>,
-    );
-  }
 
   /// Change one setting of an existing Hermes, after the user agreed
   ///
-  /// `approvals`: approvals.mode manual. `multiplex`: gateway.multiplex_profiles on, then a gateway restart. `api_server`: a new API_SERVER_KEY and API_SERVER_HOST=0.0.0.0 in Hermes's .env, then a gateway restart. Refused (400 confirm_required) without `confirm: true`; 409 not_remote in bundled mode.
+  /// `approvals`: approvals.mode manual. `multiplex`: gateway.multiplex_profiles on, then a gateway restart. Refused (400 confirm_required) without `confirm: true`.
   Future<models.FixHermesResponse200> fixHermes({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6901,17 +4253,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6941,17 +4282,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -6990,17 +4320,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7012,17 +4331,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7061,17 +4369,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7083,17 +4380,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7124,17 +4410,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7149,17 +4424,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7189,17 +4453,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7209,68 +4462,11 @@ abstract class ApiClient {
     /// The bot (Hermes profile); the default bot when absent.
     @Query('bot') String? bot,
   });
-
-  /// Where the browser comes back after an MCP sign-in
-  ///
-  /// Opened by the phone's browser, not the app: no device token. The `state` is the credential; Hermes checks it against the sign-in it started and takes the code. Answers a short HTML page. Limited to 30/min per client address.
-  Future<String> mcpOAuthCallback({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String name,
-    String? code,
-    String? state,
-    String? error,
-    String? iss,
-  }) async {
-    if (const {'', '.', '..'}.contains(Uri.encodeComponent(name))) {
-      throw ArgumentError('Invalid path segment.');
-    }
-    final _options = (options ?? Options()).copyWith(
-      method: "GET",
-      responseType: ResponseType.stream,
-      extra: {...?options?.extra, ...extra},
-      headers: {...?options?.headers, 'Accept': "text/html"},
-      validateStatus: (status) => status != null && (status == 200),
-    );
-    final response = await _transport.request<dynamic>(
-      "/mcp-servers/" + Uri.encodeComponent(name) + "/oauth-callback",
-      options: _options,
-      queryParameters: <String, Object?>{
-        if (code != null) "code": code,
-        if (state != null) "state": state,
-        if (error != null) "error": error,
-        if (iss != null) "iss": iss,
-      },
-      cancelToken: cancelToken,
-    );
-    return await convert.utf8.decoder
-        .bind((response.data as ResponseBody).stream)
-        .join();
-  }
-
   Future<PluginCatalog> _getPluginCatalogWithOptions({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7307,17 +4503,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7330,17 +4515,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7378,17 +4552,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7399,17 +4562,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7436,17 +4588,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7456,17 +4597,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7496,17 +4626,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7519,17 +4638,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7565,17 +4673,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7606,17 +4703,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7632,17 +4718,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7682,17 +4757,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7709,17 +4773,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7759,17 +4812,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7786,17 +4828,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7836,17 +4867,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7863,17 +4883,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7910,17 +4919,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -7937,17 +4935,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -7976,17 +4963,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8002,17 +4978,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8050,17 +5015,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8077,17 +5031,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8117,17 +5060,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8140,17 +5072,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8189,17 +5110,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8213,17 +5123,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8254,17 +5153,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8278,17 +5166,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8328,17 +5205,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8353,17 +5219,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8405,17 +5260,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8430,17 +5274,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8471,17 +5304,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8494,17 +5316,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8542,17 +5353,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8563,17 +5363,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8611,17 +5400,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8632,17 +5410,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8671,17 +5438,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8692,17 +5448,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8740,17 +5485,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8763,17 +5497,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8805,17 +5528,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8843,17 +5555,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8866,17 +5567,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8903,17 +5593,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -8949,17 +5628,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -8970,17 +5638,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9007,17 +5664,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -9028,17 +5674,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9070,17 +5705,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -9092,17 +5716,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9139,17 +5752,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -9165,17 +5767,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9218,17 +5809,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9259,17 +5839,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -9285,17 +5854,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9324,17 +5882,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -9344,17 +5891,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9390,17 +5926,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -9411,17 +5936,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9450,17 +5964,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -9470,17 +5973,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9507,17 +5999,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -9528,17 +6009,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9579,17 +6049,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -9601,17 +6060,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9646,17 +6094,6 @@ abstract class ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     @CancelRequest() CancelToken? cancelToken,
     Options? options,
@@ -9676,8 +6113,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9696,112 +6131,11 @@ class _ApiClientWithOptions extends _ApiClient {
   }
 
   @override
-  Future<PairResponse> pair({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required PairRequest body,
-  }) {
-    return options == null
-        ? super.pair(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          )
-        : _pairWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          );
-  }
-
-  @override
-  Future<void> revokeDevice({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required String id,
-  }) {
-    return options == null
-        ? super.revokeDevice(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-          )
-        : _revokeDeviceWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            id: id,
-          );
-  }
-
-  @override
-  Future<RotateResponse> rotateToken({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-  }) {
-    return options == null
-        ? super.rotateToken(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-          )
-        : _rotateTokenWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-          );
-  }
-
-  @override
   Future<ServiceStatus> getHealthStatus({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [],
-      "openapi.securitySchemes": {},
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9825,17 +6159,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9859,17 +6182,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9896,17 +6208,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9936,17 +6237,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -9973,17 +6263,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10010,17 +6289,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10039,59 +6307,11 @@ class _ApiClientWithOptions extends _ApiClient {
   }
 
   @override
-  Future<void> ackPush({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required AckPushRequest body,
-  }) {
-    return options == null
-        ? super.ackPush(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          )
-        : _ackPushWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          );
-  }
-
-  @override
   Future<void> deleteBot({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10118,17 +6338,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10158,17 +6367,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10198,17 +6396,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10235,17 +6422,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10275,17 +6451,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10312,17 +6477,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10352,17 +6506,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10392,17 +6535,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10432,17 +6564,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10469,17 +6590,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10506,17 +6616,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10549,17 +6648,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10589,17 +6677,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10632,17 +6709,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10672,17 +6738,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10709,17 +6764,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10749,17 +6793,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10789,17 +6822,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10826,17 +6848,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10866,17 +6877,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10909,17 +6909,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10949,17 +6938,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -10986,17 +6964,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11026,17 +6993,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11066,17 +7022,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11106,17 +7051,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11146,17 +7080,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11189,17 +7112,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11229,17 +7141,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11269,17 +7170,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11309,17 +7199,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11352,17 +7231,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11389,17 +7257,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11429,17 +7286,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11469,17 +7315,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11509,17 +7344,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11552,17 +7376,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11592,17 +7405,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11632,17 +7434,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11672,17 +7463,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11712,17 +7492,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11752,17 +7521,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11795,17 +7553,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11835,17 +7582,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11875,17 +7611,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11909,17 +7634,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11943,17 +7657,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -11977,17 +7680,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12014,17 +7706,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12048,17 +7729,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12082,17 +7752,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12119,17 +7778,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12156,17 +7804,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12193,17 +7830,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12230,17 +7856,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12267,17 +7882,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12307,17 +7911,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12344,17 +7937,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12384,17 +7966,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12421,17 +7992,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12461,17 +8021,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12498,17 +8047,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12535,17 +8073,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12575,17 +8102,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12615,17 +8131,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12655,17 +8160,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12684,96 +8178,11 @@ class _ApiClientWithOptions extends _ApiClient {
   }
 
   @override
-  Future<HermesConnection> setHermesToken({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required SetHermesTokenRequest body,
-  }) {
-    return options == null
-        ? super.setHermesToken(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          )
-        : _setHermesTokenWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          );
-  }
-
-  @override
-  Future<HermesConnection> signInToHermes({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required SignInToHermesRequest body,
-  }) {
-    return options == null
-        ? super.signInToHermes(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          )
-        : _signInToHermesWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          );
-  }
-
-  @override
   Future<void> signOutOfHermes({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12792,96 +8201,11 @@ class _ApiClientWithOptions extends _ApiClient {
   }
 
   @override
-  Future<StartHermesBrowserSignInResponse200> startHermesBrowserSignIn({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required StartHermesBrowserSignInRequest body,
-  }) {
-    return options == null
-        ? super.startHermesBrowserSignIn(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          )
-        : _startHermesBrowserSignInWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          );
-  }
-
-  @override
-  Future<HermesConnection> completeHermesBrowserSignIn({
-    Map<String, Object?> extra = const {
-      "openapi.servers": [
-        {"url": "/"},
-      ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
-    },
-    CancelToken? cancelToken,
-    Options? options,
-    required CompleteHermesBrowserSignInRequest body,
-  }) {
-    return options == null
-        ? super.completeHermesBrowserSignIn(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          )
-        : _completeHermesBrowserSignInWithOptions(
-            extra: extra,
-            cancelToken: cancelToken,
-            options: options,
-            body: body,
-          );
-  }
-
-  @override
   Future<RestartRequired> setMcpServerTools({
     Map<String, Object?> extra = const {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12911,17 +8235,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12951,17 +8264,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -12994,17 +8296,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13037,17 +8328,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13080,17 +8360,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13117,17 +8386,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13151,17 +8409,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13188,17 +8435,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13228,17 +8464,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13271,17 +8496,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13314,17 +8528,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13357,17 +8560,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13400,17 +8592,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13440,17 +8621,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13483,17 +8653,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13520,17 +8679,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13560,17 +8708,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13600,17 +8737,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13643,17 +8769,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13686,17 +8801,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13723,17 +8827,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13760,17 +8853,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13797,17 +8879,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13834,17 +8905,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13871,17 +8931,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13908,17 +8957,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13945,17 +8983,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -13982,17 +9009,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -14022,17 +9038,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -14062,17 +9067,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -14102,17 +9096,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -14136,17 +9119,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -14173,17 +9145,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -14207,17 +9168,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -14244,17 +9194,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,
@@ -14284,17 +9223,6 @@ class _ApiClientWithOptions extends _ApiClient {
       "openapi.servers": [
         {"url": "/"},
       ],
-      "openapi.security": [
-        {"deviceToken": []},
-      ],
-      "openapi.securitySchemes": {
-        "deviceToken": {
-          "type": "http",
-          "scheme": "bearer",
-          "bearerFormat": "bbb_<43 chars base64url>",
-          "description": "A device token from POST /pair. Errors: 401 `unauthorized` (missing, malformed or unknown token), 401 `device_revoked`, 403 `insufficient_scope`, 429 `rate_limited` (300 requests a minute per device).\n",
-        },
-      },
     },
     CancelToken? cancelToken,
     Options? options,

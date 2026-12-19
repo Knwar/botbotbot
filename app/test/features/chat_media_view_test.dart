@@ -7,7 +7,7 @@ import 'package:botbotbot/data/attachments/attachment.dart';
 import 'package:botbotbot/data/attachments/attachment_files.dart';
 import 'package:botbotbot/data/db/app_database.dart';
 import 'package:botbotbot/data/providers.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/remote/providers.dart';
 import 'package:botbotbot/data/repositories/messages_repository.dart';
 import 'package:botbotbot/data/sync/sync_engine.dart';
@@ -27,7 +27,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/support/fake_adapter.dart' show jsonBody;
 import '../data/support/fakes.dart';
-import 'tasks/task_test_support.dart' show FakeCompanion;
+import 'tasks/task_test_support.dart' show FakeBackend;
 
 const _serverId = 'http://x.test';
 
@@ -126,7 +126,7 @@ void main() {
   late _Recorder recorder;
   late _Speaker speaker;
   late Map<String, Object?> voice;
-  late FakeCompanion companion;
+  late FakeBackend backend;
 
   setUp(() {
     tmp = Directory.systemTemp.createTempSync('media');
@@ -142,7 +142,7 @@ void main() {
     recorder = _Recorder();
     speaker = _Speaker();
     voice = _voice();
-    companion = FakeCompanion({
+    backend = FakeBackend({
       'GET /bots/scout/voice': (_) => voice,
       'POST /bots/scout/voice/transcribe': (_) => {'text': 'hello from voice'},
       'POST /bots/scout/voice/speak': (_) => {
@@ -187,7 +187,7 @@ void main() {
               hermesUnavailable: unavailable,
             ),
           ),
-          companion.override,
+          backend.override,
           mediaPickerProvider.overrideWithValue(picker),
           voiceRecorderProvider.overrideWithValue(recorder),
           audioPlaybackProvider.overrideWithValue(speaker),
@@ -235,7 +235,7 @@ void main() {
     ];
   }
 
-  List<RequestOptions> sent(String route) => companion.sent(route);
+  List<RequestOptions> sent(String route) => backend.sent(route);
 
   group('attachments', () {
     testWidgets('a file is picked, shown before sending, and sent with the '
@@ -396,7 +396,7 @@ void main() {
       await settle(tester);
 
       expect(recorder.calls, ['start', 'stop']);
-      final body = FakeCompanion.body(
+      final body = FakeBackend.body(
         sent('POST /bots/scout/voice/transcribe').single,
       );
       expect(body['mimeType'], 'audio/mp4');
@@ -464,9 +464,7 @@ void main() {
     testWidgets('silence says so; a refusal shows Hermes\'s words', (
       tester,
     ) async {
-      companion.routes['POST /bots/scout/voice/transcribe'] = (_) => {
-        'text': '',
-      };
+      backend.routes['POST /bots/scout/voice/transcribe'] = (_) => {'text': ''};
       await pump(tester);
       await tester.tap(find.byTooltip('Voice input'));
       await settle(tester);
@@ -482,7 +480,7 @@ void main() {
           .removeCurrentSnackBar();
       await tester.pump();
 
-      companion.routes['POST /bots/scout/voice/transcribe'] = (_) => jsonBody(
+      backend.routes['POST /bots/scout/voice/transcribe'] = (_) => jsonBody(
         400,
         {'code': 'hermes_rejected', 'detail': 'Groq rejected the key'},
       );
@@ -518,7 +516,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('read-aloud-a:run_1')));
       await settle(tester);
 
-      final body = FakeCompanion.body(
+      final body = FakeBackend.body(
         sent('POST /bots/scout/voice/speak').single,
       );
       expect(body['text'], 'The answer is 42.');

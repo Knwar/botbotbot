@@ -11,7 +11,7 @@ import 'package:image_picker/image_picker.dart' as ip;
 import 'package:record/record.dart' as rec;
 
 import '../../../data/attachments/attachment.dart';
-import '../../../data/remote/companion_gateway.dart' show RemoteError;
+import '../../../data/remote/app_gateway.dart' show RemoteError;
 import '../../../data/remote/management.dart';
 
 /// A file the user picked: where the picker left it, and its name.
@@ -262,7 +262,7 @@ final class ReadAloudFailed extends ReadAloudProblem {
   final Object error;
 }
 
-/// Hermes speaks at most this much at once (the companion's cap).
+/// Hermes speaks at most this much at once (the cap the app keeps to).
 const readAloudMaxChars = 20000;
 
 /// Which message is being read aloud, and whether its audio is on its way.

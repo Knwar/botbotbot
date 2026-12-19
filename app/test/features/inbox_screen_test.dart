@@ -1,6 +1,6 @@
 import 'package:botbotbot/app/router.dart';
 import 'package:botbotbot/data/db/app_database.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/repositories/inbox_repository.dart';
 import 'package:botbotbot/data/sync/outbox.dart';
 import 'package:botbotbot/features/inbox/application/inbox_actions.dart';

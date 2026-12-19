@@ -9,5 +9,4 @@ part of 'fix_hermes_fix.dart';
 const _$FixHermesFixEnumMap = {
   FixHermesFix.approvals: 'approvals',
   FixHermesFix.multiplex: 'multiplex',
-  FixHermesFix.apiServer: 'api_server',
 };

@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../db/app_database.dart';
-import '../remote/companion_gateway.dart';
+import '../remote/app_gateway.dart';
 
 /// Servers, bots and sessions.
 class ServersRepository {

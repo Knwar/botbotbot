@@ -4,14 +4,11 @@ import '../tasks/hermes_json.dart';
 
 /// The push calls of the app's push setup, answered on the phone: pairing
 /// each bot with Hermes's mobile connector and registering this phone's
-/// UnifiedPush endpoint with the push relay ([PushRegistrar]).
-///
-/// `POST /actions/{token}` is not here: a Hermes push carries no action
-/// token; its buttons answer on Hermes's socket (`push/prompt_answer.dart`).
+/// UnifiedPush endpoint with the push relay ([PushRegistrar]). A push's
+/// buttons answer on Hermes's socket (`push/prompt_answer.dart`).
 const pushHandlers = <String, HermesHandler>{
   'PUT /push/registration': putPushRegistration,
   'POST /push/test': sendTestPush,
-  'POST /push/ack': ackPush,
 };
 
 /// `PUT /push/registration`: `unifiedpush` pairs every bot and registers the
@@ -53,8 +50,3 @@ Future<HermesResponse> sendTestPush(
 ) async => HermesResponse.json({
   'msgId': await PushRegistrar(ctx).sendTest(),
 }, status: 202);
-
-/// `POST /push/ack`: the companion measured delivery with it; Hermes does
-/// not, so there is nothing to tell.
-Future<HermesResponse> ackPush(HermesContext ctx, HermesRequest req) async =>
-    const HermesResponse.noContent();

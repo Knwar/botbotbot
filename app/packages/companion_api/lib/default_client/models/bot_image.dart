@@ -37,17 +37,7 @@ class const BotImage({
 
   static BotImageType _read_type(Object? value) => BotImageType.fromJson(value);
   static Object? _write_type(BotImageType value) => value.toJson();
-  static int _read_size(Object? value) => _readJsonInteger(value);
+  static int _read_size(Object? value) => value as int;
   static Object? _write_size(int value) => value;
   Map<String, Object?> toJson() => _$BotImageToJson(this);
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

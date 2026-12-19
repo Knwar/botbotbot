@@ -405,7 +405,7 @@ void main() {
         final back = NotificationPayload.tryDecode(p.encode())!;
         expect(back.hermes, _address);
         expect(back.hermesQuestion, isTrue);
-        final outcome = back.withoutTokens();
+        final outcome = back.withoutButtons();
         expect(outcome.requestId, isNull);
         expect(outcome.hasButtons, isFalse);
         expect(outcome.route, '/bots/scout?session=s2');
@@ -420,7 +420,6 @@ void main() {
 
     NotificationActions actions() => NotificationActions(
       notifier: notifier,
-      redeemer: null,
       open: opened.add,
       answerer: answerer,
     );
@@ -509,7 +508,6 @@ void main() {
       );
       await s.handleMessage(utf8.encode('junk'));
       expect(n.hermes.single.requestId, 'p1');
-      expect(n.shown, isEmpty);
     });
 
     test('the app\'s own test push counts as the test', () async {

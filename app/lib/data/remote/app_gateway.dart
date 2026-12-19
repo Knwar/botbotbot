@@ -1,12 +1,13 @@
 // The small interface the data layer needs from the network (spec §8).
 //
-// `core/` (networking and SSE, card A3) implements [CompanionGateway] over dio
-// and the generated client, and maps its `Failure` to [RemoteError]. The data
-// layer depends only on this file, so it can be tested with a fake.
+// `HermesChatGateway` (lib/hermes/chat) implements [AppGateway]: the chat
+// over the Hermes machine's `/api/ws` socket, the rest as calls of the app
+// contract (app/contract/app.v1.yaml) that the backend adapter answers by
+// calling Hermes. It maps failures to [RemoteError]. The data layer depends
+// only on this file, so it can be tested with a fake.
 //
-// The DTOs below are stand-ins: companion.v1.yaml does not describe
-// Capabilities, InboxItem, Run or CompanionEvent yet. When the generated
-// models exist, the gateway can convert from them (or these can be replaced).
+// The DTOs below are the data layer's own shapes, converted from the
+// generated models and from Hermes's chat events.
 
 import 'transcript_dto.dart';
 
@@ -183,12 +184,12 @@ final class RunSnapshot extends RunStreamEvent {
 }
 
 /// One event of `GET /events` (§6).
-sealed class CompanionStreamEvent {
-  const CompanionStreamEvent();
+sealed class AppEvent {
+  const AppEvent();
 }
 
-final class CompanionEventMessage extends CompanionStreamEvent {
-  const CompanionEventMessage({
+final class AppEventMessage extends AppEvent {
+  const AppEventMessage({
     required this.seq,
     required this.kind,
     this.payload = const {},
@@ -202,8 +203,8 @@ final class CompanionEventMessage extends CompanionStreamEvent {
 }
 
 /// `event: reset`: the stored seq was pruned on the server.
-final class CompanionReset extends CompanionStreamEvent {
-  const CompanionReset();
+final class AppEventsReset extends AppEvent {
+  const AppEventsReset();
 }
 
 /// A bot (Hermes profile) from `GET /bots`.
@@ -299,18 +300,18 @@ final class ChatDone extends ChatStreamEvent {
   final List<ToolResult> tools;
 }
 
-/// An accepted chat-stream turn: the companion's ID for it (the
-/// `X-Companion-Run-Id` header) and the reply as it streams.
+/// An accepted chat turn: its key on Hermes (session and submission) and
+/// the reply as it streams.
 class ChatTurn {
   const ChatTurn({this.runKey, required this.events});
 
-  /// `runs.run_id` on the companion, which inbox items and failures of this
-  /// turn carry. Null when the server sent no header.
+  /// The turn's key, which inbox items and failures of this turn carry.
+  /// Null when Hermes gave none.
   final String? runKey;
   final Stream<ChatStreamEvent> events;
 }
 
-abstract interface class CompanionGateway {
+abstract interface class AppGateway {
   /// `GET /bots`.
   Future<List<BotDto>> listBots();
 
@@ -334,8 +335,7 @@ abstract interface class CompanionGateway {
   /// made if it has none yet.
   Future<String> openBotChat(String botId);
 
-  /// `GET /bots/{botId}/hermes/api/sessions/{id}/messages`: the latest
-  /// [limit] rows of a session's transcript in Hermes, oldest
+  /// The latest [limit] rows of a session's transcript in Hermes, oldest
   /// first: how a reply whose stream was lost is finished.
   Future<List<TranscriptRow>> listSessionTranscript(
     String botId,
@@ -343,22 +343,24 @@ abstract interface class CompanionGateway {
     int limit = 100,
   });
 
+  /// A task run's state, from Hermes's receipt of its turn.
   Future<RunDto> getRun(String botId, String runId);
 
-  /// `GET /bots/{botId}/hermes/v1/runs/{runId}/events` with `Last-Event-ID`.
+  /// A task run's progress from event [lastEventId] on (Hermes's session
+  /// events, under the run stream's names).
   Stream<RunStreamEvent> runEvents(
     String botId,
     String runId, {
     int? lastEventId,
   });
 
-  /// `GET /events` with `Last-Event-ID`.
-  Stream<CompanionStreamEvent> events({int? lastSeq});
+  /// When the inbox or the bots' sessions changed on Hermes, so the sync
+  /// engine reads them again.
+  Stream<AppEvent> events({int? lastSeq});
 
-  /// Sends a main-thread message as a chat-stream turn
-  /// (`POST .../api/sessions/{sessionId}/chat/stream`). Completes when the
-  /// companion accepted the turn, with the reply's events. [images] are
-  /// `data:` URLs: with any, the message goes as text and image parts.
+  /// Sends a message as a chat turn (`prompt.submit` on Hermes's socket).
+  /// Completes when Hermes accepted the turn, with the reply's events.
+  /// [images] are `data:` URLs, attached before the message.
   Future<ChatTurn> sendChatMessage({
     required String botId,
     required String sessionId,
@@ -367,8 +369,8 @@ abstract interface class CompanionGateway {
     List<String> images = const [],
   });
 
-  /// `POST .../v1/runs` with `Idempotency-Key` and `X-Hermes-Session-Id`.
-  /// With [images], `input` is one user message of text and image parts.
+  /// Starts a task run: a chat turn whose progress is read as a run.
+  /// [idempotencyKey] keeps a retry from sending it twice.
   Future<RunDto> createRun({
     required String botId,
     required String? sessionId,
@@ -392,11 +394,10 @@ abstract interface class CompanionGateway {
   /// new run's id, or null when the re-ask went as a chat-stream turn.
   Future<String?> retryInboxItem(String itemId);
 
-  /// `POST .../v1/runs/{runId}/stop` (idempotent). [runId] may be a chat
-  /// turn's `X-Companion-Run-Id`: the companion stops its Hermes run.
+  /// Stops a turn or a task run (`prompt.cancel`; idempotent).
   Future<void> stopRun(String botId, String runId);
 
-  /// `POST .../v1/runs/{runId}/steer`: adds [text] to the running turn.
+  /// Adds [text] to the running turn (`session.steer`).
   /// [RejectedError] (409) when Hermes cannot take it now.
   Future<void> steerRun(String botId, String runId, String text);
 

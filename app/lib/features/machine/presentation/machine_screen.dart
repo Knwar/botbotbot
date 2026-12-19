@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/router.dart';
 import '../../../core/auth/device_token_store.dart';
-import '../../../data/remote/companion_gateway.dart';
+import '../../../data/remote/app_gateway.dart';
 import '../../../data/remote/management.dart';
 import '../../../data/remote/providers.dart';
 import '../../../l10n/gen/app_localizations.dart';
@@ -21,10 +21,11 @@ import 'restart_gateway.dart';
 /// How often a running health check is looked at again.
 const healthPollInterval = Duration(seconds: 2);
 
-/// Machines (design: Machines): every machine this phone is paired with
-/// (tap one to make it active, or forget it from its menu), and on the
-/// active one the gateway (restart), the scheduler (on/off), the health
-/// check (`hermes doctor`) and the logs.
+/// Machines (design: Machines): every machine this phone added (tap one to
+/// make it active, or forget it from its menu; a companion machine from
+/// before is added again with a tap), and on the active one the gateway
+/// (restart), the scheduler (on/off), the health check (`hermes doctor`)
+/// and the logs.
 class MachineScreen extends ConsumerStatefulWidget {
   const MachineScreen({super.key});
 
@@ -108,8 +109,12 @@ class _MachineScreenState extends ConsumerState<MachineScreen> {
   }
 
   /// Makes [m] the active machine; one whose sign-in ended is signed in to
-  /// again instead.
+  /// again instead, and a companion machine from before is added again.
   Future<void> _activate(PairedMachine m) async {
+    if (m.companion) {
+      await context.push(Routes.pair);
+      return;
+    }
     final l10n = AppLocalizations.of(context);
     final name = _name(m);
     setState(() => _switching = m.url);
@@ -349,7 +354,7 @@ class _ActiveMachineTile extends StatelessWidget {
   }
 }
 
-/// A machine that is not active: probed on its own, with its own token.
+/// A machine that is not active: probed on its own, with its own sign-in.
 class _OtherMachineTile extends ConsumerWidget {
   const _OtherMachineTile({
     required this.machine,
@@ -379,11 +384,12 @@ class _OtherMachineTile extends ConsumerWidget {
               ),
               MachineReach.reachable => l10n.controlMachineOnline,
               MachineReach.signedOut => l10n.controlMachineSignedOut,
+              MachineReach.companion => l10n.controlMachineAddAgain,
               MachineReach.offline => l10n.controlMachineOffline,
             },
       tone: switch (p?.reach) {
         MachineReach.online || MachineReach.reachable => DsTone.ok,
-        MachineReach.signedOut => DsTone.warn,
+        MachineReach.signedOut || MachineReach.companion => DsTone.warn,
         MachineReach.offline => DsTone.danger,
         null => DsTone.neutral,
       },

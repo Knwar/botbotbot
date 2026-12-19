@@ -1,4 +1,4 @@
-import 'package:botbotbot/data/remote/companion_gateway.dart';
+import 'package:botbotbot/data/remote/app_gateway.dart';
 import 'package:botbotbot/data/remote/providers.dart';
 import 'package:botbotbot/features/bots/application/bots_providers.dart';
 import 'package:botbotbot/features/chat/domain/thread.dart';
@@ -116,7 +116,7 @@ void main() {
 
   group('screens', () {
     late FakeGateway gateway;
-    late FakeCompanion companion;
+    late FakeBackend backend;
     late GoRouter router;
     late List<Map<String, Object?>> sessions;
     var hasMore = false;
@@ -129,7 +129,7 @@ void main() {
         _session('cron-1', 'cron', preview: 'Morning brief\nmore'),
         _session('x-1', 'carrier_pigeon'),
       ];
-      companion = FakeCompanion({
+      backend = FakeBackend({
         'GET /bots/scout/sessions/other': (o) {
           final offset = o.queryParameters['offset'] as int? ?? 0;
           return {
@@ -143,7 +143,7 @@ void main() {
     });
 
     List<Override> overrides() => [
-      companion.override,
+      backend.override,
       gatewayProvider.overrideWithValue(gateway),
       serverUrlProvider.overrideWith(PairedUrl.new),
       allBotsProvider.overrideWith(
@@ -197,7 +197,7 @@ void main() {
       expect(find.text('Command line · 4 messages'), findsOneWidget);
       expect(find.byKey(const ValueKey('other-chats-more')), findsNothing);
       expect(
-        companion.sent('GET /bots/scout/sessions/other').last.queryParameters,
+        backend.sent('GET /bots/scout/sessions/other').last.queryParameters,
         {'limit': 50, 'offset': 3},
       );
     });
@@ -209,13 +209,13 @@ void main() {
     });
 
     testWidgets('a failure offers Retry', (tester) async {
-      companion.routes['GET /bots/scout/sessions/other'] = (o) =>
+      backend.routes['GET /bots/scout/sessions/other'] = (o) =>
           refusal('Hermes management is not set up', status: 503);
       await pump(tester, '/bots/scout/threads/other');
       expect(find.text('Try again'), findsOneWidget);
       await tester.tap(find.text('Try again'));
       await settleScreen(tester);
-      expect(companion.sent('GET /bots/scout/sessions/other'), hasLength(2));
+      expect(backend.sent('GET /bots/scout/sessions/other'), hasLength(2));
     });
 
     testWidgets('a conversation opens read-only; Continue starts a side chat '

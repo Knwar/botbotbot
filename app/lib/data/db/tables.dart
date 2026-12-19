@@ -5,7 +5,7 @@
 //   dart run drift_dev make-migrations
 import 'package:drift/drift.dart';
 
-/// A paired companion server.
+/// A machine this phone uses (its Hermes Web Access address).
 class Servers extends Table {
   TextColumn get id => text()();
   TextColumn get baseUrl => text()();

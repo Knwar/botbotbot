@@ -6,15 +6,11 @@ import 'package:botbotbot/core/auth/device_session.dart';
 import 'package:botbotbot/core/auth/device_token_store.dart';
 import 'package:botbotbot/core/flavor/flavor.dart';
 import 'package:botbotbot/core/push/push_providers.dart';
-import 'package:botbotbot/data/remote/companion_gateway.dart';
-import 'package:botbotbot/data/remote/device_directory.dart';
-import 'package:botbotbot/data/remote/providers.dart';
 import 'package:botbotbot/features/pairing/presentation/pairing_screen.dart';
 import 'package:botbotbot/hermes/auth/hermes_credential.dart';
 import 'package:botbotbot/hermes/hermes_errors.dart';
 import 'package:botbotbot/hermes/hermes_providers.dart';
 import 'package:botbotbot/features/pairing/presentation/qr_scanner.dart';
-import 'package:companion_api/companion_api.dart' show Device, Scope;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,56 +20,15 @@ import '../../test_support/push_fakes.dart';
 import '../../test_support/memory_db.dart';
 import '../hermes/support/fake_hermes.dart';
 
-class _FakeDevices implements DeviceDirectory {
-  List<Device> devices = [];
-  Object? listError;
-  Object? revokeError;
-  final revoked = <String>[];
-
-  @override
-  Future<List<Device>> listDevices() async {
-    final e = listError;
-    if (e != null) throw e;
-    return [
-      for (final d in devices)
-        if (revoked.contains(d.id)) _revokedCopy(d) else d,
-    ];
-  }
-
-  @override
-  Future<void> revokeDevice(String id) async {
-    final e = revokeError;
-    if (e != null) throw e;
-    revoked.add(id);
-  }
-
-  Device _revokedCopy(Device d) => Device(
-    id: d.id,
-    name: d.name,
-    platform: d.platform,
-    scopes: d.scopes,
-    createdAt: d.createdAt,
-    lastSeenAt: d.lastSeenAt,
-    rotatedAt: null,
-    revokedAt: DateTime.utc(2026, 1, 2),
-  );
-}
-
-Device _device(String id, String name, {String platform = 'android'}) => Device(
-  id: id,
-  name: name,
-  platform: platform,
-  scopes: const [Scope.chat],
-  createdAt: DateTime.utc(2026, 1, 1),
-  lastSeenAt: id == 'd2' ? null : DateTime.utc(2026, 1, 3),
-  rotatedAt: null,
-  revokedAt: null,
-);
+/// A sign-in the fake Hermes accepts (its deployment token).
+final _studio = HermesCredential(
+  kind: HermesSignInKind.token,
+  accessToken: FakeHermes().deploymentToken,
+).encode();
 
 void main() {
   late FakeHermes hermes;
   late FakeHermesAdapter adapter;
-  late _FakeDevices devices;
   late List<Uri> opened;
   late ProviderContainer container;
 
@@ -94,8 +49,6 @@ void main() {
     hermes = FakeHermes();
     adapter = FakeHermesAdapter(hermes);
     opened = [];
-    devices = _FakeDevices()
-      ..devices = [_device('d1', 'Pixel'), _device('d2', 'Old tablet')];
     container = ProviderContainer(
       overrides: [
         memoryDatabaseOverride,
@@ -110,8 +63,6 @@ void main() {
           opened.add(uri);
           throw const HermesSignInCancelled();
         }),
-        deviceDirectoryProvider.overrideWith((ref) => devices),
-        deviceIdProvider.overrideWith((ref) async => 'd1'),
         qrScannerBuilderProvider.overrideWithValue(
           (context, onCode) => Center(
             child: Column(
@@ -440,8 +391,9 @@ void main() {
           ServerStore.machinesKey:
               '[{"url":"https://a.example.com","name":"mac-mini",'
               '"kind":"hermes"},'
-              '{"url":"https://b.example.com","name":"studio"}]',
-          DeviceTokenStore.keyFor('https://b.example.com'): 'bbb_b',
+              '{"url":"https://b.example.com","name":"studio",'
+              '"kind":"hermes"}]',
+          DeviceTokenStore.keyFor('https://b.example.com'): _studio,
         },
       );
 
@@ -462,8 +414,69 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Use'));
       await tester.pumpAndSettle();
       expect(location(), Routes.home);
-      expect(await DeviceTokenStore().read(), 'bbb_b');
+      expect(await DeviceTokenStore().read(), _studio);
       expect(await ServerStore().readUrl(), 'https://b.example.com');
+      await leave(tester);
+    });
+
+    testWidgets('a companion machine from before is to be added again', (
+      tester,
+    ) async {
+      // What an older app left: its companion, active, with a device token.
+      await pump(
+        tester,
+        paired: false,
+        stored: {
+          ServerStore.urlKey: 'https://c.example.com:8443',
+          ServerStore.deviceIdKey: 'dev1',
+          ServerStore.machinesKey:
+              '[{"url":"https://c.example.com:8443","deviceId":"dev1",'
+              '"name":"home-server"}]',
+          DeviceTokenStore.key: 'bbb_old',
+          DeviceTokenStore.keyFor('https://c.example.com:8443'): 'bbb_old',
+        },
+      );
+
+      expect(location(), Routes.pair);
+      expect(find.byKey(const ValueKey('companion-machines')), findsOneWidget);
+      expect(
+        find.text('The app now connects to Hermes directly'),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(
+        find.text('home-server'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('home-server'), findsOneWidget);
+      expect(
+        find.text('Add it again: the app now connects to Hermes directly'),
+        findsOneWidget,
+      );
+
+      // One tap: into the address field of Add a Hermes machine.
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Add again'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Add again'));
+      await tester.pumpAndSettle();
+      final field = tester.widget<EditableText>(
+        find.descendant(
+          of: find.byKey(const ValueKey('hermes-address')),
+          matching: find.byType(EditableText),
+        ),
+      );
+      expect(field.focusNode.hasFocus, isTrue);
+      expect(hermes.calls, isEmpty);
+
+      // Adding its Hermes keeps the old entry listed until it is forgotten.
+      await enterAddress(tester);
+      await enterPassword(tester);
+      expect(location(), Routes.home);
+      final machines = await ServerStore().machines();
+      expect([for (final m in machines) m.hermes], [false, true]);
+      await leave(tester);
     });
 
     testWidgets('a lost sign-in returns here with a banner', (tester) async {
@@ -477,7 +490,7 @@ void main() {
       expect(find.text('Sign in again to continue.'), findsOneWidget);
     });
 
-    testWidgets('a revoked companion phone keeps its own banner', (
+    testWidgets('a phone removed from the machine keeps its own banner', (
       tester,
     ) async {
       await pump(tester, paired: true);
@@ -491,135 +504,6 @@ void main() {
       await tester.tap(find.text('No Hermes yet? Read the setup guide'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Turn on Web Access'), findsOneWidget);
-    });
-  });
-
-  group('devices screen', () {
-    Future<void> openDevices(WidgetTester tester) async {
-      await tester.tap(find.text('Settings'));
-      await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Devices'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Devices'));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('lists devices and marks this phone', (tester) async {
-      await pump(tester, paired: true);
-      await openDevices(tester);
-
-      expect(find.text('Pixel (This phone)'), findsOneWidget);
-      expect(find.text('Old tablet'), findsOneWidget);
-      expect(find.text('Never seen'), findsNothing);
-      expect(find.textContaining('android · Never seen'), findsOneWidget);
-      expect(find.text('Revoke'), findsNWidgets(2));
-    });
-
-    testWidgets('revokes another device after confirming', (tester) async {
-      await pump(tester, paired: true);
-      await openDevices(tester);
-
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const ValueKey('device-d2')),
-          matching: find.text('Revoke'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Revoke Old tablet?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Revoke'));
-      await tester.pumpAndSettle();
-
-      expect(devices.revoked, ['d2']);
-      expect(find.text('Revoked'), findsOneWidget);
-      expect(find.text('Pixel (This phone)'), findsOneWidget);
-    });
-
-    testWidgets('cancel keeps the device', (tester) async {
-      await pump(tester, paired: true);
-      await openDevices(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const ValueKey('device-d2')),
-          matching: find.text('Revoke'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(devices.revoked, isEmpty);
-    });
-
-    testWidgets('revoking this phone goes back to pairing', (tester) async {
-      await pump(tester, paired: true);
-      await openDevices(tester);
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const ValueKey('device-d1')),
-          matching: find.text('Revoke'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(
-        find.text('This phone is signed out and goes back to pairing.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Revoke'));
-      await tester.pumpAndSettle();
-
-      expect(devices.revoked, ['d1']);
-      expect(find.text('This phone was removed'), findsOneWidget);
-      expect(
-        container.read(deviceSessionProvider).state,
-        PairingState.unpaired,
-      );
-    });
-
-    testWidgets('a failed revoke says so and keeps the list', (tester) async {
-      await pump(tester, paired: true);
-      await openDevices(tester);
-      devices.revokeError = const TransientError();
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const ValueKey('device-d2')),
-          matching: find.text('Revoke'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Revoke'));
-      await tester.pumpAndSettle();
-
-      expect(
-        find.text('Could not revoke the device. Try again.'),
-        findsOneWidget,
-      );
-      expect(find.text('Old tablet'), findsOneWidget);
-    });
-
-    testWidgets('empty list', (tester) async {
-      await pump(tester, paired: true);
-      devices.devices = [];
-      await openDevices(tester);
-      expect(find.text('No devices'), findsOneWidget);
-    });
-
-    testWidgets('error then retry', (tester) async {
-      await pump(tester, paired: true);
-      devices.listError = const TransientError();
-      await openDevices(tester);
-      expect(find.text('Something went wrong'), findsOneWidget);
-
-      devices.listError = null;
-      await tester.tap(find.text('Try again'));
-      await tester.pumpAndSettle();
-      expect(find.text('Old tablet'), findsOneWidget);
-    });
-
-    testWidgets('offline state', (tester) async {
-      await pump(tester, paired: true);
-      devices.listError = const OfflineError();
-      await openDevices(tester);
-      expect(find.text("You're offline"), findsOneWidget);
     });
   });
 }

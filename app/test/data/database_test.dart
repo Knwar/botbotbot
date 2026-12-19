@@ -62,7 +62,7 @@ void main() {
           .insert(
             ServersCompanion.insert(
               id: 's1',
-              baseUrl: 'https://companion.secret-tailnet.ts.net',
+              baseUrl: 'https://bots.secret-tailnet.ts.net',
             ),
           );
       await db.close();
@@ -88,7 +88,7 @@ void main() {
 
       final reopened = AppDatabase(encryptedExecutor(file, key));
       final servers = await reopened.select(reopened.servers).get();
-      expect(servers.single.baseUrl, 'https://companion.secret-tailnet.ts.net');
+      expect(servers.single.baseUrl, 'https://bots.secret-tailnet.ts.net');
       await reopened.close();
 
       final wrong = AppDatabase(

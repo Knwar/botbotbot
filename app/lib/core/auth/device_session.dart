@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:companion_api/companion_api.dart';
 import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,41 +9,52 @@ enum PairingState {
   /// Not known yet (the token has not been read): no redirect.
   unknown,
 
-  /// A device token is stored.
+  /// The active machine is a Hermes machine this phone is signed in to.
   paired,
 
-  /// No token, or it was refused (401 / `device_revoked`): go to pairing.
+  /// No machine, its sign-in ended, or it is a companion machine from
+  /// before (to add again): go to adding a machine.
   unpaired,
 }
 
-/// Whether this phone is paired, for the router's redirect to pairing.
+/// Whether this phone is signed in to its active machine, for the router's
+/// redirect to adding a machine.
 ///
-/// [pair] stores the token from `POST /pair`. [authLost] is what the sync
-/// engine's `onAuthLost` calls on a 401 or `device.revoked`: it forgets the
-/// token and sends the app back to pairing. Queued outbox entries are kept
-/// for after re-pairing.
+/// [storeToken] keeps a new sign-in. [authLost] is what a 401 calls: it
+/// forgets the sign-in and sends the app back to signing in. Queued outbox
+/// entries are kept for after.
 class DeviceSession extends ChangeNotifier {
   DeviceSession(this._tokens, [this._machines]);
 
   /// The active machine's token.
   final DeviceTokenStore _tokens;
 
-  /// The paired machines: a refused token is forgotten for its machine only.
+  /// The machines: an ended sign-in is forgotten for its machine only.
   final ServerStore? _machines;
 
   PairingState _state = PairingState.unknown;
   PairingState get state => _state;
 
-  /// Whether the last [authLost] was a revocation (for the pairing screen's
+  /// Whether the last [authLost] was a revocation (for the sign-in screen's
   /// "this phone was removed" message).
   bool revoked = false;
 
-  /// Whether the token was refused during this run (as opposed to a phone
-  /// that never paired), for the pairing screen's banner.
+  /// Whether the sign-in ended during this run (as opposed to a phone that
+  /// never added a machine), for the sign-in screen's banner.
   bool lost = false;
 
-  /// Reads the stored token once at start.
+  /// Reads the stored sign-in once at start. A companion machine saved by
+  /// an older app is not signed in: it has to be added again.
   Future<void> load() async {
+    final machines = _machines;
+    if (machines != null) {
+      final active = await machines.readUrl();
+      final list = await machines.machines();
+      if (list.any((m) => m.url == active && m.companion)) {
+        _set(PairingState.unpaired);
+        return;
+      }
+    }
     _set(
       await _tokens.read() == null
           ? PairingState.unpaired
@@ -52,22 +62,7 @@ class DeviceSession extends ChangeNotifier {
     );
   }
 
-  /// `POST /pair` with [code], then stores the token. Errors are dio's
-  /// (with a `Failure` in `error`), for the pairing screen to show.
-  Future<PairResponse> pair(
-    ApiClient api, {
-    required String code,
-    required String deviceName,
-    required String platform,
-  }) async {
-    final r = await api.pair(
-      body: PairRequest(code: code, deviceName: deviceName, platform: platform),
-    );
-    await storeToken(r.token);
-    return r;
-  }
-
-  /// Keeps [token] (from `POST /pair`) and marks the phone paired.
+  /// Keeps [token] (a Hermes sign-in) and marks the phone signed in.
   Future<void> storeToken(String token) async {
     await _tokens.write(token);
     revoked = false;
@@ -75,9 +70,9 @@ class DeviceSession extends ChangeNotifier {
     _set(PairingState.paired);
   }
 
-  /// [server]'s token was refused (the active machine's when null): forget
-  /// it. Only the active machine's loss goes back to pairing; the other
-  /// paired machines keep their tokens.
+  /// [server]'s sign-in ended (the active machine's when null): forget it.
+  /// Only the active machine's loss goes back to signing in; the other
+  /// machines keep theirs.
   Future<void> authLost({bool revoked = false, String? server}) async {
     final machines = _machines;
     if (machines != null) {
@@ -93,8 +88,8 @@ class DeviceSession extends ChangeNotifier {
     _set(PairingState.unpaired);
   }
 
-  /// No machine is paired any more (the last one was forgotten): back to
-  /// pairing, without the "signed out" banner.
+  /// No machine is left (the last one was forgotten): back to adding one,
+  /// without the "signed out" banner.
   Future<void> signOut() async {
     await _tokens.clear();
     revoked = false;

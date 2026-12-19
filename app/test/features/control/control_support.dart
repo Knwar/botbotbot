@@ -19,10 +19,10 @@ import '../../core/support/fake_adapter.dart';
 /// (a [DioException] for offline).
 typedef Answer = Object? Function(RequestOptions o);
 
-/// A companion faked at the HTTP level: answers by `METHOD /path`, and
+/// The app contract faked at the HTTP level: answers by `METHOD /path`, and
 /// records each call with its query and JSON body.
-class FakeCompanion {
-  FakeCompanion(this.routes);
+class FakeBackend {
+  FakeBackend(this.routes);
 
   final Map<String, Answer> routes;
   final calls = <({String key, Map<String, dynamic> query, Object? body})>[];
@@ -74,13 +74,13 @@ class FixedUrl extends ServerUrl {
   Future<String?> build() async => url;
 }
 
-/// Pumps [screen] as the app's first page, with [companion] behind
+/// Pumps [screen] as the app's first page, with [backend] behind
 /// `apiClientProvider`. Pushed routes that the test router does not know
 /// show `route:<location>`; [routes] adds more.
 Future<void> pumpControl(
   WidgetTester tester,
   Widget screen, {
-  required FakeCompanion companion,
+  required FakeBackend backend,
   List<Object> overrides = const [],
   String url = 'https://m1.test',
   List<RouteBase> routes = const [],
@@ -100,7 +100,7 @@ Future<void> pumpControl(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        apiClientProvider.overrideWithValue(companion.client),
+        apiClientProvider.overrideWithValue(backend.client),
         serverUrlProvider.overrideWith(() => FixedUrl(url)),
         ...overrides.cast(),
       ],

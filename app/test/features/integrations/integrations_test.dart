@@ -141,12 +141,12 @@ void main() {
   });
 
   testWidgets('Integrations lists each area and opens it', (tester) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /mcp-servers': (_) => [mcpServer('linear')],
       'GET /plugins': (_) => <Object>[],
       'GET /skills': (_) => <Object>[],
     });
-    await pumpControl(tester, const IntegrationsScreen(), companion: c);
+    await pumpControl(tester, const IntegrationsScreen(), backend: c);
     expect(find.text('Integrations'), findsOneWidget);
     expect(find.text('1 on'), findsOneWidget);
     await tester.tap(find.text('Tools'));
@@ -158,7 +158,7 @@ void main() {
     tester,
   ) async {
     var on = false;
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /bots': (_) => bots,
       'GET /bots/default/tools': (_) => [
         {
@@ -175,7 +175,7 @@ void main() {
         return {'enabled': true, 'postSetupStarted': null};
       },
     });
-    await pumpControl(tester, const ToolsScreen(), companion: c);
+    await pumpControl(tester, const ToolsScreen(), backend: c);
     expect(find.text('Speak · Needs setup'), findsOneWidget);
     await tester.tap(dsSwitch('Text-to-Speech'));
     await tester.pumpAndSettle();
@@ -195,7 +195,7 @@ void main() {
     tester,
   ) async {
     var active = 'Edge';
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /bots/scout/tools/tts': (_) => {
         'name': 'tts',
         'label': 'Text-to-Speech',
@@ -233,7 +233,7 @@ void main() {
     await pumpControl(
       tester,
       const ToolsetScreen(botId: 'scout', toolset: 'tts'),
-      companion: c,
+      backend: c,
     );
     expect(find.text('Needs a key'), findsOneWidget);
     await tester.tap(dsSwitch('Apply to every bot'));
@@ -263,7 +263,7 @@ void main() {
     tester,
   ) async {
     var running = true;
-    final c = FakeCompanion({});
+    final c = FakeBackend({});
     c.routes['GET /bots/scout/tools/tts'] = (_) => {
       'name': 'tts',
       'label': 'Text-to-Speech',
@@ -293,7 +293,7 @@ void main() {
     await pumpControl(
       tester,
       const ToolsetScreen(botId: 'scout', toolset: 'tts'),
-      companion: c,
+      backend: c,
     );
     await reveal(tester, find.byKey(const ValueKey('run-setup')));
     await tester.tap(find.byKey(const ValueKey('run-setup')));
@@ -316,7 +316,7 @@ void main() {
     tester,
   ) async {
     var active = 'honcho';
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /bots': (_) => bots,
       'GET /bots/default/memory-providers': (_) => {
         'active': active,
@@ -346,7 +346,7 @@ void main() {
         return {'active': '', 'restartRequired': true};
       },
     });
-    await pumpControl(tester, const MemoryProvidersScreen(), companion: c);
+    await pumpControl(tester, const MemoryProvidersScreen(), backend: c);
     expect(find.text('In use'), findsOneWidget);
     expect(find.text('Mem0\nNeeds installing'), findsOneWidget);
     await tester.tap(find.text('Built-in only'));
@@ -366,7 +366,7 @@ void main() {
   testWidgets('a memory provider: fields by condition, secrets kept, saved', (
     tester,
   ) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /bots/default/memory-providers': (_) => {
         'active': '',
         'providers': <Object>[],
@@ -402,7 +402,7 @@ void main() {
     await pumpControl(
       tester,
       const MemoryProviderScreen(botId: 'default', name: 'honcho'),
-      companion: c,
+      backend: c,
     );
     expect(find.text('Saved — type to replace it'), findsOneWidget);
     expect(find.byKey(const ValueKey('field-base_url')), findsNothing);
@@ -425,7 +425,7 @@ void main() {
   testWidgets('plugin catalog: filters, installs and says what it needs', (
     tester,
   ) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /plugins/catalog': (o) => {
         'total': 1,
         'entries': [
@@ -457,7 +457,7 @@ void main() {
     await pumpControl(
       tester,
       const PluginCatalogScreen(category: 'memory'),
-      companion: c,
+      backend: c,
     );
     expect(c.callsTo('GET /plugins/catalog').last.query, {
       'category': 'memory',
@@ -480,7 +480,7 @@ void main() {
   });
 
   testWidgets('add MCP server: a suggestion with a token', (tester) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /bots': (_) => bots,
       'GET /mcp-catalog': (_) => [
         {
@@ -501,7 +501,7 @@ void main() {
     await pumpControl(
       tester,
       const AddMcpServerScreen(botId: 'scout'),
-      companion: c,
+      backend: c,
     );
     await tester.tap(find.text('GitHub'));
     await tester.pump();
@@ -523,7 +523,7 @@ void main() {
   testWidgets('add MCP server: OAuth signs in on the phone', (tester) async {
     final opened = <Uri>[];
     var status = 'authorization_required';
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /mcp-catalog': (_) => <Object>[],
       'POST /mcp-servers': (_) => {
         'added': ['default', 'scout'],
@@ -548,7 +548,7 @@ void main() {
     await pumpControl(
       tester,
       const AddMcpServerScreen(),
-      companion: c,
+      backend: c,
       overrides: [
         openLinkProvider.overrideWithValue((uri) async {
           opened.add(uri);
@@ -592,7 +592,7 @@ void main() {
   testWidgets('capabilities: an MCP server\'s tools, and its removal', (
     tester,
   ) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /bots': (_) => bots,
       'GET /skills': (_) => <Object>[],
       'GET /plugins': (_) => <Object>[],
@@ -607,11 +607,7 @@ void main() {
       'PUT /mcp-servers/docs/tools': (_) => {'restartRequired': true},
       'DELETE /mcp-servers/docs': (_) => {'restartRequired': true},
     });
-    await pumpControl(
-      tester,
-      const CapabilitiesScreen(tab: 'mcp'),
-      companion: c,
-    );
+    await pumpControl(tester, const CapabilitiesScreen(tab: 'mcp'), backend: c);
     expect(find.byKey(const ValueKey('mcp-add-server')), findsOneWidget);
     await tester.tap(find.text('docs'));
     await tester.pumpAndSettle();
@@ -641,7 +637,7 @@ void main() {
   testWidgets('capabilities: updates a plugin, and all of them', (
     tester,
   ) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /bots': (_) => bots,
       'GET /skills': (_) => <Object>[],
       'GET /mcp-servers': (_) => <Object>[],
@@ -673,7 +669,7 @@ void main() {
     await pumpControl(
       tester,
       const CapabilitiesScreen(tab: 'plugins'),
-      companion: c,
+      backend: c,
     );
     await tester.tap(find.text('honcho'));
     await tester.pumpAndSettle();
@@ -694,7 +690,7 @@ void main() {
   testWidgets('fallbacks and routing: reorders, saves, sets routing', (
     tester,
   ) async {
-    final c = FakeCompanion({
+    final c = FakeBackend({
       'GET /bots': (_) => bots,
       'GET /models/routing': (_) => {
         'bot': 'default',
@@ -714,7 +710,7 @@ void main() {
       'PUT /models/fallbacks': (_) => {'restartRequired': false},
       'PUT /models/routing': (_) => {'restartRequired': true},
     });
-    await pumpControl(tester, const ModelRoutingScreen(), companion: c);
+    await pumpControl(tester, const ModelRoutingScreen(), backend: c);
     expect(find.text('2. custom · custom endpoint'), findsOneWidget);
     await tester.tap(find.byTooltip('Move up').last);
     await tester.pump();

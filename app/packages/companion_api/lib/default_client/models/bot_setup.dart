@@ -71,9 +71,9 @@ class const BotSetup({
   factory BotSetup.fromJson(Map<String, Object?> json) =>
       _$BotSetupFromJson(json);
 
-  static int _read_skillsOn(Object? value) => _readJsonInteger(value);
+  static int _read_skillsOn(Object? value) => value as int;
   static Object? _write_skillsOn(int value) => value;
-  static int _read_mcpServers(Object? value) => _readJsonInteger(value);
+  static int _read_mcpServers(Object? value) => value as int;
   static Object? _write_mcpServers(int value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -86,14 +86,4 @@ class const BotSetup({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$BotSetupToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

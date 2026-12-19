@@ -63,10 +63,10 @@ class const Problem({
   factory Problem.fromJson(Map<String, Object?> json) =>
       _$ProblemFromJson(json);
 
-  static int _read_status(Object? value) => _readJsonInteger(value);
+  static int _read_status(Object? value) => value as int;
   static Object? _write_status(int value) => value;
   static int? _read_retryAfter(Object? value) =>
-      value == null ? null : _readJsonInteger(value);
+      value == null ? null : value as int;
   static Object? _write_retryAfter(int? value) => value;
   static Object? _extras(Map map, String _) => {
     for (final entry in map.entries)
@@ -79,14 +79,4 @@ class const Problem({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$ProblemToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

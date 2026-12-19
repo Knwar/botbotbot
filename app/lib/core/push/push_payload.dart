@@ -19,134 +19,12 @@ enum ActionChoice {
   }
 }
 
-/// `kind` of a push (spec §7).
-enum PushKind {
-  approval,
-  clarify,
-  failure,
-
-  /// A message the bot sent on its own (a scheduled job's result). The text
-  /// is fetched with `GET /messages`; a tap opens the chat.
-  message,
-
-  /// A task's run has news: a tap opens the task's thread ([taskId]).
-  task,
-
-  /// Someone asked to message a bot on a platform (DM pairing): a tap opens
-  /// Activity, where Needs you has Approve and Deny.
-  pairing,
-  test;
-
-  static PushKind? parse(Object? v) {
-    for (final k in values) {
-      if (k.name == v) return k;
-    }
-    return null;
-  }
-}
-
-/// One button on an approval push: a single-use token bound to the item and
-/// the choice.
-class PushActionToken {
-  const PushActionToken({required this.choice, required this.token});
-
-  final ActionChoice choice;
-  final String token;
-}
-
-/// A push as the companion sends it (`PushPayload`, spec §7, ≤ 3 KB). The
-/// preview text is deliberately not carried here: the app renders its own
-/// generic words, so a payload can never put a command on the lock screen.
-class PushPayload {
-  const PushPayload({
-    required this.msgId,
-    required this.kind,
-    this.botId,
-    this.inboxItemId,
-    this.runId,
-    this.expiresAt,
-    this.actions = const [],
-    this.messageId,
-    this.taskId,
-  });
-
-  final String msgId;
-  final PushKind kind;
-  final String? botId;
-  final String? inboxItemId;
-  final String? runId;
-  final DateTime? expiresAt;
-  final List<PushActionToken> actions;
-
-  /// On [PushKind.message]: the message, as `GET /messages` numbers it.
-  final int? messageId;
-
-  /// On [PushKind.task] and a task's [PushKind.failure]: the task whose
-  /// thread to open.
-  final String? taskId;
-
-  /// Parses the bytes of a push message. Null when it is not a v1 payload
-  /// the app understands (it is then ignored, never half-shown).
-  static PushPayload? tryParse(List<int> bytes) {
-    try {
-      final json = jsonDecode(utf8.decode(bytes));
-      if (json is! Map<String, Object?>) return null;
-      if (json['v'] != 1) return null;
-      final msgId = json['msgId'];
-      final kind = PushKind.parse(json['kind']);
-      if (msgId is! String || msgId.isEmpty || kind == null) return null;
-      final actions = <PushActionToken>[];
-      final raw = json['actions'];
-      if (raw is List && kind == PushKind.approval) {
-        for (final a in raw) {
-          if (a is! Map) continue;
-          final choice = ActionChoice.parse(a['choice']);
-          final token = a['token'];
-          if (choice != null && token is String && token.isNotEmpty) {
-            actions.add(PushActionToken(choice: choice, token: token));
-          }
-        }
-      }
-      final expires = json['expiresAt'];
-      return PushPayload(
-        msgId: msgId,
-        kind: kind,
-        botId: _str(json['botId']),
-        inboxItemId: _str(json['inboxItemId']),
-        runId: _str(json['runId']),
-        expiresAt: expires is String ? DateTime.tryParse(expires) : null,
-        actions: actions,
-        messageId: json['messageId'] is int ? json['messageId'] as int : null,
-        taskId: _str(json['taskId']),
-      );
-    } on FormatException {
-      return null;
-    }
-  }
-
-  static String? _str(Object? v) => v is String && v.isNotEmpty ? v : null;
-
-  String? tokenFor(ActionChoice choice) {
-    for (final a in actions) {
-      if (a.choice == choice) return a.token;
-    }
-    return null;
-  }
-}
-
 /// What a notification carries back to the app when it is tapped or one of
-/// its buttons is pressed (the local notification's `payload` string).
-///
-/// It holds the deep link and, for an approval, the two tokens. They stay on
-/// this phone, in the notification, until it is replaced or dismissed.
+/// its buttons is pressed (the local notification's `payload` string): the
+/// Hermes machine, bot, chat and prompt it is about.
 class NotificationPayload {
   const NotificationPayload({
     this.botId,
-    this.itemId,
-    this.onceToken,
-    this.denyToken,
-    this.messageId,
-    this.taskId,
     this.pairing = false,
     this.hermes,
     this.sessionId,
@@ -171,7 +49,8 @@ class NotificationPayload {
         room: m.fromRoom,
       );
 
-  /// The Hermes machine the push came from; null for a companion push.
+  /// The Hermes machine the push came from; null for a notification an
+  /// older app showed (a tap then opens nothing).
   final String? hermes;
   final String? sessionId;
   final String? requestId;
@@ -200,36 +79,14 @@ class NotificationPayload {
       requestId != null;
 
   final String? botId;
-  final String? itemId;
 
   /// Someone asked to message the bot: a tap opens Needs you.
   final bool pairing;
 
-  /// Set for a task's news (or failure): a tap opens the task's thread.
-  final String? taskId;
-
-  /// Set for a message the bot sent on its own: a tap opens the chat.
-  final int? messageId;
-  final String? onceToken;
-  final String? denyToken;
-
-  factory NotificationPayload.fromPush(PushPayload p) => NotificationPayload(
-    botId: p.botId,
-    itemId: p.inboxItemId,
-    onceToken: p.tokenFor(ActionChoice.once),
-    denyToken: p.tokenFor(ActionChoice.deny),
-    messageId: p.kind == PushKind.message ? p.messageId : null,
-    taskId: p.taskId,
-    pairing: p.kind == PushKind.pairing,
-  );
-
-  /// The same link with no tokens: what an outcome notification keeps, so a
-  /// tap still opens the card.
-  NotificationPayload withoutTokens() => NotificationPayload(
+  /// The same link with nothing to answer: what an outcome notification
+  /// keeps, so a tap still opens the chat.
+  NotificationPayload withoutButtons() => NotificationPayload(
     botId: botId,
-    itemId: itemId,
-    messageId: messageId,
-    taskId: taskId,
     pairing: pairing,
     hermes: hermes,
     sessionId: sessionId,
@@ -237,34 +94,14 @@ class NotificationPayload {
     room: room,
   );
 
-  bool get hasButtons =>
-      onceToken != null || denyToken != null || hermesApproval;
+  bool get hasButtons => hermesApproval;
 
-  String? tokenFor(ActionChoice c) => switch (c) {
-    ActionChoice.once => onceToken,
-    ActionChoice.deny => denyToken,
-  };
-
-  /// The go_router location a tap opens: the card of an item, the thread
-  /// of a task, the chat for a message; null when there is none.
+  /// The go_router location a tap opens, null when there is none. A push
+  /// opens the chat it is about; a task's or webhook's result and a pairing
+  /// request open Activity; a restart opens the app; a bot's turn in a room
+  /// opens the chats, where the rooms are.
   String? get route {
-    if (hermes != null) return _hermesRoute;
-    if (pairing) return '/activity';
-    if (botId != null && itemId != null) {
-      return '/bots/${Uri.encodeComponent(botId!)}/inbox/${Uri.encodeComponent(itemId!)}';
-    }
-    if (botId != null && taskId != null) {
-      return '/bots/${Uri.encodeComponent(botId!)}/tasks/${Uri.encodeComponent(taskId!)}';
-    }
-    if (messageId == null) return null;
-    // A message lands in its bot's Bot Chat.
-    return botId == null ? '/chat' : '/bots/${Uri.encodeComponent(botId!)}';
-  }
-
-  /// A Hermes push opens the chat it is about; a task's or webhook's result
-  /// and a pairing request open Activity; a restart opens the app; a bot's
-  /// turn in a room opens the chats, where the rooms are.
-  String? get _hermesRoute {
+    if (hermes == null) return null;
     final bot = botId;
     if (room && !hermesApproval && !hermesQuestion) return '/chat';
     switch (hermesKind) {
@@ -283,11 +120,6 @@ class NotificationPayload {
 
   String encode() => jsonEncode({
     if (botId != null) 'b': botId,
-    if (itemId != null) 'i': itemId,
-    if (onceToken != null) 'o': onceToken,
-    if (denyToken != null) 'd': denyToken,
-    if (messageId != null) 'm': messageId,
-    if (taskId != null) 't': taskId,
     if (pairing) 'p': 1,
     'h': ?hermes,
     's': ?sessionId,
@@ -304,11 +136,6 @@ class NotificationPayload {
       if (j is! Map) return null;
       return NotificationPayload(
         botId: j['b'] as String?,
-        itemId: j['i'] as String?,
-        onceToken: j['o'] as String?,
-        denyToken: j['d'] as String?,
-        messageId: j['m'] as int?,
-        taskId: j['t'] as String?,
         pairing: j['p'] == 1,
         hermes: j['h'] as String?,
         sessionId: j['s'] as String?,

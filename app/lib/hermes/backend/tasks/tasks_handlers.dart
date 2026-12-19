@@ -8,8 +8,7 @@ import 'hermes_json.dart';
 
 /// Scheduled tasks are Hermes cron jobs, read and changed through the
 /// dashboard's `/api/cron/*` (it sets the model, and its trigger runs with
-/// delivery). What the companion kept in its own database now lives on
-/// Hermes:
+/// delivery). Everything about a task lives on Hermes:
 ///
 /// - "notify" is the job's own delivery: `push` (Hermes's mobile connector
 ///   sends the result, and Hermes's scheduler sends a failure notice) or
@@ -32,7 +31,7 @@ const taskHandlers = <String, HermesHandler>{
 };
 
 /// Runs start fresh, so "only on changes" asks the bot to say when nothing
-/// changed (the companion's wording, so its tasks read the same).
+/// changed (the same wording older tasks have, so they read the same).
 const silentSuffix =
     '\n\n(If nothing has changed since the previous run, reply with exactly '
     '[SILENT] and nothing else.)';

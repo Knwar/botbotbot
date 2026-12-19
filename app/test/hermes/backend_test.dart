@@ -57,9 +57,35 @@ void main() {
         expect(table.route(key), isNotNull, reason: key);
       }
     });
+
+    test('every contract route has a handler: none answers 501', () {
+      for (final r in contractRoutes) {
+        expect(
+          movedHandlers.containsKey('${r.method} ${r.template}'),
+          isTrue,
+          reason: '${r.method} ${r.template} (${r.operationId})',
+        );
+      }
+    });
   });
 
   group('adapter', () {
+    test('whole numbers go out as ints: the generated client reads ints', () {
+      expect(
+        jsonEncode(
+          wholeNumbersAsInts({
+            'count': 3.0,
+            'ratio': 0.5,
+            'list': [1.0, 2.5, 'x', null],
+            'nested': {'at': 1700000000.0},
+          }),
+        ),
+        '{"count":3,"ratio":0.5,"list":[1,2.5,"x",null],'
+        '"nested":{"at":1700000000}}',
+      );
+      expect(wholeNumbersAsInts(double.infinity), double.infinity);
+    });
+
     Dio dioWith(Map<String, HermesHandler> handlers) =>
         Dio(BaseOptions(baseUrl: 'https://h.example/prefix'))
           ..httpClientAdapter = HermesBackendAdapter(

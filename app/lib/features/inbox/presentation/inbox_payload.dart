@@ -1,11 +1,9 @@
 import 'dart:convert';
 
-/// An inbox item's `payload`, read tolerantly: the companion's inbox
-/// normaliser is not final, so unknown shapes degrade to showing nothing
-/// rather than failing.
+/// An inbox item's `payload`, read tolerantly: unknown shapes degrade to
+/// showing nothing rather than failing.
 ///
-/// The companion copies Hermes's request fields flat into `payload`
-/// (companion/src/events/normaliser.ts `payloadOf`). Approval:
+/// Hermes's request fields are copied flat into `payload`. Approval:
 /// `{command, description, choices, prompt_id, ...}` (its `choices` are
 /// Hermes's answer options, not shown). `{inputs: {label: value}}` is also
 /// read, for sources that send it.

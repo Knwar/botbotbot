@@ -91,8 +91,7 @@ class const McpServer({
   factory McpServer.fromJson(Map<String, Object?> json) =>
       _$McpServerFromJson(json);
 
-  static int? _read_tools(Object? value) =>
-      value == null ? null : _readJsonInteger(value);
+  static int? _read_tools(Object? value) => value as int?;
   static Object? _write_tools(int? value) => value;
   static McpServerAuth? _read_auth(Object? value) =>
       value == null ? null : McpServerAuth.fromJson(value);
@@ -111,14 +110,4 @@ class const McpServer({
       if (!_knownKeys.contains(entry.key)) entry.key: entry.value,
     ..._$McpServerToJson(this),
   };
-}
-
-int _readJsonInteger(Object? value) {
-  if (value is int) {
-    return value;
-  }
-  if (value is double && value.isFinite && value == value.toInt()) {
-    return value.toInt();
-  }
-  throw FormatException('Expected a JSON integer.', value);
 }

@@ -186,7 +186,7 @@ abstract final class Routes {
   static String webhooks({String? botId}) =>
       _withBot('/settings/webhooks', botId);
 
-  /// Your Hermes: the Hermes the companion uses, its requirements and sign-in.
+  /// Your Hermes: the Hermes machine this phone uses, its requirements and sign-in.
   static const yourHermes = '/settings/hermes';
 
   /// A notification's deep link (spec §8).

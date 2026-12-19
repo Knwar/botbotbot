@@ -16,11 +16,11 @@ void main() {
     expect(botIdPattern.hasMatch('a' * 65), isFalse);
   });
 
-  Future<FakeCompanion> pump(
+  Future<FakeBackend> pump(
     WidgetTester tester, {
     required Object? Function() create,
   }) async {
-    final companion = FakeCompanion({
+    final backend = FakeBackend({
       'GET /bots': (_) => [botJson(id: 'default', name: 'Hermes')],
       'POST /bots': (_) => create(),
       'GET /models': (_) => modelsJson(),
@@ -28,12 +28,12 @@ void main() {
     });
     await pumpChatsApp(
       tester,
-      overrides: [companion.override],
+      overrides: [backend.override],
       router: testRouter('/bots/new', {
         '/bots/new': (_) => const NewBotScreen(),
       }),
     );
-    return companion;
+    return backend;
   }
 
   Finder field(String key) => find.byKey(ValueKey(key));
@@ -78,7 +78,7 @@ void main() {
     );
     await settleScreen(tester);
 
-    final sent = FakeCompanion.body(slow.sent('POST /bots').single);
+    final sent = FakeBackend.body(slow.sent('POST /bots').single);
     expect(sent['id'], 'market-scout');
     expect(sent['displayName'], 'Market Scout');
     expect(sent['role'], 'Research analyst');
@@ -92,7 +92,7 @@ void main() {
   testWidgets('Shuffle draws another picture, and that one is sent', (
     tester,
   ) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       create: () => botJson(id: 'scout', name: 'Scout'),
     );
@@ -109,13 +109,13 @@ void main() {
     await tester.tap(field('new-bot-create'));
     await settleScreen(tester);
     expect(
-      FakeCompanion.body(companion.sent('POST /bots').single)['avatarSeed'],
+      FakeBackend.body(backend.sent('POST /bots').single)['avatarSeed'],
       second,
     );
   });
 
   testWidgets('a picked model is sent with the new bot', (tester) async {
-    final companion = await pump(
+    final backend = await pump(
       tester,
       create: () => botJson(id: 'scout', name: 'Scout'),
     );
@@ -132,7 +132,7 @@ void main() {
 
     await tester.tap(field('new-bot-create'));
     await settleScreen(tester);
-    final sent = FakeCompanion.body(companion.sent('POST /bots').single);
+    final sent = FakeBackend.body(backend.sent('POST /bots').single);
     expect(sent['model'], 'big/model');
     expect(sent['modelProvider'], 'openrouter');
   });
@@ -140,7 +140,7 @@ void main() {
   testWidgets(
     'Advanced: a persona goes with a new bot, and the machine shows',
     (tester) async {
-      final companion = await pump(
+      final backend = await pump(
         tester,
         create: () => botJson(id: 'scout', name: 'Scout'),
       );
@@ -168,7 +168,7 @@ void main() {
       await tester.tap(field('new-bot-create'));
       await settleScreen(tester);
 
-      final sent = FakeCompanion.body(companion.sent('POST /bots').single);
+      final sent = FakeBackend.body(backend.sent('POST /bots').single);
       expect(sent['soul'], 'You are terse.');
     },
   );
@@ -194,11 +194,11 @@ void main() {
   });
 
   testWidgets('without a name nothing is sent', (tester) async {
-    final companion = await pump(tester, create: () => botJson());
+    final backend = await pump(tester, create: () => botJson());
 
     await tester.tap(field('new-bot-create'));
     await settleScreen(tester);
 
-    expect(companion.sent('POST /bots'), isEmpty);
+    expect(backend.sent('POST /bots'), isEmpty);
   });
 }
