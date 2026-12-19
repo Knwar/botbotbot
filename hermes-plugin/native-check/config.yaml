@@ -1,0 +1,20 @@
+model:
+  provider: custom
+  default: fake-model
+  base_url: http://fake-model:8080/v1
+  key_env: MODEL_API_KEY
+approvals:
+  mode: manual
+  timeout: 900
+terminal:
+  backend: local
+database:
+  journal_mode: delete
+gateway:
+  multiplex_profiles: true
+plugins:
+  enabled: [hermes-mobile-app-connector]
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120
